@@ -9,7 +9,6 @@ import {
   arrayUnion, serverTimestamp, Timestamp,
 } from "firebase/firestore";
 import { db } from "./firebase-db";
-import { parsePriceToCents } from "./shared";
 
 export const ORDERS_COLLECTION = "orders";
 
@@ -192,19 +191,9 @@ export async function autoCloseStaleOrders(openOrders) {
   return stale.map((o) => o.id);
 }
 
-export function itemsTotalCents(order) {
-  return (order.items || []).reduce((sum, line) => sum + parsePriceToCents(line.price) * line.quantity, 0);
-}
-
-export function copertoTotalCents(order) {
-  const adults = order.covers?.adults || 0;
-  const children = order.covers?.children || 0;
-  return parsePriceToCents(order.coperto?.adults) * adults + parsePriceToCents(order.coperto?.children) * children;
-}
-
-export function orderTotalCents(order) {
-  return itemsTotalCents(order) + copertoTotalCents(order);
-}
+// Totali (logica pura, condivisa con il bot): core/orderTotals.js.
+export { itemsTotalCents, copertoTotalCents, orderTotalCents } from "./core/orderTotals.js";
+import { orderTotalCents } from "./core/orderTotals.js";
 
 /* ============================== HISTORY ============================== */
 // Closed orders are no longer deleted: they stay forever as the history that

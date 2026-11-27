@@ -9,6 +9,11 @@ import {
 } from "firebase/firestore";
 import { db } from "./firebase-db";
 import { openOrder } from "./orders";
+import { buildReservation, dateKey, isBooked } from "./core/reservations.js";
+
+// Logica pura (date, coperti, stato, forma del documento): in
+// core/reservations.js, condivisa con il bot.
+export { dateKey, coversLabel, isBooked, buildReservation } from "./core/reservations.js";
 
 export const RESERVATIONS_COLLECTION = "reservations";
 
@@ -22,64 +27,19 @@ export function reservationRef(id) {
   return doc(db, RESERVATIONS_COLLECTION, id);
 }
 
-// Local "YYYY-MM-DD" (not UTC): the calendar reasons in days, not instants,
-// so we store the date as a string instead of a Timestamp — this avoids
-// timezone bugs and makes querying a range of days a simple where/orderBy on
-// the same field, without a composite index (same trick already used for
-// closedAt in orders.js).
-export function dateKey(date = new Date()) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
 
 function expireAtFromNow() {
   return Timestamp.fromMillis(Date.now() + THIRTY_DAYS_MS);
 }
 
-// Text summary of a reservation's covers ("3 adults, 1 child"), used both in
-// Reservations.jsx and in the "Today's reservations" section of Waiter.jsx.
-export function coversLabel(covers) {
-  const adults = covers?.adults || 0;
-  const children = covers?.children || 0;
-  const parts = [];
-  if (adults > 0) parts.push(`${adults} ${adults === 1 ? "adulto" : "adulti"}`);
-  if (children > 0) parts.push(`${children} ${children === 1 ? "bambino" : "bambini"}`);
-  return parts.length > 0 ? parts.join(", ") : "0 coperti";
-}
 
-// A reservation still waiting for its guests. Reservations are confirmed as
-// soon as they're saved; "pending" only exists on documents created before
-// the confirmation step was removed, and counts as booked like "confirmed".
-export function isBooked(reservation) {
-  return reservation?.status === "confirmed" || reservation?.status === "pending";
-}
 
 /* ============================== WRITES ============================== */
 
 // Saved directly as "confirmed" (by whoever enters it): staff only write
 // reservations they've already agreed with the customer.
-export async function createReservation({ date, time, name, phone, covers, notes, tableNumber, createdByUid, createdByName }) {
-  const by = { uid: createdByUid, name: createdByName };
-  return addDoc(reservationsRef(), {
-    date,
-    time: time || "",
-    name: name || "",
-    phone: phone || "",
-    covers: { adults: covers?.adults || 0, children: covers?.children || 0 },
-    notes: notes || "",
-    tableNumber: tableNumber || null,
-    status: "confirmed",
-    createdBy: by,
-    createdAt: serverTimestamp(),
-    confirmedBy: by, confirmedAt: serverTimestamp(),
-    rejectedBy: null, rejectedAt: null,
-    cancelledBy: null, cancelledAt: null,
-    noShowAt: null,
-    orderId: null, startedAt: null,
-    expireAt: null,
-  });
+export async function createReservation(args) {
+  return addDoc(reservationsRef(), buildReservation(args, serverTimestamp()));
 }
 
 // Edits the fields of a booked reservation (isBooked): same form used to

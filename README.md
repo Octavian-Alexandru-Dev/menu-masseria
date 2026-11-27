@@ -213,6 +213,28 @@ stack, the same "Essenziale" look and the same staff conventions (48px
 targets, fixed status colours), but a **separate Firebase project and
 deploy**, so an incident in one can never touch the other.
 
+**Assistant.** Both apps expose their functions to a natural-language
+assistant that lives in its own repo,
+[**Automation-BOT**](https://github.com/Octavian-Alexandru-Dev/Automation-BOT)
+(free: Cloudflare Workers + Gemini free tier, no credit card), following a
+[common interface](https://github.com/Octavian-Alexandru-Dev/Automation-BOT/blob/main/contract/README.md).
+This app's tools are in `bot/`:
+
+- `bot/menu.manifest.json` declares 11 tools, 4 available today: search
+  dishes and prices, open tables with running totals, reservations for a
+  day or range (phone numbers are never returned), new reservation. Planned:
+  cancellation, "dish sold out today" / new price, adding to an order,
+  takings, dish allergens (from the HACCP recipes).
+- `bot/plugin.js` implements them without Firebase or React, through the
+  client the bot passes in (Firestore REST with the user's own ID token, so
+  **these same `firestore.rules` apply**). No tool writes: it prepares a
+  draft that the person confirms with a tap.
+- The shared logic moved to `src/core/` (prices, order totals, reservation
+  document) and is used by both the app and the plugin: a reservation taken
+  by the assistant is **identical** to one taken at the till, plus
+  `via: "assistente"` and `conversationId`.
+- Covered by `tests/bot-contract.spec.js`.
+
 ## Stack
 
 - **React 18** + **Vite** — no framework/router beyond a hand-rolled
@@ -298,6 +320,8 @@ src/
   shared.jsx, staff-shared.jsx   # cross-cutting UI/data helpers, no Firebase (shared.jsx) vs. auth+role (staff-shared.jsx)
   orders.js, reservationsData.js, statsData.js, menuCosts.js  # Firestore data layer, one module per domain
   firebase-db.js, firebase-auth.js, cloudinary.js  # external service clients
+  core/                 # pure logic shared with the assistant: money.js, orderTotals.js, reservations.js
+bot/             # tools exposed to the assistant (manifest, plugin, files.json, contract copy) — see Automation-BOT
 desktop-client/  # Windows till client (Electron): fullscreen shell + raw TCP printing + settings window
 docs/            # design docs and this technical documentation
 scripts/         # emulator seeding/export scripts, Bitwarden env generation

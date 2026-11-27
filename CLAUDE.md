@@ -27,6 +27,7 @@ Notes:
 - `tests/receipt-printing.spec.js` / `tests/escpos.spec.js` cover receipt and kitchen-ticket printing (print queue, till print station via a mocked `window.mdpDesktop`, ESC/POS output). `tests/till-sala.spec.js` covers the till interface (Tavoli, comanda, Storico, Prenotazioni, Menù, Statistiche) and `tests/till-client.spec.js` the till's menu/banners/login; they run in their own sequential Playwright projects (every till page is a print station). `tests/desktop-client.spec.js` launches the real Electron till client (`desktop-client/`) against a fake TCP printer; it is skipped unless `cd desktop-client && npm install && npx install-electron` has been run. Coverage checklist: `docs/stampa-scontrini.md`.
 - `tests/firestore-cleanup.js` deletes test-created orders/reservations between tests within a run (parallel test isolation); the whole emulator is discarded after the run regardless.
 - When adding a new UI feature, add or extend a spec in `tests/` alongside it.
+- Assistant (Automation-BOT): `bot/plugin.js` and `src/core/` never import Firebase or React (checked by `tests/bot-contract.spec.js`). Documents the assistant can write are shaped by the same `src/core/` functions the app uses (e.g. `buildReservation`): change a field there, not in two places. If you change a function that has a tool in `bot/menu.manifest.json`, update the tool and the contract test in the same commit. `bot/contract/validateManifest.js` is a copy: edit it in Automation-BOT/contract and copy it back.
 
 # Telefono e cassa — regola obbligatoria
 

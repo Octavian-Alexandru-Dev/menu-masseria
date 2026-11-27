@@ -1,0 +1,4 @@
+{
+  "$comment": "Cosa serve al bot oltre alla cartella bot/: i moduli puri (senza Firebase né React) che plugin.js importa. Letto da Automation-BOT/scripts/sync-plugins.mjs.",
+  "files": ["src/core"]
+}

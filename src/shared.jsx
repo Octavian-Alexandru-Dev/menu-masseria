@@ -216,13 +216,7 @@ export function useUrlState(paramName, defaultValue) {
 // Sums prices stored as Italian-style strings ("12,50") and returns a
 // string in the same format — consistent with how prices are already
 // stored in the menu (never as a number).
-export function parsePriceToCents(price) {
-  const n = parseFloat(String(price ?? "0").replace(/\./g, "").replace(",", "."));
-  return Number.isFinite(n) ? Math.round(n * 100) : 0;
-}
-export function formatCentsAsPrice(cents) {
-  return (cents / 100).toFixed(2).replace(".", ",");
-}
+export { parsePriceToCents, formatCentsAsPrice } from "./core/money.js";
 
 // Current service shift (lunch/dinner), determined automatically from the
 // time of day — no configuration needed. Threshold fixed at 17:00: before
