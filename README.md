@@ -87,43 +87,131 @@ shows "Windows protected your PC" → *More info* → *Run anyway*. Setup, print
 
 ## Features
 
-- **Multilingual public menu** (IT/EN/ES/DE/FR): translations are generated
-  once from the menu settings (editable by hand) and read by the client with
-  no network call on language switch.
-- **Real-time order flow**: the waiter sends the order from their phone or
-  from the till; every staff device sees it instantly (Firestore realtime
-  listeners). The kitchen gets a **printed ticket** at the till with only the
-  dishes flagged "In comanda" in the menu (drinks excluded), big bold text,
-  no prices, minimal paper (`kitchenTicket.js`, `escpos.js`). There is no
-  kitchen screen: the kitchen works from the printed tickets.
-- **Receipt printing at the till**: "Stampa" on a receipt, from any staff
-  device, queues a print job (`printJobs` in Firestore) that the Windows
-  till client prints as ESC/POS on the 80mm thermal printer, with live
-  status back on the device that asked (`printJobs.js`, `escpos.js`,
-  `PrintStation.jsx`, `desktop-client/`).
-- **Staff app for phones** (`PhoneApp.jsx`): installable, with the sections
-  in a bottom navigation bar (Tables, Reservations, History, Menu,
-  Statistics), order taking by taps on dish tiles with a fixed bottom bar,
-  full-screen pages for the ticket, line edits and every editor.
-- **Till interface**: inside the Windows client the same staff area becomes
-  a full-screen touch POS (`TillSala.jsx`: tables grid, order with
-  in-context line editing — quantity, offered, discounts). Reservations,
-  history, menu management and statistics are the same screens on the till
-  and on phones (`Till*.jsx`, laid out by screen size), all built from
-  shared pieces (`TillUi.jsx`, `OrderUi.jsx`) and the same data layer.
-- **Table reservations**: month calendar with bookings and covers per day,
-  booking slots, confirm/reject/cancel, start a booked table.
-- **Menu management**: dishes and categories (price from an on-screen
-  keypad, availability, off-menu, kitchen ticket, internal cost, photo),
-  identity and theme, review/social links, translations (automatic for
-  missing texts, editable by hand), staff accounts and roles, a
-  configurable printable menu (PDF), JSON backup and restore — every
-  "Salva" writes only what changed, in a transaction on the live menu.
-- **Sales and usage statistics** for admins (`TillStats.jsx`): presets or
-  custom dates, comparison with another period, rankings by dish, category,
-  waiter, hour and weekday.
+### At a glance
+
+| Area | Who | What it does |
+|---|---|---|
+| **Public menu** | customers | Multilingual (IT/EN/ES/DE/FR), themed, searchable, dish photos with zoom, allergens/tags, review and social links |
+| **Order taking** | waiters (phone) · till | Tables, covers, dish tiles, notes, quantities, offered/discounted lines, send to kitchen |
+| **Kitchen ticket** | kitchen | Printed ESC/POS ticket with only the dishes flagged "In comanda" — no kitchen screen |
+| **Pre-bill and receipts** | till · any staff device | Printed on the 80mm thermal printer through a print queue, with live status |
+| **Reservations** | staff | Month calendar with covers per day, booking slots, start a booked table in one tap |
+| **History** | staff | Closed orders, reprint, receipt detail |
+| **Menu management** | admin | Dishes, categories, prices, availability, costs, photos, translations, printable PDF menu, JSON backup |
+| **Statistics** | admin | Revenue and rankings by dish, category, waiter, hour, weekday; period comparison; menu visits |
+| **Staff and roles** | owner · admin | Owner > admin > waiter hierarchy, username-only accounts, quick re-login |
+| **Till security** | till | PIN lock with idle timeout and lock-on-start |
+| **Windows till client** | till | Electron kiosk shell, raw TCP printing, auto-update |
+
+### Public menu (customers)
+
+- **Five languages** (IT/EN/ES/DE/FR). Translations are generated once in
+  the menu settings as editable drafts, so switching language costs no
+  network call. Missing texts fall back to Italian.
+- **Search** that ignores case and accents, and works **across every
+  language**: a foreign guest can type "steak" and find "Costata".
+  Searching a category name lists the whole category. Internal search tags
+  (e.g. "Bibita") group unrelated dishes and are never shown to customers.
+- **Dish photos** with a full-screen zoom, visible tags/badges, off-menu
+  and staff-only dishes hidden from customers, unavailable dishes hidden
+  without deleting them.
+- **Cover charge** (adults/children), **Google/TripAdvisor review links**
+  and social links in the footer.
+- **Themes**: seven presets chosen from the settings (see
+  [Themes](#themes)).
 - **SEO**: meta tags, Open Graph/Twitter Card, `schema.org/Restaurant`
-  structured data, sitemap.
+  structured data, sitemap. Menu visits are counted for the statistics.
+- Kept light: the public bundle never imports Firebase Auth.
+
+### Staff area — one interface per function, on two devices
+
+The staff area runs on **phones/tablets** (`PhoneApp.jsx`, installable
+PWA, portrait and landscape) and on the **till** (`TillSala.jsx`, inside
+the Windows client). Reservations, history, menu and statistics are **the
+same screens** on both, laid out by screen size. Only the floor/order
+screen has two presentations, because the gesture differs: split screen
+with keypad at the till, dish tiles with a fixed bottom bar on the phone.
+
+- **Phone app**: no dashboard — it opens on Tables. Sections sit in a
+  bottom bar (Tables · Reservations · History · Menu · Statistics) with
+  icon and label always visible. Every editor is a full-screen page with
+  the main action at the bottom. There is no sideways scrolling at 393px,
+  touch targets are ≥ 48px, and a **zoom** setting covers older eyes and
+  small screens.
+- **Tables**: grid of open tables (number, name, covers, elapsed time,
+  total, status written on a fixed colour), new table from a keypad, a
+  warning if the table is already open, and today's reservations on top
+  with "Start".
+- **Order**: categories in a grid, dish tiles where one tap adds one, line
+  editor (quantity, kitchen note, price: full, offered, −10/−20/−50%,
+  custom from the keypad, remove) applied only on **Save**, send to
+  kitchen, pre-bill, close table with confirmation.
+- **Kitchen ticket**: only dishes flagged "In comanda" (no drinks), big
+  bold text, no prices, minimal paper, never lost: if printing fails it
+  can be reprinted or dismissed from the order.
+- **Receipt printing**: "Print" from any device queues a job in Firestore.
+  The till client prints it as ESC/POS on the 80mm printer and the status
+  ("in queue", "printed", "error") goes back live to the device that
+  asked.
+- **Reservations**: month calendar with bookings and covers per day,
+  booking slots, saved already confirmed, opened from Tables, started
+  straight into a table, deletable by admins.
+- **History**: closed orders with full receipt and reprint.
+- **Menu management**: dishes and categories (price from an on-screen
+  keypad, availability, off-menu, staff-only, kitchen-ticket flag,
+  **internal cost** for margins, photo upload to Cloudinary, search tags),
+  identity, theme, cover charge, review/social links, translations
+  (automatic for missing texts, editable by hand, deletable per
+  language), **printable PDF menu** (language, photos, prices, columns,
+  page format, categories), **JSON backup and restore**. Every "Save"
+  writes only what changed, in a Firestore transaction on the live menu.
+- **Statistics** (admins): presets or custom dates, comparison with
+  another period, rankings by dish, category, waiter, hour and weekday,
+  public menu visits.
+- **Staff and roles**: **owner > admin > waiter**. The single owner adds
+  and removes admins and waiters; an admin only waiters. Ownership is
+  claimed once and can be handed over. New accounts have a **username**
+  only (no email needed). The login screen offers **"Log back in as …"**
+  for the last account used. Rank is enforced by Firestore rules, not
+  just by the UI.
+- **Till PIN lock**: numeric PIN (4–12 digits, stored as a hash), idle
+  timeout and lock-on-start, configured from the settings. There is no
+  "Log out" at the till.
+
+### Themes
+
+Seven presets in `src/shared.jsx` → `THEMES`:
+
+| Theme | Background | Fonts | Notes |
+|---|---|---|---|
+| Essenziale (`minimal`) | white | Roboto | the one in production |
+| **Bianco Terracotta** (`bianco_terracotta`) | pure white | Roboto | near-black ink, terracotta accent |
+| **Bianco Oliva** (`bianco_oliva`) | pure white | Fraunces + Work Sans | olive accent, editorial italic titles |
+| **Bianco Vino** (`bianco_vino`) | pure white | Roboto | wine-red accent |
+| Calabria Rustica, Notte di Cirò, Uliveto | cream / dark | Fraunces + Work Sans | original themes |
+
+The three **"Bianco" themes** exist for dish photos **without a
+transparent background**. Page, cards and the photo frame (`bgAlt`) are
+all pure `#FFFFFF`, and the thin border around thumbnails is dropped
+(`photoFrame: false`), so a photo shot on white blends in instead of
+showing a box. The palettes follow the **60-30-10** rule (white dominant,
+warm neutrals for text and hairlines, a single accent) and are checked
+against **WCAG 2.1 AA** on white: body text ≈ 17:1, secondary text ≈ 7:1,
+accents ≥ 5.9:1, so the accent stays readable even as text. The theme
+picker shows primary and accent swatches, since the white themes share the
+same background.
+
+Status colours in the staff area (`STATUS` in `TillUi.jsx`) are fixed
+across themes and always paired with a written label.
+
+### Ecosystem
+
+This menu is one of the apps built for Masseria della Piana. Its sibling
+[**HACCP Control**](https://github.com/octavian-alexandru-dev/HACCP-Control)
+(digital food-safety registers, lots, traceability, labels) uses the same
+stack, the same "Essenziale" look and the same staff conventions (48px
+targets, fixed status colours), but a **separate Firebase project and
+deploy**, so an incident in one can never touch the other.
 
 ## Stack
 
@@ -157,9 +245,10 @@ emulator (fixed, non-sensitive credentials — valid only locally, seeded by
 
 | Role | Email | Password |
 |---|---|---|
+| Owner | `owner@test.local` | `Test1234!` |
 | Admin | `admin@test.local` | `Test1234!` |
 | Waiter | `waiter@test.local` | `Test1234!` |
-| Kitchen | `kitchen@test.local` | `Test1234!` |
+| Kitchen (legacy role, kept for the login tests: the kitchen area was removed in favour of printed tickets) | `kitchen@test.local` | `Test1234!` |
 
 ## Developing against the real Firebase project
 

@@ -408,7 +408,7 @@ export default function ClientView({ menu, onGoStaff }) {
                         src={optimizedImageUrl(item.image, { width: 128 })}
                         alt={item.name}
                         loading="lazy"
-                        style={{ width: 64, height: 64, borderRadius: 8, objectFit: "contain", background: t.bgAlt, display: "block", border: `1px solid ${t.line}` }}
+                        style={{ width: 64, height: 64, borderRadius: 8, objectFit: "contain", background: t.bgAlt, display: "block", border: t.photoFrame === false ? "none" : `1px solid ${t.line}` }}
                       />
                       <span style={{
                         position: "absolute", bottom: -5, right: -5, width: 20, height: 20, borderRadius: "50%",

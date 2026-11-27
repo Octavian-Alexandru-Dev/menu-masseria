@@ -74,6 +74,34 @@ test("Grafica: il tema scelto è evidenziato (senza salvare non cambia nulla)", 
   await expect(themes.getByRole("button", { pressed: true })).toHaveCount(1);
 });
 
+test("Grafica: ci sono i temi su bianco, e con uno di questi le foto dei piatti stanno su bianco puro senza cornice", async ({ page }) => {
+  const panel = await openSettings(page, "Locale e grafica");
+  const themes = panel.getByRole("group", { name: "Grafica del menù" });
+  for (const name of ["Bianco Terracotta", "Bianco Oliva", "Bianco Vino"]) {
+    await expect(themes.getByRole("button", { name: new RegExp(name, "i") })).toBeVisible();
+  }
+  // Il nuovo tema è selezionabile come gli altri.
+  const vino = themes.getByRole("button", { name: /bianco vino/i });
+  await vino.click();
+  await expect(vino).toHaveAttribute("aria-pressed", "true");
+
+  // Sul menù pubblico, la miniatura della foto ha sfondo bianco e nessun
+  // bordo (applicato da remoto per non dipendere dal salvataggio in UI).
+  const original = await getMenu();
+  try {
+    await setMenuFieldsRemotely({ theme: "bianco_oliva" });
+    const client = await page.context().newPage();
+    await client.goto("/");
+    const thumb = client.locator("img[loading=lazy]").first();
+    await expect(thumb).toBeVisible({ timeout: 10_000 });
+    await expect(thumb).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(thumb).toHaveCSS("border-top-style", "none");
+    await client.close();
+  } finally {
+    await setMenuFieldsRemotely({ theme: original.theme || "minimal" });
+  }
+});
+
 test("Coperto: il prezzo si cambia dal tastierino e vale solo dopo «Usa»", async ({ page }) => {
   const panel = await openSettings(page, "Coperto e ricerca");
   await panel.getByRole("button", { name: "Cambia coperto adulti" }).click();

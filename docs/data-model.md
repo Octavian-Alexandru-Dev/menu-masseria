@@ -17,7 +17,7 @@ by `MenuApp.jsx`.
 | Field | Type | Notes |
 |---|---|---|
 | `restaurantName`, `tagline`, `location`, `footerNote` | string | |
-| `theme` | string | One of the keys in `THEMES` (`src/shared.jsx`): `rustica`, `ciro`, `uliveto`, `minimal`. |
+| `theme` | string | One of the keys in `THEMES` (`src/shared.jsx`): `rustica`, `ciro`, `uliveto`, `minimal`, `bianco_terracotta`, `bianco_oliva`, `bianco_vino` (the last three: pure white background, card and photo frame, for dish photos without transparency). |
 | `searchEnabled` | boolean | Missing/`true` = the dish search bar is shown; introduced after launch, so absence means "on". |
 | `coperto` | `{ adults: string, children: string }` | Per-person cover charge, Italian-format price strings (e.g. `"2,50"`). |
 | `categories` | array of Category (below) | Order in the array is display order. |

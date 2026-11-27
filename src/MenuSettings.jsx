@@ -177,7 +177,12 @@ function IdentityPanel({ t, menu, onPatch, onBack, sheet }) {
                   border: `${active ? 3 : 1.5}px solid ${active ? t.ink : t.line}`, background: th.bg, color: th.ink,
                   display: "flex", alignItems: "center", gap: 10,
                 }}>
-                  <span aria-hidden="true" style={{ width: 22, height: 22, borderRadius: 11, background: th.primary, flexShrink: 0, border: "2px solid rgba(255,255,255,0.6)" }} />
+                  {/* Due pallini (primario + accento): i temi su bianco hanno lo
+                      stesso sfondo, li distingue il colore. */}
+                  <span aria-hidden="true" style={{ display: "flex", flexShrink: 0 }}>
+                    <span style={{ width: 22, height: 22, borderRadius: 11, background: th.primary, border: `2px solid ${th.line}` }} />
+                    <span style={{ width: 22, height: 22, borderRadius: 11, background: th.accent, border: `2px solid ${th.line}`, marginLeft: -8 }} />
+                  </span>
                   <span style={{ fontSize: 15, fontWeight: 600 }}>{th.name}{active && <span style={{ display: "block", fontSize: 12, fontWeight: 700 }}>scelta</span>}</span>
                 </button>
               );

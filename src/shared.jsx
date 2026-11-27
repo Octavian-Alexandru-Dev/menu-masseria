@@ -39,6 +39,41 @@ export const THEMES = {
     line: "rgba(0,0,0,0.12)",
     fontDisplay: "'Roboto', sans-serif", fontBody: "'Roboto', sans-serif", italic: false,
   },
+  // --- Temi "su bianco" ---------------------------------------------------
+  // Pensati per le foto dei piatti senza sfondo trasparente: sfondo, card e
+  // riquadro delle immagini (bgAlt) sono tutti bianco puro (#FFFFFF), così
+  // una foto scontornata su bianco non mostra mai il "riquadro";
+  // `photoFrame: false` toglie anche il filetto attorno alle miniature
+  // (ClientView.jsx), che altrimenti incornicerebbe la foto.
+  // Palette secondo la regola 60-30-10 (bianco dominante, neutri caldi per
+  // testo e filetti, un solo colore d'accento) e contrasto WCAG 2.1 AA
+  // verificato sul bianco: testo ≥ 4.5:1 (ink ~17:1, inkSoft ~7:1),
+  // accenti ≥ 5.9:1 — quindi leggibili anche come testo, non solo come
+  // decorazione.
+  bianco_terracotta: {
+    name: "Bianco Terracotta",
+    bg: "#FFFFFF", bgAlt: "#FFFFFF", card: "#FFFFFF",
+    ink: "#1C1A19", inkSoft: "#5E5751",
+    primary: "#1C1A19", secondary: "#7A5C48", accent: "#A14A22", accent2: "#7A5C48",
+    line: "rgba(28,26,25,0.12)",
+    fontDisplay: "'Roboto', sans-serif", fontBody: "'Roboto', sans-serif", italic: false, photoFrame: false,
+  },
+  bianco_oliva: {
+    name: "Bianco Oliva",
+    bg: "#FFFFFF", bgAlt: "#FFFFFF", card: "#FFFFFF",
+    ink: "#1E2219", inkSoft: "#565C4D",
+    primary: "#4F6230", secondary: "#7A6A3F", accent: "#4F6230", accent2: "#7A6A3F",
+    line: "rgba(30,34,25,0.12)",
+    fontDisplay: "'Fraunces', serif", fontBody: "'Work Sans', sans-serif", italic: true, photoFrame: false,
+  },
+  bianco_vino: {
+    name: "Bianco Vino",
+    bg: "#FFFFFF", bgAlt: "#FFFFFF", card: "#FFFFFF",
+    ink: "#1D1718", inkSoft: "#5C5355",
+    primary: "#7A2333", secondary: "#8A6A4A", accent: "#7A2333", accent2: "#8A6A4A",
+    line: "rgba(29,23,24,0.12)",
+    fontDisplay: "'Roboto', sans-serif", fontBody: "'Roboto', sans-serif", italic: false, photoFrame: false,
+  },
 };
 
 // True for themes with an italic display font (Fraunces); false renders upright (Roboto).
