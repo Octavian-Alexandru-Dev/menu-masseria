@@ -47,6 +47,20 @@ jobs:
       # firestore:rules` a mano — con il rischio concreto che una collection
       # nuova resti bloccata dalla regola di fallback ("allow read, write: if
       # false") anche se il codice e i test la danno per raggiungibile.
+      # L'HACCP (repo HACCP-Control) vive nello stesso progetto, su un sito
+      # suo, e il database ha UN solo file di regole: se qui si pubblicassero
+      # solo quelle del menù, l'HACCP resterebbe bloccato. Si uniscono con lo
+      # script dell'HACCP, che si ferma se una collezione compare in entrambe.
+      - uses: actions/checkout@v4
+        with:
+          repository: Octavian-Alexandru-Dev/HACCP-Control
+          path: .haccp
+          sparse-checkout: |
+            firestore.rules
+            scripts/merge-rules.js
+          sparse-checkout-cone-mode: false
+      - name: Regole unite menù + HACCP
+        run: node .haccp/scripts/merge-rules.js firestore.rules .haccp/firestore.rules firestore.rules
       - name: Write Firebase service account key
         run: echo '${{ secrets.FIREBASE_SERVICE_ACCOUNT_MENU_MASSERIA_DELLA_PIAN }}' > "${{ runner.temp }}/firebase-sa.json"
       - name: Deploy Firestore rules
