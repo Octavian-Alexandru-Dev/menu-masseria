@@ -7,7 +7,8 @@
 // The tabs sit at the bottom, within reach of the thumb, as in native phone
 // apps (Material navigation bar: 3–5 destinations, icon + visible label).
 //
-//  - top bar: the section's name, who is signed in and the shift, "Zoom"
+//  - top bar: the section's name, who is signed in and the shift, "HACCP"
+//    (link to the HACCP app, same accounts: haccpLink.js), "Zoom"
 //    (size of the whole interface on this device, displayZoom.js) and "Esci";
 //  - bottom bar: the sections, with the number of open tables as a badge
 //    on Tavoli;
@@ -18,13 +19,14 @@
 // The section is kept in the URL (?sezione=…, useUrlState) so the browser's
 // Back button and a reload stay where they were.
 import React, { useState, useEffect, Suspense, lazy } from "react";
-import { LayoutGrid, CalendarDays, History, BookOpen, BarChart3, LogOut, ZoomIn } from "lucide-react";
+import { LayoutGrid, CalendarDays, History, BookOpen, BarChart3, LogOut, ZoomIn, ClipboardCheck } from "lucide-react";
 import { THEMES, GlobalStyle, currentShiftLabel, useUrlState, scrollBehavior, BackButton } from "./shared";
 import { staffLogout, logoutHiddenAtTill } from "./staff-shared";
 import { subscribeOpenOrders } from "./orders";
 import { ZOOM_LEVELS, zoomLabel, getSavedZoom, saveZoom, applyZoom, zoomSupported } from "./displayZoom";
 import { FONT, TOUCH, TillButton, SidePanel, Segmented, SectionTitle, useCompactLayout } from "./TillUi";
 import { isAdminRole } from "./staffData";
+import { haccpLink } from "./haccpLink";
 
 const WaiterPanel = lazy(() => import("./Waiter").then((m) => ({ default: m.WaiterPanel })));
 const TillReservations = lazy(() => import("./TillReservations"));
@@ -57,13 +59,25 @@ function useStaffAppMeta(t) {
 
 // A top-bar action: icon above a short label, like the bottom bar's (it
 // keeps its label even at the largest zoom, where the bar is narrowest).
-function TopBarButton({ t, icon: Icon, label, onClick }) {
+const topBarButtonStyle = (t) => ({
+  minWidth: 56, minHeight: TOUCH, padding: "2px 6px", borderRadius: 12, border: "none", background: "none",
+  color: t.inkSoft, fontSize: 12, fontWeight: 600, fontFamily: FONT, cursor: "pointer", flexShrink: 0,
+  display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2,
+  textDecoration: "none",
+});
+
+// href: un collegamento a un'altra app (si apre in una scheda nuova) con lo
+// stesso aspetto dei pulsanti della barra.
+function TopBarButton({ t, icon: Icon, label, onClick, href }) {
+  if (href) {
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" className="mdp-btn" style={topBarButtonStyle(t)}>
+        <Icon size={22} /> {label}
+      </a>
+    );
+  }
   return (
-    <button type="button" onClick={onClick} className="mdp-btn" style={{
-      minWidth: 56, minHeight: TOUCH, padding: "2px 6px", borderRadius: 12, border: "none", background: "none",
-      color: t.inkSoft, fontSize: 12, fontWeight: 600, fontFamily: FONT, cursor: "pointer", flexShrink: 0,
-      display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2,
-    }}>
+    <button type="button" onClick={onClick} className="mdp-btn" style={topBarButtonStyle(t)}>
       <Icon size={22} /> {label}
     </button>
   );
@@ -82,6 +96,8 @@ function TopBar({ t, title, session, onZoom }) {
             {session.name} · turno di {currentShiftLabel()}
           </div>
         </div>
+        {/* Autocontrollo HACCP: altra app, stessi account (haccpLink.js). */}
+        <TopBarButton t={t} icon={ClipboardCheck} label="HACCP" href={haccpLink(session.user?.email)} />
         <TopBarButton t={t} icon={ZoomIn} label="Zoom" onClick={onZoom} />
         {!logoutHiddenAtTill() && <TopBarButton t={t} icon={LogOut} label="Esci" onClick={staffLogout} />}
       </div>
