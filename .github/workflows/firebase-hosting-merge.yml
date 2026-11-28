@@ -67,3 +67,34 @@ jobs:
         run: npx firebase-tools deploy --only firestore:rules --project menu-masseria-della-pian --non-interactive
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-sa.json
+
+  # Un push qui pubblica anche l'HACCP (repo HACCP-Control, stesso progetto,
+  # sito "haccp"), così le due app escono sempre insieme. Le regole unite le
+  # ha già pubblicate il job sopra; qui solo il sito dell'HACCP (indici li pubblica il suo repo). I test E2E
+  # dell'HACCP girano nel suo repo a ogni push lì: qui si pubblica il suo main
+  # già verificato.
+  deploy_haccp:
+    needs: build_and_deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Octavian-Alexandru-Dev/HACCP-Control
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_FIREBASE_API_KEY: ${{ secrets.HACCP_VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.HACCP_VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.HACCP_VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.HACCP_VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.HACCP_VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ secrets.HACCP_VITE_FIREBASE_APP_ID }}
+      - name: Write Firebase service account key
+        run: echo '${{ secrets.FIREBASE_SERVICE_ACCOUNT_MENU_MASSERIA_DELLA_PIAN }}' > "${{ runner.temp }}/firebase-sa.json"
+      - name: Deploy sito HACCP
+        run: npx firebase-tools@13 deploy --only hosting:haccp --project menu-masseria-della-pian --non-interactive
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-sa.json
