@@ -79,7 +79,7 @@ export const SPECS_BY_FILE = {
 
 // Più ogni file Markdown (*.md), ovunque.
 export const IGNORED = [
-  "docs/", ".gitignore", ".github/", ".githooks/", ".vscode/", ".claude/", "landing_page/", "demo/", "menu.json",
+  "docs/", ".gitignore", ".github/", ".githooks/", ".vscode/", ".claude/", "landing/", "demo/", "menu.json",
   ".env.example", ".bws-token.example", ".ftp-credentials.example", ".firebaserc", "playwright.demo.config.js",
   "scripts/make-demo-gifs.js", "scripts/export-seed-data.sh", "scripts/ftp-deploy-landing.sh", "scripts/bws-env.sh",
   "scripts/test-e2e-changed.js", "public/", "eslint.config.js",

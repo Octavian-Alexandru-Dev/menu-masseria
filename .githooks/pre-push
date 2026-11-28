@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Se il push include commit che modificano landing_page/, la pubblica su Tophost via FTP.
+# Se il push include commit che modificano landing/ (sito in Astro), la compila e la pubblica su Tophost via FTP.
 # Attivo solo su questa macchina (git config core.hooksPath .githooks); non gira su CI:
 # vedi la nota nello script scripts/ftp-deploy-landing.sh sul blocco FTP di Tophost
 # verso gli IP dei runner GitHub Actions.
@@ -20,13 +20,13 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     base="$remote_sha"
   fi
 
-  if ! git diff --quiet "$base" "$local_sha" -- landing_page/ 2>/dev/null; then
+  if ! git diff --quiet "$base" "$local_sha" -- landing/ 2>/dev/null; then
     changed=1
   fi
 done
 
 if [ "$changed" = "1" ]; then
-  echo "pre-push: landing_page/ è cambiata, eseguo il deploy FTP..."
+  echo "pre-push: landing/ è cambiata, compilo e pubblico via FTP..."
   if [ -f "$REPO_ROOT/.bws-token" ] && command -v bws >/dev/null 2>&1; then
     # Credenziali da Bitwarden Secrets Manager (progetto "Menu-masseria"):
     # bws inietta FTP_HOST/FTP_USERNAME/FTP_PASSWORD come variabili

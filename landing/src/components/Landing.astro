@@ -1,0 +1,313 @@
+---
+// La landing della Masseria della Piana in una lingua (props.lang).
+// Ogni lingua è una pagina statica a sé (/, /en/, /es/, /de/, /fr/): Google
+// le indicizza tutte, e il cambio lingua è un semplice link.
+import { Picture } from "astro:assets";
+import Icon from "./Icon.astro";
+import { LANGS, LANG_NAMES, OG_LOCALE, content } from "../i18n/content.js";
+import form from "../i18n/form.json";
+import "../styles/global.css";
+
+import sala from "../assets/foto/sala.jpg";
+import campi from "../assets/foto/campi.jpg";
+import stalla from "../assets/foto/stalla.jpg";
+import caseificio from "../assets/foto/caseificio.jpg";
+import biogas from "../assets/foto/biogas.jpg";
+import carne from "../assets/foto/piatto-carne.jpg";
+import mozzarella from "../assets/foto/mozzarella.jpg";
+import formaggi from "../assets/foto/formaggi.jpg";
+import sala2 from "../assets/foto/sala-2.jpg";
+
+const { lang } = Astro.props;
+const t = content[lang];
+const f = form[lang];
+const SITE = "https://masseria-della-piana.it";
+const pathOf = (l) => (l === "it" ? "/" : `/${l}/`);
+const url = `${SITE}${pathOf(lang)}`;
+
+const MENU_URL = "https://menu.masseria-della-piana.it/";
+const SHOP_URL = "https://fattoria-della-piana.myshopify.com/";
+const MAPS_URL = "https://www.google.com/maps?cid=4443957360310348267";
+const PHONE = "+393481000710";
+const PHONE_LABEL = "+39 348 100 0710";
+const WHATSAPP = "https://wa.me/393481000710";
+const MAX_PEOPLE = 70;
+const LUNCH_TIMES = ["12:30", "12:45", "13:00", "13:15", "13:30", "13:45", "14:00", "14:15", "14:30"];
+const DINNER_TIMES = ["20:00", "20:15", "20:30", "20:45", "21:00", "21:15", "21:30", "21:45", "22:00", "22:15", "22:30"];
+
+const socials = [
+  { href: "https://share.google/jSPlEA4RyoXxJrFNq", label: "Google", aria: f.ariaGoogle, icon: "google-logo" },
+  { href: "https://www.tripadvisor.com/Restaurant_Review-g2282898-d4770660-Reviews-Masseria_della_Piana-Rosarno_Province_of_Reggio_Calabria_Calabria.html", label: "Tripadvisor", aria: f.ariaTripadvisor, icon: "star" },
+  { href: "https://www.instagram.com/fattoriadellapiana/", label: "Instagram", aria: f.ariaInstagram, icon: "instagram-logo" },
+  { href: "https://www.facebook.com/FattoriaDellaPiana", label: "Facebook", aria: f.ariaFacebook, icon: "facebook-logo" },
+];
+const stepPhotos = [campi, stalla, caseificio];
+const stepIcons = ["plant", "cow", "cheese"];
+const serviceIcons = ["tree", "car", "baby", "wheelchair"];
+
+// schema.org: ristorante con orari, indirizzo e menù (risultati locali di Google).
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Restaurant",
+  name: "Masseria della Piana",
+  description: t.metaDescription,
+  image: [`${SITE}/logo.jpg`],
+  url,
+  telephone: PHONE_LABEL,
+  servesCuisine: ["Calabrese", "Italiana", "Mediterranea"],
+  acceptsReservations: true,
+  menu: MENU_URL,
+  hasMap: MAPS_URL,
+  address: { "@type": "PostalAddress", streetAddress: "Contrada Sovereto", addressLocality: "Candidoni", addressRegion: "RC", postalCode: "89020", addressCountry: "IT" },
+  geo: { "@type": "GeoCoordinates", latitude: 38.51934113911269, longitude: 15.974246583930857 },
+  openingHoursSpecification: [
+    { "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], opens: "12:30", closes: "15:00" },
+    { "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], opens: "20:00", closes: "23:00", description: "Cena aperta solo su prenotazione" },
+  ],
+  parentOrganization: { "@type": "Organization", name: "Fattoria della Piana Coop. Soc. Agricola", url: "https://fattoriadellapiana.eu/", foundingDate: "1930" },
+  sameAs: socials.map((s) => s.href),
+};
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{t.metaTitle}</title>
+  <meta name="description" content={t.metaDescription} />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <link rel="canonical" href={url} />
+  {LANGS.map((l) => <link rel="alternate" hreflang={l} href={`${SITE}${pathOf(l)}`} />)}
+  <link rel="alternate" hreflang="x-default" href={`${SITE}/`} />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Masseria della Piana" />
+  <meta property="og:title" content={t.metaTitle} />
+  <meta property="og:description" content={t.metaDescription} />
+  <meta property="og:url" content={url} />
+  <meta property="og:locale" content={OG_LOCALE[lang]} />
+  <meta property="og:image" content={`${SITE}/og-sala.jpg`} />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content={t.heroAlt} />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet" />
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+</head>
+<body>
+  <a class="skip" href="#contenuto">{t.skip}</a>
+
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href={pathOf(lang)} aria-label="Masseria della Piana">
+        <picture>
+          <source srcset="/logo.webp" type="image/webp" />
+          <img src="/logo.jpg" alt="" width="400" height="218" />
+        </picture>
+      </a>
+      <nav class="nav-links" aria-label="Sezioni">
+        <a href="#fattoria">{t.nav.farm}</a>
+        <a href="#cucina">{t.nav.kitchen}</a>
+        <a href={MENU_URL}>{t.nav.menu}</a>
+      </nav>
+      <details class="lang">
+        <summary aria-label={t.langLabel}><Icon name="globe-simple" size={18} /> {lang.toUpperCase()}</summary>
+        <ul>
+          {LANGS.map((l) => (
+            <li><a href={pathOf(l)} hreflang={l} lang={l} aria-current={l === lang ? "page" : undefined}>{LANG_NAMES[l]}</a></li>
+          ))}
+        </ul>
+      </details>
+      <a class="btn btn-accent btn-sm nav-book" href="#prenota"><Icon name="calendar-check" size={18} /> {t.ctaBook}</a>
+    </div>
+  </header>
+
+  <!-- Su telefono la prenotazione resta a un tocco: barra fissa in basso,
+       nascosta quando il modulo è già sullo schermo (landing.js). -->
+  <div class="book-bar" data-book-bar>
+    <a class="btn btn-accent btn-block" href="#prenota"><Icon name="calendar-check" /> {t.ctaBook}</a>
+  </div>
+
+  <main id="contenuto">
+    <section class="hero">
+      <div class="hero-text reveal">
+        <h1 class="split">{t.heroTitle.split(" ").map((w, i) => <Fragment><span class="w" style={`--i:${i}`}>{w}</span>{" "}</Fragment>)}</h1>
+        <p class="lead">{t.heroText}</p>
+        <div class="cta-row">
+          <a class="btn btn-accent" href="#prenota"><Icon name="calendar-check" /> {t.ctaBook}</a>
+          <a class="btn btn-ghost" href={MENU_URL}>{t.ctaMenu} <Icon name="arrow-up-right" size={18} /></a>
+        </div>
+      </div>
+      <div class="hero-media">
+        <Picture src={sala} alt={t.heroAlt} widths={[640, 960, 1200]} sizes="(min-width: 900px) 55vw, 100vw" formats={["avif", "webp"]} loading="eager" fetchpriority="high" />
+      </div>
+    </section>
+
+    <section class="facts" aria-labelledby="facts-title">
+      <h2 id="facts-title" class="sr-only">{t.factsTitle}</h2>
+      <dl>
+        {t.facts.map(([n, label]) => (
+          <div class="fact reveal"><dt data-count={n}>{n}</dt><dd>{label}</dd></div>
+        ))}
+      </dl>
+    </section>
+
+    <section id="fattoria" class="section farm">
+      <div class="narrow reveal">
+        <h2>{t.farmTitle}</h2>
+        <p class="body">{t.farmText}</p>
+      </div>
+      <ol class="steps">
+        {t.steps.map(([title, text], i) => (
+          <li class={`step step-${i} reveal`}>
+            <Picture src={stepPhotos[i]} alt={t.stepsAlt[i]} widths={[480, 800]} sizes="(min-width: 900px) 33vw, 100vw" formats={["avif", "webp"]} />
+            <h3><Icon name={stepIcons[i]} /> {title}</h3>
+            <p>{text}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="section sustain">
+      <div class="sustain-media reveal">
+        <Picture src={biogas} alt={t.sustainAlt} widths={[480, 723]} sizes="(min-width: 900px) 40vw, 100vw" formats={["avif", "webp"]} />
+      </div>
+      <div class="sustain-text reveal">
+        <h2>{t.sustainTitle}</h2>
+        <p class="body">{t.sustainText}</p>
+        <h3 class="awards-title"><Icon name="trophy" /> {t.awardsTitle}</h3>
+        <ul class="awards">
+          {t.awards.map(([name, detail]) => <li><strong>{name}</strong><span>{detail}</span></li>)}
+        </ul>
+      </div>
+    </section>
+
+    <section id="cucina" class="section kitchen">
+      <div class="kitchen-text reveal">
+        <h2>{t.kitchenTitle}</h2>
+        <p class="body">{t.kitchenText}</p>
+        <ul class="ticks">
+          {t.kitchenPoints.map((p) => <li><Icon name="check" size={18} /> {p}</li>)}
+        </ul>
+        <a class="btn btn-dark" href={MENU_URL}><Icon name="book-open-text" size={18} /> {t.ctaMenu}</a>
+      </div>
+      <div class="mosaic">
+        <Picture pictureAttributes={{ class: "m-a reveal" }} src={carne} alt={t.kitchenAlt[0]} widths={[480, 900]} sizes="(min-width: 900px) 30vw, 100vw" formats={["avif", "webp"]} />
+        <Picture pictureAttributes={{ class: "m-b reveal" }} src={mozzarella} alt={t.kitchenAlt[1]} widths={[400, 700]} sizes="(min-width: 900px) 22vw, 50vw" formats={["avif", "webp"]} />
+        <Picture pictureAttributes={{ class: "m-c reveal" }} src={formaggi} alt={t.kitchenAlt[2]} widths={[400, 700]} sizes="(min-width: 900px) 22vw, 50vw" formats={["avif", "webp"]} />
+      </div>
+    </section>
+
+    <section class="room">
+      <Picture pictureAttributes={{ class: "room-bg" }} src={sala2} alt={t.roomAlt} widths={[800, 1200]} sizes="100vw" formats={["avif", "webp"]} />
+      <div class="room-card reveal">
+        <h2>{t.roomTitle}</h2>
+        <p class="body">{t.roomText}</p>
+        <ul class="services">
+          {t.services.map((s, i) => <li><Icon name={serviceIcons[i]} /> {s}</li>)}
+        </ul>
+        <div class="visit">
+          <h3><Icon name="map-trifold" /> {t.visitTitle}</h3>
+          <p>{t.visitText}</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="prenota" class="section book">
+      <div class="book-info reveal">
+        <h2>{t.hoursTitle}</h2>
+        <dl class="hours">
+          <div><dt>{t.lunch}<span>{t.lunchDays}</span></dt><dd>12:30 - 15:00</dd></div>
+          <div><dt>{t.dinner}<span>{t.dinnerDays}</span></dt><dd>20:00 - 23:00</dd></div>
+        </dl>
+        <p class="note">{f.hoursNote}</p>
+        <div class="contact-actions">
+          <a class="btn btn-ghost" href={`tel:${PHONE}`}><Icon name="phone" size={18} /> {t.call}</a>
+          <a class="btn btn-ghost" href={`${WHATSAPP}?text=${encodeURIComponent("Ciao! Vorrei informazioni per prenotare un tavolo.")}`} target="_blank" rel="noopener noreferrer"><Icon name="whatsapp-logo" size={18} /> WhatsApp</a>
+        </div>
+      </div>
+
+      <form id="booking-form" class="booking reveal" novalidate data-max={MAX_PEOPLE}
+        data-errors={JSON.stringify({ name: f.errorName, phone: f.errorPhone, date: f.errorDate, time: f.errorTime, people: f.errorPeople })}>
+        <h2>{t.bookingTitle}</h2>
+        <p class="note">{f.bookingNote}</p>
+        <div class="field">
+          <label for="b-name">{f.labelName}</label>
+          <input id="b-name" name="name" type="text" autocomplete="name" required aria-describedby="b-name-error" />
+          <small id="b-name-error" class="field-error" aria-live="polite"></small>
+        </div>
+        <div class="field">
+          <label for="b-phone">{f.labelPhone}</label>
+          <input id="b-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required aria-describedby="b-phone-error" />
+          <small id="b-phone-error" class="field-error" aria-live="polite"></small>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="b-date">{f.labelDate}</label>
+            <input id="b-date" name="date" type="date" required aria-describedby="b-date-error" />
+            <small id="b-date-error" class="field-error" aria-live="polite"></small>
+          </div>
+          <div class="field">
+            <label for="b-time">{f.labelTime}</label>
+            <select id="b-time" name="time" required aria-describedby="b-time-error">
+              <option value="" disabled selected>{f.selectTimePlaceholder}</option>
+              <optgroup label={f.optgroupLunch}>{LUNCH_TIMES.map((v) => <option value={v}>{v}</option>)}</optgroup>
+              <optgroup label={f.optgroupDinner}>{DINNER_TIMES.map((v) => <option value={v}>{v}</option>)}</optgroup>
+            </select>
+            <small id="b-time-error" class="field-error" aria-live="polite"></small>
+          </div>
+        </div>
+        <div class="field">
+          <label for="b-people">{f.labelPeople}</label>
+          <input id="b-people" name="people" type="number" min="1" max={MAX_PEOPLE} inputmode="numeric" required aria-describedby="b-people-error" />
+          <small id="b-people-error" class="field-error" aria-live="polite"></small>
+        </div>
+        <div class="field">
+          <label for="b-notes">{f.labelNotes}</label>
+          <textarea id="b-notes" name="notes" rows="3"></textarea>
+        </div>
+        <button type="submit" class="btn btn-accent btn-block"><Icon name="whatsapp-logo" /> {f.submitBooking}</button>
+        <p class="note small">{f.formDisclaimer}</p>
+      </form>
+    </section>
+
+    <section class="section where">
+      <div class="where-text reveal">
+        <h2>{t.whereTitle}</h2>
+        <p class="address"><Icon name="map-pin" /> Contrada Sovereto, 89020 Candidoni (RC)</p>
+        <p><a class="link" href={MAPS_URL} target="_blank" rel="noopener noreferrer">{t.directions} <Icon name="arrow-up-right" size={16} /></a></p>
+        <p class="address"><Icon name="phone" /> <a class="link" href={`tel:${PHONE}`}>{PHONE_LABEL}</a></p>
+        <h3 class="social-title">{t.socialTitle}</h3>
+        <ul class="socials">
+          {socials.map((s) => <li><a href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.aria}><Icon name={s.icon} /> {s.label}</a></li>)}
+        </ul>
+      </div>
+      <div class="map reveal">
+        <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3121.6341358834625!2d15.971639476741545!3d38.51914807180725!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x131513d1c27ef3d9%3A0x3dac1bac9247e9eb!2sMasseria%20della%20Piana!5e0!3m2!1sit!2sit!4v1788370237457!5m2!1sit!2sit"
+          title={t.mapTitle} loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+      </div>
+    </section>
+
+    <section class="shop">
+      <div class="shop-inner reveal">
+        <div>
+          <h2>{t.shopTitle}</h2>
+          <p class="body">{t.shopText}</p>
+        </div>
+        <a class="btn btn-dark" href={SHOP_URL} target="_blank" rel="noopener noreferrer"><Icon name="storefront" size={18} /> {t.shopCta}</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>{t.footer}</p>
+    <p>© <span id="year">{new Date().getFullYear()}</span> Masseria della Piana, Contrada Sovereto, 89020 Candidoni (RC)</p>
+  </footer>
+
+  <script>import "../scripts/landing.js";</script>
+</body>
+</html>

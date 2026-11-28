@@ -4,7 +4,7 @@ on:
     branches:
       - main
     paths-ignore:
-      - 'landing_page/**'
+      - 'landing/**'
       - 'desktop-client/**'
       - 'scripts/**'
       - '.githooks/**'

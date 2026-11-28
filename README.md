@@ -340,7 +340,9 @@ Firebase Hosting and updates Firestore security rules
 (`.github/workflows/firebase-hosting-merge.yml`) — see the "Deploy —
 firestore.rules" section in [`CLAUDE.md`](CLAUDE.md) for a gotcha worth
 knowing (a rules change needs that workflow to run at least once before
-it's live). The landing page (static, `landing_page/` folder) is published
+it's live). The landing page (`landing/`, an [Astro](https://astro.build) site in five
+languages compiled to static HTML: `cd landing && npm run dev` to preview,
+`npm test` for its Playwright tests) is built and published
 separately via FTP to the Tophost hosting for the main domain, through a
 local `pre-push` git hook (`.githooks/pre-push` +
 `scripts/ftp-deploy-landing.sh`) — never from CI, since Tophost blocks FTP
