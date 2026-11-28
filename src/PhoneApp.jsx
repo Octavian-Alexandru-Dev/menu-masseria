@@ -66,12 +66,13 @@ const topBarButtonStyle = (t) => ({
   textDecoration: "none",
 });
 
-// href: un collegamento a un'altra app (si apre in una scheda nuova) con lo
-// stesso aspetto dei pulsanti della barra.
+// href: un collegamento a un'altra app con lo stesso aspetto dei pulsanti
+// della barra. Si apre nella stessa scheda, come cambiare sezione: dall'HACCP
+// il pulsante "Sala" riporta qui.
 function TopBarButton({ t, icon: Icon, label, onClick, href }) {
   if (href) {
     return (
-      <a href={href} target="_blank" rel="noopener noreferrer" className="mdp-btn" style={topBarButtonStyle(t)}>
+      <a href={href} className="mdp-btn" style={topBarButtonStyle(t)}>
         <Icon size={22} /> {label}
       </a>
     );
