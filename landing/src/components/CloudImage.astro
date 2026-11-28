@@ -1,0 +1,23 @@
+---
+// Foto da Cloudinary con srcset: il browser scarica solo la misura che serve.
+// class = classe del contenitore <picture> (layout e animazioni, global.css).
+import { CLOUD, PHOTOS } from "../images.js";
+const { name, alt, widths = [480, 800, 1200], sizes = "100vw", class: wrapClass, eager = false } = Astro.props;
+const photo = PHOTOS[name];
+if (!photo) throw new Error(`Foto mancante: ${name}`);
+const list = widths.filter((w) => w <= photo.width * 1.5);
+const url = (w) => `${CLOUD}/f_auto,q_auto,c_limit,w_${w}/${photo.id}`;
+---
+<picture class={wrapClass}>
+  <img
+    src={url(list[list.length - 1])}
+    srcset={list.map((w) => `${url(w)} ${w}w`).join(", ")}
+    sizes={sizes}
+    alt={alt}
+    width={photo.width}
+    height={photo.height}
+    loading={eager ? "eager" : "lazy"}
+    decoding="async"
+    fetchpriority={eager ? "high" : undefined}
+  />
+</picture>

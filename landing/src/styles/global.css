@@ -97,7 +97,9 @@ p { margin: 0; }
 /* ------------------------------------------------------------ hero */
 .hero {
   width: var(--wrap); margin: 0 auto;
-  min-height: calc(100dvh - 72px);
+  /* alta quanto lo schermo, ma non oltre: a zoom basso (schermi grandi)
+     niente fasce vuote sopra e sotto il titolo */
+  min-height: min(calc(100dvh - 72px), 820px);
   display: grid; grid-template-columns: 1fr 1.25fr; gap: clamp(1.5rem, 4vw, 4rem); align-items: center;
   padding: 2rem 0 3rem;
 }

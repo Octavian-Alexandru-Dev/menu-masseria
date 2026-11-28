@@ -2,27 +2,20 @@
 // La landing della Masseria della Piana in una lingua (props.lang).
 // Ogni lingua è una pagina statica a sé (/, /en/, /es/, /de/, /fr/): Google
 // le indicizza tutte, e il cambio lingua è un semplice link.
-import { Picture } from "astro:assets";
+import CloudImage from "./CloudImage.astro";
 import Icon from "./Icon.astro";
 import { LANGS, LANG_NAMES, OG_LOCALE, content } from "../i18n/content.js";
 import form from "../i18n/form.json";
 import "../styles/global.css";
+import landingJs from "../scripts/landing.js?raw";
+import { CLOUD, PHOTOS } from "../images.js";
 
-import sala from "../assets/foto/sala.jpg";
-import campi from "../assets/foto/campi.jpg";
-import stalla from "../assets/foto/stalla.jpg";
-import caseificio from "../assets/foto/caseificio.jpg";
-import biogas from "../assets/foto/biogas.jpg";
-import carne from "../assets/foto/piatto-carne.jpg";
-import mozzarella from "../assets/foto/mozzarella.jpg";
-import formaggi from "../assets/foto/formaggi.jpg";
-import sala2 from "../assets/foto/sala-2.jpg";
 
 const { lang } = Astro.props;
 const t = content[lang];
 const f = form[lang];
-const SITE = "https://masseria-della-piana.it";
-const pathOf = (l) => (l === "it" ? "/" : `/${l}/`);
+const SITE = "https://www.masseria-della-piana.it"; // l'hosting reindirizza qui
+const pathOf = (l) => (l === "it" ? "/" : `/${l}.html`);
 const url = `${SITE}${pathOf(lang)}`;
 
 const MENU_URL = "https://menu.masseria-della-piana.it/";
@@ -41,7 +34,7 @@ const socials = [
   { href: "https://www.instagram.com/fattoriadellapiana/", label: "Instagram", aria: f.ariaInstagram, icon: "instagram-logo" },
   { href: "https://www.facebook.com/FattoriaDellaPiana", label: "Facebook", aria: f.ariaFacebook, icon: "facebook-logo" },
 ];
-const stepPhotos = [campi, stalla, caseificio];
+const stepPhotos = ["campi", "stalla", "caseificio"];
 const stepIcons = ["plant", "cow", "cheese"];
 const serviceIcons = ["tree", "car", "baby", "wheelchair"];
 
@@ -88,7 +81,7 @@ const jsonLd = {
   <meta property="og:description" content={t.metaDescription} />
   <meta property="og:url" content={url} />
   <meta property="og:locale" content={OG_LOCALE[lang]} />
-  <meta property="og:image" content={`${SITE}/og-sala.jpg`} />
+  <meta property="og:image" content={`${CLOUD}/f_jpg,q_auto,c_fill,w_1200,h_630/${PHOTOS.sala.id}`} />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content={t.heroAlt} />
@@ -143,7 +136,7 @@ const jsonLd = {
         </div>
       </div>
       <div class="hero-media">
-        <Picture src={sala} alt={t.heroAlt} widths={[640, 960, 1200]} sizes="(min-width: 900px) 55vw, 100vw" formats={["avif", "webp"]} loading="eager" fetchpriority="high" />
+        <CloudImage name="sala" alt={t.heroAlt} sizes="(min-width: 900px) 55vw, 100vw" widths={[640, 960, 1280]} eager />
       </div>
     </section>
 
@@ -164,7 +157,7 @@ const jsonLd = {
       <ol class="steps">
         {t.steps.map(([title, text], i) => (
           <li class={`step step-${i} reveal`}>
-            <Picture src={stepPhotos[i]} alt={t.stepsAlt[i]} widths={[480, 800]} sizes="(min-width: 900px) 33vw, 100vw" formats={["avif", "webp"]} />
+            <CloudImage name={stepPhotos[i]} alt={t.stepsAlt[i]} sizes="(min-width: 900px) 33vw, 100vw" widths={[480, 800, 1200]} />
             <h3><Icon name={stepIcons[i]} /> {title}</h3>
             <p>{text}</p>
           </li>
@@ -174,7 +167,7 @@ const jsonLd = {
 
     <section class="section sustain">
       <div class="sustain-media reveal">
-        <Picture src={biogas} alt={t.sustainAlt} widths={[480, 723]} sizes="(min-width: 900px) 40vw, 100vw" formats={["avif", "webp"]} />
+        <CloudImage name="biogas" alt={t.sustainAlt} sizes="(min-width: 900px) 40vw, 100vw" widths={[480, 800, 1200]} />
       </div>
       <div class="sustain-text reveal">
         <h2>{t.sustainTitle}</h2>
@@ -196,14 +189,14 @@ const jsonLd = {
         <a class="btn btn-dark" href={MENU_URL}><Icon name="book-open-text" size={18} /> {t.ctaMenu}</a>
       </div>
       <div class="mosaic">
-        <Picture pictureAttributes={{ class: "m-a reveal" }} src={carne} alt={t.kitchenAlt[0]} widths={[480, 900]} sizes="(min-width: 900px) 30vw, 100vw" formats={["avif", "webp"]} />
-        <Picture pictureAttributes={{ class: "m-b reveal" }} src={mozzarella} alt={t.kitchenAlt[1]} widths={[400, 700]} sizes="(min-width: 900px) 22vw, 50vw" formats={["avif", "webp"]} />
-        <Picture pictureAttributes={{ class: "m-c reveal" }} src={formaggi} alt={t.kitchenAlt[2]} widths={[400, 700]} sizes="(min-width: 900px) 22vw, 50vw" formats={["avif", "webp"]} />
+        <CloudImage name="piatto-carne" alt={t.kitchenAlt[0]} class="m-a reveal" sizes="(min-width: 900px) 30vw, 100vw" widths={[480, 800, 1200]} />
+        <CloudImage name="mozzarella" alt={t.kitchenAlt[1]} class="m-b reveal" sizes="(min-width: 900px) 22vw, 50vw" widths={[480, 800, 1200]} />
+        <CloudImage name="formaggi" alt={t.kitchenAlt[2]} class="m-c reveal" sizes="(min-width: 900px) 22vw, 50vw" widths={[480, 800, 1200]} />
       </div>
     </section>
 
     <section class="room">
-      <Picture pictureAttributes={{ class: "room-bg" }} src={sala2} alt={t.roomAlt} widths={[800, 1200]} sizes="100vw" formats={["avif", "webp"]} />
+      <CloudImage name="sala-2" alt={t.roomAlt} class="room-bg" sizes="100vw" widths={[480, 800, 1200]} />
       <div class="room-card reveal">
         <h2>{t.roomTitle}</h2>
         <p class="body">{t.roomText}</p>
@@ -308,6 +301,6 @@ const jsonLd = {
     <p>© <span id="year">{new Date().getFullYear()}</span> Masseria della Piana, Contrada Sovereto, 89020 Candidoni (RC)</p>
   </footer>
 
-  <script>import "../scripts/landing.js";</script>
+  <script type="module" is:inline set:html={landingJs} />
 </body>
 </html>

@@ -3,13 +3,13 @@ import { test, expect } from "@playwright/test";
 // La landing (src/components/Landing.astro): presentazione della Fattoria e
 // della Masseria, tutto il percorso porta a prenotare (modulo → WhatsApp).
 
-const LANGS = { "/": "it", "/en/": "en", "/es/": "es", "/de/": "de", "/fr/": "fr" };
+const LANGS = { "/": "it", "/en.html": "en", "/es.html": "es", "/de.html": "de", "/fr.html": "fr" };
 
 test("cinque lingue, ognuna una pagina statica con canonical e hreflang", async ({ page }) => {
   for (const [path, lang] of Object.entries(LANGS)) {
     await page.goto(path);
     await expect(page.locator("html")).toHaveAttribute("lang", lang);
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `https://masseria-della-piana.it${path}`);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `https://www.masseria-della-piana.it${path}`);
     await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(6);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const ld = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
@@ -29,7 +29,7 @@ test("il cambio lingua porta alla pagina tradotta", async ({ page }) => {
   await page.goto("/");
   await page.locator(".lang summary").click();
   await page.getByRole("link", { name: "English" }).click();
-  await expect(page).toHaveURL(/\/en\/$/);
+  await expect(page).toHaveURL(/\/en(\.html)?$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("The cooking of Fattoria della Piana");
 });
 
@@ -50,7 +50,7 @@ test("il modulo segnala i campi mancanti e non apre WhatsApp", async ({ page }) 
 });
 
 test("il modulo compilato apre WhatsApp con la richiesta in italiano", async ({ page }) => {
-  await page.goto("/en/#prenota");
+  await page.goto("/en.html#prenota");
   let target = null;
   await page.route("https://wa.me/**", (route) => { target = route.request().url(); route.fulfill({ status: 200, body: "ok" }); });
   await page.getByLabel("Full name").fill("Mario Rossi");
@@ -87,7 +87,16 @@ test("nessuno scorrimento orizzontale e nessun errore in console", async ({ page
 });
 
 test("robots.txt e sitemap con le cinque lingue", async ({ request }) => {
-  expect(await (await request.get("/robots.txt")).text()).toContain("Sitemap: https://masseria-della-piana.it/sitemap.xml");
+  expect(await (await request.get("/robots.txt")).text()).toContain("Sitemap: https://www.masseria-della-piana.it/sitemap.xml");
   const xml = await (await request.get("/sitemap.xml")).text();
-  for (const p of Object.keys(LANGS)) expect(xml).toContain(`<loc>https://masseria-della-piana.it${p}</loc>`);
+  for (const p of Object.keys(LANGS)) expect(xml).toContain(`<loc>https://www.masseria-della-piana.it${p}</loc>`);
+});
+
+test("pochi file, tutti nella cartella principale, foto da Cloudinary", async ({ page }) => {
+  await page.goto("/");
+  const local = await page.evaluate(() => [...document.querySelectorAll("link[rel=stylesheet][href^='/'], script[src^='/'], img[src^='/']")].map((e) => e.getAttribute("href") || e.getAttribute("src")).filter((u) => u.split("/").length > 2));
+  expect(local).toEqual([]);
+  const photos = await page.locator("main img").evaluateAll((imgs) => imgs.map((i) => i.currentSrc || i.src));
+  expect(photos.length).toBeGreaterThan(5);
+  for (const src of photos) expect(src).toContain("res.cloudinary.com");
 });
