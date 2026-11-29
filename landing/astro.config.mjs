@@ -1,12 +1,12 @@
 // Landing della Masseria: Astro compila tutto in HTML statico (dist/),
 // che il pre-push carica su Tophost via FTP (scripts/ftp-deploy-landing.sh).
-// Pochi file e tutti nella cartella principale (index.html, en.html, …):
-// l'FTP di Tophost non lascia gestire sottocartelle e lo spazio è poco.
-// Stile e script stanno dentro ogni pagina, le foto su Cloudinary (images.js).
+// Pagine nella cartella principale (index.html, en.html, …); stile, script e
+// caratteri in _astro/ con il nome che cambia a ogni modifica, così il
+// browser li tiene in memoria tra una lingua e l'altra. Foto su Cloudinary.
 import { defineConfig } from "astro/config";
 
 export default defineConfig({
   site: "https://www.masseria-della-piana.it",
   trailingSlash: "ignore",
-  build: { format: "file", inlineStylesheets: "always" },
+  build: { format: "file", inlineStylesheets: "never" },
 });

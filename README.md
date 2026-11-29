@@ -342,7 +342,8 @@ firestore.rules" section in [`CLAUDE.md`](CLAUDE.md) for a gotcha worth
 knowing (a rules change needs that workflow to run at least once before
 it's live). The landing page (`landing/`, an [Astro](https://astro.build) site in five
 languages compiled to static HTML: `cd landing && npm run dev` to preview,
-`npm test` for its Playwright tests) is built and published
+`npm test` for its Playwright tests; restaurant facts such as phone, hours and
+address live in one place, `landing/src/data/restaurant.js`) is built and published
 separately via FTP to the Tophost hosting for the main domain, through a
 local `pre-push` git hook (`.githooks/pre-push` +
 `scripts/ftp-deploy-landing.sh`) — never from CI, since Tophost blocks FTP

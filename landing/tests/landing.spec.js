@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 
 // La landing (src/components/Landing.astro): presentazione della Fattoria e
 // della Masseria, tutto il percorso porta a prenotare (modulo → WhatsApp).
+// Dati del ristorante in src/data/restaurant.js.
 
 const LANGS = { "/": "it", "/en.html": "en", "/es.html": "es", "/de.html": "de", "/fr.html": "fr" };
 
@@ -67,6 +68,7 @@ test("il modulo compilato apre WhatsApp con la richiesta in italiano", async ({ 
   expect(text).toContain("Nome: Mario Rossi");
   expect(text).toContain("Ora: 13:00");
   expect(text).toContain(`Data: ${d.split("-").reverse().join("/")}`);
+  expect(text).toContain("Lingua del cliente: inglese");
 });
 
 test("su telefono la barra 'Prenota' sparisce quando il modulo è sullo schermo", async ({ page, isMobile }) => {
@@ -92,11 +94,98 @@ test("robots.txt e sitemap con le cinque lingue", async ({ request }) => {
   for (const p of Object.keys(LANGS)) expect(xml).toContain(`<loc>https://www.masseria-della-piana.it${p}</loc>`);
 });
 
-test("pochi file, tutti nella cartella principale, foto da Cloudinary", async ({ page }) => {
+// Cambiato: prima stile e script stavano dentro ogni pagina perché Tophost non
+// accettava sottocartelle; ora le accetta, quindi stile e caratteri stanno in
+// /_astro/ (condivisi tra le lingue). Resta il vincolo: nessun'altra cartella.
+test("file locali solo nella cartella principale o in /_astro/, foto da Cloudinary", async ({ page }) => {
   await page.goto("/");
-  const local = await page.evaluate(() => [...document.querySelectorAll("link[rel=stylesheet][href^='/'], script[src^='/'], img[src^='/']")].map((e) => e.getAttribute("href") || e.getAttribute("src")).filter((u) => u.split("/").length > 2));
-  expect(local).toEqual([]);
+  const local = await page.evaluate(() => [...document.querySelectorAll("link[rel=stylesheet][href^='/'], script[src^='/'], img[src^='/']")].map((e) => e.getAttribute("href") || e.getAttribute("src")));
+  for (const u of local) expect(u.split("/").length === 2 || u.startsWith("/_astro/"), u).toBe(true);
   const photos = await page.locator("main img").evaluateAll((imgs) => imgs.map((i) => i.currentSrc || i.src));
   expect(photos.length).toBeGreaterThan(5);
   for (const src of photos) expect(src).toContain("res.cloudinary.com");
+});
+
+test("carattere Roboto dal sito stesso, nessuna richiesta a Google prima del consenso", async ({ page }) => {
+  const google = [];
+  page.on("request", (r) => { if (/google(apis)?\.com|gstatic\.com/.test(r.url())) google.push(r.url()); });
+  await page.goto("/");
+  await page.locator(".map").scrollIntoViewIfNeeded();
+  await page.waitForLoadState("networkidle");
+  expect(google).toEqual([]);
+  expect(await page.evaluate(async () => { await document.fonts.ready; return document.fonts.check("700 16px Roboto"); })).toBe(true);
+});
+
+test("la mappa di Google si carica solo dopo il clic", async ({ page }) => {
+  await page.goto("/");
+  const map = page.locator(".map");
+  await map.scrollIntoViewIfNeeded();
+  await expect(map.locator("iframe")).toHaveCount(0);
+  await expect(map.getByRole("link", { name: /Indicazioni stradali/ })).toHaveAttribute("href", /google\.com\/maps/);
+  await page.route("https://www.google.com/maps/embed**", (route) => route.fulfill({ status: 200, body: "mappa" }));
+  await map.getByRole("button", { name: "Mostra la mappa" }).click();
+  await expect(map.locator("iframe")).toHaveAttribute("src", /google\.com\/maps\/embed/);
+  await expect(map.locator("iframe")).toHaveAttribute("title", /Masseria della Piana/);
+});
+
+test.describe("senza JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+  test("tutti i blocchi sono visibili", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("heading", { name: "Dove siamo" }).scrollIntoViewIfNeeded();
+    const hidden = await page.locator(".reveal").evaluateAll((els) => els.filter((e) => getComputedStyle(e).opacity !== "1").length);
+    expect(hidden).toBe(0);
+  });
+});
+
+test("in stampa tutti i blocchi sono visibili anche senza scorrere", async ({ page }) => {
+  await page.goto("/");
+  await page.emulateMedia({ media: "print" });
+  const hidden = await page.locator(".reveal").evaluateAll((els) => els.filter((e) => getComputedStyle(e).opacity !== "1").length);
+  expect(hidden).toBe(0);
+  await expect(page.locator(".nav")).toBeHidden();
+});
+
+test("dati per Google: solo il pranzo come orario fisso, la cena è su prenotazione", async ({ page }) => {
+  await page.goto("/");
+  const ld = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+  expect(ld.openingHoursSpecification).toHaveLength(1);
+  expect(ld.openingHoursSpecification[0]).toMatchObject({ opens: "12:30", closes: "15:00" });
+  await expect(page.locator(".hours dd").first()).toHaveText("12:30 - 15:00");
+  expect(await page.locator("#b-time option[value]:not([value=''])").first().getAttribute("value")).toBe("12:30");
+});
+
+test("per oggi gli orari già passati non si possono scegliere", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-01T14:00:00"));
+  await page.goto("/#prenota");
+  await page.locator("#b-date").fill("2026-12-02");
+  await page.locator("#b-time").selectOption("13:00");
+  await page.locator("#b-date").fill("2026-12-01");
+  await page.locator("#b-date").dispatchEvent("change");
+  await expect(page.locator("#b-time")).toHaveValue("");
+  await expect(page.locator("#b-time option[value='14:15']")).toBeDisabled();
+  await expect(page.locator("#b-time option[value='14:30']")).toBeEnabled();
+  await expect(page.locator("#b-time option[value='20:00']")).toBeEnabled();
+});
+
+test("scelta rapida del numero di persone", async ({ page }) => {
+  await page.goto("/#prenota");
+  const group = page.getByRole("group", { name: "Scelta rapida del numero di persone" });
+  await group.getByRole("button", { name: "4" }).click();
+  await expect(page.locator("#b-people")).toHaveValue("4");
+  await expect(group.getByRole("button", { name: "4" })).toHaveAttribute("aria-pressed", "true");
+  await page.locator("#b-people").fill("9");
+  await expect(group.getByRole("button", { name: "4" })).toHaveAttribute("aria-pressed", "false");
+});
+
+test("il link WhatsApp veloce saluta nella lingua della pagina", async ({ page }) => {
+  await page.goto("/en.html");
+  const href = await page.locator("[data-wa-quick]").getAttribute("href");
+  expect(new URL(href).searchParams.get("text")).toBe("Hello! I would like some information about booking a table.");
+});
+
+test("l'anno nel piè di pagina è quello corrente", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2031-03-01T10:00:00"));
+  await page.goto("/");
+  await expect(page.locator("#year")).toHaveText("2031");
 });

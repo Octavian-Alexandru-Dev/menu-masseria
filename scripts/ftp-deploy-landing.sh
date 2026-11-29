@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Compila la landing (landing/, Astro) e carica landing/dist/ su Tophost
-# via FTPS (pochi file, tutti nella cartella principale; foto su Cloudinary).
+# via FTPS (pagine nella cartella principale, stile e caratteri in _astro/,
+# foto su Cloudinary).
 #
 # Credenziali: se invocato tramite `bws run` (vedi .githooks/pre-push),
 # FTP_HOST/FTP_USERNAME/FTP_PASSWORD sono già nell'ambiente. Altrimenti,
@@ -39,9 +40,12 @@ CURL_FTP=(curl -sS --connect-timeout 10 --ssl-reqd -k --tlsv1.2 --tls-max 1.2 --
 #  i trasferimenti su TLS 1.3 per file oltre poche decine di KB.
 #  -k: il certificato del server FTP è un wildcard condiviso (*.th.seeweb.it).
 
-# Immagini già sul server con la stessa dimensione (logo, icone): non si
-# ricaricano. Le pagine .html si caricano sempre.
-REMOTE="$("${CURL_FTP[@]}" "ftp://${FTP_HOST}/" 2>/dev/null | awk '$1 !~ /^d/ {print $NF " " $5}')"
+# Si caricano solo i file cambiati dall'ultima pubblicazione riuscita:
+# landing/.deploy-cache (non committato) tiene "percorso sha1" di ciò che è
+# già sul server. Senza cache si ricarica tutto una volta.
+CACHE="$REPO_ROOT/landing/.deploy-cache"
+touch "$CACHE"
+NEW_CACHE="$(mktemp)"
 
 # Un file per connessione, con una pausa tra l'uno e l'altro: questo
 # ProFTPD accetta una sola scrittura per connessione e blocca per un po'
@@ -50,20 +54,35 @@ FAILED=0
 COUNT=0
 while IFS= read -r f; do
   f="${f#./}"
-  size=$(wc -c < "$f" | tr -d ' ')
-  if [[ "$f" =~ \.(png|jpg|webp)$ ]] && grep -qxF "$f $size" <<< "$REMOTE"; then continue; fi
+  sum="$(shasum "$f" | cut -d' ' -f1)"
+  if grep -qxF "$f $sum" "$CACHE"; then echo "$f $sum" >> "$NEW_CACHE"; continue; fi
   [ "$COUNT" -gt 0 ] && sleep 5
   COUNT=$((COUNT + 1))
   echo "FTP deploy: carico $f"
-  if ! "${CURL_FTP[@]}" -T "$f" "ftp://${FTP_HOST}/$f"; then
+  if "${CURL_FTP[@]}" --ftp-create-dirs -T "$f" "ftp://${FTP_HOST}/$f"; then
+    echo "$f $sum" >> "$NEW_CACHE"
+  else
     echo "FTP deploy: upload di $f fallito." >&2
     FAILED=1
   fi
 done < <(find . -type f | sort)
+mv "$NEW_CACHE" "$CACHE"
+
+# _astro/ contiene file con l'impronta nel nome: quelli che la build non
+# produce più sono vecchi e si cancellano dal server.
+if [ "$FAILED" = "0" ]; then
+  while IFS= read -r old; do
+    [ -z "$old" ] && continue
+    [ -f "_astro/$old" ] && continue
+    sleep 5
+    echo "FTP deploy: rimuovo _astro/$old (vecchia versione)"
+    "${CURL_FTP[@]}" -o /dev/null -Q "DELE _astro/$old" "ftp://${FTP_HOST}/" || true
+  done < <("${CURL_FTP[@]}" --list-only "ftp://${FTP_HOST}/_astro/" 2>/dev/null | tr -d '\r' | grep -v '^\.\{1,2\}$')
+fi
 
 if [ "$FAILED" = "1" ]; then
   echo "FTP deploy: alcuni file non sono stati caricati (rete o limiti del server FTP). Il push su git è comunque andato a buon fine: rilancia 'scripts/ftp-deploy-landing.sh' tra qualche minuto." >&2
   exit 0
 fi
 
-echo "FTP deploy: landing/dist pubblicata su ${FTP_HOST}."
+echo "FTP deploy: landing/dist pubblicata su ${FTP_HOST} ($COUNT file caricati)."

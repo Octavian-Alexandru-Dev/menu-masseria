@@ -1,0 +1,2658 @@
+{
+  "footerNote": "Fattoria della Piana",
+  "tagline": "Sapori autentici dalla nostra terra alla vostra tavola",
+  "location": "Candidoni (RC) · Calabria",
+  "reviewLinks": {
+    "google": {
+      "visible": true,
+      "url": "https://search.google.com/local/writereview?placeid=ChIJ2fN-wtETFRMR6-lHkqwbrD0"
+    },
+    "tripadvisor": {
+      "visible": true,
+      "url": "https://www.tripadvisor.it/Restaurant_Review-g2282898-d4770660-Reviews-Masseria_della_Piana-Rosarno_Province_of_Reggio_Calabria_Calabria.html"
+    }
+  },
+  "theme": "minimal",
+  "restaurantName": "Masseria della Piana",
+  "categories": [
+    {
+      "subtitle": "Le nostre combinazioni",
+      "visible": true,
+      "items": [
+        {
+          "description": "Antipasto completo + Primo del giorno + Grigliata mista",
+          "id": "i1",
+          "visible": true,
+          "image": "",
+          "tag": "PIÙ RICHIESTO",
+          "price": "22,00",
+          "name": "Menù completo ",
+          "searchTags": "Pasta, Formaggio, Grigliato"
+        },
+        {
+          "description": "Antipasto completo + Primo del giorno",
+          "tag": "",
+          "price": "16,00",
+          "image": "",
+          "name": "Menù Primo",
+          "id": "i2",
+          "visible": true,
+          "searchTags": "Pasta, Formaggio"
+        },
+        {
+          "id": "i3",
+          "name": "Menù Grigliata ",
+          "description": "Antipasto + Grigliata mista",
+          "visible": true,
+          "price": "20,00",
+          "image": "",
+          "searchTags": "Grigliato"
+        }
+      ],
+      "name": "I Nostri Menù",
+      "id": "cat-menu"
+    },
+    {
+      "items": [
+        {
+          "price": "12,00",
+          "visible": true,
+          "image": "",
+          "description": "Antipasto freddo, penne al pomodoro, cotoletta di pollo e patatine fritte.",
+          "name": "Menu baby completo",
+          "id": "i4",
+          "searchTags": "Bambini, Pasta, Fritto"
+        },
+        {
+          "visible": true,
+          "name": "Penne al pomodoro",
+          "description": "",
+          "price": "5,00",
+          "id": "i5",
+          "image": "",
+          "searchTags": "Bambini, Pasta, Vegetariano"
+        },
+        {
+          "description": "",
+          "visible": true,
+          "name": "Cotolette di pollo e patatine fritte",
+          "image": "",
+          "price": "8,00",
+          "id": "i6",
+          "searchTags": "Bambini, Fritto"
+        }
+      ],
+      "id": "cat-baby",
+      "visible": true,
+      "name": "Menù Baby",
+      "subtitle": "Per i più piccoli"
+    },
+    {
+      "subtitle": "Piatti di apertura",
+      "id": "cat-antipasti",
+      "items": [
+        {
+          "visible": true,
+          "price": "12,00",
+          "id": "i7",
+          "name": "Antipasto completo",
+          "image": "",
+          "description": "Degustazione di alcuni tra i nostri migliori formaggi, bocconcino e ricottina freschi e tris di caldi dalla cucina secondo la disponibilità stagionale.",
+          "searchTags": "Formaggio, Nostra produzione"
+        },
+        {
+          "image": "",
+          "description": "",
+          "price": "8,00",
+          "visible": true,
+          "name": "Antipasto freddo",
+          "id": "i8"
+        },
+        {
+          "name": "Tagliere di formaggi Riserva",
+          "visible": true,
+          "id": "i9",
+          "description": "",
+          "image": "",
+          "price": "8,00",
+          "searchTags": "Formaggio, Vegetariano, Da condividere, Nostra produzione"
+        }
+      ],
+      "visible": true,
+      "name": "Antipasti"
+    },
+    {
+      "items": [
+        {
+          "name": "Paccheri alla Norma",
+          "id": "i10",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788640345/menu/emegflp9evf6nwe4jfuq.png",
+          "price": "6,00",
+          "visible": false,
+          "description": "Paccheri freschi con sugo di pomodoro, melanzane fritte a cubetti e ricotta salata affumicata.",
+          "searchTags": "Pasta, Vegetariano"
+        },
+        {
+          "visible": true,
+          "description": "",
+          "name": "Paccheri freschi con ragù di salsiccia",
+          "price": "6,00",
+          "staffOnly": false,
+          "image": "",
+          "id": "2gowd9az",
+          "searchTags": "Pasta, Maiale"
+        },
+        {
+          "image": "",
+          "price": "6,00",
+          "name": "Primo del giorno ",
+          "staffOnly": false,
+          "description": "",
+          "id": "7uqssm4n",
+          "visible": false,
+          "searchTags": "Pasta"
+        },
+        {
+          "id": "iwigbfb7",
+          "price": "6,00",
+          "image": "",
+          "description": "",
+          "staffOnly": false,
+          "name": "Scialatielli con crema di ",
+          "visible": false,
+          "searchTags": "Pasta"
+        },
+        {
+          "description": "",
+          "id": "em5vapkv",
+          "visible": false,
+          "price": "6,00",
+          "staffOnly": false,
+          "image": "",
+          "name": "Scialatielli freschi con salsiccia e melanzane ",
+          "searchTags": "Pasta, Maiale"
+        }
+      ],
+      "visible": true,
+      "name": "Primi",
+      "subtitle": "Dalla nostra cucina",
+      "id": "cat-primi"
+    },
+    {
+      "name": "Secondi",
+      "subtitle": "Le nostre carni",
+      "id": "cat-secondi",
+      "items": [
+        {
+          "description": "",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788638271/menu/c3j1av4tqla7jdsvtklp.png",
+          "price": "18,00",
+          "id": "i12",
+          "tag": "PIÙ RICHIESTO",
+          "name": "Tagliata (280 gr. ca)",
+          "visible": true,
+          "searchTags": "Manzo, Grigliato"
+        },
+        {
+          "description": "Il secondo ideale per chi vuole assaporare un po' di tutto. Una ricca selezione delle nostre carni, per gustare in un unico piatto i sapori genuini e autentici che caratterizzano la nostra cucina.",
+          "tag": "",
+          "visible": true,
+          "price": "8,00",
+          "id": "i11",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788639683/menu/c58vzlteufapmsljbrb1.png",
+          "name": "Grigliata mista",
+          "searchTags": "Grigliato"
+        },
+        {
+          "id": "i13",
+          "name": "Fettina di scottona grigliata",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788639968/menu/kc7cqi2wpsxz8xiqp2dg.png",
+          "price": "10,00",
+          "visible": true,
+          "description": "",
+          "searchTags": "Manzo, Grigliato"
+        },
+        {
+          "price": "8,00",
+          "visible": true,
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788640155/menu/kttwvv06xa8jhxthslqy.png",
+          "id": "i14",
+          "name": "Costoletta di maiale grigliata",
+          "description": "",
+          "searchTags": "Maiale, Grigliato"
+        },
+        {
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788642062/menu/iwxfgfufo6fsixlc8anz.png",
+          "price": "38,00",
+          "staffOnly": false,
+          "visible": false,
+          "name": "Costata 750g+",
+          "tag": "Per 2 persone ",
+          "id": "0wmenmkj",
+          "description": "Costata ottenuta da bovini allevati direttamente nella nostra azienda, sottoposta a un'attenta frollatura per esaltarne tenerezza, succosità e profondità aromatica. Cotta alla griglia, regala un gusto intenso e autentico",
+          "searchTags": "Manzo, Grigliato, Da condividere, Nostra produzione"
+        },
+        {
+          "name": "T - bone 1100g+",
+          "description": "T - bone ottenuta da bovini allevati direttamente nella nostra azienda, sottoposta a un'attenta frollatura per esaltarne tenerezza, succosità e profondità aromatica. Cotta alla griglia, regala un gusto intenso e autentico.",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788642152/menu/pejiud0gcu1d7wesw5vn.png",
+          "visible": false,
+          "price": "56,00",
+          "staffOnly": false,
+          "id": "fipij6l9",
+          "tag": "Per 2 persone ",
+          "searchTags": "Manzo, Grigliato, Da condividere, Nostra produzione"
+        }
+      ],
+      "visible": true
+    },
+    {
+      "items": [
+        {
+          "name": "Costata 750g+",
+          "description": "Costata ottenuta da bovini allevati direttamente nella nostra azienda, sottoposta a un'attenta frollatura per esaltarne tenerezza, succosità e profondità aromatica. Cotta alla griglia, regala un gusto intenso e autentico.",
+          "visible": true,
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788637770/menu/jsffmr5dorcbavvn0sd8.png",
+          "id": "i18",
+          "price": "38,00",
+          "tag": "Per 2 persone",
+          "searchTags": "Manzo, Grigliato, Da condividere, Nostra produzione"
+        },
+        {
+          "visible": true,
+          "name": "T - bone 1100g+",
+          "tag": "Per 2 persone",
+          "description": "T - bone ottenuta da bovini allevati direttamente nella nostra azienda, sottoposta a un'attenta frollatura per esaltarne tenerezza, succosità e profondità aromatica. Cotta alla griglia, regala un gusto intenso e autentico.",
+          "price": "56,00",
+          "staffOnly": false,
+          "id": "s6t6t4m1",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788638939/menu/t1uacv8ilnywyhiw7gis.png",
+          "searchTags": "Manzo, Grigliato, Da condividere, Nostra produzione"
+        },
+        {
+          "id": "i19",
+          "name": "Stinco di Suino al forno",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788637126/menu/kbv0dkikpbeupyfcqrlm.png",
+          "price": "12,00",
+          "description": "Un grande classico della tradizione: stinco di maiale marinato e cotto lentamente al forno, servito con la sua crosta dorata e una carne che si scioglie in bocca.",
+          "visible": true,
+          "searchTags": "Maiale, Al forno"
+        },
+        {
+          "description": "",
+          "price": "SU RICHIESTA",
+          "visible": true,
+          "id": "i20",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788639639/menu/bazhfhjnkog9m2snxvnw.jpg",
+          "name": "Agnello al forno con patate",
+          "searchTags": "Agnello, Al forno"
+        },
+        {
+          "description": "",
+          "id": "i21",
+          "visible": true,
+          "price": "10,00",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788637175/menu/nzz6jaljh52vhschs0mm.jpg",
+          "name": "Arrosticini di agnello 6pz",
+          "searchTags": "Agnello, Grigliato"
+        }
+      ],
+      "subtitle": "Preparati con anticipo, per garantire freschezza e cura nella lavorazione, nel rispetto della tradizione.",
+      "name": "Su Prenotazione",
+      "id": "cat-prenotazione",
+      "visible": true
+    },
+    {
+      "items": [
+        {
+          "id": "i15",
+          "name": "Patatine fritte",
+          "image": "",
+          "price": "3,00",
+          "visible": true,
+          "description": "",
+          "searchTags": "Fritto, Vegetariano, Bambini"
+        },
+        {
+          "id": "i16",
+          "name": "Insalata verde",
+          "description": "",
+          "image": "",
+          "price": "3,00",
+          "visible": true,
+          "searchTags": "Vegetariano"
+        },
+        {
+          "description": "",
+          "name": "Patate al forno",
+          "id": "i17",
+          "price": "3,50",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788639663/menu/ayuefu1en13pepbofsco.jpg",
+          "visible": true,
+          "searchTags": "Al forno, Vegetariano"
+        }
+      ],
+      "subtitle": "Accompagnamenti",
+      "name": "Contorni",
+      "visible": true,
+      "id": "cat-contorni"
+    },
+    {
+      "name": "Bibite e Birre",
+      "items": [
+        {
+          "visible": true,
+          "price": "2,00",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788637256/menu/pxgltmkb7f4bwxicbk8v.jpg",
+          "description": "Naturale o Frizzante.",
+          "name": "Acqua Minerale 75cl",
+          "id": "i23",
+          "searchTags": "Bibita, Senza alcol"
+        },
+        {
+          "price": "2,00",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788637263/menu/barmzsugvxuxsukvjswq.png",
+          "visible": true,
+          "id": "i24",
+          "description": "",
+          "name": "Coca-Cola 33cl",
+          "searchTags": "Bibita, Senza alcol"
+        },
+        {
+          "price": "2,00",
+          "id": "i25",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788637267/menu/xa0jgwoqqnhxxrm3wgme.jpg",
+          "visible": true,
+          "name": "Coca-Cola Zero 33cl",
+          "description": "",
+          "searchTags": "Bibita, Senza alcol"
+        },
+        {
+          "id": "i26",
+          "name": "Coca-Cola 1,5L",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788637273/menu/miy0ktoeppwqpf89ypbd.jpg",
+          "price": "4,00",
+          "visible": true,
+          "description": "",
+          "searchTags": "Bibita, Senza alcol"
+        },
+        {
+          "visible": true,
+          "price": "2,00",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788637280/menu/zuqziawbme4orhapa4jp.jpg",
+          "id": "i27",
+          "description": "",
+          "name": "Fanta 33cl",
+          "searchTags": "Bibita, Senza alcol"
+        },
+        {
+          "id": "i28",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788637292/menu/r8vzrrqk6kmgwo67talr.webp",
+          "name": "Chinotto 33cl",
+          "price": "2,00",
+          "description": "",
+          "visible": true,
+          "searchTags": "Bibita, Senza alcol"
+        },
+        {
+          "id": "i29",
+          "name": "Sprite 33cl",
+          "description": "",
+          "visible": true,
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788637298/menu/gtq2zbpjz5bxuibafvr5.png",
+          "price": "2,00",
+          "searchTags": "Bibita, Senza alcol"
+        },
+        {
+          "price": "5,00",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788637304/menu/wmwwxpdhmnwr5zlzasc4.jpg",
+          "description": "Bionda bavarese, gusto pieno e aromatico con equilibrio tra malto e luppolo. Gustala in boccale ghiacciato, come piace a noi!",
+          "visible": true,
+          "name": "Birra Paulaner alla spina media (50cl)",
+          "id": "i30",
+          "searchTags": "Birra"
+        },
+        {
+          "name": "Birra Paulaner alla spina piccola (30cl)",
+          "visible": true,
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788637309/menu/jsdicnzjqciwownge1ju.jpg",
+          "price": "3,00",
+          "description": "Bionda bavarese, gusto pieno e aromatico con equilibrio tra malto e luppolo. Gustala in boccale ghiacciato, come piace a noi!",
+          "id": "i31",
+          "searchTags": "Birra"
+        },
+        {
+          "name": "Cinzano Bitter Soda",
+          "description": "Aperitivo monodose a bassa gradazione. Dal colore rosso brillante, con bollicine frizzanti e l'inconfondibile sapore amarognolo.",
+          "visible": true,
+          "id": "i22",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788637251/menu/po3r7qhneeb9cl9fdfzb.png",
+          "price": "4,00",
+          "searchTags": "Aperitivo"
+        }
+      ],
+      "subtitle": "Selezione di bevande",
+      "visible": true,
+      "id": "cat-bibite"
+    },
+    {
+      "id": "cat-bollicine",
+      "subtitle": "Spumanti",
+      "visible": true,
+      "items": [
+        {
+          "name": "Almaneti, Brut metodo classico — Librandi",
+          "description": "Spumante metodo classico da uve Chardonnay. Il nome significa “anima del Neto” e rappresenta l'essenza delle zone fresche dell'omonima valle.",
+          "visible": true,
+          "id": "i32",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788635245/menu/a8rg28bxphootwmtsp31.png",
+          "price": "22,00",
+          "searchTags": "Spumante, Aperitivo, Tipico calabrese"
+        },
+        {
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788635584/menu/tu4b2gnsu9yz6vz3psrq.webp",
+          "staffOnly": false,
+          "visible": true,
+          "price": "10,00",
+          "name": "BANFI TENER  SAUVIGNON CHARDONNAY - BRUT",
+          "description": "",
+          "id": "wg72oivd",
+          "searchTags": "Spumante, Aperitivo"
+        },
+        {
+          "visible": true,
+          "id": "okmt1zka",
+          "price": "10,00",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788635266/menu/f6s1l2ydn0efw66ii4rz.webp",
+          "name": "BANFI TENER  SAUVIGNON CHARDONNAY - Extra Dry ",
+          "description": "",
+          "staffOnly": false,
+          "searchTags": "Spumante, Aperitivo"
+        }
+      ],
+      "name": "Bollicine"
+    },
+    {
+      "items": [
+        {
+          "name": "Caloanda IGT — Librandi",
+          "description": "Ricco, fruttato, avvolgente. Magliocco e Merlot in un'interpretazione moderna, morbido e dal tannino delicato. Ideale con antipasti rustici, salumi, formaggi e carni alla griglia.",
+          "visible": true,
+          "id": "i33",
+          "tag": "ROSSO",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788463534/menu/hgc1xwutnbqdrebcyygg.png",
+          "price": "15,00",
+          "searchTags": "Vino rosso, Tipico calabrese"
+        },
+        {
+          "price": "18,00",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788495697/menu/tuucntzlwbv2efd1lfjo.png",
+          "tag": "ROSSO",
+          "description": "100% Gaglioppo, di rara eleganza e piacevolezza. Perfetto con primi piatti importanti, carni arrosto e di cavallo.",
+          "id": "i34",
+          "visible": true,
+          "name": "Gaglioppo IGT — Statti",
+          "searchTags": "Vino rosso, Tipico calabrese"
+        },
+        {
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788495711/menu/alqeztm1kzenw6onsuzp.png",
+          "price": "25,00",
+          "name": "Gravello IGT — Librandi",
+          "visible": true,
+          "description": "Uvaggio di Gaglioppo e Cabernet Sauvignon. Elegante e strutturato, ideale con carni rosse, selvaggina e formaggi stagionati.",
+          "tag": "ROSSO",
+          "id": "i35",
+          "searchTags": "Vino rosso, Tipico calabrese"
+        },
+        {
+          "price": "25,00",
+          "tag": "ROSSO",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788635080/menu/zmut5hsgrnzipsy8zzli.png",
+          "id": "i36",
+          "description": "Il miglior Gaglioppo di cantina Librandi, da vecchie viti ad alberello. Strutturato e persistente, note speziate e tannini eleganti.",
+          "visible": true,
+          "name": "Duca Sanfelice Cirò DOC Riserva",
+          "searchTags": "Vino rosso, Tipico calabrese"
+        },
+        {
+          "name": "Terre Lontane IGT — Librandi",
+          "tag": "ROSATO",
+          "visible": true,
+          "id": "i37",
+          "price": "15,00",
+          "description": "Gaglioppo e Cabernet Franc: rosato delicato, vellutato e fruttato. Ideale con antipasti rustici, formaggi freschi, verdure e carni bianche.",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788495736/menu/jqvw0lqf1suzcebez23o.png",
+          "searchTags": "Vino rosato, Tipico calabrese"
+        },
+        {
+          "price": "15,00",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788495800/menu/vuw5tmeehh51igzi5p0q.png",
+          "tag": "BIANCO",
+          "description": "Chardonnay e Sauvignon Blanc: fresco e sapido, profondo e persistente. Ideale con antipasti, formaggi freschi, verdure e carni bianche.",
+          "visible": true,
+          "name": "Critone Cirò Bianco IGT — Librandi",
+          "id": "i38",
+          "searchTags": "Vino bianco, Tipico calabrese"
+        },
+        {
+          "name": "Greco IGT — Statti",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788495807/menu/ye06wh3fikm695vco3hy.png",
+          "visible": true,
+          "price": "18,00",
+          "id": "i39",
+          "description": "Bianco di struttura, freschezza vibrante e marcata mineralità. Si abbina ad antipasti della tradizione, formaggi e carni bianche alla griglia.",
+          "tag": "BIANCO",
+          "searchTags": "Vino bianco, Tipico calabrese"
+        },
+        {
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788635057/menu/zbecyaybv1tuu5pdhxzo.webp",
+          "price": "6,00",
+          "id": "i40",
+          "visible": true,
+          "description": "",
+          "name": "Vino della casa (Rosso o Bianco) 1L",
+          "searchTags": "Vino rosso, Vino bianco"
+        },
+        {
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788495883/menu/tonxlosqdkfopashgk6f.png",
+          "price": "4,00",
+          "id": "i41",
+          "name": "Vino della casa (Rosso o Bianco) 0,5L",
+          "description": "",
+          "visible": true,
+          "searchTags": "Vino rosso, Vino bianco"
+        },
+        {
+          "description": "",
+          "id": "i42",
+          "visible": true,
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788635069/menu/w3kyqsewjhd8oeiwjhrv.png",
+          "name": "Vino della casa (Rosso o Bianco) 0,25L",
+          "price": "3,00",
+          "searchTags": "Vino rosso, Vino bianco"
+        }
+      ],
+      "subtitle": "I Rossi, Rosati e Bianchi",
+      "visible": true,
+      "id": "cat-vini",
+      "name": "Carta dei Vini"
+    },
+    {
+      "visible": true,
+      "items": [
+        {
+          "id": "i43",
+          "visible": true,
+          "name": "Vecchio Amaro del Capo",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788634641/menu/yq72b1s998juyfumtldm.png",
+          "description": "Ventinove tra erbe, fiori, frutti e radici. Colore scuro, gusto dolce, leggermente mandorlato, con retrogusto aromatico.",
+          "price": "2,00",
+          "searchTags": "Digestivo, Tipico calabrese"
+        },
+        {
+          "id": "i44",
+          "description": "Infuso di finocchietto selvatico, bergamotto, alloro e liquirizia. Fresco, aromatico e deciso, espressione autentica della Calabria Greca.",
+          "price": "2,00",
+          "name": "Kaciuto",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788634751/menu/tcnhdybbqul8ver3gfvo.webp",
+          "visible": true,
+          "searchTags": "Digestivo, Tipico calabrese"
+        },
+        {
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788634815/menu/es3016jrybks0mbetwps.jpg",
+          "visible": true,
+          "price": "2,00",
+          "id": "i45",
+          "description": "Liquore digestivo artigianale dell'area grecanica: alloro, finocchietto selvatico e liquirizia.",
+          "name": "Kephas",
+          "searchTags": "Digestivo, Tipico calabrese"
+        },
+        {
+          "name": "Limoncello",
+          "visible": true,
+          "id": "i46",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788634821/menu/uesolsml6tnpg1cl5gar.png",
+          "description": "",
+          "price": "2,00",
+          "searchTags": "Digestivo"
+        },
+        {
+          "name": "Finocchietto",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788634829/menu/r6n2zmoyxao5iyrlzxvt.png",
+          "price": "2,00",
+          "visible": true,
+          "description": "Liquore naturale e artigianale Caffo, infusione di semi di finocchietto selvatico.",
+          "id": "i47",
+          "searchTags": "Digestivo, Tipico calabrese"
+        },
+        {
+          "name": "Vecchia Grappa Caffo",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788634903/menu/u9nbfg2fkm1yrif7vtw5.png",
+          "price": "2,00",
+          "id": "i48",
+          "description": "",
+          "visible": true,
+          "searchTags": "Digestivo"
+        },
+        {
+          "id": "i49",
+          "name": "Grappa Bianca Caffo",
+          "description": "",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788634933/menu/bbijotbes6hczlwufluw.gif",
+          "price": "2,00",
+          "visible": true,
+          "searchTags": "Digestivo"
+        },
+        {
+          "visible": true,
+          "description": "Amaro officinale, intenso e deciso, senza zuccheri aggiunti, dalle spiccate note erbacee e speziate.",
+          "id": "ye9ojffz",
+          "name": "Petrus",
+          "price": "2,00",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788642303/menu/vx7dvos9e6patxeywfod.png",
+          "staffOnly": false,
+          "searchTags": "Digestivo"
+        }
+      ],
+      "id": "cat-digestivi",
+      "subtitle": "Per la digestione",
+      "name": "Digestivi"
+    },
+    {
+      "visible": true,
+      "subtitle": "Tartufi e freschezza",
+      "id": "cat-dolci",
+      "items": [
+        {
+          "id": "sy0jgbyr",
+          "visible": true,
+          "name": "Cannolo con ricotta ",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1791625694/menu/zwkvjlfqy4k1n70dbhkq.jpg",
+          "price": "2,00",
+          "description": "Cannolo con ricotta di nostra produzione fatti sul momento per garantire il massimo della croccantezza della cialda.",
+          "staffOnly": false,
+          "searchTags": "Nostra produzione"
+        },
+        {
+          "name": "Tartufo nero classico",
+          "description": "Dalla tradizione di Pizzo: cioccolato e nocciola con goccia morbida, ricoperto di cacao amaro e zucchero.",
+          "id": "i52",
+          "visible": false,
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788635990/menu/gwpftcwevqwyfapbdci2.jpg",
+          "price": "5,00",
+          "searchTags": "Gelato, Cioccolato, Tipico calabrese"
+        },
+        {
+          "price": "7,00",
+          "description": "Gelato al pistacchio di Sicilia, cuore morbido di cioccolato fondente, granella di pistacchi.",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788636034/menu/ugdzxwiiys0ix5xowqrg.jpg",
+          "id": "i53",
+          "visible": true,
+          "name": "Tartufo al pistacchio",
+          "searchTags": "Gelato, Cioccolato, Tipico calabrese"
+        },
+        {
+          "id": "i54",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788636016/menu/w6iwhwg6hud8deywbffd.jpg",
+          "description": "Gelato al caffè e crema fior di latte, cuore morbido di caffè fuso, granella all'amaretto.",
+          "price": "5,00",
+          "name": "Tartufo Cioccolato Bianco",
+          "visible": false,
+          "searchTags": "Gelato, Cioccolato, Tipico calabrese"
+        },
+        {
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1790165431/menu/byjvx8zmr7l0oew8jblm.jpg",
+          "visible": true,
+          "price": "3,00",
+          "id": "i50",
+          "name": "Sorbetto al limone",
+          "staffOnly": false,
+          "description": "",
+          "searchTags": "Gelato"
+        },
+        {
+          "name": "Gelato al cocco",
+          "description": "",
+          "visible": false,
+          "price": "5,00",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1789318302/menu/q0s2k7lb7wwxndhu2hd3.jpg",
+          "id": "i51",
+          "searchTags": "Gelato"
+        },
+        {
+          "price": "4,00",
+          "visible": true,
+          "description": "",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788636061/menu/srtdcnvrtphvcornawke.jpg",
+          "id": "i55",
+          "name": "Gelato al Tiramisù",
+          "searchTags": "Gelato"
+        },
+        {
+          "name": "Ghiacciolo",
+          "id": "i56",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788636136/menu/v7byz8o1f1fbzubjune3.jpg",
+          "price": "2,00",
+          "visible": true,
+          "description": "",
+          "searchTags": "Gelato, Bambini"
+        },
+        {
+          "price": "2,00",
+          "description": "",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788636198/menu/hfsvhufcllgc9jj9kb4e.jpg",
+          "id": "i57",
+          "visible": true,
+          "name": "Cremino",
+          "searchTags": "Gelato, Cioccolato, Bambini"
+        },
+        {
+          "id": "i58",
+          "description": "",
+          "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788636236/menu/vt1ckduerc1yagqrkefk.jpg",
+          "name": "Il Duetto",
+          "visible": true,
+          "price": "3,00",
+          "searchTags": "Gelato"
+        }
+      ],
+      "name": "Dolci & Gelati"
+    }
+  ],
+  "translations": {
+    "es": {
+      "restaurantName": "Masseria della Piana",
+      "footerNote": "Fattoria della Piana",
+      "categories": {
+        "cat-digestivi": {
+          "subtitle": "Para la digestión",
+          "name": "Digestivos",
+          "items": {
+            "i49": {
+              "tag": "",
+              "description": "Grappa blanca sin envejecer de Caffo.",
+              "name": "Grappa Bianca Caffo",
+              "searchTags": "Digestivo"
+            },
+            "i46": {
+              "description": "Licor tradicional italiano de limón.",
+              "name": "Limoncello",
+              "tag": "",
+              "searchTags": "Digestivo"
+            },
+            "ye9ojffz": {
+              "description": "Un amaro (licor amargo de hierbas italiano) intenso y con carácter, sin azúcares añadidos, con marcadas notas herbáceas y especiadas.",
+              "tag": "",
+              "name": "Petrus",
+              "searchTags": "Digestivo"
+            },
+            "i45": {
+              "name": "Kephas",
+              "description": "Licor digestivo artesanal de la zona griega de Calabria: laurel, hinojo silvestre y regaliz.",
+              "tag": "",
+              "searchTags": "Digestivo, Típico de Calabria"
+            },
+            "i47": {
+              "description": "Licor natural y artesanal Caffo, con infusión de semillas de hinojo silvestre.",
+              "name": "Licor de hinojo silvestre",
+              "tag": "",
+              "searchTags": "Digestivo, Típico de Calabria"
+            },
+            "i48": {
+              "tag": "",
+              "description": "Grappa envejecida de Caffo.",
+              "name": "Vecchia Grappa Caffo",
+              "searchTags": "Digestivo"
+            },
+            "i43": {
+              "description": "El amaro (licor de hierbas italiano) más famoso de Calabria, elaborado con veintinueve hierbas, flores, frutas y raíces. Oscuro, dulce y ligeramente almendrado, con final aromático; tradicionalmente se sirve helado.",
+              "name": "Vecchio Amaro del Capo",
+              "tag": "",
+              "searchTags": "Digestivo, Típico de Calabria"
+            },
+            "i44": {
+              "description": "Licor de hierbas con infusión de hinojo silvestre, bergamota, laurel y regaliz. Fresco, aromático y con carácter: un sabor auténtico de la Calabria de habla griega.",
+              "tag": "",
+              "name": "Kaciuto",
+              "searchTags": "Digestivo, Típico de Calabria"
+            }
+          }
+        },
+        "cat-baby": {
+          "subtitle": "Para los más pequeños",
+          "items": {
+            "i6": {
+              "name": "Escalopes de pollo empanado con patatas fritas",
+              "tag": "",
+              "searchTags": "Niños, Frito"
+            },
+            "i4": {
+              "name": "Menú Infantil completo",
+              "tag": "",
+              "description": "Entrante frío, penne con salsa de tomate, escalope de pollo y patatas fritas.",
+              "searchTags": "Niños, Pasta, Frito"
+            },
+            "i5": {
+              "tag": "",
+              "name": "Penne con salsa de tomate",
+              "searchTags": "Niños, Pasta, Vegetariano"
+            }
+          },
+          "name": "Menú Infantil"
+        },
+        "cat-bibite": {
+          "subtitle": "Nuestra selección de bebidas",
+          "items": {
+            "i24": {
+              "tag": "",
+              "name": "Coca-Cola 33cl",
+              "searchTags": "Refresco, Sin alcohol"
+            },
+            "i31": {
+              "description": "Rubia bávara de sabor pleno y aromático, con un equilibrio entre malta y lúpulo. ¡Mejor disfrutada en jarra bien fría, como nos gusta a nosotros!",
+              "name": "Cerveza Paulaner de barril – Pequeña (30cl)",
+              "tag": "",
+              "searchTags": "Cerveza"
+            },
+            "i23": {
+              "name": "Agua mineral 75cl",
+              "tag": "",
+              "description": "Con o sin gas.",
+              "searchTags": "Refresco, Sin alcohol"
+            },
+            "i27": {
+              "tag": "",
+              "name": "Fanta 33cl",
+              "searchTags": "Refresco, Sin alcohol"
+            },
+            "i22": {
+              "name": "Cinzano Bitter Soda",
+              "description": "Aperitivo individual de baja graduación. De color rojo brillante, con finas burbujas y su inconfundible sabor ligeramente amargo.",
+              "tag": "",
+              "searchTags": "Aperitivo"
+            },
+            "i26": {
+              "tag": "",
+              "name": "Coca-Cola 1,5L",
+              "searchTags": "Refresco, Sin alcohol"
+            },
+            "i29": {
+              "tag": "",
+              "name": "Sprite 33cl",
+              "searchTags": "Refresco, Sin alcohol"
+            },
+            "i30": {
+              "tag": "",
+              "description": "Rubia bávara de sabor pleno y aromático, con un equilibrio entre malta y lúpulo. ¡Mejor disfrutada en jarra bien fría, como nos gusta a nosotros!",
+              "name": "Cerveza Paulaner de barril – Mediana (50cl)",
+              "searchTags": "Cerveza"
+            },
+            "i25": {
+              "name": "Coca-Cola Zero 33cl",
+              "tag": "",
+              "searchTags": "Refresco, Sin alcohol"
+            },
+            "i28": {
+              "description": "Refresco tradicional italiano de sabor agridulce característico, elaborado con naranja chinotto.",
+              "tag": "",
+              "name": "Chinotto 33cl",
+              "searchTags": "Refresco, Sin alcohol"
+            }
+          },
+          "name": "Bebidas y Cervezas"
+        },
+        "cat-prenotazione": {
+          "subtitle": "Preparados con antelación, para garantizar frescura y cuidado en su elaboración, respetando la tradición.",
+          "items": {
+            "i21": {
+              "tag": "",
+              "description": "Pequeñas brochetas de cordero a la parrilla, una especialidad de los Abruzos.",
+              "name": "Arrosticini – Brochetas de cordero a la parrilla (6 uds.)",
+              "searchTags": "Cordero, A la parrilla"
+            },
+            "i19": {
+              "name": "Codillo de cerdo al horno",
+              "description": "Un gran clásico de la tradición: codillo de cerdo marinado y cocido lentamente al horno, servido con su corteza dorada y una carne que se deshace en la boca.",
+              "tag": "",
+              "searchTags": "Cerdo, Al horno"
+            },
+            "i18": {
+              "name": "Costata – Chuletón de vacuno",
+              "description": "Chuletón de bovinos criados directamente en nuestra finca, sometido a una cuidadosa maduración para realzar su ternura, jugosidad y profundidad aromática. Cocinado a la parrilla para un sabor intenso y auténtico.",
+              "tag": "Para 2 personas",
+              "searchTags": "Ternera, A la parrilla, Para compartir, De nuestra granja"
+            },
+            "i20": {
+              "name": "Cordero al horno con patatas",
+              "tag": "",
+              "searchTags": "Cordero, Al horno"
+            },
+            "s6t6t4m1": {
+              "description": "T-bone de bovinos criados directamente en nuestra finca, sometido a una cuidadosa maduración para realzar su ternura, jugosidad y profundidad aromática. Cocinado a la parrilla para un sabor intenso y auténtico.",
+              "tag": "Para 2 personas",
+              "name": "T-Bone (1100g o más)",
+              "searchTags": "Ternera, A la parrilla, Para compartir, De nuestra granja"
+            }
+          },
+          "name": "Bajo reserva"
+        },
+        "cat-secondi": {
+          "items": {
+            "i12": {
+              "tag": "",
+              "description": "Filete de vacuno a la parrilla servido en lonchas, al estilo clásico italiano. Díganos el punto de cocción que prefiere.",
+              "name": "Tagliata – Vacuno en lonchas (aprox. 280 g)",
+              "searchTags": "Ternera, A la parrilla"
+            },
+            "i11": {
+              "description": "El plato ideal para quienes quieren probar un poco de todo: una generosa selección de nuestras carnes que reúne, en un solo plato, los sabores genuinos y auténticos de nuestra cocina.",
+              "name": "Parrillada mixta",
+              "tag": "MÁS PEDIDO",
+              "searchTags": "A la parrilla"
+            },
+            "0wmenmkj": {
+              "name": "Costata – Chuletón de vacuno",
+              "tag": "Para 2 personas",
+              "description": "Chuletón de bovinos criados directamente en nuestra finca, sometido a una cuidadosa maduración para realzar su ternura, jugosidad y profundidad aromática. Cocinado a la parrilla para un sabor intenso y auténtico.",
+              "searchTags": "Ternera, A la parrilla, Para compartir, De nuestra granja"
+            },
+            "fipij6l9": {
+              "description": "T-bone de bovinos criados directamente en nuestra finca, sometido a una cuidadosa maduración para realzar su ternura, jugosidad y profundidad aromática. Cocinado a la parrilla para un sabor intenso y auténtico.",
+              "tag": "Para 2 personas",
+              "name": "T-Bone (1100g o más)",
+              "searchTags": "Ternera, A la parrilla, Para compartir, De nuestra granja"
+            },
+            "i13": {
+              "tag": "",
+              "name": "Filete de añojo a la parrilla",
+              "description": "Un fino filete de carne de vacuno joven (añojo), a la parrilla.",
+              "searchTags": "Ternera, A la parrilla"
+            },
+            "i14": {
+              "tag": "",
+              "name": "Chuleta de cerdo a la parrilla",
+              "searchTags": "Cerdo, A la parrilla"
+            }
+          },
+          "subtitle": "Nuestras carnes",
+          "name": "Segundos Platos"
+        },
+        "cat-menu": {
+          "items": {
+            "i3": {
+              "description": "Entrante + Parrillada mixta",
+              "name": "Menú Parrillada",
+              "tag": "",
+              "searchTags": "A la parrilla"
+            },
+            "i1": {
+              "name": "Menú completo",
+              "tag": "MÁS PEDIDO",
+              "description": "Entrante completo + primer plato del día (normalmente pasta) + parrillada mixta",
+              "searchTags": "Pasta, Quesos, A la parrilla"
+            },
+            "i2": {
+              "name": "Menú Primer Plato",
+              "description": "Entrante completo + primer plato del día (normalmente pasta)",
+              "tag": "",
+              "searchTags": "Pasta, Quesos"
+            }
+          },
+          "subtitle": "Nuestras combinaciones",
+          "name": "Nuestros Menús"
+        },
+        "cat-dolci": {
+          "items": {
+            "i50": {
+              "tag": "",
+              "name": "Sorbete de limón",
+              "searchTags": "Helado"
+            },
+            "i51": {
+              "name": "Helado de coco",
+              "tag": "",
+              "searchTags": "Helado"
+            },
+            "i53": {
+              "description": "El tartufo es el famoso postre helado de Pizzo, en Calabria: una bola de helado con el corazón blando. Este es de helado de pistacho de Sicilia, con corazón fundente de chocolate negro y pistachos troceados.",
+              "tag": "",
+              "name": "Tartufo de pistacho – Postre helado",
+              "searchTags": "Helado, Chocolate, Típico de Calabria"
+            },
+            "i54": {
+              "name": "Tartufo de chocolate blanco",
+              "description": "Un tartufo (postre helado de Pizzo, Calabria) de helado de café y fior di latte (nata), con corazón fundente de café y trocitos de amaretti.",
+              "tag": "",
+              "searchTags": "Helado, Chocolate, Típico de Calabria"
+            },
+            "i57": {
+              "tag": "",
+              "description": "Un pequeño helado en capas de chocolate y avellana.",
+              "name": "Cremino",
+              "searchTags": "Helado, Chocolate, Niños"
+            },
+            "i55": {
+              "name": "Helado de tiramisú",
+              "tag": "",
+              "searchTags": "Helado"
+            },
+            "i56": {
+              "tag": "",
+              "name": "Polo de hielo",
+              "searchTags": "Helado, Niños"
+            },
+            "i58": {
+              "tag": "",
+              "name": "Il Duetto – Dúo de helados",
+              "description": "Dos sabores de helado a elegir, servidos juntos.",
+              "searchTags": "Helado"
+            },
+            "i52": {
+              "name": "Tartufo clásico de chocolate",
+              "description": "Un postre helado con forma de bola, llamado así por su parecido con una trufa, originario de la localidad calabresa de Pizzo: helado de chocolate y avellana con un corazón blando y fundente, recubierto de cacao amargo y azúcar.",
+              "tag": "",
+              "searchTags": "Helado, Chocolate, Típico de Calabria"
+            },
+            "sy0jgbyr": {
+              "name": "Cannolo – Dulce siciliano de ricotta",
+              "description": "Un tubo de masa frita y crujiente de la tradición siciliana, relleno al momento con ricotta dulce de producción propia para que se mantenga bien crujiente.",
+              "searchTags": "De nuestra granja"
+            }
+          },
+          "subtitle": "Tartufo helado y postres refrescantes",
+          "name": "Postres y Helados"
+        },
+        "cat-antipasti": {
+          "name": "Entrantes",
+          "subtitle": "Para abrir la comida",
+          "items": {
+            "i8": {
+              "description": "Una selección de embutidos y quesos locales.",
+              "name": "Entrante frío",
+              "tag": ""
+            },
+            "i9": {
+              "name": "Tabla de quesos Riserva",
+              "description": "Una selección de quesos curados Riserva.",
+              "tag": "",
+              "searchTags": "Quesos, Vegetariano, Para compartir, De nuestra granja"
+            },
+            "i7": {
+              "tag": "",
+              "description": "Degustación de algunos de nuestros mejores quesos, bocconcino (pequeñas bolitas de mozzarella) y ricotta frescos, más un trío de platos calientes de la cocina según la temporada.",
+              "name": "Entrante completo",
+              "searchTags": "Quesos, De nuestra granja"
+            }
+          }
+        },
+        "cat-primi": {
+          "subtitle": "De nuestra cocina",
+          "name": "Primeros Platos",
+          "items": {
+            "i10": {
+              "tag": "",
+              "name": "Paccheri alla Norma – Pasta con berenjena y ricotta",
+              "description": "Un clásico siciliano: paccheri (grandes tubos de pasta fresca) con salsa de tomate, dados de berenjena frita y ricotta salada ahumada.",
+              "searchTags": "Pasta, Vegetariano"
+            },
+            "2gowd9az": {
+              "name": "Paccheri – Pasta fresca con ragú de salchicha",
+              "description": "Los paccheri son grandes tubos de pasta fresca típicos del sur de Italia, servidos aquí con un ragú (salsa de carne) de salchicha italiana de cerdo cocinado a fuego lento.",
+              "tag": "",
+              "searchTags": "Pasta, Cerdo"
+            },
+            "7uqssm4n": {
+              "name": "Primer plato del día",
+              "searchTags": "Pasta",
+              "description": "En Italia el «primo» es el plato que sigue al entrante, normalmente pasta. El nuestro cambia cada día: pregunte al camarero cuál es el de hoy."
+            },
+            "iwigbfb7": {
+              "name": "Scialatielli con crema de",
+              "searchTags": "Pasta",
+              "description": "Los scialatielli son cintas de pasta fresca, cortas y gruesas, típicas de la Costa Amalfitana, de textura agradablemente firme."
+            },
+            "em5vapkv": {
+              "name": "Scialatielli – Pasta fresca con salchicha y berenjena",
+              "searchTags": "Pasta, Cerdo",
+              "description": "Los scialatielli son cintas de pasta fresca, cortas y gruesas, típicas de la Costa Amalfitana, salteadas aquí con salchicha italiana de cerdo desmenuzada y berenjena."
+            }
+          }
+        },
+        "cat-bollicine": {
+          "subtitle": "Vinos espumosos",
+          "name": "Burbujas",
+          "items": {
+            "i32": {
+              "description": "Vino espumoso elaborado con método clásico a partir de uvas Chardonnay. El nombre significa «alma del Neto» y representa la esencia de las zonas frescas del valle homónimo.",
+              "tag": "",
+              "name": "Almaneti Brut, método clásico — Librandi",
+              "searchTags": "Vino espumoso, Aperitivo, Típico de Calabria"
+            },
+            "wg72oivd": {
+              "tag": "",
+              "name": "BANFI TENER SAUVIGNON CHARDONNAY - BRUT",
+              "searchTags": "Vino espumoso, Aperitivo",
+              "description": "Vino espumoso de uvas Sauvignon Blanc y Chardonnay. Brut: seco y fresco, ideal como aperitivo."
+            },
+            "okmt1zka": {
+              "tag": "",
+              "name": "BANFI TENER SAUVIGNON CHARDONNAY - Extra Dry",
+              "searchTags": "Vino espumoso, Aperitivo",
+              "description": "Vino espumoso de uvas Sauvignon Blanc y Chardonnay. Extra Dry: a pesar del nombre, más suave y ligeramente más dulce que el Brut."
+            }
+          }
+        },
+        "cat-contorni": {
+          "subtitle": "Acompañamientos",
+          "name": "Guarniciones",
+          "items": {
+            "i17": {
+              "tag": "",
+              "name": "Patatas al horno",
+              "searchTags": "Al horno, Vegetariano"
+            },
+            "i15": {
+              "name": "Patatas fritas",
+              "tag": "",
+              "searchTags": "Frito, Vegetariano, Niños"
+            },
+            "i16": {
+              "tag": "",
+              "name": "Ensalada verde",
+              "searchTags": "Vegetariano"
+            }
+          }
+        },
+        "cat-vini": {
+          "name": "Carta de Vinos",
+          "subtitle": "Tintos, Rosados y Blancos",
+          "items": {
+            "i41": {
+              "name": "Vino de la casa (tinto o blanco) 0,5L",
+              "tag": "",
+              "searchTags": "Vino tinto, Vino blanco"
+            },
+            "i40": {
+              "name": "Vino de la casa (tinto o blanco) 1L",
+              "tag": "",
+              "searchTags": "Vino tinto, Vino blanco"
+            },
+            "i36": {
+              "tag": "TINTO",
+              "description": "El mejor Gaglioppo de la bodega Librandi, procedente de viejas viñas en vaso. Estructurado y persistente, con notas especiadas y taninos elegantes.",
+              "name": "Duca Sanfelice Cirò DOC Riserva",
+              "searchTags": "Vino tinto, Típico de Calabria"
+            },
+            "i37": {
+              "tag": "ROSADO",
+              "name": "Terre Lontane IGT — Librandi",
+              "description": "Gaglioppo y Cabernet Franc: rosado delicado, aterciopelado y afrutado. Ideal con entrantes rústicos, quesos frescos, verduras y carnes blancas.",
+              "searchTags": "Vino rosado, Típico de Calabria"
+            },
+            "i42": {
+              "tag": "",
+              "name": "Vino de la casa (tinto o blanco) 0,25L",
+              "searchTags": "Vino tinto, Vino blanco"
+            },
+            "i33": {
+              "description": "Rico, afrutado y envolvente. Magliocco y Merlot en una interpretación moderna, suave y de tanino delicado. Ideal con entrantes rústicos, embutidos, quesos y carnes a la parrilla.",
+              "name": "Caloanda IGT — Librandi",
+              "tag": "TINTO",
+              "searchTags": "Vino tinto, Típico de Calabria"
+            },
+            "i35": {
+              "tag": "TINTO",
+              "name": "Gravello IGT — Librandi",
+              "description": "Mezcla de Gaglioppo y Cabernet Sauvignon. Elegante y estructurado, ideal con carnes rojas, caza y quesos curados.",
+              "searchTags": "Vino tinto, Típico de Calabria"
+            },
+            "i34": {
+              "tag": "TINTO",
+              "name": "Gaglioppo IGT — Statti",
+              "description": "100% Gaglioppo, de rara elegancia y agrado. Perfecto con primeros platos contundentes, carnes asadas y carne de caballo.",
+              "searchTags": "Vino tinto, Típico de Calabria"
+            },
+            "i39": {
+              "tag": "BLANCO",
+              "description": "Blanco de estructura, frescura vibrante y marcada mineralidad. Combina bien con entrantes tradicionales, quesos y carnes blancas a la parrilla.",
+              "name": "Greco IGT — Statti",
+              "searchTags": "Vino blanco, Típico de Calabria"
+            },
+            "i38": {
+              "tag": "BLANCO",
+              "description": "Chardonnay y Sauvignon Blanc: fresco y sabroso, profundo y persistente. Ideal con entrantes, quesos frescos, verduras y carnes blancas.",
+              "name": "Critone Cirò Bianco IGT — Librandi",
+              "searchTags": "Vino blanco, Típico de Calabria"
+            }
+          }
+        }
+      },
+      "tagline": "Sabores auténticos de nuestra tierra a su mesa"
+    },
+    "fr": {
+      "restaurantName": "Masseria della Piana",
+      "categories": {
+        "cat-antipasti": {
+          "items": {
+            "i8": {
+              "description": "Une sélection de charcuterie et de fromages locaux.",
+              "name": "Entrée froide",
+              "tag": ""
+            },
+            "i7": {
+              "tag": "",
+              "name": "Entrée complète",
+              "description": "Dégustation de quelques-uns de nos meilleurs fromages, bocconcino (petites boules de mozzarella) et ricotta frais, avec un trio de mets chauds de la cuisine selon la saison.",
+              "searchTags": "Fromages, De notre ferme"
+            },
+            "i9": {
+              "name": "Plateau de fromages Riserva",
+              "tag": "",
+              "description": "Une planche de fromages Riserva affinés.",
+              "searchTags": "Fromages, Végétarien, À partager, De notre ferme"
+            }
+          },
+          "name": "Entrées",
+          "subtitle": "Pour ouvrir le repas"
+        },
+        "cat-secondi": {
+          "subtitle": "Nos viandes",
+          "name": "Plats principaux",
+          "items": {
+            "fipij6l9": {
+              "tag": "Pour 2 personnes",
+              "description": "T-bone issu de bovins élevés directement dans notre exploitation, soigneusement affiné pour en révéler la tendreté, la jutosité et la profondeur aromatique. Cuit au grill pour une saveur intense et authentique.",
+              "name": "T-Bone (1100g et plus)",
+              "searchTags": "Bœuf, Grillé, À partager, De notre ferme"
+            },
+            "i12": {
+              "name": "Tagliata – Steak de bœuf tranché (env. 280 g)",
+              "description": "Steak de bœuf grillé servi tranché, à l'italienne. Dites-nous la cuisson que vous préférez.",
+              "tag": "",
+              "searchTags": "Bœuf, Grillé"
+            },
+            "i11": {
+              "tag": "LE PLUS DEMANDÉ",
+              "description": "Le plat idéal pour ceux qui veulent goûter un peu de tout : une généreuse sélection de nos viandes réunissant, dans une seule assiette, les saveurs authentiques de notre cuisine.",
+              "name": "Grillade mixte",
+              "searchTags": "Grillé"
+            },
+            "0wmenmkj": {
+              "name": "Costata – Côte de bœuf",
+              "tag": "Pour 2 personnes",
+              "description": "Côte de bœuf issue de bovins élevés directement dans notre exploitation, soigneusement affinée pour en révéler la tendreté, la jutosité et la profondeur aromatique. Cuite au grill pour une saveur intense et authentique.",
+              "searchTags": "Bœuf, Grillé, À partager, De notre ferme"
+            },
+            "i13": {
+              "description": "Une fine tranche de jeune bœuf tendre (génisse italienne), grillée.",
+              "name": "Fine tranche de bœuf Scottona grillée",
+              "tag": "",
+              "searchTags": "Bœuf, Grillé"
+            },
+            "i14": {
+              "tag": "",
+              "name": "Côtelette de porc grillée",
+              "searchTags": "Porc, Grillé"
+            }
+          }
+        },
+        "cat-baby": {
+          "subtitle": "Pour les tout-petits",
+          "items": {
+            "i5": {
+              "tag": "",
+              "name": "Penne à la sauce tomate",
+              "searchTags": "Enfants, Pâtes, Végétarien"
+            },
+            "i4": {
+              "description": "Entrée froide, penne à la sauce tomate, escalope de poulet panée et frites.",
+              "name": "Menu Enfant complet",
+              "tag": "",
+              "searchTags": "Enfants, Pâtes, Frit"
+            },
+            "i6": {
+              "name": "Escalopes de poulet panées et frites",
+              "tag": "",
+              "searchTags": "Enfants, Frit"
+            }
+          },
+          "name": "Menu Enfant"
+        },
+        "cat-dolci": {
+          "items": {
+            "i52": {
+              "tag": "",
+              "description": "Un dessert glacé en forme de boule, nommé ainsi pour sa ressemblance avec une truffe, né dans la ville calabraise de Pizzo : glace chocolat-noisette au cœur fondant, enrobée de cacao amer et de sucre.",
+              "name": "Tartufo classique au chocolat",
+              "searchTags": "Glace, Chocolat, Spécialité calabraise"
+            },
+            "i58": {
+              "name": "Il Duetto – Duo de glaces",
+              "description": "Deux parfums de glace au choix, servis ensemble.",
+              "tag": "",
+              "searchTags": "Glace"
+            },
+            "i56": {
+              "tag": "",
+              "name": "Bâtonnet glacé",
+              "searchTags": "Glace, Enfants"
+            },
+            "i55": {
+              "name": "Glace au tiramisu",
+              "tag": "",
+              "searchTags": "Glace"
+            },
+            "i54": {
+              "description": "Un tartufo (dessert glacé de Pizzo, en Calabre) à la glace café et fior di latte (crème), cœur fondant au café et éclats de biscuits amaretti.",
+              "tag": "",
+              "name": "Tartufo au chocolat blanc",
+              "searchTags": "Glace, Chocolat, Spécialité calabraise"
+            },
+            "i57": {
+              "description": "Une petite glace en couches, chocolat et noisette.",
+              "tag": "",
+              "name": "Cremino",
+              "searchTags": "Glace, Chocolat, Enfants"
+            },
+            "i53": {
+              "description": "Le tartufo est le célèbre dessert glacé de Pizzo, en Calabre : une boule de glace au cœur fondant. Celui-ci : glace à la pistache de Sicile, cœur fondant de chocolat noir et éclats de pistaches.",
+              "name": "Tartufo à la pistache – Dessert glacé",
+              "tag": "",
+              "searchTags": "Glace, Chocolat, Spécialité calabraise"
+            },
+            "i51": {
+              "tag": "",
+              "name": "Glace à la noix de coco",
+              "searchTags": "Glace"
+            },
+            "i50": {
+              "name": "Sorbet au citron",
+              "tag": "",
+              "searchTags": "Glace"
+            },
+            "sy0jgbyr": {
+              "name": "Cannolo – Pâtisserie sicilienne à la ricotta",
+              "description": "Un tube de pâte frite et croustillante de tradition sicilienne, garni à la minute de ricotta sucrée de notre production pour qu'il reste bien croquant.",
+              "searchTags": "De notre ferme"
+            }
+          },
+          "name": "Desserts & Glaces",
+          "subtitle": "Tartufo glacé et douceurs rafraîchissantes"
+        },
+        "cat-contorni": {
+          "items": {
+            "i15": {
+              "tag": "",
+              "name": "Frites",
+              "searchTags": "Frit, Végétarien, Enfants"
+            },
+            "i16": {
+              "tag": "",
+              "name": "Salade verte",
+              "searchTags": "Végétarien"
+            },
+            "i17": {
+              "name": "Pommes de terre au four",
+              "tag": "",
+              "searchTags": "Au four, Végétarien"
+            }
+          },
+          "name": "Accompagnements",
+          "subtitle": "Pour accompagner"
+        },
+        "cat-menu": {
+          "subtitle": "Nos formules",
+          "name": "Nos Menus",
+          "items": {
+            "i2": {
+              "name": "Menu Premier Plat",
+              "description": "Entrée complète + premier plat du jour (généralement des pâtes)",
+              "tag": "",
+              "searchTags": "Pâtes, Fromages"
+            },
+            "i1": {
+              "description": "Entrée complète + premier plat du jour (généralement des pâtes) + grillade mixte",
+              "tag": "LE PLUS DEMANDÉ",
+              "name": "Menu complet",
+              "searchTags": "Pâtes, Fromages, Grillé"
+            },
+            "i3": {
+              "tag": "",
+              "description": "Entrée + Grillade mixte",
+              "name": "Menu Grillade",
+              "searchTags": "Grillé"
+            }
+          }
+        },
+        "cat-digestivi": {
+          "name": "Digestifs",
+          "subtitle": "Pour la digestion",
+          "items": {
+            "i48": {
+              "name": "Vecchia Grappa Caffo",
+              "tag": "",
+              "description": "Grappa vieillie de la maison Caffo.",
+              "searchTags": "Digestif"
+            },
+            "i44": {
+              "name": "Kaciuto",
+              "description": "Liqueur aux herbes infusée au fenouil sauvage, à la bergamote, au laurier et à la réglisse. Fraîche, aromatique et affirmée : un goût authentique de la Calabre grécanique.",
+              "tag": "",
+              "searchTags": "Digestif, Spécialité calabraise"
+            },
+            "ye9ojffz": {
+              "tag": "",
+              "description": "Un amaro (amer italien aux herbes) intense et affirmé, sans sucres ajoutés, aux notes herbacées et épicées prononcées.",
+              "name": "Petrus",
+              "searchTags": "Digestif"
+            },
+            "i43": {
+              "description": "L'amaro (liqueur italienne aux herbes) le plus célèbre de Calabre, à base de vingt-neuf herbes, fleurs, fruits et racines. Sombre, doux et légèrement amandé, avec une finale aromatique ; traditionnellement servi glacé.",
+              "name": "Vecchio Amaro del Capo",
+              "tag": "",
+              "searchTags": "Digestif, Spécialité calabraise"
+            },
+            "i49": {
+              "tag": "",
+              "description": "Grappa blanche non vieillie de la maison Caffo.",
+              "name": "Grappa Bianca Caffo",
+              "searchTags": "Digestif"
+            },
+            "i46": {
+              "description": "Liqueur de citron traditionnelle italienne.",
+              "name": "Limoncello",
+              "tag": "",
+              "searchTags": "Digestif"
+            },
+            "i45": {
+              "description": "Liqueur digestive artisanale de la Calabre grécanique : laurier, fenouil sauvage et réglisse.",
+              "tag": "",
+              "name": "Kephas",
+              "searchTags": "Digestif, Spécialité calabraise"
+            },
+            "i47": {
+              "tag": "",
+              "description": "Liqueur naturelle et artisanale Caffo, infusée aux graines de fenouil sauvage.",
+              "name": "Liqueur de fenouil sauvage",
+              "searchTags": "Digestif, Spécialité calabraise"
+            }
+          }
+        },
+        "cat-prenotazione": {
+          "items": {
+            "s6t6t4m1": {
+              "name": "T-Bone (1100g et plus)",
+              "description": "T-bone issu de bovins élevés directement dans notre exploitation, soigneusement affiné pour en révéler la tendreté, la jutosité et la profondeur aromatique. Cuit au grill pour une saveur intense et authentique.",
+              "tag": "Pour 2 personnes",
+              "searchTags": "Bœuf, Grillé, À partager, De notre ferme"
+            },
+            "i18": {
+              "name": "Costata – Côte de bœuf",
+              "description": "Côte de bœuf issue de bovins élevés directement dans notre exploitation, soigneusement affinée pour en révéler la tendreté, la jutosité et la profondeur aromatique. Cuite au grill pour une saveur intense et authentique.",
+              "tag": "Pour 2 personnes",
+              "searchTags": "Bœuf, Grillé, À partager, De notre ferme"
+            },
+            "i21": {
+              "tag": "",
+              "name": "Arrosticini – Brochettes d'agneau grillées (6 pièces)",
+              "description": "Petites brochettes d'agneau grillées, une spécialité des Abruzzes.",
+              "searchTags": "Agneau, Grillé"
+            },
+            "i19": {
+              "description": "Un grand classique de la tradition : jarret de porc mariné et cuit lentement au four, servi avec sa croûte dorée et une viande fondante en bouche.",
+              "name": "Jarret de porc au four",
+              "tag": "",
+              "searchTags": "Porc, Au four"
+            },
+            "i20": {
+              "name": "Agneau au four avec pommes de terre",
+              "tag": "",
+              "searchTags": "Agneau, Au four"
+            }
+          },
+          "name": "Sur réservation",
+          "subtitle": "Préparés à l'avance pour garantir fraîcheur et soin dans leur élaboration, dans le respect de la tradition."
+        },
+        "cat-primi": {
+          "items": {
+            "i10": {
+              "name": "Paccheri alla Norma – Pâtes aux aubergines et à la ricotta",
+              "description": "Un classique sicilien : paccheri (gros tubes de pâtes fraîches) à la sauce tomate, avec des dés d'aubergine frite et de la ricotta salée fumée.",
+              "tag": "",
+              "searchTags": "Pâtes, Végétarien"
+            },
+            "2gowd9az": {
+              "tag": "",
+              "description": "Les paccheri sont de gros tubes de pâtes fraîches typiques du sud de l'Italie, servis ici avec un ragù (sauce à la viande) de saucisse italienne de porc mijoté longuement.",
+              "name": "Paccheri – Pâtes fraîches au ragù de saucisse",
+              "searchTags": "Pâtes, Porc"
+            },
+            "7uqssm4n": {
+              "name": "Premier plat du jour",
+              "searchTags": "Pâtes",
+              "description": "En Italie, le « primo » est le plat qui suit l'entrée, généralement des pâtes. Le nôtre change chaque jour : demandez à votre serveur celui du jour."
+            },
+            "iwigbfb7": {
+              "name": "Scialatielli à la crème de",
+              "searchTags": "Pâtes",
+              "description": "Les scialatielli sont de courts et épais rubans de pâtes fraîches de la côte amalfitaine, à la texture agréablement ferme."
+            },
+            "em5vapkv": {
+              "name": "Scialatielli – Pâtes fraîches à la saucisse et aux aubergines",
+              "searchTags": "Pâtes, Porc",
+              "description": "Les scialatielli sont de courts et épais rubans de pâtes fraîches de la côte amalfitaine, sautés ici avec de la saucisse italienne de porc émiettée et des aubergines."
+            }
+          },
+          "name": "Premiers Plats",
+          "subtitle": "De notre cuisine"
+        },
+        "cat-bollicine": {
+          "items": {
+            "okmt1zka": {
+              "tag": "",
+              "name": "BANFI TENER SAUVIGNON CHARDONNAY - Extra Dry",
+              "searchTags": "Vin mousseux, Apéritif",
+              "description": "Vin effervescent de cépages Sauvignon Blanc et Chardonnay. Extra Dry : malgré son nom, plus doux et légèrement plus sucré que le Brut."
+            },
+            "wg72oivd": {
+              "name": "BANFI TENER SAUVIGNON CHARDONNAY - BRUT",
+              "tag": "",
+              "searchTags": "Vin mousseux, Apéritif",
+              "description": "Vin effervescent de cépages Sauvignon Blanc et Chardonnay. Brut : sec et vif, idéal à l'apéritif."
+            },
+            "i32": {
+              "tag": "",
+              "description": "Vin effervescent élaboré selon la méthode classique à partir de raisins Chardonnay. Le nom signifie « âme du Neto » et évoque l'essence des zones fraîches de la vallée du même nom.",
+              "name": "Almaneti Brut, méthode classique — Librandi",
+              "searchTags": "Vin mousseux, Apéritif, Spécialité calabraise"
+            }
+          },
+          "subtitle": "Vins effervescents",
+          "name": "Bulles"
+        },
+        "cat-vini": {
+          "subtitle": "Rouges, Rosés et Blancs",
+          "name": "Carte des vins",
+          "items": {
+            "i37": {
+              "name": "Terre Lontane IGT — Librandi",
+              "description": "Gaglioppo et Cabernet Franc : rosé délicat, velouté et fruité. Idéal avec des entrées rustiques, fromages frais, légumes et viandes blanches.",
+              "tag": "ROSÉ",
+              "searchTags": "Vin rosé, Spécialité calabraise"
+            },
+            "i42": {
+              "tag": "",
+              "name": "Vin de la maison (rouge ou blanc) 0,25L",
+              "searchTags": "Vin rouge, Vin blanc"
+            },
+            "i36": {
+              "name": "Duca Sanfelice Cirò DOC Riserva",
+              "description": "Le meilleur Gaglioppo du domaine Librandi, issu de vieilles vignes conduites en gobelet. Structuré et persistant, avec des notes épicées et des tanins élégants.",
+              "tag": "ROUGE",
+              "searchTags": "Vin rouge, Spécialité calabraise"
+            },
+            "i40": {
+              "tag": "",
+              "name": "Vin de la maison (rouge ou blanc) 1L",
+              "searchTags": "Vin rouge, Vin blanc"
+            },
+            "i41": {
+              "name": "Vin de la maison (rouge ou blanc) 0,5L",
+              "tag": "",
+              "searchTags": "Vin rouge, Vin blanc"
+            },
+            "i33": {
+              "description": "Riche, fruité, enveloppant. Magliocco et Merlot dans une interprétation moderne, souple, aux tanins délicats. Idéal avec des entrées rustiques, charcuterie, fromages et viandes grillées.",
+              "tag": "ROUGE",
+              "name": "Caloanda IGT — Librandi",
+              "searchTags": "Vin rouge, Spécialité calabraise"
+            },
+            "i35": {
+              "description": "Assemblage de Gaglioppo et Cabernet Sauvignon. Élégant et structuré, idéal avec viande rouge, gibier et fromages affinés.",
+              "name": "Gravello IGT — Librandi",
+              "tag": "ROUGE",
+              "searchTags": "Vin rouge, Spécialité calabraise"
+            },
+            "i39": {
+              "name": "Greco IGT — Statti",
+              "tag": "BLANC",
+              "description": "Blanc structuré, à la fraîcheur vive et à la minéralité marquée. Se marie bien avec des entrées traditionnelles, des fromages et des viandes blanches grillées.",
+              "searchTags": "Vin blanc, Spécialité calabraise"
+            },
+            "i34": {
+              "description": "100 % Gaglioppo, d'une élégance et d'un charme rares. Parfait avec des premiers plats copieux, des viandes rôties et de la viande de cheval.",
+              "tag": "ROUGE",
+              "name": "Gaglioppo IGT — Statti",
+              "searchTags": "Vin rouge, Spécialité calabraise"
+            },
+            "i38": {
+              "name": "Critone Cirò Bianco IGT — Librandi",
+              "description": "Chardonnay et Sauvignon Blanc : frais et savoureux, profond et persistant. Idéal avec des entrées, fromages frais, légumes et viandes blanches.",
+              "tag": "BLANC",
+              "searchTags": "Vin blanc, Spécialité calabraise"
+            }
+          }
+        },
+        "cat-bibite": {
+          "name": "Boissons & Bières",
+          "subtitle": "Notre sélection de boissons",
+          "items": {
+            "i24": {
+              "name": "Coca-Cola 33cl",
+              "tag": "",
+              "searchTags": "Boisson fraîche, Sans alcool"
+            },
+            "i31": {
+              "description": "Blonde bavaroise au goût plein et aromatique, avec un bel équilibre entre malt et houblon. À déguster dans une chope bien fraîche, comme on l'aime !",
+              "name": "Paulaner à la pression – Petite (30cl)",
+              "tag": "",
+              "searchTags": "Bière"
+            },
+            "i23": {
+              "tag": "",
+              "description": "Plate ou pétillante.",
+              "name": "Eau minérale 75cl",
+              "searchTags": "Boisson fraîche, Sans alcool"
+            },
+            "i27": {
+              "name": "Fanta 33cl",
+              "tag": "",
+              "searchTags": "Boisson fraîche, Sans alcool"
+            },
+            "i30": {
+              "description": "Blonde bavaroise au goût plein et aromatique, avec un bel équilibre entre malt et houblon. À déguster dans une chope bien fraîche, comme on l'aime !",
+              "name": "Paulaner à la pression – Moyenne (50cl)",
+              "tag": "",
+              "searchTags": "Bière"
+            },
+            "i25": {
+              "name": "Coca-Cola Zero 33cl",
+              "tag": "",
+              "searchTags": "Boisson fraîche, Sans alcool"
+            },
+            "i28": {
+              "tag": "",
+              "name": "Chinotto 33cl",
+              "description": "Boisson italienne traditionnelle au goût doux-amer caractéristique, à base de chinotto (petite orange amère).",
+              "searchTags": "Boisson fraîche, Sans alcool"
+            },
+            "i26": {
+              "tag": "",
+              "name": "Coca-Cola 1,5L",
+              "searchTags": "Boisson fraîche, Sans alcool"
+            },
+            "i22": {
+              "name": "Cinzano Bitter Soda",
+              "tag": "",
+              "description": "Apéritif individuel peu alcoolisé. D'un rouge vif, avec de fines bulles pétillantes et son goût légèrement amer caractéristique.",
+              "searchTags": "Apéritif"
+            },
+            "i29": {
+              "name": "Sprite 33cl",
+              "tag": "",
+              "searchTags": "Boisson fraîche, Sans alcool"
+            }
+          }
+        }
+      },
+      "tagline": "Saveurs authentiques de notre terre à votre table",
+      "footerNote": "Fattoria della Piana"
+    },
+    "en": {
+      "footerNote": "Fattoria della Piana",
+      "tagline": "Authentic flavours from our land to your table",
+      "categories": {
+        "cat-menu": {
+          "items": {
+            "i3": {
+              "tag": "",
+              "name": "Grill Menu",
+              "description": "Starter + Mixed grill",
+              "searchTags": "Grilled"
+            },
+            "i2": {
+              "name": "First Course Menu",
+              "description": "Mixed starter + first course of the day (usually pasta)",
+              "tag": "",
+              "searchTags": "Pasta, Cheese"
+            },
+            "i1": {
+              "tag": "MOST POPULAR",
+              "description": "Mixed starter + first course of the day (usually pasta) + mixed grill",
+              "name": "Complete Menu",
+              "searchTags": "Pasta, Cheese, Grilled"
+            }
+          },
+          "name": "Our Menus",
+          "subtitle": "Our set menus"
+        },
+        "cat-digestivi": {
+          "subtitle": "For digestion",
+          "items": {
+            "i45": {
+              "tag": "",
+              "name": "Kephas",
+              "description": "Artisanal digestive liqueur from the Greek-speaking area of Calabria: bay leaf, wild fennel and liquorice.",
+              "searchTags": "Digestif, Calabrian speciality"
+            },
+            "i47": {
+              "description": "Natural artisanal liqueur by Caffo, infused with wild fennel seeds.",
+              "tag": "",
+              "name": "Wild Fennel Liqueur",
+              "searchTags": "Digestif, Calabrian speciality"
+            },
+            "i46": {
+              "description": "Traditional Italian lemon liqueur.",
+              "tag": "",
+              "name": "Limoncello",
+              "searchTags": "Digestif"
+            },
+            "i49": {
+              "description": "Clear, unaged grappa by Caffo.",
+              "tag": "",
+              "name": "Grappa Bianca Caffo",
+              "searchTags": "Digestif"
+            },
+            "ye9ojffz": {
+              "name": "Petrus",
+              "tag": "",
+              "description": "An intense, bold amaro (Italian herbal bitter liqueur) with no added sugar and pronounced herbal and spicy notes.",
+              "searchTags": "Digestif"
+            },
+            "i43": {
+              "name": "Vecchio Amaro del Capo",
+              "tag": "",
+              "description": "Calabria's best-known amaro (Italian herbal liqueur), made from twenty-nine herbs, flowers, fruits and roots. Dark, sweet and slightly almondy, with an aromatic finish; traditionally served ice-cold.",
+              "searchTags": "Digestif, Calabrian speciality"
+            },
+            "i44": {
+              "description": "Herbal liqueur infused with wild fennel, bergamot, bay leaf and liquorice. Fresh, aromatic and bold: an authentic taste of the Greek-speaking area of Calabria.",
+              "name": "Kaciuto",
+              "tag": "",
+              "searchTags": "Digestif, Calabrian speciality"
+            },
+            "i48": {
+              "tag": "",
+              "name": "Vecchia Grappa Caffo",
+              "description": "Aged grappa by Caffo.",
+              "searchTags": "Digestif"
+            }
+          },
+          "name": "Digestifs"
+        },
+        "cat-contorni": {
+          "items": {
+            "i15": {
+              "tag": "",
+              "name": "French Fries",
+              "searchTags": "Fried, Vegetarian, Kids"
+            },
+            "i17": {
+              "tag": "",
+              "name": "Roasted Potatoes",
+              "searchTags": "Oven-baked, Vegetarian"
+            },
+            "i16": {
+              "tag": "",
+              "name": "Green Salad",
+              "searchTags": "Vegetarian"
+            }
+          },
+          "name": "Side Dishes",
+          "subtitle": "Accompaniments"
+        },
+        "cat-dolci": {
+          "name": "Desserts & Ice Cream",
+          "subtitle": "Tartufo ice cream and refreshing treats",
+          "items": {
+            "i52": {
+              "description": "A ball-shaped gelato dessert named after its truffle-like appearance, born in the Calabrian town of Pizzo: chocolate and hazelnut ice cream with a soft molten centre, coated in bitter cocoa and sugar.",
+              "tag": "",
+              "name": "Classic Chocolate Tartufo",
+              "searchTags": "Ice cream, Chocolate, Calabrian speciality"
+            },
+            "i58": {
+              "tag": "",
+              "name": "Il Duetto – Ice Cream Duo",
+              "description": "Two ice cream flavours of your choice, served together.",
+              "searchTags": "Ice cream"
+            },
+            "i56": {
+              "name": "Ice Lolly (Popsicle)",
+              "tag": "",
+              "searchTags": "Ice cream, Kids"
+            },
+            "i55": {
+              "name": "Tiramisu Ice Cream",
+              "tag": "",
+              "searchTags": "Ice cream"
+            },
+            "i57": {
+              "name": "Cremino",
+              "tag": "",
+              "description": "A small layered chocolate and hazelnut ice cream bar.",
+              "searchTags": "Ice cream, Chocolate, Kids"
+            },
+            "i54": {
+              "tag": "",
+              "description": "A tartufo (ice cream dessert from Pizzo, Calabria) of coffee and fior di latte (sweet-cream) gelato, with a soft molten coffee centre and crushed amaretti biscuits.",
+              "name": "White Chocolate Tartufo",
+              "searchTags": "Ice cream, Chocolate, Calabrian speciality"
+            },
+            "i53": {
+              "tag": "",
+              "name": "Pistachio Tartufo – Ice Cream Dessert",
+              "description": "The tartufo is the famous ice cream dessert from Pizzo, Calabria: a ball of gelato with a soft centre. This one is Sicilian pistachio gelato with a soft dark chocolate centre and chopped pistachios.",
+              "searchTags": "Ice cream, Chocolate, Calabrian speciality"
+            },
+            "i51": {
+              "name": "Coconut Ice Cream",
+              "tag": "",
+              "searchTags": "Ice cream"
+            },
+            "i50": {
+              "name": "Lemon Sorbet",
+              "tag": "",
+              "searchTags": "Ice cream"
+            },
+            "sy0jgbyr": {
+              "name": "Cannolo – Sicilian Pastry with Ricotta",
+              "description": "A crisp fried pastry tube from the Sicilian tradition, filled to order with sweet ricotta from our own farm so the shell stays perfectly crunchy.",
+              "searchTags": "From our farm"
+            }
+          }
+        },
+        "cat-secondi": {
+          "name": "Main Courses",
+          "items": {
+            "0wmenmkj": {
+              "tag": "Serves 2",
+              "description": "Rib steak from cattle raised directly on our farm, carefully aged to enhance tenderness, juiciness and aromatic depth. Cooked on the grill for an intense, authentic flavour.",
+              "name": "Costata – Bone-in Rib Steak",
+              "searchTags": "Beef, Grilled, To share, From our farm"
+            },
+            "i14": {
+              "tag": "",
+              "name": "Grilled Pork Chop",
+              "searchTags": "Pork, Grilled"
+            },
+            "i13": {
+              "tag": "",
+              "description": "A thin, tender slice of young heifer beef ('scottona'), grilled.",
+              "name": "Grilled Scottona Beef Slice",
+              "searchTags": "Beef, Grilled"
+            },
+            "i11": {
+              "name": "Mixed Grill",
+              "description": "The ideal main course for those who want to taste a bit of everything: a generous selection of our meats, bringing together the genuine, authentic flavours of our kitchen in a single dish.",
+              "tag": "MOST POPULAR",
+              "searchTags": "Grilled"
+            },
+            "i12": {
+              "tag": "",
+              "description": "Grilled beef steak served sliced, the classic Italian way. Let us know how you like it cooked.",
+              "name": "Tagliata – Sliced Beef Steak (approx. 280 g)",
+              "searchTags": "Beef, Grilled"
+            },
+            "fipij6l9": {
+              "tag": "Serves 2",
+              "name": "T-Bone Steak (1100g+)",
+              "description": "T-bone steak from cattle raised directly on our farm, carefully aged to enhance tenderness, juiciness and aromatic depth. Cooked on the grill for an intense, authentic flavour.",
+              "searchTags": "Beef, Grilled, To share, From our farm"
+            }
+          },
+          "subtitle": "Our meats"
+        },
+        "cat-bibite": {
+          "name": "Soft Drinks & Beer",
+          "subtitle": "Our drinks selection",
+          "items": {
+            "i31": {
+              "name": "Paulaner Draught Beer – Small (30cl)",
+              "description": "Bavarian lager with a full, aromatic taste and a balance of malt and hops. Best enjoyed in an ice-cold glass, just how we like it!",
+              "tag": "",
+              "searchTags": "Beer"
+            },
+            "i24": {
+              "tag": "",
+              "name": "Coca-Cola 33cl",
+              "searchTags": "Soft drink, Non-alcoholic"
+            },
+            "i27": {
+              "tag": "",
+              "name": "Fanta 33cl",
+              "searchTags": "Soft drink, Non-alcoholic"
+            },
+            "i23": {
+              "name": "Mineral Water 75cl",
+              "tag": "",
+              "description": "Still or sparkling.",
+              "searchTags": "Soft drink, Non-alcoholic"
+            },
+            "i30": {
+              "description": "Bavarian lager with a full, aromatic taste and a balance of malt and hops. Best enjoyed in an ice-cold glass, just how we like it!",
+              "name": "Paulaner Draught Beer – Medium (50cl)",
+              "tag": "",
+              "searchTags": "Beer"
+            },
+            "i25": {
+              "tag": "",
+              "name": "Coca-Cola Zero 33cl",
+              "searchTags": "Soft drink, Non-alcoholic"
+            },
+            "i28": {
+              "description": "A traditional Italian soft drink with a distinctive bittersweet flavour, made from myrtle-leaved orange.",
+              "name": "Chinotto 33cl",
+              "tag": "",
+              "searchTags": "Soft drink, Non-alcoholic"
+            },
+            "i26": {
+              "name": "Coca-Cola 1.5L",
+              "tag": "",
+              "searchTags": "Soft drink, Non-alcoholic"
+            },
+            "i22": {
+              "tag": "",
+              "description": "A low-alcohol, single-serve aperitif. Bright red in colour, with fine sparkling bubbles and its unmistakable, slightly bitter taste.",
+              "name": "Cinzano Bitter Soda",
+              "searchTags": "Aperitif"
+            },
+            "i29": {
+              "tag": "",
+              "name": "Sprite 33cl",
+              "searchTags": "Soft drink, Non-alcoholic"
+            }
+          }
+        },
+        "cat-baby": {
+          "items": {
+            "i4": {
+              "name": "Full Kids' Menu",
+              "tag": "",
+              "description": "Cold starter, penne pasta with tomato sauce, chicken cutlet and French fries.",
+              "searchTags": "Kids, Pasta, Fried"
+            },
+            "i5": {
+              "tag": "",
+              "name": "Penne with Tomato Sauce",
+              "searchTags": "Kids, Pasta, Vegetarian"
+            },
+            "i6": {
+              "tag": "",
+              "name": "Chicken Cutlets & French Fries",
+              "searchTags": "Kids, Fried"
+            }
+          },
+          "name": "Kids' Menu",
+          "subtitle": "For the little ones"
+        },
+        "cat-antipasti": {
+          "items": {
+            "i9": {
+              "tag": "",
+              "name": "Riserva Cheese Board",
+              "description": "A board of aged Riserva cheeses.",
+              "searchTags": "Cheese, Vegetarian, To share, From our farm"
+            },
+            "i7": {
+              "tag": "",
+              "description": "A tasting of some of our finest cheeses, fresh bocconcino (small mozzarella balls) and ricotta, plus a trio of warm dishes from the kitchen, depending on the season.",
+              "name": "Mixed Starter",
+              "searchTags": "Cheese, From our farm"
+            },
+            "i8": {
+              "description": "A selection of cold cuts and local cheeses.",
+              "name": "Cold Starter",
+              "tag": ""
+            }
+          },
+          "name": "Starters",
+          "subtitle": "To open the meal"
+        },
+        "cat-vini": {
+          "items": {
+            "i38": {
+              "name": "Critone Cirò Bianco IGT — Librandi",
+              "description": "Chardonnay and Sauvignon Blanc: fresh and savoury, deep and persistent. Ideal with starters, fresh cheeses, vegetables and white meats.",
+              "tag": "WHITE",
+              "searchTags": "White wine, Calabrian speciality"
+            },
+            "i39": {
+              "name": "Greco IGT — Statti",
+              "description": "A structured white with vibrant freshness and pronounced minerality. Pairs well with traditional starters, cheeses and grilled white meats.",
+              "tag": "WHITE",
+              "searchTags": "White wine, Calabrian speciality"
+            },
+            "i34": {
+              "description": "100% Gaglioppo, of rare elegance and charm. Perfect with hearty first courses, roasted meats and horse meat.",
+              "tag": "RED",
+              "name": "Gaglioppo IGT — Statti",
+              "searchTags": "Red wine, Calabrian speciality"
+            },
+            "i33": {
+              "name": "Caloanda IGT — Librandi",
+              "description": "Rich, fruity and enveloping. Magliocco and Merlot in a modern style, soft with delicate tannins. Ideal with rustic starters, cured meats, cheeses and grilled meats.",
+              "tag": "RED",
+              "searchTags": "Red wine, Calabrian speciality"
+            },
+            "i35": {
+              "name": "Gravello IGT — Librandi",
+              "tag": "RED",
+              "description": "A blend of Gaglioppo and Cabernet Sauvignon. Elegant and structured, ideal with red meat, game and aged cheeses.",
+              "searchTags": "Red wine, Calabrian speciality"
+            },
+            "i41": {
+              "name": "House Wine (Red or White) 0.5L",
+              "tag": "",
+              "searchTags": "Red wine, White wine"
+            },
+            "i40": {
+              "name": "House Wine (Red or White) 1L",
+              "tag": "",
+              "searchTags": "Red wine, White wine"
+            },
+            "i36": {
+              "name": "Duca Sanfelice Cirò DOC Riserva",
+              "description": "The finest Gaglioppo from the Librandi estate, from old bush-trained vines. Structured and long, with spiced notes and elegant tannins.",
+              "tag": "RED",
+              "searchTags": "Red wine, Calabrian speciality"
+            },
+            "i37": {
+              "name": "Terre Lontane IGT — Librandi",
+              "description": "Gaglioppo and Cabernet Franc: a delicate, velvety and fruity rosé. Ideal with rustic starters, fresh cheeses, vegetables and white meats.",
+              "tag": "ROSÉ",
+              "searchTags": "Rosé wine, Calabrian speciality"
+            },
+            "i42": {
+              "name": "House Wine (Red or White) 0.25L",
+              "tag": "",
+              "searchTags": "Red wine, White wine"
+            }
+          },
+          "subtitle": "Reds, Rosés and Whites",
+          "name": "Wine List"
+        },
+        "cat-prenotazione": {
+          "subtitle": "Made to order in advance, to ensure freshness and care in preparation, in keeping with tradition.",
+          "name": "By Reservation",
+          "items": {
+            "s6t6t4m1": {
+              "tag": "Serves 2",
+              "description": "T-bone steak from cattle raised directly on our farm, carefully aged to enhance tenderness, juiciness and aromatic depth. Cooked on the grill for an intense, authentic flavour.",
+              "name": "T-Bone Steak (1100g+)",
+              "searchTags": "Beef, Grilled, To share, From our farm"
+            },
+            "i18": {
+              "name": "Costata – Bone-in Rib Steak",
+              "tag": "Serves 2",
+              "description": "Rib steak from cattle raised directly on our farm, carefully aged to enhance tenderness, juiciness and aromatic depth. Cooked on the grill for an intense, authentic flavour.",
+              "searchTags": "Beef, Grilled, To share, From our farm"
+            },
+            "i19": {
+              "tag": "",
+              "description": "A great classic of tradition: pork shank marinated and slow-baked in the oven, served with its golden crust and meat that melts in the mouth.",
+              "name": "Baked Pork Shank",
+              "searchTags": "Pork, Oven-baked"
+            },
+            "i20": {
+              "name": "Baked Lamb with Potatoes",
+              "tag": "",
+              "searchTags": "Lamb, Oven-baked"
+            },
+            "i21": {
+              "name": "Arrosticini – Grilled Lamb Skewers (6 pcs)",
+              "description": "Small skewers of grilled lamb, a specialty of Abruzzo.",
+              "tag": "",
+              "searchTags": "Lamb, Grilled"
+            }
+          }
+        },
+        "cat-bollicine": {
+          "subtitle": "Sparkling Wines",
+          "name": "Bubbles",
+          "items": {
+            "i32": {
+              "tag": "",
+              "name": "Almaneti Brut, Classic Method — Librandi",
+              "description": "Classic-method sparkling wine made from Chardonnay grapes. The name means \"soul of the Neto\" and captures the essence of the cool areas in the valley of the same name.",
+              "searchTags": "Sparkling wine, Aperitif, Calabrian speciality"
+            },
+            "wg72oivd": {
+              "name": "BANFI TENER SAUVIGNON CHARDONNAY - BRUT",
+              "tag": "",
+              "searchTags": "Sparkling wine, Aperitif",
+              "description": "Sparkling wine from Sauvignon Blanc and Chardonnay grapes. Brut: dry and crisp, a great aperitif."
+            },
+            "okmt1zka": {
+              "tag": "",
+              "name": "BANFI TENER SAUVIGNON CHARDONNAY - Extra Dry",
+              "searchTags": "Sparkling wine, Aperitif",
+              "description": "Sparkling wine from Sauvignon Blanc and Chardonnay grapes. Extra Dry: despite the name, softer and slightly sweeter than Brut."
+            }
+          }
+        },
+        "cat-primi": {
+          "items": {
+            "2gowd9az": {
+              "tag": "",
+              "description": "Paccheri are large, wide tubes of fresh pasta from Southern Italy, here served with a slow-cooked ragù (meat sauce) of Italian pork sausage.",
+              "name": "Paccheri – Fresh Pasta Tubes with Sausage Ragù",
+              "searchTags": "Pasta, Pork"
+            },
+            "i10": {
+              "description": "A Sicilian classic: paccheri (large tubes of fresh pasta) in tomato sauce with diced fried aubergine and smoked salted ricotta.",
+              "name": "Paccheri alla Norma – Pasta with Aubergine and Ricotta",
+              "tag": "",
+              "searchTags": "Pasta, Vegetarian"
+            },
+            "7uqssm4n": {
+              "name": "First Course of the Day",
+              "searchTags": "Pasta",
+              "description": "In Italy the \"primo\" is the course that follows the starter, usually a pasta dish. Ours changes every day: ask your waiter what is on today."
+            },
+            "iwigbfb7": {
+              "name": "Scialatielli with Cream of",
+              "searchTags": "Pasta",
+              "description": "Scialatielli are thick, short ribbons of fresh pasta from the Amalfi Coast, with a pleasantly chewy bite."
+            },
+            "em5vapkv": {
+              "name": "Scialatielli – Fresh Pasta with Sausage and Aubergine",
+              "searchTags": "Pasta, Pork",
+              "description": "Scialatielli are thick, short ribbons of fresh pasta from the Amalfi Coast, here tossed with crumbled Italian pork sausage and aubergine."
+            }
+          },
+          "name": "First Courses",
+          "subtitle": "From our kitchen"
+        }
+      },
+      "restaurantName": "Masseria della Piana"
+    },
+    "de": {
+      "restaurantName": "Masseria della Piana",
+      "footerNote": "Fattoria della Piana",
+      "tagline": "Authentische Aromen aus unserem Land auf Ihren Tisch",
+      "categories": {
+        "cat-secondi": {
+          "name": "Hauptgerichte",
+          "items": {
+            "i11": {
+              "description": "Das ideale Hauptgericht für alle, die von allem etwas probieren möchten: eine reichhaltige Auswahl unserer Fleischsorten, die die unverfälschten und authentischen Aromen unserer Küche in einem Gericht vereint.",
+              "name": "Gemischter Grillteller",
+              "tag": "BELIEBTESTE WAHL",
+              "searchTags": "Gegrillt"
+            },
+            "i12": {
+              "tag": "",
+              "description": "Gegrilltes Rindersteak, in Scheiben geschnitten serviert, ganz klassisch italienisch. Sagen Sie uns, wie Sie es gegart möchten.",
+              "name": "Tagliata – Aufgeschnittenes Rinder-Steak (ca. 280 g)",
+              "searchTags": "Rind, Gegrillt"
+            },
+            "fipij6l9": {
+              "description": "T-Bone-Steak von Rindern, die direkt in unserem Betrieb aufgezogen werden, sorgfältig gereift, um Zartheit, Saftigkeit und aromatische Tiefe hervorzuheben. Auf dem Grill zubereitet für einen intensiven, authentischen Geschmack.",
+              "tag": "Für 2 Personen",
+              "name": "T-Bone-Steak (1100g+)",
+              "searchTags": "Rind, Gegrillt, Zum Teilen, Vom eigenen Hof"
+            },
+            "0wmenmkj": {
+              "tag": "Für 2 Personen",
+              "description": "Rib-Eye-Steak von Rindern, die direkt in unserem Betrieb aufgezogen werden, sorgfältig gereift, um Zartheit, Saftigkeit und aromatische Tiefe hervorzuheben. Auf dem Grill zubereitet für einen intensiven, authentischen Geschmack.",
+              "name": "Costata – Rib-Eye-Steak mit Knochen",
+              "searchTags": "Rind, Gegrillt, Zum Teilen, Vom eigenen Hof"
+            },
+            "i13": {
+              "description": "Eine dünne, zarte Scheibe von jungem Rindfleisch (Scottona), gegrillt.",
+              "name": "Gegrilltes Scottona-Rindsteak",
+              "tag": "",
+              "searchTags": "Rind, Gegrillt"
+            },
+            "i14": {
+              "tag": "",
+              "name": "Gegrilltes Schweinekotelett",
+              "searchTags": "Schwein, Gegrillt"
+            }
+          },
+          "subtitle": "Unsere Fleischgerichte"
+        },
+        "cat-menu": {
+          "subtitle": "Unsere Menü-Kombinationen",
+          "items": {
+            "i3": {
+              "description": "Vorspeise + Gemischter Grillteller",
+              "tag": "",
+              "name": "Grill-Menü",
+              "searchTags": "Gegrillt"
+            },
+            "i1": {
+              "name": "Komplettes Menü",
+              "tag": "BELIEBTESTE WAHL",
+              "description": "Große Vorspeisenplatte + Erster Gang des Tages (meist Pasta) + gemischter Grillteller",
+              "searchTags": "Pasta, Käse, Gegrillt"
+            },
+            "i2": {
+              "description": "Große Vorspeisenplatte + Erster Gang des Tages (meist Pasta)",
+              "tag": "",
+              "name": "Erster-Gang-Menü",
+              "searchTags": "Pasta, Käse"
+            }
+          },
+          "name": "Unsere Menüs"
+        },
+        "cat-digestivi": {
+          "subtitle": "Zur Verdauung",
+          "items": {
+            "i48": {
+              "name": "Vecchia Grappa Caffo",
+              "tag": "",
+              "description": "Gereifter Grappa von Caffo.",
+              "searchTags": "Digestif"
+            },
+            "i43": {
+              "description": "Der bekannteste Amaro (italienischer Kräuterlikör) Kalabriens, aus 29 Kräutern, Blüten, Früchten und Wurzeln. Dunkel, süß und leicht mandelartig, mit aromatischem Nachklang; traditionell eiskalt serviert.",
+              "tag": "",
+              "name": "Vecchio Amaro del Capo",
+              "searchTags": "Digestif, Kalabrische Spezialität"
+            },
+            "i44": {
+              "name": "Kaciuto",
+              "description": "Kräuterlikör mit wildem Fenchel, Bergamotte, Lorbeer und Süßholz. Frisch, aromatisch und kräftig: ein authentischer Geschmack aus dem griechischsprachigen Teil Kalabriens.",
+              "tag": "",
+              "searchTags": "Digestif, Kalabrische Spezialität"
+            },
+            "ye9ojffz": {
+              "tag": "",
+              "name": "Petrus",
+              "description": "Ein intensiver, kräftiger Amaro (italienischer Kräuterbitter) ohne zugesetzten Zucker, mit ausgeprägten Kräuter- und Gewürznoten.",
+              "searchTags": "Digestif"
+            },
+            "i46": {
+              "description": "Traditioneller italienischer Zitronenlikör.",
+              "tag": "",
+              "name": "Limoncello",
+              "searchTags": "Digestif"
+            },
+            "i49": {
+              "description": "Klarer, ungereifter Grappa von Caffo.",
+              "name": "Grappa Bianca Caffo",
+              "tag": "",
+              "searchTags": "Digestif"
+            },
+            "i45": {
+              "name": "Kephas",
+              "description": "Handwerklich hergestellter Verdauungslikör aus der griechischsprachigen Region Kalabriens: Lorbeer, wilder Fenchel und Süßholz.",
+              "tag": "",
+              "searchTags": "Digestif, Kalabrische Spezialität"
+            },
+            "i47": {
+              "description": "Natürlicher, handwerklich hergestellter Likör von Caffo, mit wildem Fenchelsamen aufgegossen.",
+              "name": "Wildfenchel-Likör",
+              "tag": "",
+              "searchTags": "Digestif, Kalabrische Spezialität"
+            }
+          },
+          "name": "Digestifs"
+        },
+        "cat-baby": {
+          "name": "Kindermenü",
+          "items": {
+            "i5": {
+              "name": "Penne mit Tomatensauce",
+              "tag": "",
+              "searchTags": "Kinder, Pasta, Vegetarisch"
+            },
+            "i4": {
+              "tag": "",
+              "description": "Kalte Vorspeise, Penne-Nudeln mit Tomatensauce, Hähnchenschnitzel und Pommes frites.",
+              "name": "Komplettes Kindermenü",
+              "searchTags": "Kinder, Pasta, Frittiert"
+            },
+            "i6": {
+              "name": "Hähnchenschnitzel mit Pommes frites",
+              "tag": "",
+              "searchTags": "Kinder, Frittiert"
+            }
+          },
+          "subtitle": "Für die Kleinsten"
+        },
+        "cat-antipasti": {
+          "items": {
+            "i8": {
+              "tag": "",
+              "name": "Kalte Vorspeise",
+              "description": "Eine Auswahl an Aufschnitt und lokalen Käsesorten."
+            },
+            "i9": {
+              "tag": "",
+              "description": "Eine Auswahl gereifter Riserva-Käsesorten.",
+              "name": "Käsebrett Riserva",
+              "searchTags": "Käse, Vegetarisch, Zum Teilen, Vom eigenen Hof"
+            },
+            "i7": {
+              "name": "Große Vorspeisenplatte",
+              "tag": "",
+              "description": "Verkostung einiger unserer besten Käsesorten, frischer Bocconcino (kleine Mozzarella-Kugeln) und Ricotta, dazu ein Trio warmer Gerichte aus der Küche, je nach Saison.",
+              "searchTags": "Käse, Vom eigenen Hof"
+            }
+          },
+          "name": "Vorspeisen",
+          "subtitle": "Zum Auftakt"
+        },
+        "cat-dolci": {
+          "items": {
+            "i53": {
+              "name": "Pistazien-Tartufo – Eisdessert",
+              "tag": "",
+              "description": "Der Tartufo ist das berühmte Eisdessert aus Pizzo in Kalabrien: eine Eiskugel mit weichem Kern. Dieser hier: sizilianisches Pistazieneis mit weichem Zartbitterschokoladen-Kern und gehackten Pistazien.",
+              "searchTags": "Eis, Schokolade, Kalabrische Spezialität"
+            },
+            "i50": {
+              "name": "Zitronensorbet",
+              "tag": "",
+              "searchTags": "Eis"
+            },
+            "i51": {
+              "tag": "",
+              "name": "Kokoseis",
+              "searchTags": "Eis"
+            },
+            "i56": {
+              "name": "Wassereis am Stiel",
+              "tag": "",
+              "searchTags": "Eis, Kinder"
+            },
+            "i58": {
+              "name": "Il Duetto – Eis-Duo",
+              "tag": "",
+              "description": "Zwei Eissorten Ihrer Wahl, gemeinsam serviert.",
+              "searchTags": "Eis"
+            },
+            "i52": {
+              "name": "Klassischer Schokoladen-Tartufo",
+              "description": "Ein kugelförmiges Eisdessert, benannt nach seiner an einen Trüffel erinnernden Form, entstanden im kalabrischen Ort Pizzo: Schokoladen-Haselnuss-Eis mit weichem, flüssigem Kern, ummantelt mit bitterem Kakao und Zucker.",
+              "tag": "",
+              "searchTags": "Eis, Schokolade, Kalabrische Spezialität"
+            },
+            "i54": {
+              "name": "Weißschokoladen-Tartufo",
+              "tag": "",
+              "description": "Ein Tartufo (Eisdessert aus Pizzo, Kalabrien) aus Kaffee- und Fior-di-Latte-Eis (Sahneeis), mit weichem, flüssigem Kaffeekern und zerbröckelten Amaretti-Keksen.",
+              "searchTags": "Eis, Schokolade, Kalabrische Spezialität"
+            },
+            "i57": {
+              "name": "Cremino",
+              "tag": "",
+              "description": "Ein kleines geschichtetes Schokoladen-Haselnuss-Eis am Stiel.",
+              "searchTags": "Eis, Schokolade, Kinder"
+            },
+            "i55": {
+              "name": "Tiramisu-Eis",
+              "tag": "",
+              "searchTags": "Eis"
+            },
+            "sy0jgbyr": {
+              "name": "Cannolo – Sizilianisches Gebäck mit Ricotta",
+              "description": "Eine knusprig frittierte Teigrolle aus der sizilianischen Tradition, auf Bestellung mit süßem Ricotta aus eigener Herstellung gefüllt, damit sie schön knusprig bleibt.",
+              "searchTags": "Vom eigenen Hof"
+            }
+          },
+          "name": "Desserts & Eis",
+          "subtitle": "Tartufo-Eis und Erfrischendes"
+        },
+        "cat-primi": {
+          "name": "Erste Gänge",
+          "subtitle": "Aus unserer Küche",
+          "items": {
+            "2gowd9az": {
+              "name": "Paccheri – Frische Pasta mit Salsiccia-Ragù",
+              "tag": "",
+              "description": "Paccheri sind große, breite Röhren aus frischer Pasta aus Süditalien, hier mit einem langsam geschmorten Ragù (Fleischsauce) aus Salsiccia, der italienischen Schweinswurst.",
+              "searchTags": "Pasta, Schwein"
+            },
+            "i10": {
+              "description": "Ein sizilianischer Klassiker: Paccheri (große Röhren aus frischer Pasta) in Tomatensauce mit gebratenen Auberginenwürfeln und geräuchertem, gesalzenem Ricotta.",
+              "tag": "",
+              "name": "Paccheri alla Norma – Pasta mit Aubergine und Ricotta",
+              "searchTags": "Pasta, Vegetarisch"
+            },
+            "7uqssm4n": {
+              "name": "Erster Gang des Tages",
+              "searchTags": "Pasta",
+              "description": "In Italien ist der „Primo“ der Gang nach der Vorspeise, meist ein Pastagericht. Unserer wechselt täglich: Fragen Sie Ihren Kellner, was es heute gibt."
+            },
+            "iwigbfb7": {
+              "name": "Scialatielli mit Creme von",
+              "searchTags": "Pasta",
+              "description": "Scialatielli sind kurze, dicke Bandnudeln aus frischer Pasta von der Amalfiküste, mit angenehm bissfester Konsistenz."
+            },
+            "em5vapkv": {
+              "name": "Scialatielli – Frische Pasta mit Salsiccia und Aubergine",
+              "searchTags": "Pasta, Schwein",
+              "description": "Scialatielli sind kurze, dicke Bandnudeln aus frischer Pasta von der Amalfiküste, hier mit zerbröckelter Salsiccia (italienische Schweinswurst) und Aubergine."
+            }
+          }
+        },
+        "cat-bollicine": {
+          "name": "Prickelndes",
+          "items": {
+            "i32": {
+              "name": "Almaneti Brut, klassische Methode — Librandi",
+              "description": "Schaumwein nach klassischer Methode aus Chardonnay-Trauben. Der Name bedeutet „Seele des Neto“ und steht für die Essenz der kühlen Lagen des gleichnamigen Tals.",
+              "tag": "",
+              "searchTags": "Schaumwein, Aperitif, Kalabrische Spezialität"
+            },
+            "okmt1zka": {
+              "tag": "",
+              "name": "BANFI TENER SAUVIGNON CHARDONNAY - Extra Dry",
+              "searchTags": "Schaumwein, Aperitif",
+              "description": "Schaumwein aus Sauvignon-Blanc- und Chardonnay-Trauben. Extra Dry: trotz des Namens weicher und etwas süßer als Brut."
+            },
+            "wg72oivd": {
+              "tag": "",
+              "name": "BANFI TENER SAUVIGNON CHARDONNAY - BRUT",
+              "searchTags": "Schaumwein, Aperitif",
+              "description": "Schaumwein aus Sauvignon-Blanc- und Chardonnay-Trauben. Brut: trocken und frisch, ideal als Aperitif."
+            }
+          },
+          "subtitle": "Schaumweine"
+        },
+        "cat-vini": {
+          "items": {
+            "i39": {
+              "tag": "WEISS",
+              "name": "Greco IGT — Statti",
+              "description": "Strukturierter Weißwein mit lebendiger Frische und ausgeprägter Mineralität. Passt gut zu traditionellen Vorspeisen, Käse und gegrilltem weißem Fleisch.",
+              "searchTags": "Weißwein, Kalabrische Spezialität"
+            },
+            "i34": {
+              "tag": "ROT",
+              "description": "100 % Gaglioppo von seltener Eleganz und Angenehmheit. Perfekt zu deftigen ersten Gängen, Bratenfleisch und Pferdefleisch.",
+              "name": "Gaglioppo IGT — Statti",
+              "searchTags": "Rotwein, Kalabrische Spezialität"
+            },
+            "i38": {
+              "tag": "WEISS",
+              "name": "Critone Cirò Bianco IGT — Librandi",
+              "description": "Chardonnay und Sauvignon Blanc: frisch und würzig, tief und anhaltend. Ideal zu Vorspeisen, Frischkäse, Gemüse und weißem Fleisch.",
+              "searchTags": "Weißwein, Kalabrische Spezialität"
+            },
+            "i36": {
+              "tag": "ROT",
+              "description": "Der beste Gaglioppo des Weinguts Librandi, von alten, buschartig erzogenen Reben. Strukturiert und anhaltend, mit würzigen Noten und eleganten Tanninen.",
+              "name": "Duca Sanfelice Cirò DOC Riserva",
+              "searchTags": "Rotwein, Kalabrische Spezialität"
+            },
+            "i41": {
+              "tag": "",
+              "name": "Hauswein (Rot oder Weiß) 0,5L",
+              "searchTags": "Rotwein, Weißwein"
+            },
+            "i40": {
+              "tag": "",
+              "name": "Hauswein (Rot oder Weiß) 1L",
+              "searchTags": "Rotwein, Weißwein"
+            },
+            "i37": {
+              "tag": "ROSÉ",
+              "name": "Terre Lontane IGT — Librandi",
+              "description": "Gaglioppo und Cabernet Franc: zarter, samtiger und fruchtiger Rosé. Ideal zu rustikalen Vorspeisen, Frischkäse, Gemüse und weißem Fleisch.",
+              "searchTags": "Roséwein, Kalabrische Spezialität"
+            },
+            "i42": {
+              "name": "Hauswein (Rot oder Weiß) 0,25L",
+              "tag": "",
+              "searchTags": "Rotwein, Weißwein"
+            },
+            "i35": {
+              "tag": "ROT",
+              "description": "Verschnitt aus Gaglioppo und Cabernet Sauvignon. Elegant und strukturiert, ideal zu rotem Fleisch, Wild und gereiftem Käse.",
+              "name": "Gravello IGT — Librandi",
+              "searchTags": "Rotwein, Kalabrische Spezialität"
+            },
+            "i33": {
+              "name": "Caloanda IGT — Librandi",
+              "description": "Reichhaltig, fruchtig, umhüllend. Magliocco und Merlot in moderner Interpretation, weich mit zartem Tannin. Ideal zu rustikalen Vorspeisen, Aufschnitt, Käse und gegrilltem Fleisch.",
+              "tag": "ROT",
+              "searchTags": "Rotwein, Kalabrische Spezialität"
+            }
+          },
+          "name": "Weinkarte",
+          "subtitle": "Rot-, Rosé- und Weißweine"
+        },
+        "cat-prenotazione": {
+          "items": {
+            "i19": {
+              "name": "Schweinshaxe aus dem Ofen",
+              "description": "Ein großer Klassiker der Tradition: marinierte Schweinshaxe, langsam im Ofen gegart, serviert mit goldener Kruste und butterzartem Fleisch.",
+              "tag": "",
+              "searchTags": "Schwein, Aus dem Ofen"
+            },
+            "i20": {
+              "name": "Lamm mit Kartoffeln aus dem Ofen",
+              "tag": "",
+              "searchTags": "Lamm, Aus dem Ofen"
+            },
+            "i18": {
+              "name": "Costata – Rib-Eye-Steak mit Knochen",
+              "tag": "Für 2 Personen",
+              "description": "Rib-Eye-Steak von Rindern, die direkt in unserem Betrieb aufgezogen werden, sorgfältig gereift, um Zartheit, Saftigkeit und aromatische Tiefe hervorzuheben. Auf dem Grill zubereitet für einen intensiven, authentischen Geschmack.",
+              "searchTags": "Rind, Gegrillt, Zum Teilen, Vom eigenen Hof"
+            },
+            "i21": {
+              "tag": "",
+              "description": "Kleine gegrillte Lammspieße, eine Spezialität aus den Abruzzen.",
+              "name": "Arrosticini – Gegrillte Lammspieße (6 Stück)",
+              "searchTags": "Lamm, Gegrillt"
+            },
+            "s6t6t4m1": {
+              "tag": "Für 2 Personen",
+              "name": "T-Bone-Steak (1100g+)",
+              "description": "T-Bone-Steak von Rindern, die direkt in unserem Betrieb aufgezogen werden, sorgfältig gereift, um Zartheit, Saftigkeit und aromatische Tiefe hervorzuheben. Auf dem Grill zubereitet für einen intensiven, authentischen Geschmack.",
+              "searchTags": "Rind, Gegrillt, Zum Teilen, Vom eigenen Hof"
+            }
+          },
+          "subtitle": "Im Voraus zubereitet, um Frische und sorgfältige Verarbeitung nach traditioneller Art zu gewährleisten.",
+          "name": "Auf Vorbestellung"
+        },
+        "cat-contorni": {
+          "subtitle": "Begleitungen",
+          "name": "Beilagen",
+          "items": {
+            "i15": {
+              "name": "Pommes frites",
+              "tag": "",
+              "searchTags": "Frittiert, Vegetarisch, Kinder"
+            },
+            "i16": {
+              "tag": "",
+              "name": "Grüner Salat",
+              "searchTags": "Vegetarisch"
+            },
+            "i17": {
+              "tag": "",
+              "name": "Ofenkartoffeln",
+              "searchTags": "Aus dem Ofen, Vegetarisch"
+            }
+          }
+        },
+        "cat-bibite": {
+          "subtitle": "Unsere Getränkeauswahl",
+          "name": "Getränke & Bier",
+          "items": {
+            "i31": {
+              "name": "Paulaner vom Fass – Klein (30cl)",
+              "description": "Bayerisches Blondes mit vollem, aromatischem Geschmack und ausgewogener Balance zwischen Malz und Hopfen. Am besten im eiskalten Glas genossen, so wie wir es mögen!",
+              "tag": "",
+              "searchTags": "Bier"
+            },
+            "i24": {
+              "tag": "",
+              "name": "Coca-Cola 33cl",
+              "searchTags": "Erfrischungsgetränk, Alkoholfrei"
+            },
+            "i27": {
+              "name": "Fanta 33cl",
+              "tag": "",
+              "searchTags": "Erfrischungsgetränk, Alkoholfrei"
+            },
+            "i23": {
+              "description": "Still oder mit Kohlensäure.",
+              "tag": "",
+              "name": "Mineralwasser 75cl",
+              "searchTags": "Erfrischungsgetränk, Alkoholfrei"
+            },
+            "i22": {
+              "name": "Cinzano Bitter Soda",
+              "tag": "",
+              "description": "Aperitif mit niedrigem Alkoholgehalt in Einzelportion. Leuchtend rot, mit feinem Prickeln und dem unverwechselbaren, leicht bitteren Geschmack.",
+              "searchTags": "Aperitif"
+            },
+            "i26": {
+              "name": "Coca-Cola 1,5L",
+              "tag": "",
+              "searchTags": "Erfrischungsgetränk, Alkoholfrei"
+            },
+            "i29": {
+              "name": "Sprite 33cl",
+              "tag": "",
+              "searchTags": "Erfrischungsgetränk, Alkoholfrei"
+            },
+            "i30": {
+              "name": "Paulaner vom Fass – Mittel (50cl)",
+              "description": "Bayerisches Blondes mit vollem, aromatischem Geschmack und ausgewogener Balance zwischen Malz und Hopfen. Am besten im eiskalten Glas genossen, so wie wir es mögen!",
+              "tag": "",
+              "searchTags": "Bier"
+            },
+            "i25": {
+              "name": "Coca-Cola Zero 33cl",
+              "tag": "",
+              "searchTags": "Erfrischungsgetränk, Alkoholfrei"
+            },
+            "i28": {
+              "name": "Chinotto 33cl",
+              "tag": "",
+              "description": "Italienisches Erfrischungsgetränk mit typisch bittersüßem Geschmack, aus der Chinotto-Orange.",
+              "searchTags": "Erfrischungsgetränk, Alkoholfrei"
+            }
+          }
+        }
+      }
+    }
+  },
+  "coperto": {
+    "children": "0",
+    "adults": "0"
+  },
+  "socialLinks": {
+    "instagram": {
+      "visible": true,
+      "url": "https://www.instagram.com/fattoriadellapiana/"
+    },
+    "facebook": {
+      "url": "https://www.facebook.com/FattoriaDellaPiana",
+      "visible": true
+    },
+    "shop": {
+      "url": "https://fattoria-della-piana.myshopify.com/",
+      "visible": true
+    }
+  }
+}

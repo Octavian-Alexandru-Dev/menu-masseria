@@ -21,7 +21,12 @@
     "ariaGoogle": "Lascia una recensione su Google",
     "ariaTripadvisor": "Lascia una recensione su TripAdvisor",
     "ariaInstagram": "Seguici su Instagram",
-    "ariaFacebook": "Seguici su Facebook"
+    "ariaFacebook": "Seguici su Facebook",
+    "waHello": "Ciao! Vorrei informazioni per prenotare un tavolo.",
+    "mapNote": "La mappa è di Google: si carica solo se la apri, così Google non riceve nulla finché non lo decidi tu.",
+    "mapLoad": "Mostra la mappa",
+    "errorTimePast": "Questo orario è già passato: scegline uno più avanti.",
+    "peopleQuick": "Scelta rapida del numero di persone"
   },
   "en": {
     "bookingNote": "Fill in the form: WhatsApp will open with the message already written, just send it.",
@@ -45,7 +50,12 @@
     "ariaGoogle": "Leave a review on Google",
     "ariaTripadvisor": "Leave a review on TripAdvisor",
     "ariaInstagram": "Follow us on Instagram",
-    "ariaFacebook": "Follow us on Facebook"
+    "ariaFacebook": "Follow us on Facebook",
+    "waHello": "Hello! I would like some information about booking a table.",
+    "mapNote": "The map is provided by Google: it only loads if you open it, so Google receives nothing until you choose.",
+    "mapLoad": "Show the map",
+    "errorTimePast": "This time has already passed: please choose a later one.",
+    "peopleQuick": "Quick choice of number of guests"
   },
   "es": {
     "bookingNote": "Rellena el formulario: se abrirá WhatsApp con el mensaje ya escrito, solo tendrás que enviarlo.",
@@ -69,7 +79,12 @@
     "ariaGoogle": "Deja una reseña en Google",
     "ariaTripadvisor": "Deja una reseña en TripAdvisor",
     "ariaInstagram": "Síguenos en Instagram",
-    "ariaFacebook": "Síguenos en Facebook"
+    "ariaFacebook": "Síguenos en Facebook",
+    "waHello": "¡Hola! Quisiera información para reservar una mesa.",
+    "mapNote": "El mapa es de Google: solo se carga si lo abres, así Google no recibe nada hasta que lo decidas.",
+    "mapLoad": "Mostrar el mapa",
+    "errorTimePast": "Esta hora ya ha pasado: elige una más tarde.",
+    "peopleQuick": "Elección rápida del número de personas"
   },
   "de": {
     "bookingNote": "Füllen Sie das Formular aus: WhatsApp öffnet sich mit der bereits geschriebenen Nachricht, Sie müssen sie nur noch senden.",
@@ -93,7 +108,12 @@
     "ariaGoogle": "Bewertung auf Google hinterlassen",
     "ariaTripadvisor": "Bewertung auf TripAdvisor hinterlassen",
     "ariaInstagram": "Folgen Sie uns auf Instagram",
-    "ariaFacebook": "Folgen Sie uns auf Facebook"
+    "ariaFacebook": "Folgen Sie uns auf Facebook",
+    "waHello": "Hallo! Ich hätte gerne Informationen zur Reservierung eines Tisches.",
+    "mapNote": "Die Karte stammt von Google: Sie wird nur geladen, wenn Sie sie öffnen, vorher erhält Google nichts.",
+    "mapLoad": "Karte anzeigen",
+    "errorTimePast": "Diese Uhrzeit ist bereits vorbei: bitte wählen Sie eine spätere.",
+    "peopleQuick": "Schnellauswahl der Personenzahl"
   },
   "fr": {
     "bookingNote": "Remplissez le formulaire : WhatsApp s'ouvrira avec le message déjà rédigé, il ne vous restera qu'à l'envoyer.",
@@ -117,6 +137,11 @@
     "ariaGoogle": "Laisser un avis sur Google",
     "ariaTripadvisor": "Laisser un avis sur TripAdvisor",
     "ariaInstagram": "Suivez-nous sur Instagram",
-    "ariaFacebook": "Suivez-nous sur Facebook"
+    "ariaFacebook": "Suivez-nous sur Facebook",
+    "waHello": "Bonjour ! Je souhaiterais des informations pour réserver une table.",
+    "mapNote": "La carte est fournie par Google : elle ne se charge que si vous l’ouvrez, Google ne reçoit rien avant.",
+    "mapLoad": "Afficher la carte",
+    "errorTimePast": "Cet horaire est déjà passé : choisissez-en un plus tard.",
+    "peopleQuick": "Choix rapide du nombre de personnes"
   }
 }

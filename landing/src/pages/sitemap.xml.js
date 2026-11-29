@@ -1,8 +1,6 @@
 // Sitemap con le 5 lingue e i collegamenti hreflang tra loro.
 import { LANGS } from "../i18n/content.js";
-
-const SITE = "https://www.masseria-della-piana.it";
-const pathOf = (l) => (l === "it" ? "/" : `/${l}.html`);
+import { SITE, pathOf } from "../data/restaurant.js";
 
 export function GET() {
   const today = new Date().toISOString().slice(0, 10);

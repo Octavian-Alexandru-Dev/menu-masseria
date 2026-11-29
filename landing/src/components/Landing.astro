@@ -1,71 +1,45 @@
 ---
 // La landing della Masseria della Piana in una lingua (props.lang).
-// Ogni lingua è una pagina statica a sé (/, /en/, /es/, /de/, /fr/): Google
-// le indicizza tutte, e il cambio lingua è un semplice link.
+// Ogni lingua è una pagina statica a sé (/, /en.html, /es.html, /de.html,
+// /fr.html): Google le indicizza tutte, e il cambio lingua è un semplice link.
+// Dati del ristorante (telefono, orari, indirizzi): src/data/restaurant.js.
 import CloudImage from "./CloudImage.astro";
 import Icon from "./Icon.astro";
 import { LANGS, LANG_NAMES, OG_LOCALE, content } from "../i18n/content.js";
 import form from "../i18n/form.json";
-import "../styles/global.css";
-import landingJs from "../scripts/landing.js?raw";
+import {
+  ADDRESS_LABEL, MAPS_URL, MAP_EMBED_URL, MAX_PEOPLE, MENU_URL, NAME, PHONE, PHONE_LABEL, QUICK_PEOPLE,
+  SERVICES, SHOP_URL, SITE, SOCIALS, STAFF_LANG_NAME, WHATSAPP_NUMBER, bookingSlots, hoursLabel, pathOf, whatsappUrl,
+} from "../data/restaurant.js";
+import { restaurantJsonLd } from "../data/seo.js";
 import { CLOUD, PHOTOS } from "../images.js";
-
+// Roboto servito dal sito stesso (niente richieste a Google Fonts).
+import "@fontsource/roboto/latin-400.css";
+import "@fontsource/roboto/latin-400-italic.css";
+import "@fontsource/roboto/latin-500.css";
+import "@fontsource/roboto/latin-700.css";
+import "../styles/global.css";
 
 const { lang } = Astro.props;
 const t = content[lang];
 const f = form[lang];
-const SITE = "https://www.masseria-della-piana.it"; // l'hosting reindirizza qui
-const pathOf = (l) => (l === "it" ? "/" : `/${l}.html`);
 const url = `${SITE}${pathOf(lang)}`;
 
-const MENU_URL = "https://menu.masseria-della-piana.it/";
-const SHOP_URL = "https://fattoria-della-piana.myshopify.com/";
-const MAPS_URL = "https://www.google.com/maps?cid=4443957360310348267";
-const PHONE = "+393481000710";
-const PHONE_LABEL = "+39 348 100 0710";
-const WHATSAPP = "https://wa.me/393481000710";
-const MAX_PEOPLE = 70;
-const LUNCH_TIMES = ["12:30", "12:45", "13:00", "13:15", "13:30", "13:45", "14:00", "14:15", "14:30"];
-const DINNER_TIMES = ["20:00", "20:15", "20:30", "20:45", "21:00", "21:15", "21:30", "21:45", "22:00", "22:15", "22:30"];
-
-const socials = [
-  { href: "https://share.google/jSPlEA4RyoXxJrFNq", label: "Google", aria: f.ariaGoogle, icon: "google-logo" },
-  { href: "https://www.tripadvisor.com/Restaurant_Review-g2282898-d4770660-Reviews-Masseria_della_Piana-Rosarno_Province_of_Reggio_Calabria_Calabria.html", label: "Tripadvisor", aria: f.ariaTripadvisor, icon: "star" },
-  { href: "https://www.instagram.com/fattoriadellapiana/", label: "Instagram", aria: f.ariaInstagram, icon: "instagram-logo" },
-  { href: "https://www.facebook.com/FattoriaDellaPiana", label: "Facebook", aria: f.ariaFacebook, icon: "facebook-logo" },
-];
+const ariaSocial = { Google: f.ariaGoogle, Tripadvisor: f.ariaTripadvisor, Instagram: f.ariaInstagram, Facebook: f.ariaFacebook };
 const stepPhotos = ["campi", "stalla", "caseificio"];
 const stepIcons = ["plant", "cow", "cheese"];
 const serviceIcons = ["tree", "car", "baby", "wheelchair"];
-
-// schema.org: ristorante con orari, indirizzo e menù (risultati locali di Google).
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Restaurant",
-  name: "Masseria della Piana",
-  description: t.metaDescription,
-  image: [`${SITE}/logo.jpg`],
-  url,
-  telephone: PHONE_LABEL,
-  servesCuisine: ["Calabrese", "Italiana", "Mediterranea"],
-  acceptsReservations: true,
-  menu: MENU_URL,
-  hasMap: MAPS_URL,
-  address: { "@type": "PostalAddress", streetAddress: "Contrada Sovereto", addressLocality: "Candidoni", addressRegion: "RC", postalCode: "89020", addressCountry: "IT" },
-  geo: { "@type": "GeoCoordinates", latitude: 38.51934113911269, longitude: 15.974246583930857 },
-  openingHoursSpecification: [
-    { "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], opens: "12:30", closes: "15:00" },
-    { "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], opens: "20:00", closes: "23:00", description: "Cena aperta solo su prenotazione" },
-  ],
-  parentOrganization: { "@type": "Organization", name: "Fattoria della Piana Coop. Soc. Agricola", url: "https://fattoriadellapiana.eu/", foundingDate: "1930" },
-  sameAs: socials.map((s) => s.href),
-};
+const formErrors = { name: f.errorName, phone: f.errorPhone, date: f.errorDate, time: f.errorTime, timePast: f.errorTimePast, people: f.errorPeople };
+const jsonLd = restaurantJsonLd({ url, description: t.metaDescription });
 ---
 <!doctype html>
 <html lang={lang}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Le animazioni nascondono i blocchi solo se lo script gira: senza
+       JavaScript (o in stampa) la pagina resta tutta leggibile. -->
+  <script is:inline>document.documentElement.classList.add("js");</script>
   <title>{t.metaTitle}</title>
   <meta name="description" content={t.metaDescription} />
   <meta name="robots" content="index, follow" />
@@ -75,8 +49,9 @@ const jsonLd = {
   <link rel="alternate" hreflang="x-default" href={`${SITE}/`} />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://res.cloudinary.com" />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="Masseria della Piana" />
+  <meta property="og:site_name" content={NAME} />
   <meta property="og:title" content={t.metaTitle} />
   <meta property="og:description" content={t.metaDescription} />
   <meta property="og:url" content={url} />
@@ -86,9 +61,6 @@ const jsonLd = {
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content={t.heroAlt} />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet" />
   <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 </head>
 <body>
@@ -96,7 +68,7 @@ const jsonLd = {
 
   <header class="nav">
     <div class="nav-inner">
-      <a class="brand" href={pathOf(lang)} aria-label="Masseria della Piana">
+      <a class="brand" href={pathOf(lang)} aria-label={NAME}>
         <picture>
           <source srcset="/logo.webp" type="image/webp" />
           <img src="/logo.jpg" alt="" width="400" height="218" />
@@ -126,25 +98,26 @@ const jsonLd = {
   </div>
 
   <main id="contenuto">
+    <!-- Apertura a tutta larghezza: la sala fa da sfondo, il testo sta sopra
+         una sfumatura scura che garantisce il contrasto. -->
     <section class="hero">
-      <div class="hero-text reveal">
+      <CloudImage name="sala" alt={t.heroAlt} class="hero-bg" sizes="100vw" widths={[640, 960, 1280, 1600]} eager />
+      <div class="hero-shade" aria-hidden="true"></div>
+      <div class="hero-text">
         <h1 class="split">{t.heroTitle.split(" ").map((w, i) => <Fragment><span class="w" style={`--i:${i}`}>{w}</span>{" "}</Fragment>)}</h1>
         <p class="lead">{t.heroText}</p>
         <div class="cta-row">
           <a class="btn btn-accent" href="#prenota"><Icon name="calendar-check" /> {t.ctaBook}</a>
-          <a class="btn btn-ghost" href={MENU_URL}>{t.ctaMenu} <Icon name="arrow-up-right" size={18} /></a>
+          <a class="btn btn-glass" href={MENU_URL}>{t.ctaMenu} <Icon name="arrow-up-right" size={18} /></a>
         </div>
-      </div>
-      <div class="hero-media">
-        <CloudImage name="sala" alt={t.heroAlt} sizes="(min-width: 900px) 55vw, 100vw" widths={[640, 960, 1280]} eager />
       </div>
     </section>
 
     <section class="facts" aria-labelledby="facts-title">
       <h2 id="facts-title" class="sr-only">{t.factsTitle}</h2>
       <dl>
-        {t.facts.map(([n, label]) => (
-          <div class="fact reveal"><dt data-count={n}>{n}</dt><dd>{label}</dd></div>
+        {t.facts.map(([n, label], i) => (
+          <div class="fact reveal" style={`--n:${i}`}><dt data-count={n}>{n}</dt><dd>{label}</dd></div>
         ))}
       </dl>
     </section>
@@ -157,7 +130,7 @@ const jsonLd = {
       <ol class="steps">
         {t.steps.map(([title, text], i) => (
           <li class={`step step-${i} reveal`}>
-            <CloudImage name={stepPhotos[i]} alt={t.stepsAlt[i]} sizes="(min-width: 900px) 33vw, 100vw" widths={[480, 800, 1200]} />
+            <CloudImage name={stepPhotos[i]} alt={t.stepsAlt[i]} sizes="(min-width: 900px) 33vw, 100vw" />
             <h3><Icon name={stepIcons[i]} /> {title}</h3>
             <p>{text}</p>
           </li>
@@ -167,7 +140,7 @@ const jsonLd = {
 
     <section class="section sustain">
       <div class="sustain-media reveal">
-        <CloudImage name="biogas" alt={t.sustainAlt} sizes="(min-width: 900px) 40vw, 100vw" widths={[480, 800, 1200]} />
+        <CloudImage name="biogas" alt={t.sustainAlt} sizes="(min-width: 900px) 40vw, 100vw" />
       </div>
       <div class="sustain-text reveal">
         <h2>{t.sustainTitle}</h2>
@@ -189,14 +162,14 @@ const jsonLd = {
         <a class="btn btn-dark" href={MENU_URL}><Icon name="book-open-text" size={18} /> {t.ctaMenu}</a>
       </div>
       <div class="mosaic">
-        <CloudImage name="piatto-carne" alt={t.kitchenAlt[0]} class="m-a reveal" sizes="(min-width: 900px) 30vw, 100vw" widths={[480, 800, 1200]} />
-        <CloudImage name="mozzarella" alt={t.kitchenAlt[1]} class="m-b reveal" sizes="(min-width: 900px) 22vw, 50vw" widths={[480, 800, 1200]} />
-        <CloudImage name="formaggi" alt={t.kitchenAlt[2]} class="m-c reveal" sizes="(min-width: 900px) 22vw, 50vw" widths={[480, 800, 1200]} />
+        <CloudImage name="piatto-carne" alt={t.kitchenAlt[0]} class="m-a reveal" sizes="(min-width: 900px) 30vw, 100vw" />
+        <CloudImage name="mozzarella" alt={t.kitchenAlt[1]} class="m-b reveal" sizes="(min-width: 900px) 22vw, 50vw" />
+        <CloudImage name="formaggi" alt={t.kitchenAlt[2]} class="m-c reveal" sizes="(min-width: 900px) 22vw, 50vw" />
       </div>
     </section>
 
     <section class="room">
-      <CloudImage name="sala-2" alt={t.roomAlt} class="room-bg" sizes="100vw" widths={[480, 800, 1200]} />
+      <CloudImage name="sala-2" alt={t.roomAlt} class="room-bg" sizes="100vw" />
       <div class="room-card reveal">
         <h2>{t.roomTitle}</h2>
         <p class="body">{t.roomText}</p>
@@ -214,18 +187,19 @@ const jsonLd = {
       <div class="book-info reveal">
         <h2>{t.hoursTitle}</h2>
         <dl class="hours">
-          <div><dt>{t.lunch}<span>{t.lunchDays}</span></dt><dd>12:30 - 15:00</dd></div>
-          <div><dt>{t.dinner}<span>{t.dinnerDays}</span></dt><dd>20:00 - 23:00</dd></div>
+          <div><dt>{t.lunch}<span>{t.lunchDays}</span></dt><dd>{hoursLabel(SERVICES.lunch)}</dd></div>
+          <div><dt>{t.dinner}<span>{t.dinnerDays}</span></dt><dd>{hoursLabel(SERVICES.dinner)}</dd></div>
         </dl>
         <p class="note">{f.hoursNote}</p>
         <div class="contact-actions">
           <a class="btn btn-ghost" href={`tel:${PHONE}`}><Icon name="phone" size={18} /> {t.call}</a>
-          <a class="btn btn-ghost" href={`${WHATSAPP}?text=${encodeURIComponent("Ciao! Vorrei informazioni per prenotare un tavolo.")}`} target="_blank" rel="noopener noreferrer"><Icon name="whatsapp-logo" size={18} /> WhatsApp</a>
+          <a class="btn btn-ghost" data-wa-quick href={whatsappUrl(f.waHello)} target="_blank" rel="noopener noreferrer"><Icon name="whatsapp-logo" size={18} /> WhatsApp</a>
         </div>
       </div>
 
-      <form id="booking-form" class="booking reveal" novalidate data-max={MAX_PEOPLE}
-        data-errors={JSON.stringify({ name: f.errorName, phone: f.errorPhone, date: f.errorDate, time: f.errorTime, people: f.errorPeople })}>
+      <form id="booking-form" class="booking reveal" novalidate
+        data-max={MAX_PEOPLE} data-wa={WHATSAPP_NUMBER} data-staff-lang={lang === "it" ? "" : STAFF_LANG_NAME[lang]}
+        data-errors={JSON.stringify(formErrors)}>
         <h2>{t.bookingTitle}</h2>
         <p class="note">{f.bookingNote}</p>
         <div class="field">
@@ -248,15 +222,20 @@ const jsonLd = {
             <label for="b-time">{f.labelTime}</label>
             <select id="b-time" name="time" required aria-describedby="b-time-error">
               <option value="" disabled selected>{f.selectTimePlaceholder}</option>
-              <optgroup label={f.optgroupLunch}>{LUNCH_TIMES.map((v) => <option value={v}>{v}</option>)}</optgroup>
-              <optgroup label={f.optgroupDinner}>{DINNER_TIMES.map((v) => <option value={v}>{v}</option>)}</optgroup>
+              <optgroup label={f.optgroupLunch}>{bookingSlots(SERVICES.lunch).map((v) => <option value={v}>{v}</option>)}</optgroup>
+              <optgroup label={f.optgroupDinner}>{bookingSlots(SERVICES.dinner).map((v) => <option value={v}>{v}</option>)}</optgroup>
             </select>
             <small id="b-time-error" class="field-error" aria-live="polite"></small>
           </div>
         </div>
         <div class="field">
           <label for="b-people">{f.labelPeople}</label>
-          <input id="b-people" name="people" type="number" min="1" max={MAX_PEOPLE} inputmode="numeric" required aria-describedby="b-people-error" />
+          <div class="people">
+            <div class="chips" role="group" aria-label={f.peopleQuick}>
+              {QUICK_PEOPLE.map((n) => <button type="button" class="chip" data-people={n} aria-pressed="false">{n}</button>)}
+            </div>
+            <input id="b-people" name="people" type="number" min="1" max={MAX_PEOPLE} inputmode="numeric" required aria-describedby="b-people-error" />
+          </div>
           <small id="b-people-error" class="field-error" aria-live="polite"></small>
         </div>
         <div class="field">
@@ -271,17 +250,23 @@ const jsonLd = {
     <section class="section where">
       <div class="where-text reveal">
         <h2>{t.whereTitle}</h2>
-        <p class="address"><Icon name="map-pin" /> Contrada Sovereto, 89020 Candidoni (RC)</p>
+        <p class="address"><Icon name="map-pin" /> {ADDRESS_LABEL}</p>
         <p><a class="link" href={MAPS_URL} target="_blank" rel="noopener noreferrer">{t.directions} <Icon name="arrow-up-right" size={16} /></a></p>
         <p class="address"><Icon name="phone" /> <a class="link" href={`tel:${PHONE}`}>{PHONE_LABEL}</a></p>
         <h3 class="social-title">{t.socialTitle}</h3>
         <ul class="socials">
-          {socials.map((s) => <li><a href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.aria}><Icon name={s.icon} /> {s.label}</a></li>)}
+          {SOCIALS.map((s) => <li><a href={s.href} target="_blank" rel="noopener noreferrer" aria-label={ariaSocial[s.key]}><Icon name={s.icon} /> {s.label}</a></li>)}
         </ul>
       </div>
-      <div class="map reveal">
-        <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3121.6341358834625!2d15.971639476741545!3d38.51914807180725!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x131513d1c27ef3d9%3A0x3dac1bac9247e9eb!2sMasseria%20della%20Piana!5e0!3m2!1sit!2sit!4v1788370237457!5m2!1sit!2sit"
-          title={t.mapTitle} loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+      <!-- La mappa di Google si carica solo dopo un clic (privacy): prima
+           Google non riceve nulla. Senza JavaScript resta il link. -->
+      <div class="map reveal" data-map data-src={MAP_EMBED_URL} data-title={t.mapTitle}>
+        <div class="map-consent">
+          <Icon name="map-trifold" size={36} />
+          <p>{f.mapNote}</p>
+          <button type="button" class="btn btn-dark" data-map-load><Icon name="map-pin" size={18} /> {f.mapLoad}</button>
+          <a class="link" href={MAPS_URL} target="_blank" rel="noopener noreferrer">{t.directions} <Icon name="arrow-up-right" size={16} /></a>
+        </div>
       </div>
     </section>
 
@@ -298,9 +283,11 @@ const jsonLd = {
 
   <footer class="footer">
     <p>{t.footer}</p>
-    <p>© <span id="year">{new Date().getFullYear()}</span> Masseria della Piana, Contrada Sovereto, 89020 Candidoni (RC)</p>
+    <p>© <span id="year">{new Date().getFullYear()}</span> {NAME}, {ADDRESS_LABEL}</p>
   </footer>
 
-  <script type="module" is:inline set:html={landingJs} />
+  <script>
+    import "../scripts/landing.js";
+  </script>
 </body>
 </html>
