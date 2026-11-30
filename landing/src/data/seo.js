@@ -24,7 +24,7 @@ export function restaurantJsonLd({ url, description }) {
     openingHoursSpecification: Object.values(SERVICES).filter((s) => s.regular).map((s) => ({
       "@type": "OpeningHoursSpecification", dayOfWeek: EVERY_DAY, opens: s.opens, closes: s.closes,
     })),
-    parentOrganization: { "@type": "Organization", name: COMPANY.name, url: COMPANY.url, foundingDate: COMPANY.founded },
+    parentOrganization: { "@type": "Organization", name: COMPANY.name, legalName: COMPANY.legalName, vatID: COMPANY.vatID, url: COMPANY.url, foundingDate: COMPANY.founded },
     sameAs: SOCIALS.map((s) => s.href),
   };
 }

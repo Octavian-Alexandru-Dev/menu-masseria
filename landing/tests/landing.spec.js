@@ -189,3 +189,10 @@ test("l'anno nel piè di pagina è quello corrente", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#year")).toHaveText("2031");
 });
+
+test("ragione sociale e P.IVA nel piè di pagina e nei dati per Google", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("footer")).toContainText("Cooperativa Fattoria della Piana Società Agricola · P.IVA 01425780804");
+  const ld = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+  expect(ld.parentOrganization.vatID).toBe("01425780804");
+});

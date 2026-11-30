@@ -8,7 +8,7 @@ import Icon from "./Icon.astro";
 import { LANGS, LANG_NAMES, OG_LOCALE, content } from "../i18n/content.js";
 import form from "../i18n/form.json";
 import {
-  ADDRESS_LABEL, MAPS_URL, MAP_EMBED_URL, MAX_PEOPLE, MENU_URL, NAME, PHONE, PHONE_LABEL, QUICK_PEOPLE,
+  ADDRESS_LABEL, COMPANY, MAPS_URL, MAP_EMBED_URL, MAX_PEOPLE, MENU_URL, NAME, PHONE, PHONE_LABEL, QUICK_PEOPLE,
   SERVICES, SHOP_URL, SITE, SOCIALS, STAFF_LANG_NAME, WHATSAPP_NUMBER, bookingSlots, hoursLabel, pathOf, whatsappUrl,
 } from "../data/restaurant.js";
 import { restaurantJsonLd } from "../data/seo.js";
@@ -284,6 +284,7 @@ const jsonLd = restaurantJsonLd({ url, description: t.metaDescription });
   <footer class="footer">
     <p>{t.footer}</p>
     <p>© <span id="year">{new Date().getFullYear()}</span> {NAME}, {ADDRESS_LABEL}</p>
+    <p class="legal">{COMPANY.legalName} · P.IVA {COMPANY.vatID}</p>
   </footer>
 
   <script>

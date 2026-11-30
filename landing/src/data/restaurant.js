@@ -6,7 +6,15 @@ export const SITE = "https://www.masseria-della-piana.it"; // l'hosting reindiri
 export const pathOf = (lang) => (lang === "it" ? "/" : `/${lang}.html`);
 
 export const NAME = "Masseria della Piana";
-export const COMPANY = { name: "Fattoria della Piana Coop. Soc. Agricola", url: "https://fattoriadellapiana.eu/", founded: "1930" };
+// Ragione sociale e P.IVA dal manuale HACCP (Rev. 2, 19.12.2024): obbligo
+// di legge nel sito di un'attività con partita IVA.
+export const COMPANY = {
+  name: "Fattoria della Piana Coop. Soc. Agricola",
+  legalName: "Cooperativa Fattoria della Piana Società Agricola",
+  vatID: "01425780804",
+  url: "https://fattoriadellapiana.eu/",
+  founded: "1930",
+};
 
 export const MENU_URL = "https://menu.masseria-della-piana.it/";
 export const SHOP_URL = "https://fattoria-della-piana.myshopify.com/";
