@@ -88,6 +88,28 @@ export async function enqueueReceiptPrint(order, menu) {
   return ref.id;
 }
 
+// Scontrino dello stato dei registri HACCP (src/haccpStatus.js): niente
+// payload, la cassa legge i registri al momento della stampa. `auto`: messo
+// in coda dalla programmazione della cassa (haccpPrint.js), non da "Stampa
+// ora".
+export async function enqueueHaccpStatusPrint({ auto = false } = {}) {
+  const user = auth.currentUser;
+  const ref = await addDoc(printJobsRef(), {
+    type: "haccp",
+    auto,
+    orderId: null,
+    payload: null,
+    status: "pending",
+    createdAt: serverTimestamp(),
+    requestedBy: { uid: user?.uid || null, email: user?.email || null },
+    claimedBy: null,
+    claimedAt: null,
+    finishedAt: null,
+    error: null,
+  });
+  return ref.id;
+}
+
 // "Invia comanda": the lines are added to the order and their kitchen ticket
 // (see kitchenTicket.js — only dishes flagged "In comanda") is queued in ONE
 // batch, so they can't come apart: with the persistent offline cache a send

@@ -55,3 +55,50 @@ export async function failPrintJobsByTableLabel(tableLabel, error) {
   await Promise.all(snap.docs.map((d) => updateDoc(d.ref, { status: "error", error, claimedBy: "Cassa di test" })));
   return snap.size;
 }
+
+// Stampa dello stato HACCP (src/haccpPrint.js, src/haccpStatus.js).
+// Impostazioni come le scrive l'amministratore; il giorno già stampato
+// (config/haccpPrintRun) si toglie con l'accesso "owner" dell'emulatore,
+// perché le regole lasciano solo "prenotarlo".
+const HACCP_PRINT_SEED = { enabled: false, days: [0, 2, 3, 4, 5, 6], time: "11:30" };
+
+export async function setHaccpPrintRemotely(config) {
+  const { adminDb } = await import("./emulatorApp.js");
+  await setDoc(doc(await adminDb(), "config", "haccpPrint"), { ...HACCP_PRINT_SEED, ...config });
+}
+
+export const resetHaccpPrintRemotely = () => setHaccpPrintRemotely(HACCP_PRINT_SEED);
+
+export async function getHaccpPrint() {
+  const db = await waiterDb();
+  const snap = await getDoc(doc(db, "config", "haccpPrint"));
+  return snap.exists() ? snap.data() : null;
+}
+
+export async function getHaccpPrintRun() {
+  const db = await waiterDb();
+  const snap = await getDoc(doc(db, "config", "haccpPrintRun"));
+  return snap.exists() ? snap.data() : null;
+}
+
+export async function clearHaccpPrintRunBypassingRules() {
+  const url = "http://localhost:8080/v1/projects/demo-masseria-test/databases/(default)/documents/config/haccpPrintRun";
+  const res = await fetch(url, { method: "DELETE", headers: { Authorization: "Bearer owner" } });
+  if (!res.ok && res.status !== 404) throw new Error(`haccpPrintRun: ${res.status} ${await res.text()}`);
+}
+
+export async function haccpPrintJobs() {
+  const db = await waiterDb();
+  const snap = await getDocs(query(collection(db, "printJobs"), where("type", "==", "haccp")));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+export async function deleteHaccpPrintJobs() {
+  try {
+    const db = await waiterDb();
+    const snap = await getDocs(query(collection(db, "printJobs"), where("type", "==", "haccp")));
+    await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
+  } catch (err) {
+    console.error("[test cleanup] Eliminazione stampe HACCP fallita:", err.message || err);
+  }
+}

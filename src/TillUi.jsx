@@ -247,6 +247,25 @@ export function Segmented({ t, label, options, value, onChange }) {
   );
 }
 
+// Like Segmented, but several values can be on at once (e.g. the days of
+// the week): `values` is an array, onChange gets the new array.
+export function ToggleGroup({ t, label, options, values, onChange }) {
+  const toggle = (v) => onChange(values.includes(v) ? values.filter((x) => x !== v) : [...values, v]);
+  return (
+    <div role="group" aria-label={label} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+      {options.map((o) => {
+        const active = values.includes(o.value);
+        return (
+          <button key={o.value} type="button" aria-pressed={active} aria-label={o.name || o.label} onClick={() => toggle(o.value)} className="mdp-btn" style={{
+            minHeight: TOUCH, minWidth: TOUCH, padding: "0 12px", borderRadius: 12, fontSize: 16, fontWeight: 600, cursor: "pointer", fontFamily: FONT,
+            border: `1.5px solid ${active ? t.primary : t.line}`, background: active ? t.primary : t.card, color: active ? t.bg : t.ink,
+          }}>{o.label}</button>
+        );
+      })}
+    </div>
+  );
+}
+
 // A price entered from the on-screen keypad, in cents like a cash register
 // ("6", "5", "0" → 6,50): no keyboard needed, no decimal separator to find.
 // Opens showing the current amount; the first digit typed starts a new one

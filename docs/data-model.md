@@ -121,6 +121,28 @@ till's account may be a waiter). Missing = lock off.
 | `timeoutMinutes` | number | Minutes without touches before the till locks; `0` = never by itself. |
 | `lockOnStart` | boolean | Locked when the till starts. A lock also survives a reload (`mdp.tillLocked` in the till's localStorage). |
 
+## `config/haccpPrint` and `config/haccpPrintRun`
+
+The till's HACCP status ticket (`src/haccpPrint.js`, `docs/stampa-scontrini.md`
+§2.2), set from Menù → Impostazioni → Stampa stato HACCP by an admin or the
+owner; read by staff (the print station schedules it). Missing = defaults:
+on, every day but Monday (`[2,3,4,5,6,0]`), `11:30`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `enabled` | boolean | Automatic print on/off ("Stampa ora" always works). |
+| `days` | number[] | Days of the week, `Date.getDay()` values (0 = Sunday). |
+| `time` | string | `"HH:MM"`. |
+
+`config/haccpPrintRun` `{ day: "YYYY-MM-DD", at: serverTimestamp }`: the
+day already printed, booked in a transaction by the first till that gets
+there, so it prints once a day even with several tills on.
+
+Print jobs of `type: "haccp"` (`printJobs`) have no payload (`payload:
+null`) and an `auto` flag; the station reads the HACCP registers (HACCP
+collections in the same database, read-only role `cassa` in
+`haccpStaff/{uid}`) when it prints.
+
 ## `menuViews/{YYYY-MM-DD}` (one document per day)
 
 Visits to the public menu, for Statistiche (`src/menuViews.js`,

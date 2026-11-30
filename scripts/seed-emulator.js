@@ -284,6 +284,10 @@ async function main() {
 
   await withRetry(() => setDoc(doc(db, "menu", "data"), DEMO_MENU));
   await withRetry(() => setDoc(doc(db, "menuCosts", "data"), DEMO_COSTS));
+  // Stampa HACCP programmata spenta nell'emulatore: accesa, ogni pagina-cassa
+  // dei test la metterebbe in coda all'ora scelta. La accende solo il suo
+  // test (tests/haccp-print.spec.js), che poi la rispegne.
+  await withRetry(() => setDoc(doc(db, "config", "haccpPrint"), { enabled: false, days: [0, 2, 3, 4, 5, 6], time: "11:30" }));
   await seedTestOrders(uids);
   await seedMenuViews();
 

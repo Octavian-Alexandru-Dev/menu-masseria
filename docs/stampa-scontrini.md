@@ -141,6 +141,34 @@ con **solo i piatti appena inviati che hanno "In comanda" acceso** nel menù
   rimossa) non stampano un biglietto di variazione. Va detto a voce in
   cucina, oppure si può aggiungere in futuro.
 
+### 2.2 Stato dei registri HACCP (la mucca)
+
+Sulla stessa stampante la cassa stampa lo **stato dei registri HACCP**: cosa
+è stato compilato ieri, cosa manca negli ultimi 7 giorni, i registri fermi
+da più di 7 giorni, le non conformità aperte e il resoconto degli **ultimi 30
+giorni** (oggi escluso). In cima una mucca, anonima: **felice** se è tutto
+compilato, **triste** se negli ultimi 7 giorni manca qualcosa o c'è una non
+conformità aperta, **disperata** se un registro giornaliero non ha voci da
+più di 7 giorni. Solo dati oggettivi, mai "ritardo".
+
+- **Quando:** *Menù → Impostazioni → Stampa stato HACCP* (telefono e
+  cassa): acceso/spento, giorni, ora. Di base **alle 11:30 tutti i giorni
+  tranne il lunedì**. Se a quell'ora la cassa è spenta, la stampa esce
+  appena si accende, una volta sola quel giorno; con più casse accese la
+  stampa la prima che ci arriva (`config/haccpPrintRun`, transazione).
+  **Stampa ora** funziona sempre e mostra l'esito sotto il pulsante.
+- **Come:** nessun server. La stazione di stampa (`PrintStation.jsx`) mette
+  in coda una stampa `type: "haccp"` (`printJobs`, come il preconto) e,
+  quando la prende, legge i registri dell'HACCP (stesso database) e prepara
+  lo scontrino (`src/haccpStatus.js`, `buildHaccpStatusTicket` in
+  `src/escpos.js`). Calcolo, impaginazione e disegno della mucca sono copie
+  dei moduli dell'HACCP (`src/haccp/`, vedi il README lì): l'anteprima
+  nell'app HACCP (*Scontrino stato HACCP*) è identica alla carta.
+- **Permessi:** l'account della cassa deve avere nell'HACCP il ruolo
+  **cassa** (sola lettura dei registri, §3.3). Senza, la stampa finisce con
+  "La cassa non può leggere i registri HACCP…" e la stampante resta
+  "pronta": non è un suo guasto.
+
 ## 3. Installazione sulla cassa
 
 1. Scarica [Masseria-Cassa-Setup.exe](https://github.com/Octavian-Alexandru-Dev/menu-masseria/releases/latest/download/Masseria-Cassa-Setup.exe)
@@ -243,6 +271,12 @@ chi fa cosa e si può revocare senza toccare gli altri.
 La password viene cifrata con la protezione dati di Windows (DPAPI): è
 leggibile solo dallo stesso utente Windows sullo stesso PC, e la riceve solo
 il sito dell'app.
+
+3. Per lo scontrino dello stato HACCP (§2.2): nella Console Firebase, crea
+   il documento `haccpStaff/{uid dell'account della cassa}` con
+   `{ name: "Cassa", role: "cassa" }`. Il ruolo **cassa** legge apparecchi,
+   piano di pulizia, impostazioni e registri dell'HACCP, non scrive nulla e
+   non entra nell'app HACCP (regole nel repo HACCP-Control).
 
 ## 4. Menu Cassa e impostazioni
 
@@ -643,6 +677,11 @@ campi (niente zoom automatico su iOS); nessuno scorrimento laterale a
 | Cassa accesa dopo: prende la richiesta in coda, stampa, il telefono vede "Stampato" | `tests/receipt-printing.spec.js` |
 | Browser normale: niente pulsante stampante, "Stampa dal browser" presente | `tests/receipt-printing.spec.js` |
 | Errore di stampa: messaggio sul telefono, pallino rosso alla cassa, "Riprova stampa" | `tests/receipt-printing.spec.js` |
+| Stato HACCP: di base alle 11:30 tranne il lunedì; stampa dall'ora scelta in poi (cassa accesa dopo), mai nei giorni esclusi; valori non validi → di base | `tests/haccp-print.spec.js` |
+| Stato HACCP: scontrino ESC/POS (42 colonne, mucca raster, titolo grande, fascia in negativo, CP858, taglio; senza mucca esce lo stesso) | `tests/haccp-print.spec.js` |
+| Telefono: Impostazioni → Stampa stato HACCP — giorni e ora con i tasti, "Salva" solo se cambia, persistenza, prossima stampa scritta, "Stampa ora" accoda | `tests/haccp-print.spec.js` |
+| Cassa: stampa HACCP programmata una sola volta al giorno anche con due casse; senza ruolo "cassa" nell'HACCP esito spiegato, stampante "pronta"; "Stampa ora" con "Riprova stampa" | `tests/till-sala.spec.js` |
+| Regole: impostazioni della stampa HACCP le scrive solo l'amministratore, con i soli campi previsti; il giorno stampato solo con data e ora del server | `tests/firestore-rules.spec.js` |
 | Richiesta in coda da oltre 10 minuti → `expired`, non stampata | `tests/receipt-printing.spec.js` |
 | Client Electron vero: carica la web app, espone il bridge, i byte arrivano alla stampante TCP | `tests/desktop-client.spec.js` |
 | Impostazioni native: verifica stato, stampa di prova, errore comprensibile su porta sbagliata | `tests/desktop-client.spec.js` |

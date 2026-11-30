@@ -29,7 +29,7 @@ export const FULL_SUITE = [
 const PHONE_STAFF = ["haccp-link", "phone-app", "staff-home", "waiter-order", "reservations", "order-history", "stats-dashboard", "menu-settings", "admin-menu-costs"];
 const SALA = ["waiter-order", "phone-app", "reservations", "receipt-printing", "till-sala"];
 const MENU_ADMIN = ["menu-edit", "menu-settings", "admin-menu-costs", "phone-app", "till-sala"];
-const PRINTING = ["receipt-printing", "escpos", "waiter-order", "till-sala", "desktop-client"];
+const PRINTING = ["receipt-printing", "escpos", "haccp-print", "waiter-order", "till-sala", "desktop-client"];
 const TILL = ["till-client", "till-sala", "desktop-client"];
 
 export const SPECS_BY_FILE = {
@@ -70,6 +70,11 @@ export const SPECS_BY_FILE = {
   "src/PrintStation.jsx": PRINTING,
   "src/escpos.js": PRINTING,
   "src/kitchenTicket.js": PRINTING,
+  // Scontrino dello stato HACCP (copie dei moduli dell'HACCP in src/haccp/).
+  "src/haccpPrint.js": ["haccp-print", "till-sala", "firestore-rules"],
+  "src/haccpPrintTimes.js": ["haccp-print", "till-sala"],
+  "src/haccpStatus.js": ["haccp-print", "till-sala"],
+  "src/haccp/": ["haccp-print", "till-sala"],
   "src/desktop.js": [...TILL, "receipt-printing"],
   "src/UpdateBanner.jsx": ["till-client", "desktop-client"],
   "desktop-client/": ["desktop-client", "till-client"],

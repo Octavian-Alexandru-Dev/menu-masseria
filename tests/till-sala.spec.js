@@ -2,7 +2,11 @@ import { test, expect } from "@playwright/test";
 import { TEST_WAITER, TEST_ADMIN } from "./test-env";
 import { deleteTestOrderByTableNumber, deleteTestReservationByName } from "./firestore-cleanup";
 import { installDesktopBridgeMock, printedTexts } from "./helpers/desktopBridge";
-import { deletePrintJobsByTableLabel } from "./helpers/printJobs";
+import {
+  deletePrintJobsByTableLabel, setHaccpPrintRemotely, resetHaccpPrintRemotely, getHaccpPrintRun, clearHaccpPrintRunBypassingRules,
+  haccpPrintJobs, deleteHaccpPrintJobs,
+} from "./helpers/printJobs";
+import { dayKey } from "../src/haccpPrintTimes.js";
 import { swipeLeft } from "./helpers/swipe";
 import { setTillLockRemotely, resetTillLockRemotely } from "./helpers/staffRoles";
 import { findReservationByName } from "./helpers/reservations";
@@ -915,6 +919,49 @@ test("blocco cassa: si chiude da sola dopo il tempo scelto senza tocchi (un tocc
     await expect(page.getByRole("button", { name: "Blocca", exact: true })).toHaveCount(0);
   } finally {
     await resetTillLockRemotely();
+  }
+});
+
+// Stampa dello stato HACCP (haccpPrint.js, haccpStatus.js): la cassa la
+// mette in coda da sola nei giorni e all'ora scelti, una volta sola al
+// giorno, e la stampa leggendo i registri dell'HACCP. Nell'emulatore del
+// menù i registri dell'HACCP non ci sono (solo le regole del menù): la
+// stampa finisce con la spiegazione per chi è alla cassa, e la stampante
+// resta "pronta" (non è un suo guasto). Lo scontrino vero è coperto da
+// haccp-print.spec.js (byte ESC/POS) e, nell'HACCP, dall'anteprima.
+test("stampa stato HACCP: programmata una volta al giorno anche con due casse, «Stampa ora» con l'esito", async ({ page, context }) => {
+  const today = new Date();
+  await clearHaccpPrintRunBypassingRules();
+  await deleteHaccpPrintJobs();
+  // Oggi, a un'ora già passata: appena accesa, la cassa la mette in coda.
+  await setHaccpPrintRemotely({ enabled: true, days: [today.getDay()], time: "00:00" });
+  try {
+    await openTill(page, { savedLogin: TEST_ADMIN });
+    await expect.poll(async () => (await haccpPrintJobs()).filter((j) => j.auto).length, { timeout: 15_000 }).toBe(1);
+    expect((await getHaccpPrintRun()).day).toBe(dayKey(today));
+    await expect.poll(async () => (await haccpPrintJobs()).find((j) => j.auto)?.status, { timeout: 15_000 }).toBe("error");
+    expect((await haccpPrintJobs()).find((j) => j.auto).error).toMatch(/ruolo «cassa»/);
+    await expect(page.locator("[data-print-station-phase]")).toHaveAttribute("data-print-station-phase", "idle");
+
+    // Una seconda cassa accesa lo stesso giorno non la stampa di nuovo.
+    const second = await context.newPage();
+    await openTill(second, { savedLogin: TEST_ADMIN });
+    await second.getByRole("navigation", { name: "Sezioni della sala" }).getByRole("button", { name: /^menù$/i }).click();
+    await second.getByRole("button", { name: "Impostazioni", exact: true }).click();
+    await second.getByRole("button", { name: /^Stampa stato HACCP/ }).click();
+    const panel = second.getByRole("region", { name: "Stampa stato HACCP" });
+    await expect(panel.getByRole("switch", { name: "Stampa automatica" })).toHaveAttribute("aria-checked", "true", { timeout: 10_000 });
+
+    // «Stampa ora» alla cassa: l'esito si legge sotto il pulsante, con «Riprova stampa».
+    await panel.getByRole("button", { name: "Stampa ora" }).click();
+    await expect(panel.getByRole("status", { name: "Stato stampa HACCP" })).toContainText("Stampa non riuscita: La cassa non può leggere i registri HACCP", { timeout: 15_000 });
+    await expect(panel.getByRole("button", { name: "Riprova stampa" })).toBeVisible();
+    expect((await haccpPrintJobs()).filter((j) => j.auto)).toHaveLength(1);
+    await second.close();
+  } finally {
+    await resetHaccpPrintRemotely();
+    await clearHaccpPrintRunBypassingRules();
+    await deleteHaccpPrintJobs();
   }
 });
 

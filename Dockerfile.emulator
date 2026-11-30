@@ -11,7 +11,12 @@ RUN apt-get update \
     && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
     && rm -rf /var/lib/apt/lists/* \
-    && npm install -g firebase-tools
+    && npm install -g firebase-tools \
+    && firebase setup:emulators:firestore \
+    && firebase setup:emulators:ui
+# Gli emulatori (jar di Firestore, interfaccia) si scaricano qui, una volta
+# per immagine: scaricati all'avvio, con una rete lenta, facevano scadere il
+# controllo di salute ("container is unhealthy") prima di essere pronti.
 
 WORKDIR /app
 COPY firebase.json firestore.rules .firebaserc ./

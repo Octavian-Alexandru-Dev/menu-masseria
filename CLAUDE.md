@@ -49,6 +49,7 @@ Prenotazioni, Storico, Menù e Statistiche sono **la stessa schermata** sui due 
 | Statistiche | `TillStats.jsx` | `TillStats.jsx` | `statsData.js` |
 | Zoom dell'interfaccia (solo telefono/tablet, vedi `docs/stampa-scontrini.md` §4.2) | `PhoneApp.jsx` > Zoom | — | `displayZoom.js` |
 | Blocco con PIN (solo cassa, vedi `docs/stampa-scontrini.md` §4.1; impostazioni da entrambi) | `MenuSettings.jsx` > Blocco cassa | `TillLock.jsx` (in `TillSala.jsx`) | `tillLockData.js` |
+| Stampa stato HACCP (scontrino dei registri HACCP con la mucca, giorni e ora, "Stampa ora"; vedi `docs/stampa-scontrini.md` §2.2) | `MenuSettings.jsx` > Stampa stato HACCP | `MenuSettings.jsx` > Stampa stato HACCP (programmazione in `PrintStation.jsx`) | `haccpPrint.js`, `haccpPrintTimes.js`, `haccpStatus.js`, `escpos.js`, copie in `src/haccp/` |
 | Ruoli (proprietario > amministratore > cameriere) | `MenuSettings.jsx` > Personale | `MenuSettings.jsx` > Personale | `staffData.js`, `firestore.rules` |
 
 > 1. Ogni funzione o interazione nuova dell'area staff (un campo nuovo di un piatto, un'azione sulla comanda, un filtro…) deve funzionare **su entrambi i dispositivi** nello stesso intervento: nelle schermate condivise basta farla una volta (controllando entrambe le disposizioni), nella Sala va fatta in `Waiter.jsx` e in `TillSala.jsx`. Se una funzione deve esistere solo da una parte, dillo esplicitamente nel riepilogo all'utente e scrivilo in `docs/stampa-scontrini.md` §4.1.

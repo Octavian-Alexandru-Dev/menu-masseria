@@ -6,6 +6,10 @@
 // with virtual keyboard, fullscreen, printer settings, close the program)
 // and the update banners (UpdateBanner.jsx).
 //
+// Also prints the "Stato dei registri HACCP" ticket (jobs of type "haccp",
+// src/haccpStatus.js) and queues it by itself at the time chosen in
+// Impostazioni › Stampa stato HACCP (haccpPrint.js, useHaccpAutoPrint).
+//
 // The menu only offers what the installed client supports: a till still on
 // an older client version (bridge without toggleKeyboard/setFullscreen/
 // quitApp) gets just "Impostazioni stampante".
@@ -18,11 +22,58 @@ import { confirmAction } from "./confirmDialog";
 import UpdateBanner from "./UpdateBanner";
 import { useStaffSession, tillLogout } from "./staff-shared";
 import { getDesktopBridge } from "./desktop";
-import { buildReceipt, buildKitchenTicket, grayToMonoBitmap, LOGO_WIDTH_DOTS } from "./escpos";
+import { buildReceipt, buildKitchenTicket, buildHaccpStatusTicket, grayToMonoBitmap, LOGO_WIDTH_DOTS } from "./escpos";
 import {
   subscribePendingPrintJobs, claimPrintJob, finishPrintJob, expirePrintJob,
-  isPrintJobExpired, purgeOldPrintJobs,
+  isPrintJobExpired, purgeOldPrintJobs, enqueueHaccpStatusPrint,
 } from "./printJobs";
+import { subscribeHaccpPrint, autoPrintDue, claimAutoPrintDay, dayKey } from "./haccpPrint";
+
+// Bytes of the HACCP status ticket, read from the registers right now.
+// Errors carry a message meant for whoever is at the till.
+async function haccpTicketBytes() {
+  const { loadHaccpStatusLines, haccpReadError, cowBitmap } = await import("./haccpStatus");
+  let lines;
+  try {
+    lines = await loadHaccpStatusLines();
+  } catch (err) {
+    throw new Error(haccpReadError(err));
+  }
+  const mood = lines.find((l) => l.cow)?.cow;
+  const cow = mood ? await cowBitmap(mood, grayToMonoBitmap).catch((err) => { console.error("[print] Mucca non convertita:", err); return null; }) : null;
+  return buildHaccpStatusTicket(lines, { cow });
+}
+
+// Automatic HACCP status print: every 30 s, once the chosen time of a chosen
+// day has passed, the first till that gets there books the day
+// (claimAutoPrintDay) and queues the print. A till switched on later that
+// day still prints it, once.
+const AUTO_CHECK_MS = 30_000;
+function useHaccpAutoPrint(active) {
+  useEffect(() => {
+    if (!active) return undefined;
+    let config = null;
+    let doneDay = null;
+    let checking = false;
+    const check = async () => {
+      const now = new Date();
+      const today = dayKey(now);
+      if (!config || checking || doneDay === today || !autoPrintDue(config, now)) return;
+      checking = true;
+      try {
+        if (await claimAutoPrintDay(today)) await enqueueHaccpStatusPrint({ auto: true });
+        doneDay = today;
+      } catch (err) {
+        console.error("[print] Stampa HACCP programmata non avviata:", err);
+      } finally {
+        checking = false;
+      }
+    };
+    const unsubscribe = subscribeHaccpPrint((c) => { config = c; check(); }, (err) => console.error("[print] Impostazioni stampa HACCP non lette:", err));
+    const id = setInterval(check, AUTO_CHECK_MS);
+    return () => { clearInterval(id); unsubscribe(); };
+  }, [active]);
+}
 
 let logoPromise = null;
 
@@ -87,10 +138,26 @@ function usePrintStation(bridge, active) {
       });
       if (!won) return;
       setState((s) => ({ ...s, phase: "printing" }));
+      // HACCP ticket: the registers are read first. If that fails the
+      // printer is fine, so the error stays on the job (shown where the
+      // print was asked) and the station doesn't turn red.
+      let haccpBytes = null;
+      if (job.type === "haccp") {
+        try {
+          haccpBytes = await haccpTicketBytes();
+        } catch (err) {
+          console.error("[print] Scontrino HACCP non preparato:", err);
+          await finishPrintJob(job.id, err.message || String(err)).catch(() => {});
+          setState((s) => ({ ...s, phase: "idle" }));
+          return;
+        }
+      }
       try {
         const bytes = job.type === "kitchen"
           ? buildKitchenTicket(job.payload)
-          : buildReceipt(job.payload, { logo: await loadReceiptLogo() });
+          : job.type === "haccp"
+            ? haccpBytes
+            : buildReceipt(job.payload, { logo: await loadReceiptLogo() });
         await bridge.printRaw(bytes);
         await finishPrintJob(job.id, null);
         setState((s) => ({ phase: "idle", lastError: null, printedCount: s.printedCount + 1 }));
@@ -131,6 +198,7 @@ export default function PrintStation() {
   const session = useStaffSession();
   const active = session.status === "ready";
   const station = usePrintStation(bridge, active);
+  useHaccpAutoPrint(active);
   const [menuOpen, setMenuOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(null);
   const [actionError, setActionError] = useState(null);

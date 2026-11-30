@@ -294,3 +294,38 @@ export function buildKitchenTicket(payload, { columns = RECEIPT_COLUMNS } = {}) 
   raw(0x0a, GS, 0x56, 0x42, 0x00); // feed to the cutter + partial cut
   return Uint8Array.from(out);
 }
+
+// Scontrino "Stato dei registri HACCP" (src/haccpStatus.js): le righe
+// arrivano già impaginate a 42 colonne da buildStatusReceipt (copia in
+// src/haccp/statusReport.js): { text, bold?, inverse?, double? } oppure
+// { cow: mood } per la mucca, passata qui già a 1 bit (`cow`, come il
+// logo). Senza mucca (conversione fallita) lo scontrino esce lo stesso.
+export function buildHaccpStatusTicket(lines, { cow = null } = {}) {
+  const out = [];
+  const raw = (...bytes) => out.push(...bytes);
+  const line = (s = "") => out.push(...encodeText(s + "\n"));
+
+  raw(ESC, 0x40, ESC, 0x74, CP858_ESC_T);
+  for (const l of lines) {
+    if (l.cow) {
+      if (cow) {
+        raw(...logoRasterCommands(cow));
+        line();
+      }
+      continue;
+    }
+    if (l.double) {
+      raw(ESC, 0x61, 1, ESC, 0x45, 1, GS, 0x21, 0x11);
+      line(l.text);
+      raw(GS, 0x21, 0x00, ESC, 0x45, 0, ESC, 0x61, 0);
+      continue;
+    }
+    if (l.bold || l.inverse) raw(ESC, 0x45, 1);
+    if (l.inverse) raw(GS, 0x42, 1);
+    line(l.text || "");
+    if (l.inverse) raw(GS, 0x42, 0);
+    if (l.bold || l.inverse) raw(ESC, 0x45, 0);
+  }
+  raw(0x0a, 0x0a, 0x0a, GS, 0x56, 0x42, 0x00); // feed + partial cut
+  return Uint8Array.from(out);
+}

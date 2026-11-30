@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { initializeApp } from "firebase/app";
 import { getAuth, connectAuthEmulator, signInWithEmailAndPassword, createUserWithEmailAndPassword } from "firebase/auth";
-import { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, increment, Timestamp, writeBatch } from "firebase/firestore";
+import { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, increment, Timestamp, writeBatch, serverTimestamp } from "firebase/firestore";
 import { TEST_OWNER, TEST_ADMIN, TEST_WAITER, TEST_KITCHEN, TEST_NO_ROLE } from "./test-env";
 
 // Regole di firestore.rules sull'emulatore, senza browser. Da quando gli
@@ -151,6 +151,24 @@ test("blocco cassa: lo legge tutto il personale, lo imposta solo un amministrato
   // cambierebbe il blocco sotto ai piedi di quel test, che gira in parallelo.)
   // Altri documenti di config/ restano chiusi.
   await denied(setDoc(doc(db, "config", "altro"), { x: 1 }));
+});
+
+test("stampa stato HACCP: la legge tutto il personale, la imposta solo un amministratore; il giorno stampato lo prenota la cassa", async () => {
+  const { db: waiterDb } = await as(TEST_WAITER);
+  await getDoc(doc(waiterDb, "config", "haccpPrint"));
+  const valid = { enabled: false, days: [0, 2, 3, 4, 5, 6], time: "11:30" };
+  await denied(setDoc(doc(waiterDb, "config", "haccpPrint"), valid));
+  const { db: strangerDb } = await as(TEST_NO_ROLE);
+  await denied(getDoc(doc(strangerDb, "config", "haccpPrint")));
+  await denied(setDoc(doc(strangerDb, "config", "haccpPrintRun"), { day: "1999-01-01", at: serverTimestamp() }));
+  const { db } = await as(TEST_ADMIN);
+  await denied(setDoc(doc(db, "config", "haccpPrint"), { ...valid, time: "25:00" }));
+  await denied(setDoc(doc(db, "config", "haccpPrint"), { ...valid, enabled: "sì" }));
+  await denied(setDoc(doc(db, "config", "haccpPrint"), { ...valid, extra: 1 }));
+  // (La scrittura valida dell'admin la copre tests/haccp-print.spec.js.)
+  // Il giorno stampato: solo data e ora del server, da chiunque del personale.
+  await denied(setDoc(doc(waiterDb, "config", "haccpPrintRun"), { day: "1999-01-01", at: Timestamp.now() }));
+  await denied(setDoc(doc(waiterDb, "config", "haccpPrintRun"), { day: "1999-01-01", at: serverTimestamp(), by: "x" }));
 });
 
 test("visite al menù: chiunque può solo aggiungere 1 al giorno, e solo il personale le legge", async () => {
