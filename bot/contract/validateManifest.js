@@ -7,7 +7,7 @@
 // segnala se una copia è diversa da questa.
 //
 // Senza dipendenze, gira in Node, nel Worker e nei test Playwright.
-export const INTERFACE_VERSION = "1.1";
+export const INTERFACE_VERSION = "1.2";
 export const VERBS = ["cerca", "leggi", "prepara", "conferma", "annulla", "riepilogo", "info"];
 export const KINDS = ["read", "draft", "commit"];
 export const STATUSES = ["planned", "implemented"];
@@ -62,6 +62,34 @@ export function validateManifest(m) {
   }
   const confirm = m.tools.find((t) => t.name === `${m.app}_bozza_conferma`);
   if (confirm && confirm.kind !== "commit") err(`${m.app}_bozza_conferma deve essere "commit"`);
+  if (m.guides !== undefined) errors.push(...validateGuides(m.guides, names));
+  return errors;
+}
+
+// Guide (1.2): istruzioni dettagliate ed esempi svolti per un tipo di
+// richiesta, che il bot aggiunge al prompt solo quando servono (la frase
+// corrisponde a `match`, o la persona è in uno spazio con quegli strumenti).
+export function validateGuides(guides, toolNames) {
+  const errors = [];
+  if (!Array.isArray(guides)) return ["guides: deve essere un elenco"];
+  const ids = new Set();
+  for (const [i, g] of guides.entries()) {
+    const p = `guides[${i}]`;
+    if (!/^[a-z][a-z0-9_]{1,31}$/.test(g?.id || "")) errors.push(`${p}.id: minuscole, cifre e _`);
+    else if (ids.has(g.id)) errors.push(`${p}.id: "${g.id}" ripetuto`);
+    ids.add(g?.id);
+    if (!g?.title || g.title.length < 3) errors.push(`${p}.title: troppo breve`);
+    if (!Array.isArray(g?.match) || g.match.length === 0) errors.push(`${p}.match: almeno un'espressione regolare`);
+    else for (const r of g.match) { try { new RegExp(r, "i"); } catch { errors.push(`${p}.match: "${r}" non è un'espressione regolare valida`); } }
+    if (!Array.isArray(g?.tools) || g.tools.length === 0) errors.push(`${p}.tools: almeno uno strumento`);
+    else for (const t of g.tools) if (!toolNames.has(t)) errors.push(`${p}.tools: "${t}" non è nel manifest`);
+    if (!Array.isArray(g?.instructions) || g.instructions.length === 0 || g.instructions.some((x) => typeof x !== "string" || x.length < 10)) errors.push(`${p}.instructions: elenco di regole`);
+    for (const [j, e] of (g?.examples || []).entries()) {
+      if (typeof e?.frase !== "string" || e.frase.length < 3) errors.push(`${p}.examples[${j}].frase: manca`);
+      if (!Array.isArray(e?.chiamate) || e.chiamate.length === 0) errors.push(`${p}.examples[${j}].chiamate: almeno una`);
+      else for (const c of e.chiamate) if (!toolNames.has(c?.strumento)) errors.push(`${p}.examples[${j}]: strumento "${c?.strumento}" non è nel manifest`);
+    }
+  }
   return errors;
 }
 

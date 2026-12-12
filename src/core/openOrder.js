@@ -1,0 +1,31 @@
+// Comanda di un tavolo appena aperto (orders/{id}): stessa forma dall'app
+// (openOrder in src/orders.js, cassa e telefoni) e dall'assistente
+// (menu_tavolo_prepara in bot/plugin.js). Puro: `serverTime` è il segnaposto
+// dell'ora del server di chi scrive (serverTimestamp() nell'app, quello del
+// bot nel bot). `items`: righe già pronte (buildOrderLine) se il tavolo si
+// apre insieme alla prima comanda, come fa l'assistente.
+export function buildOpenOrder({ tableNumber, tableName, adults, children, notes, waiterUid, waiterName, coperto, items = [], via = null, conversationId = null }, serverTime) {
+  return {
+    tableNumber,
+    tableName: tableName || "",
+    covers: { adults: adults || 0, children: children || 0 },
+    coperto: { adults: coperto?.adults || "0,00", children: coperto?.children || "0,00" },
+    notes: notes || "",
+    waiterUid,
+    waiterName,
+    status: "open",
+    openedAt: serverTime,
+    closedAt: null,
+    expireAt: null,
+    items,
+    ...(via ? { via, conversationId: conversationId || null } : {}),
+  };
+}
+
+// Primo numero di tavolo libero (nessuna comanda aperta con quel numero).
+export function firstFreeTable(openOrders) {
+  const used = new Set(openOrders.map((o) => o.tableNumber));
+  let n = 1;
+  while (used.has(n)) n += 1;
+  return n;
+}

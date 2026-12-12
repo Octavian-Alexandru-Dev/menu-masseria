@@ -12,6 +12,8 @@ import { orderTotalCents } from "../src/core/orderTotals.js";
 import { coversLabel, isBooked, buildReservation } from "../src/core/reservations.js";
 import { buildOrderLine } from "../src/core/orderLine.js";
 import { buildKitchenTicketPayload } from "../src/core/kitchenTicket.js";
+import { buildOpenOrder, firstFreeTable } from "../src/core/openOrder.js";
+import { analyzeSales, compareAggregates, aggregateOrders, dayRangeIn, SALES_GROUPS, SALES_SORTS } from "../src/core/salesStats.js";
 
 const normalize = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 const euro = (cents) => `€ ${formatCentsAsPrice(cents)}`;
@@ -105,65 +107,231 @@ const handlers = {
   // sendOrderLinesWithKitchenTicket), in un'unica conferma. Le righe
   // esistenti restano identiche; se il tavolo cambia tra bozza e conferma
   // (un'altra comanda, una riga tolta) la conferma fallisce e si ripropone.
-  async menu_comanda_prepara({ tavolo, righe }, ctx) {
-    if (!Number.isInteger(tavolo) || tavolo < 1) throw new ctx.ToolError("INVALID_INPUT", "Serve il numero del tavolo.");
+  // Il tavolo si indica col numero o col nome ("il tavolo Rossi").
+  async menu_comanda_prepara({ tavolo, nome, righe }, ctx) {
+    if (!(Number.isInteger(tavolo) && tavolo >= 1) && !String(nome || "").trim()) throw new ctx.ToolError("INVALID_INPUT", "Serve il numero o il nome del tavolo.");
     if (!Array.isArray(righe) || righe.length === 0) throw new ctx.ToolError("INVALID_INPUT", "Quali piatti vanno in comanda?");
-    const open = (await ctx.db.query("orders", { where: [["status", "==", "open"]] })).filter((o) => o.tableNumber === tavolo);
-    if (open.length === 0) throw new ctx.ToolError("NOT_FOUND", `Il tavolo ${tavolo} non è aperto: aprilo dalla cassa o dal telefono, poi manda la comanda.`);
-    if (open.length > 1) throw new ctx.ToolError("AMBIGUOUS", `Ci sono ${open.length} tavoli ${tavolo} aperti: quale?`, { candidates: open.map((o) => ({ id: o.id, nome: o.tableName || `Tavolo ${tavolo}` })) });
-    const { doc: order, updateTime } = await ctx.db.get(`orders/${open[0].id}`, { meta: true });
-    if (!order || order.status !== "open") throw new ctx.ToolError("NOT_FOUND", `Il tavolo ${tavolo} non è più aperto.`);
-    const menu = await ctx.db.get("menu/data");
-    if (!menu) throw new ctx.ToolError("NOT_FOUND", "Il menù non è ancora stato pubblicato.");
-    const costs = (await ctx.db.get("menuCosts/data")) || {};
-    // Piatti che il cameriere vede in sala: visibili, anche quelli "solo staff".
-    const dishes = (menu.categories || []).flatMap((c) => (c.items || []).filter((i) => i.visible !== false).map((i) => ({ item: i, category: c })));
-
-    const sentAt = ctx.clock.now;
-    const lines = righe.map((r) => {
-      const quantity = r.quantita == null ? 1 : r.quantita;
-      if (!Number.isInteger(quantity) || quantity < 1) throw new ctx.ToolError("INVALID_INPUT", `Quantità non valida per "${r.piatto}".`);
-      const { item, category } = findDish(ctx, dishes, r.piatto);
-      return buildOrderLine({
-        lineId: ctx.db.newId().slice(0, 8), menuItemId: item.id, name: item.name, price: item.price, quantity,
-        categoryId: category.id, categoryName: category.name, notes: String(r.note || "").trim(), cost: costs[item.id] ?? null,
-        sentBy: { uid: ctx.user.uid, name: ctx.user.name }, via: ctx.via,
-      }, sentAt);
-    });
+    const openOrders = await ctx.db.query("orders", { where: [["status", "==", "open"]] });
+    const found = findOpenTable(ctx, openOrders, { tavolo, nome });
+    const { doc: order, updateTime } = await ctx.db.get(`orders/${found.id}`, { meta: true });
+    if (!order || order.status !== "open") throw new ctx.ToolError("NOT_FOUND", `${tableText(found)} non è più aperto.`);
+    const { menu, lines } = await prepareLines(ctx, righe);
 
     const writes = [{ op: "update", path: `orders/${order.id}`, ifUpdateTime: updateTime, fields: ["items"], data: { items: [...(order.items || []), ...lines] } }];
-    const payload = buildKitchenTicketPayload(order, lines, menu, { now: sentAt, senderName: ctx.user.name, timeZone: ctx.clock.timeZone });
-    if (payload) {
-      writes.push({ op: "create", path: `printJobs/${ctx.db.newId()}`, data: {
-        type: "kitchen", orderId: order.id, payload, status: "pending", createdAt: ctx.db.SERVER_TIME,
-        requestedBy: { uid: ctx.user.uid, email: null }, claimedBy: null, claimedAt: null, finishedAt: null, error: null,
-      } });
-    }
-    const label = order.tableName ? `${order.tableName} (tavolo ${tavolo})` : `Tavolo ${tavolo}`;
-    const text = lines.map((l) => `${l.quantity}× ${l.name}${l.notes ? ` (${l.notes})` : ""}`).join(", ");
-    const cents = lines.reduce((s, l) => s + parsePriceToCents(l.price) * l.quantity, 0);
+    const ticket = kitchenJob(ctx, order, lines, menu);
+    if (ticket) writes.push(ticket.write);
+    const text = linesText(lines);
+    const cents = linesCents(lines);
     const warnings = [];
-    if (!payload) warnings.push("Nessuno di questi piatti va in cucina: niente scontrino, solo il conto del tavolo.");
-    if (payload?.addition) warnings.push("Il tavolo ha già piatti in cucina: lo scontrino esce come AGGIUNTA.");
+    if (!ticket) warnings.push("Nessuno di questi piatti va in cucina: niente scontrino, solo il conto del tavolo.");
+    if (ticket?.payload.addition) warnings.push("Il tavolo ha già piatti in cucina: lo scontrino esce come AGGIUNTA.");
     return ctx.draft({
-      summary: `Comanda ${label}: ${text} · ${euro(cents)}`,
-      preview: { tavolo, nome: order.tableName || "", righe: lines.map((l) => ({ piatto: l.name, quantita: l.quantity, note: l.notes, prezzo: l.price })), totaleRighe: euro(cents), scontrinoCucina: !!payload },
+      summary: `Comanda ${tableText(order)}: ${text} · ${euro(cents)}`,
+      preview: { tavolo: order.tableNumber, nome: order.tableName || "", righe: previewLines(lines), totaleRighe: euro(cents), scontrinoCucina: !!ticket },
       warnings,
       writes,
+      result: { tavolo: order.tableNumber },
     });
+  },
+
+  // Apre un tavolo (come "Nuovo tavolo" in sala) e, se ci sono, manda insieme
+  // la prima comanda: una sola conferma, scritture atomiche (comanda nuova
+  // con le righe + scontrino per la cucina + prenotazione di oggi avviata).
+  // Numero libero scelto da sé se non viene detto.
+  async menu_tavolo_prepara({ nome = "", tavolo = null, adulti, bambini = 0, note = "", righe = [] }, ctx) {
+    const name = String(nome || "").trim();
+    if (!(Number.isInteger(adulti) && adulti >= 1)) throw new ctx.ToolError("NEEDS_ACTION", "Quante persone ci sono al tavolo?");
+    if (!(Number.isInteger(bambini) && bambini >= 0)) throw new ctx.ToolError("INVALID_INPUT", "Numero di bambini non valido.");
+    if (tavolo != null && !(Number.isInteger(tavolo) && tavolo >= 1)) throw new ctx.ToolError("INVALID_INPUT", "Numero del tavolo non valido.");
+    const openOrders = await ctx.db.query("orders", { where: [["status", "==", "open"]] });
+    if (tavolo != null) {
+      const busy = openOrders.find((o) => o.tableNumber === tavolo);
+      if (busy) throw new ctx.ToolError("CONFLICT", `Il tavolo ${tavolo} è già aperto${busy.tableName ? ` (${busy.tableName})` : ""}: per aggiungere piatti manda una comanda a quel tavolo, oppure scegli un altro numero.`, { tavoloLibero: firstFreeTable(openOrders) });
+    }
+    const warnings = [];
+    const sameName = name && openOrders.find((o) => normalize(o.tableName) === normalize(name));
+    if (sameName) warnings.push(`C'è già un tavolo aperto a nome ${sameName.tableName} (tavolo ${sameName.tableNumber}): se è lo stesso, annulla e manda la comanda a quello.`);
+
+    // Prenotazione di oggi con lo stesso nome: si avvia come dalla sala
+    // (startReservation in reservationsData.js).
+    const today = await ctx.db.query("reservations", { where: [["date", ">=", ctx.clock.today], ["date", "<=", ctx.clock.today]], orderBy: [["date", "asc"]] });
+    const booking = name ? today.filter(isBooked).find((r) => normalize(r.name) === normalize(name)) : null;
+    let bookingMeta = null;
+    if (booking) bookingMeta = await ctx.db.get(`reservations/${booking.id}`, { meta: true });
+    const number = tavolo ?? booking?.tableNumber ?? firstFreeTable(openOrders);
+    if (tavolo == null && booking?.tableNumber && openOrders.some((o) => o.tableNumber === booking.tableNumber)) {
+      throw new ctx.ToolError("CONFLICT", `La prenotazione di ${booking.name} è al tavolo ${booking.tableNumber}, che però è già aperto: a che tavolo li metto?`, { tavoloLibero: firstFreeTable(openOrders) });
+    }
+
+    const { menu, lines } = Array.isArray(righe) && righe.length ? await prepareLines(ctx, righe) : { menu: await ctx.db.get("menu/data"), lines: [] };
+    const id = ctx.db.newId();
+    const data = buildOpenOrder({
+      tableNumber: number, tableName: name, adults: adulti, children: bambini, notes: String(note || "").trim(),
+      waiterUid: ctx.user.uid, waiterName: ctx.user.name, coperto: menu?.coperto, items: lines, via: ctx.via, conversationId: ctx.conversationId,
+    }, ctx.db.SERVER_TIME);
+    const writes = [{ op: "create", path: `orders/${id}`, data }];
+    const order = { id, ...data, items: [] };
+    const ticket = lines.length ? kitchenJob(ctx, order, lines, menu) : null;
+    if (ticket) writes.push(ticket.write);
+    if (booking && bookingMeta?.doc) {
+      writes.push({ op: "update", path: `reservations/${booking.id}`, ifUpdateTime: bookingMeta.updateTime, fields: ["status", "orderId", "startedAt"], data: { status: "started", orderId: id, startedAt: ctx.db.SERVER_TIME } });
+    }
+    const covers = coversLabel({ adults: adulti, children: bambini });
+    const cents = linesCents(lines);
+    if (lines.length && !ticket) warnings.push("Nessuno di questi piatti va in cucina: niente scontrino, solo il conto del tavolo.");
+    const label = name ? `${name} (tavolo ${number})` : `Tavolo ${number}`;
+    return ctx.draft({
+      summary: `Apro ${label} · ${covers}${booking ? ` · prenotazione delle ${booking.time || "—"}` : ""}${lines.length ? ` · comanda: ${linesText(lines)} · ${euro(cents)}` : ""}`,
+      preview: { tavolo: number, nome: name, coperti: covers, prenotazione: booking ? booking.time || true : null, righe: previewLines(lines), totaleRighe: lines.length ? euro(cents) : null, scontrinoCucina: !!ticket },
+      warnings,
+      writes,
+      result: { tavolo: number },
+    });
+  },
+
+  // Analisi delle vendite sulle comande chiuse (le stesse della Dashboard
+  // statistiche): periodo, raggruppamento, filtri, confronto. I numeri li
+  // calcola src/core/salesStats.js, mai il modello.
+  async menu_incassi_riepilogo(input, ctx) {
+    const { dal, al, raggruppa = "nessuno", ordina, limite = 10, cameriere, piatto, categoria, confronta_dal: cDal, confronta_al: cAl, chiusure_automatiche: auto = true } = input;
+    const from = dal || ctx.clock.today;
+    const to = al || from;
+    checkRange(ctx, from, to);
+    if (!!cDal !== !!cAl) throw new ctx.ToolError("INVALID_INPUT", "Per il confronto servono confronta_dal e confronta_al.");
+    if (cDal) checkRange(ctx, cDal, cAl);
+    if (raggruppa && !SALES_GROUPS.includes(raggruppa)) throw new ctx.ToolError("INVALID_INPUT", `raggruppa: uno tra ${SALES_GROUPS.join(", ")}.`);
+    if (ordina && !SALES_SORTS.includes(ordina)) throw new ctx.ToolError("INVALID_INPUT", `ordina: uno tra ${SALES_SORTS.join(", ")}.`);
+    const spec = { raggruppa, ordina, limite, filtro: { cameriere, piatto, categoria }, includiChiusureAutomatiche: auto !== false };
+    const tz = ctx.clock.timeZone;
+    const period = async (a, b) => {
+      const orders = await closedOrders(ctx, a, b);
+      return { orders, out: analyzeSales(orders, spec, { timeZone: tz }) };
+    };
+    const main = await period(from, to);
+    const note = [
+      "Incasso = totale dei conti chiusi (piatti + coperto), come nella Dashboard statistiche; con un filtro su piatto o categoria conta solo quelle righe.",
+      "Il cameriere è chi ha aperto il tavolo: l'app non registra chi chiude il conto.",
+    ];
+    if (main.out.chiusureAutomatiche) note.push(`${main.out.chiusureAutomatiche} tavoli sono stati chiusi in automatico dopo 24 ore (inclusi${auto === false ? " no, esclusi" : ""}).`);
+    const res = { dal: from, al: to, totale: money(main.out.totale), raggruppatoPer: main.out.raggruppa, ordinatoPer: main.out.ordinatoPer, gruppi: main.out.gruppi.map(money), altriGruppi: main.out.altriGruppi };
+    if (main.orders.length === 0) note.push("Nessun conto chiuso nel periodo.");
+    if (cDal) {
+      const other = await period(cDal, cAl);
+      const k = compareAggregates(aggregateOrders(other.orders), aggregateOrders(main.orders)).kpi;
+      const d = (x, isMoney) => ({ prima: isMoney ? euro(x.a) : x.a, dopo: isMoney ? euro(x.b) : x.b, differenza: isMoney ? euro(x.delta) : x.delta, percentuale: Number.isFinite(x.deltaPct) ? `${Math.round(x.deltaPct * 1000) / 10}%` : "—" });
+      res.confronto = {
+        periodoPrecedente: { dal: cDal, al: cAl, totale: money(other.out.totale) },
+        differenze: { incasso: d(k.revenueCents, true), scontrini: d(k.ordersCount), coperti: d(k.coversCount), scontrinoMedio: d(k.avgReceiptCents, true) },
+      };
+    }
+    res.note = note;
+    return ctx.ok(res);
   },
 };
 
-// Un piatto per nome: esatto, poi "contiene" (come resolveOne del plugin HACCP).
+const MAX_DAYS = 93;
+function checkRange(ctx, from, to) {
+  if (![from, to].every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d || ""))) throw new ctx.ToolError("INVALID_INPUT", "Date nel formato AAAA-MM-GG.");
+  if (to < from) throw new ctx.ToolError("INVALID_INPUT", "La data finale è prima di quella iniziale.");
+  const days = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400_000 + 1;
+  if (days > MAX_DAYS) throw new ctx.ToolError("INVALID_INPUT", `Al massimo ${MAX_DAYS} giorni per volta: per periodi più lunghi usa le Statistiche nell'app (Menù e cassa → Statistiche).`);
+}
+
+// Comande chiuse con closedAt nel periodo (giorni interi nel fuso del
+// locale): stessa query della Dashboard (fetchClosedOrdersInRange), nessun
+// indice composito.
+async function closedOrders(ctx, from, to) {
+  const { start, end } = dayRangeIn(from, to, ctx.clock.timeZone);
+  return ctx.db.query("orders", { where: [["closedAt", ">=", start], ["closedAt", "<=", end]], orderBy: [["closedAt", "asc"]] });
+}
+
+function money(r) {
+  const out = { ...r };
+  for (const [k, v] of Object.entries(r)) {
+    if (!k.endsWith("Cents")) continue;
+    delete out[k];
+    out[k.slice(0, -5)] = v == null ? null : euro(v);
+  }
+  return out;
+}
+
+const tableText = (o) => (o.tableName ? `${o.tableName} (tavolo ${o.tableNumber})` : `Tavolo ${o.tableNumber}`);
+const linesText = (lines) => lines.map((l) => `${l.quantity}× ${l.name}${l.notes ? ` (${l.notes})` : ""}`).join(", ");
+const linesCents = (lines) => lines.reduce((s, l) => s + parsePriceToCents(l.price) * l.quantity, 0);
+const previewLines = (lines) => lines.map((l) => ({ piatto: l.name, quantita: l.quantity, note: l.notes, prezzo: l.price }));
+
+// Tavolo aperto per numero o per nome (contiene, senza accenti).
+function findOpenTable(ctx, openOrders, { tavolo, nome }) {
+  let list = [];
+  if (Number.isInteger(tavolo) && tavolo >= 1) list = openOrders.filter((o) => o.tableNumber === tavolo);
+  else {
+    const n = normalize(nome).replace(/^(tavolo|tav\.?)\s+/, "");
+    list = openOrders.filter((o) => normalize(o.tableName) === n);
+    if (!list.length) list = openOrders.filter((o) => n && normalize(o.tableName).includes(n));
+  }
+  const what = Number.isInteger(tavolo) ? `Il tavolo ${tavolo}` : `Il tavolo "${nome}"`;
+  if (list.length === 0) {
+    throw new ctx.ToolError("NOT_FOUND", `${what} non è aperto: posso aprirlo io (con i coperti) e mandare la comanda insieme.`, { candidates: openOrders.map((o) => ({ id: o.id, nome: tableText(o) })).slice(0, 8) });
+  }
+  if (list.length > 1) throw new ctx.ToolError("AMBIGUOUS", `Ci sono ${list.length} tavoli aperti che corrispondono: quale?`, { candidates: list.map((o) => ({ id: o.id, nome: tableText(o) })) });
+  return list[0];
+}
+
+// Righe della comanda dai nomi detti a voce: piatti che il cameriere vede in
+// sala (visibili, anche quelli "solo staff").
+async function prepareLines(ctx, righe) {
+  const menu = await ctx.db.get("menu/data");
+  if (!menu) throw new ctx.ToolError("NOT_FOUND", "Il menù non è ancora stato pubblicato.");
+  const costs = (await ctx.db.get("menuCosts/data")) || {};
+  const dishes = (menu.categories || []).flatMap((c) => (c.items || []).filter((i) => i.visible !== false).map((i) => ({ item: i, category: c })));
+  const sentAt = ctx.clock.now;
+  const lines = righe.map((r) => {
+    const quantity = r.quantita == null ? 1 : r.quantita;
+    if (!Number.isInteger(quantity) || quantity < 1) throw new ctx.ToolError("INVALID_INPUT", `Quantità non valida per "${r.piatto}".`);
+    const { item, category } = findDish(ctx, dishes, r.piatto);
+    return buildOrderLine({
+      lineId: ctx.db.newId().slice(0, 8), menuItemId: item.id, name: item.name, price: item.price, quantity,
+      categoryId: category.id, categoryName: category.name, notes: String(r.note || "").trim(), cost: costs[item.id] ?? null,
+      sentBy: { uid: ctx.user.uid, name: ctx.user.name }, via: ctx.via,
+    }, sentAt);
+  });
+  return { menu, lines };
+}
+
+function kitchenJob(ctx, order, lines, menu) {
+  const payload = buildKitchenTicketPayload(order, lines, menu, { now: ctx.clock.now, senderName: ctx.user.name, timeZone: ctx.clock.timeZone });
+  if (!payload) return null;
+  return { payload, write: { op: "create", path: `printJobs/${ctx.db.newId()}`, data: {
+    type: "kitchen", orderId: order.id, payload, status: "pending", createdAt: ctx.db.SERVER_TIME,
+    requestedBy: { uid: ctx.user.uid, email: null }, claimedBy: null, claimedAt: null, finishedAt: null, error: null,
+  } } };
+}
+
+// Un piatto per nome, come lo dice un cameriere: senza accenti né trattini,
+// singolare o plurale ("margherite" → Margherita, "acque frizzanti" →
+// Acqua frizzante, "coca-cola" → Coca Cola), qualche sinonimo (gassata =
+// frizzante). Prima il nome esatto, poi le stesse parole, poi "contiene".
+const SYNONYMS = { gassata: "frizzante", gasata: "frizzante", gassate: "frizzante", liscia: "naturale", lisce: "naturale", cocacola: "coca cola", coke: "coca cola" };
+const words = (t) => normalize(t).replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean)
+  .flatMap((w) => (SYNONYMS[w] || w).split(" "))
+  .map((w) => (w.length > 3 ? w.replace(/[aeiou]$/, "") : w));
+const sameWords = (a, b) => a.length === b.length && a.every((w) => b.includes(w));
+const covers = (q, d) => q.every((w) => d.some((x) => x === w || (w.length >= 3 && x.startsWith(w))));
+
 function findDish(ctx, dishes, text) {
   const n = normalize(text);
   if (!n) throw new ctx.ToolError("INVALID_INPUT", "Manca il nome di un piatto.");
+  const pick = (list) => (list.length === 1 ? list[0] : null);
   const exact = dishes.filter((d) => normalize(d.item.name) === n);
   if (exact.length === 1) return exact[0];
-  const partial = exact.length ? exact : dishes.filter((d) => normalize(d.item.name).includes(n) || (n.length > 3 && n.includes(normalize(d.item.name))));
-  if (partial.length === 1) return partial[0];
-  const candidates = (partial.length ? partial : dishes).slice(0, 8).map((d) => ({ id: d.item.id, nome: d.item.name }));
-  if (partial.length > 1) throw new ctx.ToolError("AMBIGUOUS", `Più piatti corrispondono a "${text}": quale?`, { candidates });
+  const q = words(text);
+  const same = dishes.filter((d) => sameWords(q, words(d.item.name)));
+  if (pick(same)) return same[0];
+  const partial = dishes.filter((d) => covers(q, words(d.item.name)) || normalize(d.item.name).includes(n) || (n.length > 3 && n.includes(normalize(d.item.name))));
+  if (pick(partial)) return partial[0];
+  const pool = exact.length > 1 ? exact : same.length > 1 ? same : partial;
+  const candidates = (pool.length ? pool : dishes).slice(0, 8).map((d) => ({ id: d.item.id, nome: d.item.name }));
+  if (pool.length > 1) throw new ctx.ToolError("AMBIGUOUS", `Più piatti corrispondono a "${text}": quale?`, { candidates });
   throw new ctx.ToolError("NOT_FOUND", `Nessun piatto del menù corrisponde a "${text}".`, { candidates });
 }
 

@@ -10,6 +10,7 @@ import {
 } from "firebase/firestore";
 import { db } from "./firebase-db";
 import { buildOrderLine as buildOrderLineCore } from "./core/orderLine.js";
+import { buildOpenOrder } from "./core/openOrder.js";
 
 export const ORDERS_COLLECTION = "orders";
 
@@ -61,20 +62,7 @@ export function subscribeShiftClosedOrders(sinceDate, onChange, onError) {
 // orders already open or in the history stay consistent with what was
 // actually charged that day.
 export async function openOrder({ tableNumber, tableName, adults, children, notes, waiterUid, waiterName, coperto }) {
-  return addDoc(ordersRef(), {
-    tableNumber,
-    tableName: tableName || "",
-    covers: { adults: adults || 0, children: children || 0 },
-    coperto: { adults: coperto?.adults || "0,00", children: coperto?.children || "0,00" },
-    notes: notes || "",
-    waiterUid,
-    waiterName,
-    status: "open",
-    openedAt: serverTimestamp(),
-    closedAt: null,
-    expireAt: null,
-    items: [],
-  });
+  return addDoc(ordersRef(), buildOpenOrder({ tableNumber, tableName, adults, children, notes, waiterUid, waiterName, coperto }, serverTimestamp()));
 }
 
 // Adds lines to an already-open order. Each line arrives already complete
