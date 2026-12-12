@@ -3,6 +3,8 @@ import { readFile, readdir, stat } from "node:fs/promises";
 import { validateManifest, validatePlugin } from "../bot/contract/validateManifest.js";
 import plugin from "../bot/plugin.js";
 import { buildReservation } from "../src/core/reservations.js";
+import { buildOrderLine } from "../src/core/orderLine.js";
+import { buildKitchenTicketPayload } from "../src/core/kitchenTicket.js";
 
 // Contratto dell'interfaccia comune del bot (Automation-BOT/contract,
 // copia in bot/contract/): manifest e plugin del menù la rispettano, e ciò
@@ -20,7 +22,11 @@ function fakeCtx(collections) {
     db: {
       SERVER_TIME: { __serverTime: true },
       newId: () => `id${++n}`,
-      get: async (path) => collections[path] || null,
+      get: async (path, { meta = false } = {}) => {
+        const [c, id] = path.split("/");
+        const doc = collections[path] || (collections[c] || []).find((d) => d.id === id) || null;
+        return meta ? { doc, updateTime: doc ? "t1" : null } : doc;
+      },
       query: async (c, { where = [] } = {}) => (collections[c] || []).filter((d) => where.every(([f, op, v]) => {
         const x = f.split(".").reduce((o, k) => o?.[k], d);
         return op === "==" ? x === v : op === ">=" ? x >= v : op === "<=" ? x <= v : true;
@@ -28,7 +34,7 @@ function fakeCtx(collections) {
     },
     user: { uid: "w1", name: "Cameriere di test", role: "waiter" },
     now,
-    clock: { now, today: "2026-11-27", formatTime: () => "19:00" },
+    clock: { now, today: "2026-11-27", timeZone: "Europe/Rome", formatTime: () => "19:00" },
     via: "assistente",
     conversationId: "conv-1",
     ToolError,
@@ -90,5 +96,45 @@ test.describe("Interfaccia comune del bot", () => {
     expect(piatti.data.piatti).toEqual([expect.objectContaining({ nome: "Burrata", prezzo: "€ 9,50", visibileAiClienti: true })]);
     const tavoli = await plugin.handlers.menu_tavoli_riepilogo({}, ctx);
     expect(tavoli.data.tavoli[0]).toMatchObject({ tavolo: 4, totaleProvvisorio: "€ 23,00" });
+  });
+  // Comanda dal bot (menu_comanda_prepara): righe con la stessa forma di
+  // "Invia comanda" (src/core/orderLine.js) più chi l'ha mandata, righe
+  // esistenti intatte, scontrino cucina come sendOrderLinesWithKitchenTicket.
+  test("comanda dal bot: stesse righe e stesso scontrino della sala, solo su un tavolo aperto", async () => {
+    const menu = { categories: [
+      { id: "c1", name: "Primi", items: [{ id: "i1", name: "Carbonara", price: "12,00" }, { id: "i2", name: "Carbonara vegetariana", price: "11,00" }] },
+      { id: "c2", name: "Bevande", items: [{ id: "i3", name: "Acqua", price: "2,00", kitchenTicket: false }, { id: "i4", name: "Vino nascosto", price: "5,00", visible: false }] },
+    ] };
+    const existing = { lineId: "old1", menuItemId: "i3", name: "Acqua", price: "2,00", quantity: 1, status: "sent" };
+    const ctx = fakeCtx({
+      "menu/data": menu, "menuCosts/data": { i1: 3.5 },
+      orders: [{ id: "o1", status: "open", tableNumber: 4, tableName: "Rossi", covers: { adults: 2 }, waiterName: "Anna", items: [existing] }],
+    });
+    const res = await plugin.handlers.menu_comanda_prepara({ tavolo: 4, righe: [{ piatto: "carbonara", quantita: 2, note: "senza pepe" }] }, ctx);
+    expect(res.ok).toBe(true);
+    expect(res.draft.summary).toBe("Comanda Rossi (tavolo 4): 2× Carbonara (senza pepe) · € 24,00");
+    const [upd, job] = res.draft.writes;
+    expect(upd).toMatchObject({ op: "update", path: "orders/o1", ifUpdateTime: "t1", fields: ["items"] });
+    expect(upd.data.items[0]).toEqual(existing);
+    const line = upd.data.items[1];
+    const fromApp = buildOrderLine({ lineId: "x", menuItemId: "i1", name: "Carbonara", price: "12,00", quantity: 2 }, "t");
+    expect(keys(line)).toEqual(keys({ ...fromApp, sentBy: 1, via: 1 }));
+    expect(line).toMatchObject({ menuItemId: "i1", quantity: 2, notes: "senza pepe", cost: 3.5, categoryName: "Primi", status: "sent", sentBy: { uid: "w1", name: "Cameriere di test" }, via: "assistente" });
+    expect(job).toMatchObject({ op: "create", data: { type: "kitchen", orderId: "o1", status: "pending" } });
+    // Payload uguale a quello della sala; l'acqua già servita non va in cucina, quindi non è un'aggiunta.
+    const order = { id: "o1", status: "open", tableNumber: 4, tableName: "Rossi", covers: { adults: 2 }, waiterName: "Anna", items: [existing] };
+    expect(job.data.payload).toEqual(buildKitchenTicketPayload(order, [line], menu, { now: ctx.clock.now, senderName: "Cameriere di test", timeZone: "Europe/Rome" }));
+    expect(job.data.payload).toMatchObject({ addition: false, timeLabel: "19:00", waiterName: "Cameriere di test", groups: [{ categoryName: "Primi", lines: [{ quantity: 2, name: "Carbonara", notes: "senza pepe" }] }] });
+
+    // Solo bevande: niente scontrino, con avviso.
+    const drinks = await plugin.handlers.menu_comanda_prepara({ tavolo: 4, righe: [{ piatto: "acqua" }] }, ctx);
+    expect(drinks.draft.writes).toHaveLength(1);
+    expect(drinks.draft.warnings.join(" ")).toMatch(/niente scontrino/);
+    // Tavolo chiuso, piatto nascosto, nome ambiguo.
+    expect((await plugin.handlers.menu_comanda_prepara({ tavolo: 9, righe: [{ piatto: "carbonara" }] }, ctx).catch((e) => e)).code).toBe("NOT_FOUND");
+    expect((await plugin.handlers.menu_comanda_prepara({ tavolo: 4, righe: [{ piatto: "vino nascosto" }] }, ctx).catch((e) => e)).code).toBe("NOT_FOUND");
+    const amb = await plugin.handlers.menu_comanda_prepara({ tavolo: 4, righe: [{ piatto: "carbo" }] }, ctx).catch((e) => e);
+    expect(amb.code).toBe("AMBIGUOUS");
+    expect(amb.data.candidates.map((c) => c.nome)).toEqual(["Carbonara", "Carbonara vegetariana"]);
   });
 });

@@ -26,7 +26,7 @@ export const FULL_SUITE = [
   "src/firebase-db.js", "src/firebase-auth.js", "src/staff-shared.jsx", "src/staffUsername.js", "src/StaffHome.jsx",
 ];
 
-const PHONE_STAFF = ["haccp-link", "phone-app", "staff-home", "waiter-order", "reservations", "order-history", "stats-dashboard", "menu-settings", "admin-menu-costs"];
+const PHONE_STAFF = ["haccp-link", "assistant-link", "phone-app", "staff-home", "waiter-order", "reservations", "order-history", "stats-dashboard", "menu-settings", "admin-menu-costs"];
 const SALA = ["waiter-order", "phone-app", "reservations", "receipt-printing", "till-sala"];
 const MENU_ADMIN = ["menu-edit", "menu-settings", "admin-menu-costs", "phone-app", "till-sala"];
 const PRINTING = ["receipt-printing", "escpos", "haccp-print", "waiter-order", "till-sala", "desktop-client"];
@@ -39,6 +39,7 @@ export const SPECS_BY_FILE = {
   "src/menuPrint.js": ["print-menu", "menu-settings"],
   "src/PhoneApp.jsx": PHONE_STAFF,
   "src/haccpLink.js": ["haccp-link"],
+  "src/assistantLink.js": ["assistant-link"],
   "src/lastStaffAccount.js": ["staff-home", "admin-login", "till-client", "client-view"],
   "src/Waiter.jsx": SALA,
   "src/TillSala.jsx": TILL,
@@ -51,6 +52,8 @@ export const SPECS_BY_FILE = {
   "src/core/money.js": [...SALA, "order-history", "stats-dashboard", "menu-settings", "bot-contract"],
   "src/core/orderTotals.js": [...SALA, "order-history", "stats-dashboard", "bot-contract"],
   "src/core/reservations.js": ["reservations", "till-sala", "bot-contract"],
+  "src/core/orderLine.js": [...SALA, "bot-contract"],
+  "src/core/kitchenTicket.js": [...PRINTING, "bot-contract"],
   "bot/": ["bot-contract"],
   "src/TillHistory.jsx": ["order-history", "waiter-order", "till-sala"],
   "src/TillStats.jsx": ["stats-dashboard", "till-sala"],

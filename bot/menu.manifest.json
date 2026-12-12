@@ -9,6 +9,7 @@
     "Per una prenotazione servono data, ora, nome e numero di persone: se manca qualcosa chiedilo prima di preparare la bozza.",
     "Le date si passano come AAAA-MM-GG: 'domani', 'sabato' ecc. vanno convertiti partendo dalla data di oggi.",
     "Non ripetere il numero di telefono del cliente se non serve.",
+    "Una comanda va solo su un tavolo già aperto (lo apre la sala, non l'assistente): se il tavolo non è aperto dillo. Riporta le note dei piatti (cottura, senza…) nel campo note della riga.",
     "Gli allergeni dei piatti arriveranno dal collegamento con le ricette di HACCP Control: finché non c'è, non dichiarare allergeni a memoria."
   ],
   "tools": [
@@ -51,9 +52,15 @@
       "description": "Prepara una modifica di un piatto: finito per oggi (nascosto ai clienti), di nuovo disponibile, nuovo prezzo.",
       "examples": ["la burrata è finita", "porta la tagliata a 22 euro"],
       "inputSchema": { "type": "object", "required": ["piatto"], "properties": { "piatto": { "type": "string" }, "visibile": { "type": "boolean" }, "prezzo": { "type": "string" } } } },
-    { "name": "menu_comanda_prepara", "kind": "draft", "roles": ["owner", "admin", "waiter"], "status": "planned",
-      "description": "Prepara l'aggiunta di piatti alla comanda di un tavolo aperto (con stampa in cucina).",
-      "inputSchema": { "type": "object", "required": ["tavolo", "righe"], "properties": { "tavolo": { "type": "integer" }, "righe": { "type": "array", "items": { "type": "object" } } } } },
+    { "name": "menu_comanda_prepara", "kind": "draft", "roles": ["owner", "admin", "waiter"], "status": "implemented",
+      "description": "Prepara l'aggiunta di piatti alla comanda di un tavolo già aperto, con lo scontrino per la cucina (come \"Invia comanda\"). Piatti per nome come nel menù; se un nome è ambiguo chiedi quale.",
+      "examples": ["tavolo 4: due carbonare e una tagliata al sangue", "al 7 aggiungi un tiramisù e due caffè"],
+      "inputSchema": { "type": "object", "required": ["tavolo", "righe"], "properties": {
+        "tavolo": { "type": "integer", "description": "Numero del tavolo aperto" },
+        "righe": { "type": "array", "items": { "type": "object", "required": ["piatto"], "properties": {
+          "piatto": { "type": "string", "description": "Nome del piatto come nel menù" },
+          "quantita": { "type": "integer", "description": "Predefinito 1" },
+          "note": { "type": "string", "description": "Es. \"senza cipolla\", \"al sangue\"" } } } } } } },
     { "name": "menu_incassi_riepilogo", "kind": "read", "roles": ["owner", "admin"], "status": "planned",
       "description": "Incassi, coperti e piatti più venduti di un periodo (come la Dashboard statistiche).",
       "inputSchema": { "type": "object", "properties": { "dal": { "type": "string" }, "al": { "type": "string" } } } },

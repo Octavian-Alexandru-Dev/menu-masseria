@@ -19,7 +19,7 @@
 // The section is kept in the URL (?sezione=…, useUrlState) so the browser's
 // Back button and a reload stay where they were.
 import React, { useState, useEffect, Suspense, lazy } from "react";
-import { LayoutGrid, CalendarDays, History, BookOpen, BarChart3, LogOut, ZoomIn, ClipboardCheck } from "lucide-react";
+import { LayoutGrid, CalendarDays, History, BookOpen, BarChart3, LogOut, ZoomIn, ClipboardCheck, Sparkles } from "lucide-react";
 import { THEMES, GlobalStyle, currentShiftLabel, useUrlState, scrollBehavior, BackButton } from "./shared";
 import { staffLogout, logoutHiddenAtTill } from "./staff-shared";
 import { subscribeOpenOrders } from "./orders";
@@ -27,6 +27,7 @@ import { ZOOM_LEVELS, zoomLabel, getSavedZoom, saveZoom, applyZoom, zoomSupporte
 import { FONT, TOUCH, TillButton, SidePanel, Segmented, SectionTitle, useCompactLayout } from "./TillUi";
 import { isAdminRole } from "./staffData";
 import { haccpLink } from "./haccpLink";
+import { assistantLink } from "./assistantLink";
 
 const WaiterPanel = lazy(() => import("./Waiter").then((m) => ({ default: m.WaiterPanel })));
 const TillReservations = lazy(() => import("./TillReservations"));
@@ -99,6 +100,8 @@ function TopBar({ t, title, session, onZoom }) {
         </div>
         {/* Autocontrollo HACCP: altra app, stessi account (haccpLink.js). */}
         <TopBarButton t={t} icon={ClipboardCheck} label="HACCP" href={haccpLink(session.user?.email)} />
+        {/* Assistente: chat che prepara comande e registrazioni (assistantLink.js). */}
+        <TopBarButton t={t} icon={Sparkles} label="Assistente" href={assistantLink(session.user?.email)} />
         <TopBarButton t={t} icon={ZoomIn} label="Zoom" onClick={onZoom} />
         {!logoutHiddenAtTill() && <TopBarButton t={t} icon={LogOut} label="Esci" onClick={staffLogout} />}
       </div>

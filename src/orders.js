@@ -9,6 +9,7 @@ import {
   arrayUnion, serverTimestamp, Timestamp,
 } from "firebase/firestore";
 import { db } from "./firebase-db";
+import { buildOrderLine as buildOrderLineCore } from "./core/orderLine.js";
 
 export const ORDERS_COLLECTION = "orders";
 
@@ -94,30 +95,11 @@ export async function sendOrderLines(orderId, lines) {
 // those lines from the margin instead of treating them as zero margin, and
 // reports how much of the revenue has no known cost.
 //
-// originalPrice/priceNote: set when the price was changed at the till (a
-// dish offered to the customer, a discount — see TillSala.jsx): `price`
-// stays the price actually charged, so every total (receipt, history,
-// stats) is right without special cases; originalPrice keeps the menu price
-// and priceNote the reason shown on the receipt ("Offerto", "Sconto 20%").
-export function buildOrderLine({ lineId, menuItemId, name, price, quantity, categoryId, categoryName, notes, cost, originalPrice, priceNote }) {
-  return {
-    lineId,
-    menuItemId: menuItemId || null,
-    name,
-    price,
-    quantity,
-    categoryId: categoryId || null,
-    categoryName: categoryName || "",
-    notes: notes || "",
-    cost: cost || null,
-    originalPrice: originalPrice || null,
-    priceNote: priceNote || null,
-    status: "sent",
-    // arrayUnion doesn't accept serverTimestamp() for individual elements: we
-    // use a client timestamp, good enough for display ordering.
-    sentAt: Timestamp.now(),
-    outAt: null,
-  };
+// Forma della riga in src/core/orderLine.js (condivisa con l'assistente);
+// qui l'ora d'invio è quella del dispositivo (arrayUnion non accetta
+// serverTimestamp() negli elementi), buona per l'ordinamento a video.
+export function buildOrderLine(fields) {
+  return buildOrderLineCore(fields, Timestamp.now());
 }
 
 // Changes the covers for an already-open table (people arriving/leaving

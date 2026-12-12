@@ -10,6 +10,8 @@ import manifest from "./menu.manifest.json" with { type: "json" };
 import { parsePriceToCents, formatCentsAsPrice } from "../src/core/money.js";
 import { orderTotalCents } from "../src/core/orderTotals.js";
 import { coversLabel, isBooked, buildReservation } from "../src/core/reservations.js";
+import { buildOrderLine } from "../src/core/orderLine.js";
+import { buildKitchenTicketPayload } from "../src/core/kitchenTicket.js";
 
 const normalize = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 const euro = (cents) => `€ ${formatCentsAsPrice(cents)}`;
@@ -97,7 +99,73 @@ const handlers = {
       writes: [{ op: "create", path: `reservations/${ctx.db.newId()}`, data: doc }],
     });
   },
+
+  // Piatti aggiunti alla comanda di un tavolo già aperto, con lo scontrino per
+  // la cucina: stesse scritture di "Invia comanda" (sala-shared.jsx →
+  // sendOrderLinesWithKitchenTicket), in un'unica conferma. Le righe
+  // esistenti restano identiche; se il tavolo cambia tra bozza e conferma
+  // (un'altra comanda, una riga tolta) la conferma fallisce e si ripropone.
+  async menu_comanda_prepara({ tavolo, righe }, ctx) {
+    if (!Number.isInteger(tavolo) || tavolo < 1) throw new ctx.ToolError("INVALID_INPUT", "Serve il numero del tavolo.");
+    if (!Array.isArray(righe) || righe.length === 0) throw new ctx.ToolError("INVALID_INPUT", "Quali piatti vanno in comanda?");
+    const open = (await ctx.db.query("orders", { where: [["status", "==", "open"]] })).filter((o) => o.tableNumber === tavolo);
+    if (open.length === 0) throw new ctx.ToolError("NOT_FOUND", `Il tavolo ${tavolo} non è aperto: aprilo dalla cassa o dal telefono, poi manda la comanda.`);
+    if (open.length > 1) throw new ctx.ToolError("AMBIGUOUS", `Ci sono ${open.length} tavoli ${tavolo} aperti: quale?`, { candidates: open.map((o) => ({ id: o.id, nome: o.tableName || `Tavolo ${tavolo}` })) });
+    const { doc: order, updateTime } = await ctx.db.get(`orders/${open[0].id}`, { meta: true });
+    if (!order || order.status !== "open") throw new ctx.ToolError("NOT_FOUND", `Il tavolo ${tavolo} non è più aperto.`);
+    const menu = await ctx.db.get("menu/data");
+    if (!menu) throw new ctx.ToolError("NOT_FOUND", "Il menù non è ancora stato pubblicato.");
+    const costs = (await ctx.db.get("menuCosts/data")) || {};
+    // Piatti che il cameriere vede in sala: visibili, anche quelli "solo staff".
+    const dishes = (menu.categories || []).flatMap((c) => (c.items || []).filter((i) => i.visible !== false).map((i) => ({ item: i, category: c })));
+
+    const sentAt = ctx.clock.now;
+    const lines = righe.map((r) => {
+      const quantity = r.quantita == null ? 1 : r.quantita;
+      if (!Number.isInteger(quantity) || quantity < 1) throw new ctx.ToolError("INVALID_INPUT", `Quantità non valida per "${r.piatto}".`);
+      const { item, category } = findDish(ctx, dishes, r.piatto);
+      return buildOrderLine({
+        lineId: ctx.db.newId().slice(0, 8), menuItemId: item.id, name: item.name, price: item.price, quantity,
+        categoryId: category.id, categoryName: category.name, notes: String(r.note || "").trim(), cost: costs[item.id] ?? null,
+        sentBy: { uid: ctx.user.uid, name: ctx.user.name }, via: ctx.via,
+      }, sentAt);
+    });
+
+    const writes = [{ op: "update", path: `orders/${order.id}`, ifUpdateTime: updateTime, fields: ["items"], data: { items: [...(order.items || []), ...lines] } }];
+    const payload = buildKitchenTicketPayload(order, lines, menu, { now: sentAt, senderName: ctx.user.name, timeZone: ctx.clock.timeZone });
+    if (payload) {
+      writes.push({ op: "create", path: `printJobs/${ctx.db.newId()}`, data: {
+        type: "kitchen", orderId: order.id, payload, status: "pending", createdAt: ctx.db.SERVER_TIME,
+        requestedBy: { uid: ctx.user.uid, email: null }, claimedBy: null, claimedAt: null, finishedAt: null, error: null,
+      } });
+    }
+    const label = order.tableName ? `${order.tableName} (tavolo ${tavolo})` : `Tavolo ${tavolo}`;
+    const text = lines.map((l) => `${l.quantity}× ${l.name}${l.notes ? ` (${l.notes})` : ""}`).join(", ");
+    const cents = lines.reduce((s, l) => s + parsePriceToCents(l.price) * l.quantity, 0);
+    const warnings = [];
+    if (!payload) warnings.push("Nessuno di questi piatti va in cucina: niente scontrino, solo il conto del tavolo.");
+    if (payload?.addition) warnings.push("Il tavolo ha già piatti in cucina: lo scontrino esce come AGGIUNTA.");
+    return ctx.draft({
+      summary: `Comanda ${label}: ${text} · ${euro(cents)}`,
+      preview: { tavolo, nome: order.tableName || "", righe: lines.map((l) => ({ piatto: l.name, quantita: l.quantity, note: l.notes, prezzo: l.price })), totaleRighe: euro(cents), scontrinoCucina: !!payload },
+      warnings,
+      writes,
+    });
+  },
 };
+
+// Un piatto per nome: esatto, poi "contiene" (come resolveOne del plugin HACCP).
+function findDish(ctx, dishes, text) {
+  const n = normalize(text);
+  if (!n) throw new ctx.ToolError("INVALID_INPUT", "Manca il nome di un piatto.");
+  const exact = dishes.filter((d) => normalize(d.item.name) === n);
+  if (exact.length === 1) return exact[0];
+  const partial = exact.length ? exact : dishes.filter((d) => normalize(d.item.name).includes(n) || (n.length > 3 && n.includes(normalize(d.item.name))));
+  if (partial.length === 1) return partial[0];
+  const candidates = (partial.length ? partial : dishes).slice(0, 8).map((d) => ({ id: d.item.id, nome: d.item.name }));
+  if (partial.length > 1) throw new ctx.ToolError("AMBIGUOUS", `Più piatti corrispondono a "${text}": quale?`, { candidates });
+  throw new ctx.ToolError("NOT_FOUND", `Nessun piatto del menù corrisponde a "${text}".`, { candidates });
+}
 
 // Ruolo e nome dal documento staff/{uid} (useStaffSession in staff-shared.jsx).
 async function identify({ db, uid, email }) {
