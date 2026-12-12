@@ -56,6 +56,7 @@ export const SPECS_BY_FILE = {
   "src/core/kitchenTicket.js": [...PRINTING, "bot-contract"],
   "src/core/salesStats.js": ["stats-dashboard", "till-sala", "bot-contract"],
   "src/core/openOrder.js": [...SALA, "bot-contract"],
+  "src/core/upsell.js": ["bot-contract"],
   "bot/": ["bot-contract"],
   "src/TillHistory.jsx": ["order-history", "waiter-order", "till-sala"],
   "src/TillStats.jsx": ["stats-dashboard", "till-sala"],

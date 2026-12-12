@@ -9,7 +9,10 @@
 // senza casi speciali; originalPrice tiene il prezzo del menù e priceNote il
 // motivo stampato sul preconto ("Offerto", "Sconto 20%").
 // sentBy/via: facoltativi, solo per le righe mandate dall'assistente.
-export function buildOrderLine({ lineId, menuItemId, name, price, quantity, categoryId, categoryName, notes, cost, originalPrice, priceNote, sentBy, via }, sentAt) {
+// kitchenTicket: solo per le righe fuori menù (senza menuItemId) che non
+// passano dalla cucina (es. una bottiglia portata dal cliente): false le
+// tiene fuori dallo scontrino della cucina (kitchenTicket.js).
+export function buildOrderLine({ lineId, menuItemId, name, price, quantity, categoryId, categoryName, notes, cost, originalPrice, priceNote, sentBy, via, kitchenTicket }, sentAt) {
   const line = {
     lineId,
     menuItemId: menuItemId || null,
@@ -26,6 +29,7 @@ export function buildOrderLine({ lineId, menuItemId, name, price, quantity, cate
     sentAt,
     outAt: null,
   };
+  if (kitchenTicket === false) line.kitchenTicket = false;
   if (sentBy) line.sentBy = sentBy;
   if (via) line.via = via;
   return line;

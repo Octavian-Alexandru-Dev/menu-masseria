@@ -14,6 +14,7 @@ import { buildOrderLine } from "../src/core/orderLine.js";
 import { buildKitchenTicketPayload } from "../src/core/kitchenTicket.js";
 import { buildOpenOrder, firstFreeTable } from "../src/core/openOrder.js";
 import { analyzeSales, compareAggregates, aggregateOrders, dayRangeIn, SALES_GROUPS, SALES_SORTS } from "../src/core/salesStats.js";
+import { tableSuggestions, drinkPairings, menuEntries, kindOf } from "../src/core/upsell.js";
 
 const normalize = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 const euro = (cents) => `€ ${formatCentsAsPrice(cents)}`;
@@ -124,13 +125,17 @@ const handlers = {
     const cents = linesCents(lines);
     const warnings = [];
     if (!ticket) warnings.push("Nessuno di questi piatti va in cucina: niente scontrino, solo il conto del tavolo.");
+    const proposte = tableSuggestions({ menu, lines: [...(order.items || []), ...lines], adults: order.covers?.adults || 0, children: order.covers?.children || 0 });
     if (ticket?.payload.addition) warnings.push("Il tavolo ha già piatti in cucina: lo scontrino esce come AGGIUNTA.");
     return ctx.draft({
       summary: `Comanda ${tableText(order)}: ${text} · ${euro(cents)}`,
-      preview: { tavolo: order.tableNumber, nome: order.tableName || "", righe: previewLines(lines), totaleRighe: euro(cents), scontrinoCucina: !!ticket },
+      // chiave: una bozza nuova per lo stesso tavolo sostituisce quella non
+      // ancora confermata (l'assistente la rifà con tutte le righe).
+      preview: { chiave: `comanda:${order.id}`, tavolo: order.tableNumber, nome: order.tableName || "", righe: previewLines(lines), totaleRighe: euro(cents), scontrinoCucina: !!ticket },
       warnings,
       writes,
       result: { tavolo: order.tableNumber },
+      info: { proposte },
     });
   },
 
@@ -178,15 +183,77 @@ const handlers = {
     }
     const covers = coversLabel({ adults: adulti, children: bambini });
     const cents = linesCents(lines);
+    const proposte = tableSuggestions({ menu, lines, adults: adulti, children: bambini, booking });
     if (lines.length && !ticket) warnings.push("Nessuno di questi piatti va in cucina: niente scontrino, solo il conto del tavolo.");
     const label = name ? `${name} (tavolo ${number})` : `Tavolo ${number}`;
     return ctx.draft({
       summary: `Apro ${label} · ${covers}${booking ? ` · prenotazione delle ${booking.time || "—"}` : ""}${lines.length ? ` · comanda: ${linesText(lines)} · ${euro(cents)}` : ""}`,
-      preview: { tavolo: number, nome: name, coperti: covers, prenotazione: booking ? booking.time || true : null, righe: previewLines(lines), totaleRighe: lines.length ? euro(cents) : null, scontrinoCucina: !!ticket },
+      preview: { chiave: `tavolo:${normalize(name) || number}`, tavolo: number, nome: name, coperti: covers, prenotazione: booking ? booking.time || true : null, righe: previewLines(lines), totaleRighe: lines.length ? euro(cents) : null, scontrinoCucina: !!ticket },
       warnings,
       writes,
       result: { tavolo: number },
+      info: { proposte, prenotazione: booking ? { ora: booking.time || "", coperti: coversLabel(booking.covers), note: booking.notes || "" } : null },
     });
+  },
+
+  // Cambia il prezzo di un piatto già in comanda su un tavolo aperto (menù
+  // concordato con un gruppo, piatto offerto, sconto): come la modifica della
+  // riga in cassa (OrderUi.jsx), price = prezzo applicato, originalPrice =
+  // prezzo del menù, priceNote = motivo stampato sul preconto. Vale per
+  // tutte le righe di quel piatto sul tavolo.
+  async menu_prezzo_prepara({ tavolo, nome, piatto, prezzo, motivo = "" }, ctx) {
+    if (!(Number.isInteger(tavolo) && tavolo >= 1) && !String(nome || "").trim()) throw new ctx.ToolError("INVALID_INPUT", "Serve il numero o il nome del tavolo.");
+    const cents = euroToCents(ctx, prezzo, piatto);
+    if (cents == null) throw new ctx.ToolError("NEEDS_ACTION", `A che prezzo metto ${piatto ? `«${piatto}»` : "il piatto"}?`);
+    const openOrders = await ctx.db.query("orders", { where: [["status", "==", "open"]] });
+    const found = findOpenTable(ctx, openOrders, { tavolo, nome });
+    const { doc: order, updateTime } = await ctx.db.get(`orders/${found.id}`, { meta: true });
+    if (!order || order.status !== "open") throw new ctx.ToolError("NOT_FOUND", `${tableText(found)} non è più aperto.`);
+    const items = order.items || [];
+    const names = [...new Set(items.map((l) => l.name))];
+    const dish = findDish(ctx, names.map((n) => ({ item: { id: n, name: n }, category: {} })), piatto, `al ${tableText(order)}`);
+    const target = dish.item.name;
+    const first = items.find((l) => l.name === target);
+    const menuCents = parsePriceToCents(first.originalPrice || first.price);
+    const back = cents === menuCents;
+    const price = formatCentsAsPrice(cents);
+    const note = String(motivo || "").trim() || (cents === 0 ? "Offerto" : "Prezzo concordato");
+    let before = 0;
+    let qty = 0;
+    const updated = items.map((l) => {
+      if (l.name !== target) return l;
+      before += parsePriceToCents(l.price) * l.quantity;
+      qty += l.quantity;
+      return { ...l, price, originalPrice: back ? null : l.originalPrice || l.price, priceNote: back ? null : note };
+    });
+    return ctx.draft({
+      summary: `Prezzo ${tableText(order)}: ${qty}× ${target} a € ${price}${back ? " (prezzo del menù)" : ` (${note})`} · ${euro(before)} → ${euro(cents * qty)}`,
+      preview: { tavolo: order.tableNumber, nome: order.tableName || "", piatto: target, quantita: qty, prezzo: `€ ${price}`, motivo: back ? null : note, prima: euro(before), dopo: euro(cents * qty) },
+      warnings: cents > menuCents ? ["Il prezzo nuovo è più alto di quello del menù."] : [],
+      writes: [{ op: "update", path: `orders/${order.id}`, ifUpdateTime: updateTime, fields: ["items"], data: { items: updated } }],
+      result: { tavolo: order.tableNumber },
+    });
+  },
+
+  // Cosa proporre da bere (e la linea della casa: Menù completo, menù
+  // bambini) per dei piatti o per un tavolo aperto. Solo lettura, dalle
+  // descrizioni del menù (src/core/upsell.js).
+  async menu_abbinamenti_cerca({ piatti = [], tavolo, nome }, ctx) {
+    const menu = await ctx.db.get("menu/data");
+    if (!menu) throw new ctx.ToolError("NOT_FOUND", "Il menù non è ancora stato pubblicato.");
+    if ((Number.isInteger(tavolo) && tavolo >= 1) || String(nome || "").trim()) {
+      const openOrders = await ctx.db.query("orders", { where: [["status", "==", "open"]] });
+      const order = findOpenTable(ctx, openOrders, { tavolo, nome });
+      return ctx.ok({
+        tavolo: tableText(order), coperti: coversLabel(order.covers),
+        proposte: tableSuggestions({ menu, lines: order.items || [], adults: order.covers?.adults || 0, children: order.covers?.children || 0 }) || {},
+      });
+    }
+    const entries = menuEntries(menu);
+    const kinds = (Array.isArray(piatti) ? piatti : []).map((p) => {
+      try { const d = findDish(ctx, entries, p); return kindOf(d.item, d.category); } catch { return kindOf({ name: p }, { name: "" }); }
+    });
+    return ctx.ok({ piatti, bevande: drinkPairings(menu, kinds) });
   },
 
   // Analisi delle vendite sulle comande chiuse (le stesse della Dashboard
@@ -256,9 +323,13 @@ function money(r) {
 }
 
 const tableText = (o) => (o.tableName ? `${o.tableName} (tavolo ${o.tableNumber})` : `Tavolo ${o.tableNumber}`);
-const linesText = (lines) => lines.map((l) => `${l.quantity}× ${l.name}${l.notes ? ` (${l.notes})` : ""}`).join(", ");
 const linesCents = (lines) => lines.reduce((s, l) => s + parsePriceToCents(l.price) * l.quantity, 0);
-const previewLines = (lines) => lines.map((l) => ({ piatto: l.name, quantita: l.quantity, note: l.notes, prezzo: l.price }));
+const previewLines = (lines) => lines.map((l) => ({
+  piatto: l.name, quantita: l.quantity, note: l.notes, prezzo: l.price,
+  ...(l.originalPrice ? { prezzoMenu: l.originalPrice, motivo: l.priceNote } : {}),
+  ...(l.menuItemId ? {} : { fuoriMenu: true }),
+}));
+const linesText = (lines) => lines.map((l) => `${l.quantity}× ${l.name}${l.menuItemId ? "" : " (fuori menù)"}${l.originalPrice ? ` a € ${l.price} (${l.priceNote})` : ""}${l.notes ? ` (${l.notes})` : ""}`).join(", ");
 
 // Tavolo aperto per numero o per nome (contiene, senza accenti).
 function findOpenTable(ctx, openOrders, { tavolo, nome }) {
@@ -279,6 +350,14 @@ function findOpenTable(ctx, openOrders, { tavolo, nome }) {
 
 // Righe della comanda dai nomi detti a voce: piatti che il cameriere vede in
 // sala (visibili, anche quelli "solo staff").
+// Per riga, oltre a piatto/quantita/note:
+// - prezzo (euro, numero): prezzo diverso da quello del menù (concordato con
+//   un gruppo, offerto = 0) con il motivo (default "Prezzo concordato"), come
+//   la modifica della riga in cassa; obbligatorio per i piatti "su richiesta".
+// - fuori_menu: piatto che non è nel menù (della casa, concordato): riga
+//   senza menuItemId, categoria "Fuori menù", prezzo obbligatorio; cucina:
+//   false se non va sullo scontrino della cucina (bevande, extra).
+const OFF_MENU = "Fuori menù";
 async function prepareLines(ctx, righe) {
   const menu = await ctx.db.get("menu/data");
   if (!menu) throw new ctx.ToolError("NOT_FOUND", "Il menù non è ancora stato pubblicato.");
@@ -288,14 +367,36 @@ async function prepareLines(ctx, righe) {
   const lines = righe.map((r) => {
     const quantity = r.quantita == null ? 1 : r.quantita;
     if (!Number.isInteger(quantity) || quantity < 1) throw new ctx.ToolError("INVALID_INPUT", `Quantità non valida per "${r.piatto}".`);
+    const cents = euroToCents(ctx, r.prezzo, r.piatto);
+    const common = { lineId: ctx.db.newId().slice(0, 8), quantity, notes: String(r.note || "").trim(), sentBy: { uid: ctx.user.uid, name: ctx.user.name }, via: ctx.via };
+    if (r.fuori_menu) {
+      const name = String(r.piatto || "").trim().replace(/^./, (c) => c.toUpperCase());
+      if (!name) throw new ctx.ToolError("INVALID_INPUT", "Manca il nome del piatto fuori menù.");
+      if (cents == null) throw new ctx.ToolError("NEEDS_ACTION", `«${name}» è fuori menù: a che prezzo lo metto?`);
+      return buildOrderLine({ ...common, menuItemId: null, name, price: formatCentsAsPrice(cents), categoryId: null, categoryName: OFF_MENU, cost: null, kitchenTicket: r.cucina === false ? false : undefined }, sentAt);
+    }
     const { item, category } = findDish(ctx, dishes, r.piatto);
+    const onRequest = parsePriceToCents(item.price) <= 0;
+    if (onRequest && cents == null) throw new ctx.ToolError("NEEDS_ACTION", `«${item.name}» è ${String(item.price || "").toLowerCase() || "senza prezzo"}: a che prezzo lo metto?`);
+    const changed = cents != null && !onRequest && cents !== parsePriceToCents(item.price);
     return buildOrderLine({
-      lineId: ctx.db.newId().slice(0, 8), menuItemId: item.id, name: item.name, price: item.price, quantity,
-      categoryId: category.id, categoryName: category.name, notes: String(r.note || "").trim(), cost: costs[item.id] ?? null,
-      sentBy: { uid: ctx.user.uid, name: ctx.user.name }, via: ctx.via,
+      ...common, menuItemId: item.id, name: item.name,
+      price: cents == null ? item.price : formatCentsAsPrice(cents),
+      categoryId: category.id, categoryName: category.name, cost: costs[item.id] ?? null,
+      originalPrice: changed ? item.price : null,
+      priceNote: changed ? String(r.motivo || "").trim() || (cents === 0 ? "Offerto" : "Prezzo concordato") : null,
     }, sentAt);
   });
   return { menu, lines };
+}
+
+// Prezzo detto dalla persona, in euro (numero o "18,50"): centesimi, o null
+// se non c'è. Mai negativo, mai assurdo.
+function euroToCents(ctx, value, what) {
+  if (value == null || value === "") return null;
+  const n = typeof value === "number" ? value : Number(String(value).replace(/[€\s]/g, "").replace(",", "."));
+  if (!Number.isFinite(n) || n < 0 || n > 5000) throw new ctx.ToolError("INVALID_INPUT", `Prezzo non valido${what ? ` per "${what}"` : ""}.`);
+  return Math.round(n * 100);
 }
 
 function kitchenJob(ctx, order, lines, menu) {
@@ -318,7 +419,7 @@ const words = (t) => normalize(t).replace(/[^a-z0-9]+/g, " ").trim().split(" ").
 const sameWords = (a, b) => a.length === b.length && a.every((w) => b.includes(w));
 const covers = (q, d) => q.every((w) => d.some((x) => x === w || (w.length >= 3 && x.startsWith(w))));
 
-function findDish(ctx, dishes, text) {
+function findDish(ctx, dishes, text, where = "nel menù") {
   const n = normalize(text);
   if (!n) throw new ctx.ToolError("INVALID_INPUT", "Manca il nome di un piatto.");
   const pick = (list) => (list.length === 1 ? list[0] : null);
@@ -332,7 +433,9 @@ function findDish(ctx, dishes, text) {
   const pool = exact.length > 1 ? exact : same.length > 1 ? same : partial;
   const candidates = (pool.length ? pool : dishes).slice(0, 8).map((d) => ({ id: d.item.id, nome: d.item.name }));
   if (pool.length > 1) throw new ctx.ToolError("AMBIGUOUS", `Più piatti corrispondono a "${text}": quale?`, { candidates });
-  throw new ctx.ToolError("NOT_FOUND", `Nessun piatto del menù corrisponde a "${text}".`, { candidates });
+  throw new ctx.ToolError("NOT_FOUND", where === "nel menù"
+    ? `Nessun piatto del menù corrisponde a "${text}". Se è un piatto della casa o di un menù concordato, dimmi il prezzo e lo metto fuori menù.`
+    : `Nessun piatto "${text}" ${where}.`, { candidates });
 }
 
 // Ruolo e nome dal documento staff/{uid} (useStaffSession in staff-shared.jsx).

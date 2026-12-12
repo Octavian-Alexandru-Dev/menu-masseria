@@ -36,7 +36,9 @@ function menuItemIndex(menu) {
 
 // A sent line goes to the kitchen when its menu item is flagged; a line whose
 // dish no longer exists in the menu is printed (same "better too much" rule).
+// An off-menu line (no menu item) can opt out with kitchenTicket: false.
 export function lineGoesToKitchen(line, menu, index = menuItemIndex(menu)) {
+  if (line.kitchenTicket === false) return false;
   const item = line.menuItemId ? index.byId.get(line.menuItemId) : null;
   return item ? itemGoesToKitchen(item) : true;
 }

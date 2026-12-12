@@ -1,17 +1,21 @@
 {
   "interfaceVersion": "1.2",
   "app": "menu",
-  "appVersion": "1.2.0",
+  "appVersion": "1.3.0",
   "description": "Menù digitale e cassa della Masseria della Piana: piatti e prezzi del menù pubblico, comande dei tavoli aperti, prenotazioni.",
   "roles": ["owner", "admin", "waiter"],
   "instructions": [
-    "I prezzi sono quelli del menù: non inventarli e non applicare sconti, che si fanno solo dalla cassa.",
+    "I prezzi sono quelli del menù e non si inventano mai. Un prezzo diverso (menù concordato con un gruppo, piatto della casa, offerto, sconto) si mette solo se lo dice la persona: nella riga con prezzo (e motivo), o con menu_prezzo_prepara per un piatto già in comanda. Se un piatto è \"su richiesta\" o fuori menù e il prezzo non è stato detto, chiedilo.",
     "Per una prenotazione servono data, ora, nome e numero di persone: se manca qualcosa chiedilo prima di preparare la bozza.",
     "Le date si passano come AAAA-MM-GG: 'domani', 'sabato' ecc. vanno convertiti partendo dalla data di oggi.",
     "Non ripetere il numero di telefono del cliente se non serve.",
     "Una comanda va su un tavolo aperto, indicato col numero o col nome. Se il tavolo non è aperto, aprilo con menu_tavolo_prepara mettendo i piatti nello stesso strumento (una sola bozza). Riporta le note dei piatti (cottura, senza…) nel campo note della riga.",
     "Gli allergeni dei piatti arriveranno dal collegamento con le ricette di HACCP Control: finché non c'è, non dichiarare allergeni a memoria.",
-    "La cassa è l'app Menù e cassa stessa: incassi, scontrini e statistiche si leggono con menu_incassi_riepilogo. Non esiste un altro gestionale da consigliare."
+    "La cassa è l'app Menù e cassa stessa: incassi, scontrini e statistiche si leggono con menu_incassi_riepilogo. Non esiste un altro gestionale da consigliare.",
+    "La linea della casa, da proporre al tavolo: dopo aver preparato un tavolo o una comanda guarda \"proposte\" nel risultato. menuCompleto → proponi il Menù completo per tutti gli adulti (prezzo e cosa comprende), prima dei piatti alla carta; menuBambini → con i bambini proponi il loro menù; menuConcordato → il gruppo ha già un menù concordato (note della prenotazione): segui quello e non proporre altro.",
+    "Bevande: se in \"proposte\" c'è bevande (nessuna bevanda in comanda), proponile TUTTE insieme in una frase: acqua, un vino abbinato ai piatti con il motivo (da \"perche\") e il vino della casa, bibite e birra; se c'è solo vino, proponi il vino abbinato. Chiudi con :::scelte con 3-4 combinazioni pronte da toccare (es. \"2 acque frizzanti e 1L vino rosso della casa\", \"1 Gaglioppo e 2 acque\", \"Coca-Cola per tutti\"). Una proposta per tipo, una volta sola: non insistere.",
+    "Gruppi e menù concordati: un menù concordato si mette come una riga fuori menù \"Menù concordato\" con il prezzo a persona e quantità = persone (nelle note i piatti); i piatti della casa o non presenti nel menù come righe fuori_menu con il loro prezzo (cucina: false per bevande o extra che non passano dalla cucina). Per le prenotazioni di gruppo, il menù concordato (piatti e prezzo a persona) va nelle note della prenotazione.",
+    "Se una bozza del tavolo o della comanda non è ancora confermata e la persona aggiunge o cambia qualcosa (es. le bevande proposte), rifai la bozza con TUTTE le righe, quelle di prima più le nuove: la nuova sostituisce la vecchia."
   ],
   "tools": [
     { "name": "menu_info", "kind": "read", "roles": ["owner", "admin", "waiter"], "status": "implemented",
@@ -48,12 +52,20 @@
       "inputSchema": { "type": "object", "required": ["piatto"], "properties": { "piatto": { "type": "string" }, "visibile": { "type": "boolean" }, "prezzo": { "type": "string" } } } },
     { "name": "menu_comanda_prepara", "kind": "draft", "roles": ["owner", "admin", "waiter"], "status": "implemented",
       "description": "Prepara l'aggiunta di piatti alla comanda di un tavolo GIÀ APERTO (per numero o per nome), con lo scontrino per la cucina (come \"Invia comanda\"). Tutti i piatti della frase in UNA chiamata. Se il tavolo non è aperto usa menu_tavolo_prepara.",
-      "examples": ["tavolo 4: due carbonare e una tagliata al sangue", "al 7 aggiungi un tiramisù e due caffè", "al tavolo Rossi altre due birre"],
-      "inputSchema": { "type": "object", "required": ["righe"], "properties": { "tavolo": { "type": "integer", "description": "Numero del tavolo aperto" }, "nome": { "type": "string", "description": "Nome del tavolo (es. \"Rossi\") se non viene detto il numero" }, "righe": { "type": "array", "description": "Piatti e bevande, uno per voce, con la quantità detta", "items": { "type": "object", "required": ["piatto"], "properties": { "piatto": { "type": "string", "description": "Nome del piatto come detto dal cameriere (singolare o plurale va bene)" }, "quantita": { "type": "integer", "description": "Predefinito 1" }, "note": { "type": "string", "description": "Es. \"senza cipolla\", \"al sangue\"" } } } } } } },
+      "examples": ["tavolo 4: due carbonare e una tagliata al sangue", "al 7 aggiungi un tiramisù e due caffè", "al tavolo Rossi altre due birre", "al 12 venti menù concordati a 25 euro", "tavolo Rossi: una grigliata della casa a 15 euro fuori menù"],
+      "inputSchema": { "type": "object", "required": ["righe"], "properties": { "tavolo": { "type": "integer", "description": "Numero del tavolo aperto" }, "nome": { "type": "string", "description": "Nome del tavolo (es. \"Rossi\") se non viene detto il numero" }, "righe": { "type": "array", "description": "Piatti e bevande, uno per voce, con la quantità detta", "items": { "type": "object", "required": ["piatto"], "properties": { "piatto": { "type": "string", "description": "Nome del piatto come detto dal cameriere (singolare o plurale va bene); per un fuori menù il nome da scrivere sul conto" }, "quantita": { "type": "integer", "description": "Predefinito 1" }, "note": { "type": "string", "description": "Es. \"senza cipolla\", \"al sangue\"; per un menù concordato i piatti" }, "prezzo": { "type": "number", "description": "Prezzo a pezzo in euro SOLO se la persona lo dice (concordato, offerto = 0, piatto su richiesta o fuori menù). Altrimenti ometti: vale il prezzo del menù" }, "motivo": { "type": "string", "description": "Perché il prezzo cambia, stampato sul preconto (predefinito \"Prezzo concordato\", 0 → \"Offerto\")" }, "fuori_menu": { "type": "boolean", "description": "true per un piatto che non è nel menù (della casa, menù concordato): serve prezzo" }, "cucina": { "type": "boolean", "description": "Solo per i fuori menù: false se non va sullo scontrino della cucina (bevande, extra). Predefinito true" } } } } } } },
     { "name": "menu_tavolo_prepara", "kind": "draft", "roles": ["owner", "admin", "waiter"], "status": "implemented",
       "description": "Prepara l'apertura di un tavolo nuovo (nome, persone, numero facoltativo: se manca prende il primo libero) e, se la frase li contiene, i primi piatti della comanda con lo scontrino per la cucina: tutto in UNA bozza e una sola conferma. Se c'è una prenotazione di oggi con lo stesso nome la avvia.",
       "examples": ["apri un tavolo Rossi da sei", "tavolo Bianchi, 4 adulti e 2 bambini, al 12", "apri il tavolo Rossi con sei posti, due acque frizzanti, tre coca-cola e tre margherite"],
-      "inputSchema": { "type": "object", "required": ["adulti"], "properties": { "nome": { "type": "string", "description": "Nome del tavolo o del cliente (es. Rossi)" }, "tavolo": { "type": "integer", "description": "Numero del tavolo, solo se detto" }, "adulti": { "type": "integer", "description": "Persone adulte (\"sei posti\" = 6)" }, "bambini": { "type": "integer", "description": "Bambini (predefinito 0)" }, "note": { "type": "string", "description": "Note del tavolo (es. seggiolone)" }, "righe": { "type": "array", "description": "Piatti e bevande, uno per voce, con la quantità detta", "items": { "type": "object", "required": ["piatto"], "properties": { "piatto": { "type": "string", "description": "Nome del piatto come detto dal cameriere (singolare o plurale va bene)" }, "quantita": { "type": "integer", "description": "Predefinito 1" }, "note": { "type": "string", "description": "Es. \"senza cipolla\", \"al sangue\"" } } } } } } },
+      "inputSchema": { "type": "object", "required": ["adulti"], "properties": { "nome": { "type": "string", "description": "Nome del tavolo o del cliente (es. Rossi)" }, "tavolo": { "type": "integer", "description": "Numero del tavolo, solo se detto" }, "adulti": { "type": "integer", "description": "Persone adulte (\"sei posti\" = 6)" }, "bambini": { "type": "integer", "description": "Bambini (predefinito 0)" }, "note": { "type": "string", "description": "Note del tavolo (es. seggiolone)" }, "righe": { "type": "array", "description": "Piatti e bevande, uno per voce, con la quantità detta", "items": { "type": "object", "required": ["piatto"], "properties": { "piatto": { "type": "string", "description": "Nome del piatto come detto dal cameriere (singolare o plurale va bene); per un fuori menù il nome da scrivere sul conto" }, "quantita": { "type": "integer", "description": "Predefinito 1" }, "note": { "type": "string", "description": "Es. \"senza cipolla\", \"al sangue\"; per un menù concordato i piatti" }, "prezzo": { "type": "number", "description": "Prezzo a pezzo in euro SOLO se la persona lo dice (concordato, offerto = 0, piatto su richiesta o fuori menù). Altrimenti ometti: vale il prezzo del menù" }, "motivo": { "type": "string", "description": "Perché il prezzo cambia, stampato sul preconto (predefinito \"Prezzo concordato\", 0 → \"Offerto\")" }, "fuori_menu": { "type": "boolean", "description": "true per un piatto che non è nel menù (della casa, menù concordato): serve prezzo" }, "cucina": { "type": "boolean", "description": "Solo per i fuori menù: false se non va sullo scontrino della cucina (bevande, extra). Predefinito true" } } } } } } },
+    { "name": "menu_prezzo_prepara", "kind": "draft", "roles": ["owner", "admin", "waiter"], "status": "implemented",
+      "description": "Prepara il cambio di prezzo di un piatto GIÀ in comanda su un tavolo aperto (menù concordato, offerto, sconto): vale per tutte le righe di quel piatto, con il motivo sul preconto. Il prezzo lo dice la persona, mai inventato.",
+      "examples": ["al tavolo Bianchi il menù completo a 20 euro, è concordato", "offri il tiramisù al 4", "al 6 la grigliata a 15"],
+      "inputSchema": { "type": "object", "required": ["piatto", "prezzo"], "properties": { "tavolo": { "type": "integer", "description": "Numero del tavolo aperto" }, "nome": { "type": "string", "description": "Nome del tavolo se non viene detto il numero" }, "piatto": { "type": "string", "description": "Piatto già in comanda" }, "prezzo": { "type": "number", "description": "Nuovo prezzo a pezzo in euro (0 = offerto)" }, "motivo": { "type": "string", "description": "Es. \"Menù concordato\", \"Sconto 10%\" (predefinito \"Prezzo concordato\", 0 → \"Offerto\")" } } } },
+    { "name": "menu_abbinamenti_cerca", "kind": "read", "roles": ["owner", "admin", "waiter"], "status": "implemented",
+      "description": "Cosa proporre da bere per dei piatti (acqua, vini abbinati con il motivo dalla carta, vino della casa, bibite, birre) o per un tavolo aperto (anche Menù completo e menù bambini se mancano).",
+      "examples": ["che vino ci abbino alla tagliata?", "cosa propongo da bere al tavolo 5?", "con i paccheri cosa consigli?"],
+      "inputSchema": { "type": "object", "properties": { "piatti": { "type": "array", "items": { "type": "string" }, "description": "Piatti da abbinare (nomi detti)" }, "tavolo": { "type": "integer", "description": "Numero di un tavolo aperto (in alternativa ai piatti)" }, "nome": { "type": "string", "description": "Nome di un tavolo aperto" } } } },
     { "name": "menu_incassi_riepilogo", "kind": "read", "roles": ["owner", "admin"], "status": "implemented",
       "description": "Analisi delle vendite sui conti chiusi (gli stessi della Dashboard statistiche): incasso, scontrini, coperti, quantità, margine, scontrino medio in un periodo, raggruppati per cameriere, piatto, categoria, giorno, giorno della settimana, ora o tavolo, con filtri e confronto con un altro periodo. Un solo strumento per tutte le domande su incassi e vendite: i numeri li calcola lo strumento, non inventarli né rifare i conti.",
       "examples": ["quanto abbiamo incassato ieri?", "chi ha chiuso più scontrini la settimana scorsa?", "quante margherite abbiamo venduto questo mese?", "com'è andata questa settimana rispetto alla precedente?"],
@@ -72,11 +84,14 @@
         "Tavolo già aperto (\"al 4\", \"al tavolo Rossi aggiungi\") → menu_comanda_prepara con tutti i piatti in righe, in una chiamata.",
         "Se non sai se il tavolo è aperto, prova menu_comanda_prepara: se risponde NOT_FOUND usa menu_tavolo_prepara con gli stessi piatti (servono le persone: se non le ha dette, chiedile).",
         "Quantità in parole → numeri (\"due\" = 2, \"una\" = 1). Piatti con il nome detto, anche al plurale: lo strumento trova il piatto del menù; se risponde AMBIGUOUS chiedi quale, con i candidati come scelte.",
-        "Non cercare prima i piatti con menu_piatti_cerca: passa i nomi direttamente."
+        "Non cercare prima i piatti con menu_piatti_cerca: passa i nomi direttamente.",
+        "Dopo la bozza proponi la linea della casa e le bevande da \"proposte\" (vedi le istruzioni generali): Menù completo per tutti, menù bambini per i bambini, da bere tutto insieme con :::scelte.",
+        "Se la persona accetta una proposta prima di confermare, rifai la bozza con tutte le righe (la nuova sostituisce la vecchia)."
       ],
       "examples": [
         { "frase": "aggiungi un tavolo nome Rossi con sei posti, segna due acque frizzanti, tre Coca-Cola e tre margherite", "chiamate": [{ "strumento": "menu_tavolo_prepara", "argomenti": { "nome": "Rossi", "adulti": 6, "righe": [{ "piatto": "acqua frizzante", "quantita": 2 }, { "piatto": "coca-cola", "quantita": 3 }, { "piatto": "margherita", "quantita": 3 }] } }] },
-        { "frase": "al 7 due tiramisù e un caffè, uno dei tiramisù senza cacao", "chiamate": [{ "strumento": "menu_comanda_prepara", "argomenti": { "tavolo": 7, "righe": [{ "piatto": "tiramisù", "quantita": 1 }, { "piatto": "tiramisù", "quantita": 1, "note": "senza cacao" }, { "piatto": "caffè", "quantita": 1 }] } }] }
+        { "frase": "al 7 due tiramisù e un caffè, uno dei tiramisù senza cacao", "chiamate": [{ "strumento": "menu_comanda_prepara", "argomenti": { "tavolo": 7, "righe": [{ "piatto": "tiramisù", "quantita": 1 }, { "piatto": "tiramisù", "quantita": 1, "note": "senza cacao" }, { "piatto": "caffè", "quantita": 1 }] } }] },
+        { "frase": "aggiungi anche 2 acque frizzanti e un litro di rosso della casa (bozza del tavolo Rossi non ancora confermata)", "chiamate": [{ "strumento": "menu_tavolo_prepara", "argomenti": { "nome": "Rossi", "adulti": 6, "righe": [{ "piatto": "acqua frizzante", "quantita": 2 }, { "piatto": "coca-cola", "quantita": 3 }, { "piatto": "margherita", "quantita": 3 }, { "piatto": "acqua frizzante", "quantita": 2 }, { "piatto": "vino della casa 1L", "quantita": 1, "note": "rosso" }] } }] }
       ] },
     { "id": "incassi", "title": "Incassi e statistiche",
       "match": ["incass", "\\bfatto\\b", "fatturat", "scontrin", "vendut", "vendit", "\\bconti\\b", "statistic", "guadagn", "margin", "\\bcoperti\\b", "piu vendut", "andata"],
@@ -90,6 +105,33 @@
       "examples": [
         { "frase": "quanto abbiamo fatto l'ultima settimana, chi è il cameriere che ha chiuso più scontrini?", "chiamate": [{ "strumento": "menu_incassi_riepilogo", "argomenti": { "dal": "2026-11-30", "al": "2026-12-06", "raggruppa": "cameriere", "ordina": "scontrini" } }] },
         { "frase": "quante pizze abbiamo venduto sabato rispetto a sabato prima?", "chiamate": [{ "strumento": "menu_incassi_riepilogo", "argomenti": { "dal": "2026-12-05", "al": "2026-12-05", "categoria": "pizze", "confronta_dal": "2026-11-28", "confronta_al": "2026-11-28" } }] }
+      ] },
+    { "id": "abbinamenti", "title": "Bevande e abbinamenti",
+      "match": ["abbin", "\\bda bere\\b", "\\bbere\\b", "\\bvin[oi]\\b", "consigl", "\\bpropo(ni|rre|sta)", "\\bbevand"],
+      "tools": ["menu_abbinamenti_cerca", "menu_comanda_prepara"],
+      "instructions": [
+        "Per consigli su cosa bere usa menu_abbinamenti_cerca (con i piatti detti o con il tavolo): mai vini a memoria.",
+        "Proponi tutto insieme in poche righe: acqua, uno o due vini con il motivo (\"perche\"), il vino della casa, bibite e birra; chiudi con :::scelte con combinazioni pronte.",
+        "Se il tavolo non ha ancora il menù, ricorda il Menù completo per tutti e il menù bambini per i bambini."
+      ],
+      "examples": [
+        { "frase": "che vino consiglio con la tagliata e i paccheri?", "chiamate": [{ "strumento": "menu_abbinamenti_cerca", "argomenti": { "piatti": ["tagliata", "paccheri"] } }] },
+        { "frase": "cosa propongo da bere al tavolo 5?", "chiamate": [{ "strumento": "menu_abbinamenti_cerca", "argomenti": { "tavolo": 5 } }] }
+      ] },
+    { "id": "gruppi", "title": "Gruppi, menù concordati e prezzi",
+      "match": ["concordat", "fuori menu", "della casa", "\\bgrupp", "a persona", "a testa", "\\bprezzo\\b", "\\beuro\\b", "\\boffr", "\\bsconto\\b", "\\bcomunion", "\\bbattesim", "\\bcompleann", "\\bfesta\\b"],
+      "tools": ["menu_comanda_prepara", "menu_tavolo_prepara", "menu_prezzo_prepara", "menu_prenotazione_prepara"],
+      "instructions": [
+        "Menù concordato per un gruppo: riga fuori menù \"Menù concordato\" con prezzo a persona e quantità = persone, i piatti nelle note.",
+        "Piatto della casa o non presente nel menù: riga con fuori_menu: true e il prezzo detto; cucina: false se non passa dalla cucina.",
+        "Prezzo diverso per un piatto del menù: nella nuova comanda con prezzo e motivo; se è già in comanda, menu_prezzo_prepara (vale per tutte le righe di quel piatto).",
+        "Il prezzo lo dice sempre la persona: se manca, chiedilo; non usare prezzi di altri piatti.",
+        "Prenotazione di un gruppo con menù concordato: scrivilo nelle note (piatti e prezzo a persona)."
+      ],
+      "examples": [
+        { "frase": "apri il tavolo Comunione Bianchi, 20 adulti e 6 bambini, menù concordato a 25 euro: antipasto della casa, paccheri al ragù e grigliata; ai bambini il menù baby", "chiamate": [{ "strumento": "menu_tavolo_prepara", "argomenti": { "nome": "Comunione Bianchi", "adulti": 20, "bambini": 6, "righe": [{ "piatto": "Menù concordato", "quantita": 20, "prezzo": 25, "fuori_menu": true, "note": "antipasto della casa, paccheri al ragù, grigliata" }, { "piatto": "menu baby completo", "quantita": 6 }] } }] },
+        { "frase": "al tavolo Bianchi il menù completo a 20 euro, l'avevamo concordato", "chiamate": [{ "strumento": "menu_prezzo_prepara", "argomenti": { "nome": "Bianchi", "piatto": "menù completo", "prezzo": 20, "motivo": "Menù concordato" } }] },
+        { "frase": "al 4 una bottiglia di spumante della casa a 12 euro, fuori menù", "chiamate": [{ "strumento": "menu_comanda_prepara", "argomenti": { "tavolo": 4, "righe": [{ "piatto": "spumante della casa", "quantita": 1, "prezzo": 12, "fuori_menu": true, "cucina": false }] } }] }
       ] }
   ]
 }

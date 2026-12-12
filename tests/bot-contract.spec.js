@@ -7,6 +7,8 @@ import { buildOrderLine } from "../src/core/orderLine.js";
 import { buildKitchenTicketPayload } from "../src/core/kitchenTicket.js";
 import { buildOpenOrder } from "../src/core/openOrder.js";
 import { analyzeSales, aggregateOrders, dayRangeIn } from "../src/core/salesStats.js";
+import { tableSuggestions, drinkPairings, kindOf } from "../src/core/upsell.js";
+import { lineGoesToKitchen } from "../src/core/kitchenTicket.js";
 
 // Contratto dell'interfaccia comune del bot (Automation-BOT/contract,
 // copia in bot/contract/): manifest e plugin del menù la rispettano, e ciò
@@ -42,7 +44,8 @@ function fakeCtx(collections) {
     ToolError,
     ok: (data) => ({ ok: true, data, draft: null, warnings: [], error: null }),
     fail: (code, message, data = null) => ({ ok: false, data, draft: null, warnings: [], error: { code, message } }),
-    draft: async (d) => ({ ok: true, data: {}, draft: { draftId: "x", ...d }, warnings: [], error: null }),
+    // Come il registro di Automation-BOT: `info` va al modello in data, non nella bozza firmata.
+    draft: async ({ info = {}, ...d }) => ({ ok: true, data: { ...info, result: d.result || {} }, draft: { draftId: "x", ...d }, warnings: [], error: null }),
   };
 }
 
@@ -213,5 +216,136 @@ test.describe("Assistente: tavoli, comande composte, incassi", () => {
     expect(res.data.gruppi[0]).toMatchObject({ etichetta: "Anna", scontrini: 2, incasso: "€ 23,00" });
     expect(manifest.tools.find((t) => t.name === "menu_incassi_riepilogo").roles).toEqual(["owner", "admin"]);
     expect((await plugin.handlers.menu_incassi_riepilogo({ dal: "2026-01-01", al: "2026-12-31" }, ctx).catch((e) => e)).code).toBe("INVALID_INPUT");
+  });
+});
+
+test.describe("Assistente: proposte al tavolo, fuori menù e prezzi concordati", () => {
+  // Come il menù vero: menù della casa, menù baby, carta dei vini con gli abbinamenti nelle descrizioni.
+  const menu = { coperto: { adults: "2,00", children: "1,00" }, categories: [
+    { id: "c-menu", name: "I Nostri Menù", items: [
+      { id: "m1", name: "Menù completo ", price: "22,00", description: "Antipasto completo + Primo del giorno + Grigliata mista" },
+      { id: "m2", name: "Menù Primo", price: "16,00", description: "Antipasto completo + Primo del giorno" },
+      { id: "m3", name: "Menù della domenica", price: "25,00", staffOnly: true, visible: false },
+    ] },
+    { id: "c-baby", name: "Menù Baby", items: [{ id: "k1", name: "Menu baby completo", price: "12,00", description: "Penne al pomodoro, cotoletta e patatine." }, { id: "k2", name: "Penne al pomodoro", price: "5,00" }] },
+    { id: "c-primi", name: "Primi", items: [{ id: "p1", name: "Paccheri freschi con ragù di salsiccia", price: "6,00" }] },
+    { id: "c-sec", name: "Secondi", items: [{ id: "s1", name: "Tagliata (280 gr. ca)", price: "18,00" }, { id: "s2", name: "Grigliata mista", price: "8,00" }] },
+    { id: "c-pren", name: "Su Prenotazione", items: [{ id: "x1", name: "Agnello al forno con patate", price: "SU RICHIESTA" }] },
+    { id: "c-bev", name: "Bibite e Birre", items: [
+      { id: "b1", name: "Acqua Minerale 75cl", price: "2,00", kitchenTicket: false }, { id: "b2", name: "Coca-Cola 33cl", price: "2,00", kitchenTicket: false },
+      { id: "b3", name: "Birra Paulaner alla spina media (50cl)", price: "5,00", kitchenTicket: false },
+    ] },
+    { id: "c-vini", name: "Carta dei Vini", items: [
+      { id: "v1", name: "Gaglioppo IGT — Statti", price: "18,00", kitchenTicket: false, description: "100% Gaglioppo, di rara eleganza. Perfetto con primi piatti importanti, carni arrosto e di cavallo." },
+      { id: "v2", name: "Critone Cirò Bianco IGT", price: "15,00", kitchenTicket: false, description: "Fresco e sapido. Ideale con antipasti, formaggi freschi e verdure." },
+      { id: "v3", name: "Vino della casa (Rosso o Bianco) 1L", price: "6,00", kitchenTicket: false },
+    ] },
+  ] };
+
+  test("proposte: Menù completo per tutti gli adulti, menù baby per i bambini, bevande tutte insieme con il vino abbinato", () => {
+    expect(kindOf({ name: "Menù completo" }, { name: "I Nostri Menù" })).toBe("menu");
+    expect(kindOf({ name: "Penne al pomodoro" }, { name: "Menù Baby" })).toBe("bambini");
+    expect(kindOf({ name: "Coca-Cola 33cl" }, { name: "Bibite e Birre" })).toBe("bibita");
+    expect(kindOf({ name: "Agnello" }, { name: "" })).toBe("secondo");
+    const out = tableSuggestions({ menu, adults: 4, children: 2, lines: [{ menuItemId: "p1", name: "Paccheri", quantity: 2 }, { menuItemId: "s1", name: "Tagliata", quantity: 2 }] });
+    expect(out.menuCompleto).toMatchObject({ nome: "Menù completo", prezzo: "€ 22,00", comprende: "Antipasto completo + Primo del giorno + Grigliata mista", daProporre: 4 });
+    expect(out.menuCompleto.alternative.map((a) => a.nome)).toEqual(["Menù Primo"]); // il menù della domenica è nascosto
+    expect(out.menuBambini).toMatchObject({ nome: "Menu baby completo", daProporre: 2 });
+    expect(out.bevande.vini[0]).toEqual({ nome: "Gaglioppo IGT — Statti", prezzo: "€ 18,00", perche: "Perfetto con primi piatti importanti, carni arrosto e di cavallo." });
+    expect(out.bevande.vinoDellaCasa[0].nome).toBe("Vino della casa (Rosso o Bianco) 1L");
+    expect(out.bevande.acqua[0].nome).toBe("Acqua Minerale 75cl");
+    expect(out.bevande.bibite[0].nome).toBe("Coca-Cola 33cl");
+    expect(out.bevande.birre[0].nome).toMatch(/Paulaner/);
+    // Con l'acqua ma senza vino: solo il vino; con menù e bevande per tutti: niente.
+    expect(Object.keys(tableSuggestions({ menu, adults: 2, lines: [{ menuItemId: "m1", quantity: 2 }, { menuItemId: "b1", quantity: 1 }, { menuItemId: "p1", quantity: 1 }] }))).toEqual(["vino"]);
+    expect(tableSuggestions({ menu, adults: 2, lines: [{ menuItemId: "m1", quantity: 2 }, { menuItemId: "v3", quantity: 1 }] })).toBe(null);
+    // Antipasti → il bianco che li cita.
+    expect(drinkPairings(menu, ["antipasto"]).vini[0].nome).toBe("Critone Cirò Bianco IGT");
+  });
+
+  test("gruppo con menù concordato nelle note della prenotazione: niente Menù completo, il concordato arriva al modello", async () => {
+    const ctx = fakeCtx({
+      "menu/data": menu, orders: [],
+      reservations: [{ id: "r1", date: "2026-11-27", time: "13:00", name: "Comunione Bianchi", status: "confirmed", notes: "Menù concordato 25€ a persona: antipasto della casa, paccheri, grigliata", covers: { adults: 20, children: 6 } }],
+    });
+    const res = await plugin.handlers.menu_tavolo_prepara({ nome: "Comunione Bianchi", adulti: 20, bambini: 6, righe: [
+      { piatto: "Menù concordato", quantita: 20, prezzo: 25, fuori_menu: true, note: "antipasto della casa, paccheri, grigliata" },
+      { piatto: "menu baby completo", quantita: 6 },
+    ] }, ctx);
+    expect(res.data.prenotazione).toEqual({ ora: "13:00", coperti: "20 adulti, 6 bambini", note: "Menù concordato 25€ a persona: antipasto della casa, paccheri, grigliata" });
+    expect(res.data.proposte.menuConcordato.persone).toBe(26);
+    expect(res.data.proposte.menuCompleto).toBeUndefined();
+    expect(res.draft.preview.chiave).toBe("tavolo:comunione bianchi");
+    expect(res.draft.summary).toBe("Apro Comunione Bianchi (tavolo 1) · 20 adulti, 6 bambini · prenotazione delle 13:00 · comanda: 20× Menù concordato (fuori menù) (antipasto della casa, paccheri, grigliata), 6× Menu baby completo · € 572,00");
+    const [line] = res.draft.writes[0].data.items;
+    expect(line).toMatchObject({ menuItemId: null, name: "Menù concordato", price: "25,00", categoryName: "Fuori menù", originalPrice: null });
+    expect(res.draft.preview.righe[0]).toMatchObject({ fuoriMenu: true, prezzo: "25,00" });
+  });
+
+  test("righe fuori menù, prezzo concordato o offerto, piatti su richiesta: il prezzo lo dice la persona", async () => {
+    const ctx = fakeCtx({ "menu/data": menu, orders: [{ id: "o1", status: "open", tableNumber: 4, tableName: "Rossi", covers: { adults: 2 }, items: [] }] });
+    const res = await plugin.handlers.menu_comanda_prepara({ tavolo: 4, righe: [
+      { piatto: "spumante della casa", prezzo: 12, fuori_menu: true, cucina: false },
+      { piatto: "grigliata della casa", prezzo: "15,50", fuori_menu: true },
+      { piatto: "menù completo", quantita: 2, prezzo: 20 },
+      { piatto: "tagliata", prezzo: 0 },
+      { piatto: "agnello", prezzo: 16 },
+    ] }, ctx);
+    const items = res.draft.writes[0].data.items;
+    expect(items.map((l) => [l.name, l.price, l.originalPrice, l.priceNote, l.menuItemId])).toEqual([
+      ["Spumante della casa", "12,00", null, null, null],
+      ["Grigliata della casa", "15,50", null, null, null],
+      ["Menù completo ", "20,00", "22,00", "Prezzo concordato", "m1"],
+      ["Tagliata (280 gr. ca)", "0,00", "18,00", "Offerto", "s1"],
+      ["Agnello al forno con patate", "16,00", null, null, "x1"],
+    ]);
+    expect(items[0].kitchenTicket).toBe(false);
+    expect(lineGoesToKitchen(items[0], menu)).toBe(false);
+    expect(lineGoesToKitchen(items[1], menu)).toBe(true);
+    // Nello scontrino della cucina la grigliata della casa sì, lo spumante no.
+    const job = res.draft.writes[1].data.payload;
+    expect(job.groups.flatMap((g) => g.lines.map((l) => l.name))).toEqual(["Menù completo ", "Tagliata (280 gr. ca)", "Agnello al forno con patate", "Grigliata della casa"]);
+    expect(res.draft.preview.chiave).toBe("comanda:o1");
+    // Prezzi mancanti → chiede; prezzi assurdi → no; piatto sconosciuto → suggerisce il fuori menù.
+    const ask = async (r) => (await plugin.handlers.menu_comanda_prepara({ tavolo: 4, righe: [r] }, ctx).catch((e) => e));
+    expect((await ask({ piatto: "agnello" })).code).toBe("NEEDS_ACTION");
+    expect((await ask({ piatto: "porchetta", fuori_menu: true })).code).toBe("NEEDS_ACTION");
+    expect((await ask({ piatto: "tagliata", prezzo: -3 })).code).toBe("INVALID_INPUT");
+    const unknown = await ask({ piatto: "porchetta" });
+    expect(unknown.code).toBe("NOT_FOUND");
+    expect(unknown.message).toMatch(/fuori menù/);
+    // Lo spumante della casa conta come vino e i 2 menù coprono i 2 adulti: niente da proporre.
+    expect(res.data.proposte).toBe(null);
+    const water = await plugin.handlers.menu_comanda_prepara({ tavolo: 4, righe: [{ piatto: "acqua" }, { piatto: "paccheri" }] }, ctx);
+    expect(Object.keys(water.data.proposte)).toEqual(["menuCompleto", "vino"]);
+  });
+
+  test("prezzo di un piatto già in comanda: tutte le sue righe, motivo sul preconto, ritorno al prezzo del menù", async () => {
+    const line = (lineId, menuItemId, name, price, quantity) => buildOrderLine({ lineId, menuItemId, name, price, quantity, categoryId: "c-menu", categoryName: "I Nostri Menù" }, "t");
+    const order = { id: "o1", status: "open", tableNumber: 6, tableName: "Bianchi", covers: { adults: 12 }, items: [line("a", "m1", "Menù completo ", "22,00", 8), line("b", "b1", "Acqua Minerale 75cl", "2,00", 4), line("c", "m1", "Menù completo ", "22,00", 4)] };
+    const ctx = fakeCtx({ "menu/data": menu, orders: [order] });
+    const res = await plugin.handlers.menu_prezzo_prepara({ nome: "Bianchi", piatto: "menù completo", prezzo: 20, motivo: "Menù concordato" }, ctx);
+    expect(res.draft.summary).toBe("Prezzo Bianchi (tavolo 6): 12× Menù completo  a € 20,00 (Menù concordato) · € 264,00 → € 240,00");
+    const [w] = res.draft.writes;
+    expect(w).toMatchObject({ op: "update", path: "orders/o1", ifUpdateTime: "t1", fields: ["items"] });
+    expect(w.data.items.map((l) => [l.lineId, l.price, l.originalPrice, l.priceNote])).toEqual([["a", "20,00", "22,00", "Menù concordato"], ["b", "2,00", null, null], ["c", "20,00", "22,00", "Menù concordato"]]);
+    // Tornare al prezzo del menù toglie la nota; 0 = offerto.
+    order.items = w.data.items;
+    const back = await plugin.handlers.menu_prezzo_prepara({ tavolo: 6, piatto: "menu completo", prezzo: 22 }, ctx);
+    expect(back.draft.writes[0].data.items[0]).toMatchObject({ price: "22,00", originalPrice: null, priceNote: null });
+    const gift = await plugin.handlers.menu_prezzo_prepara({ tavolo: 6, piatto: "acqua", prezzo: 0 }, ctx);
+    expect(gift.draft.writes[0].data.items[1]).toMatchObject({ price: "0,00", originalPrice: "2,00", priceNote: "Offerto" });
+    expect((await plugin.handlers.menu_prezzo_prepara({ tavolo: 6, piatto: "tiramisù", prezzo: 3 }, ctx).catch((e) => e)).code).toBe("NOT_FOUND");
+    expect((await plugin.handlers.menu_prezzo_prepara({ tavolo: 6, piatto: "acqua" }, ctx).catch((e) => e)).code).toBe("NEEDS_ACTION");
+  });
+
+  test("abbinamenti: per piatti detti o per un tavolo aperto, solo dal menù", async () => {
+    const ctx = fakeCtx({ "menu/data": menu, orders: [{ id: "o1", status: "open", tableNumber: 5, covers: { adults: 2, children: 1 }, items: [{ menuItemId: "p1", name: "Paccheri", quantity: 2 }] }] });
+    const byDish = await plugin.handlers.menu_abbinamenti_cerca({ piatti: ["tagliata", "paccheri"] }, ctx);
+    expect(byDish.data.bevande.portate).toEqual(["secondo", "primo"]);
+    expect(byDish.data.bevande.vini[0].nome).toBe("Gaglioppo IGT — Statti");
+    const byTable = await plugin.handlers.menu_abbinamenti_cerca({ tavolo: 5 }, ctx);
+    expect(Object.keys(byTable.data.proposte)).toEqual(["menuCompleto", "menuBambini", "bevande"]);
+    for (const name of ["menu_prezzo_prepara", "menu_abbinamenti_cerca"]) expect(manifest.tools.find((t) => t.name === name).roles).toContain("waiter");
   });
 });
