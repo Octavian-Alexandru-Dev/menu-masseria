@@ -10,6 +10,7 @@ import { dayKey } from "../src/haccpPrintTimes.js";
 import { swipeLeft } from "./helpers/swipe";
 import { setTillLockRemotely, resetTillLockRemotely } from "./helpers/staffRoles";
 import { findReservationByName } from "./helpers/reservations";
+import { findNewsByTitle, deleteNewsByTitlePrefix } from "./helpers/siteNews";
 import { getMenu, findMenuItemByName, addMenuItemRemotely, updateMenuItemRemotely, removeMenuItemsByNamePrefix, addMenuCategoriesRemotely, removeMenuCategoriesByNamePrefix, findStaffByEmail, removeStaffByEmailRemotely, usernameEmail } from "./helpers/menuDoc";
 
 // Sala della cassa (TillSala.jsx): l'interfaccia a tutto schermo in stile
@@ -980,4 +981,34 @@ test("blocco cassa e personale alla cassa: l'admin trova «Blocco cassa» e «Pe
   const staff = page.getByRole("region", { name: "Personale" });
   await expect(staff.getByRole("region", { name: "Proprietario" })).toContainText("Proprietario di test", { timeout: 10_000 });
   await expect(staff.getByRole("button", { name: "Togli accesso a Proprietario di test" })).toHaveCount(0);
+});
+
+// Novità sul sito (MenuSettings.jsx > Novità sul sito): la stessa pagina del
+// telefono (site-news.spec.js), qui nella barra laterale della cassa.
+test("novità sul sito alla cassa: avviso nuovo nell'elenco, poi eliminato con conferma", async ({ page }) => {
+  const title = `Prova cassa novità ${Date.now()}`;
+  try {
+    const nav = await openTillAsAdmin(page);
+    await nav.getByRole("button", { name: /^menù$/i }).click();
+    await page.getByRole("button", { name: "Impostazioni", exact: true }).click();
+    await page.getByRole("button", { name: /^Novità sul sito/ }).click();
+    const list = page.getByRole("region", { name: "Novità sul sito" });
+    await list.getByRole("button", { name: "Nuova novità" }).click();
+    const form = page.getByRole("region", { name: "Nuova novità" });
+    await form.getByRole("group", { name: "Tipo" }).getByRole("button", { name: "Avviso" }).click();
+    await form.getByLabel("Titolo").fill(title);
+    await form.getByLabel("Testo").fill("Il 24 dicembre siamo chiusi a pranzo.");
+    await form.getByRole("button", { name: "Salva" }).click();
+    const again = page.getByRole("region", { name: "Novità sul sito" });
+    await expect(again.getByRole("button", { name: `${title}, Sul sito ora` })).toBeVisible();
+    await expect.poll(() => findNewsByTitle(title)).toMatchObject({ kind: "news", published: true, text: "Il 24 dicembre siamo chiusi a pranzo." });
+
+    await again.getByRole("button", { name: `${title}, Sul sito ora` }).click();
+    await page.getByRole("region", { name: "Modifica novità" }).getByRole("button", { name: "Elimina" }).click();
+    await page.getByRole("alertdialog", { name: `Eliminare «${title}»?` }).getByRole("button", { name: "Elimina" }).click();
+    await expect(page.getByRole("region", { name: "Novità sul sito" }).getByRole("button", { name: new RegExp(title) })).toHaveCount(0);
+    await expect.poll(() => findNewsByTitle(title)).toBeNull();
+  } finally {
+    await deleteNewsByTitlePrefix("Prova cassa novità ");
+  }
 });

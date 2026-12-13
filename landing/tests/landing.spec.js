@@ -196,3 +196,75 @@ test("ragione sociale e P.IVA nel piè di pagina e nei dati per Google", async (
   const ld = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
   expect(ld.parentOrganization.vatID).toBe("01425780804");
 });
+
+// ---- In evidenza (src/scripts/news.js): le novità pubblicate dallo staff,
+// lette dal Worker dell'assistente (qui simulato), filtrate per data.
+const NEWS_API = "**/api/pubblico/menu/novita";
+const romeDay = (offset) => new Date(Date.now() + offset * 86400000).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
+const newsItem = (over) => ({ id: "n1", kind: "event", title: "Cenone di Capodanno", text: "Musica dal vivo e brindisi a mezzanotte.", eventDate: romeDay(10), price: "€ 70 a persona", showFrom: romeDay(-1), showUntil: romeDay(10), published: true, ...over });
+const serveNews = (page, novita, status = 200) => page.route(NEWS_API, (route) => route.fulfill({
+  status, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
+  body: JSON.stringify(status === 200 ? { ok: true, data: { oggi: romeDay(0), novita } } : { ok: false }),
+}));
+
+test("in evidenza: senza novità (o se il servizio non risponde) la sezione non c'è", async ({ page }) => {
+  await serveNews(page, []);
+  let answered = page.waitForResponse(/api\/pubblico\/menu\/novita/);
+  await page.goto("/");
+  await answered;
+  await expect(page.locator("#novita")).toBeHidden();
+  await page.unroute(NEWS_API);
+  await serveNews(page, null, 503);
+  answered = page.waitForResponse(/api\/pubblico\/menu\/novita/);
+  await page.reload();
+  await answered;
+  await expect(page.locator("#novita")).toBeHidden();
+});
+
+test("in evidenza: serate e offerte in corso, prima la serata più vicina; quelle finite o future no", async ({ page }) => {
+  await serveNews(page, [
+    newsItem({ id: "o1", kind: "offer", title: "Menù degustazione per due", eventDate: null, price: "€ 50", showUntil: null }),
+    newsItem({ id: "e2", title: "Pranzo di Natale", eventDate: romeDay(3), showUntil: romeDay(3) }),
+    newsItem(),
+    newsItem({ id: "x1", kind: "news", title: "Avviso già finito", showFrom: romeDay(-10), showUntil: romeDay(-1) }),
+    newsItem({ id: "x2", kind: "offer", title: "Offerta di domani", showFrom: romeDay(1), showUntil: null }),
+  ]);
+  await page.goto("/");
+  const section = page.locator("#novita");
+  await expect(section.getByRole("heading", { name: "In evidenza", level: 2 })).toBeVisible();
+  await expect(section.getByRole("article")).toHaveCount(3);
+  await expect(section.getByRole("heading", { level: 3 })).toHaveText(["Pranzo di Natale", "Cenone di Capodanno", "Menù degustazione per due"]);
+  const cenone = section.getByRole("article", { name: "Cenone di Capodanno" });
+  await expect(cenone).toContainText("Serata");
+  await expect(cenone).toContainText("€ 70 a persona");
+  await expect(cenone).toContainText("Musica dal vivo");
+  await expect(section.getByRole("article", { name: "Menù degustazione per due" })).toContainText("Offerta");
+  await expect(section).not.toContainText("Avviso già finito");
+  await expect(section).not.toContainText("Offerta di domani");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("in evidenza: 'Prenota per questa data' compila il modulo con la data e la serata", async ({ page }) => {
+  await serveNews(page, [newsItem()]);
+  await page.goto("/");
+  const cenone = page.getByRole("article", { name: "Cenone di Capodanno" });
+  await cenone.getByRole("link", { name: "Prenota per questa data" }).click();
+  await expect(page.getByRole("heading", { name: "Prenota un tavolo", level: 2 })).toBeInViewport();
+  await expect(page.locator("#b-date")).toHaveValue(romeDay(10));
+  await expect(page.locator("#b-notes")).toHaveValue("Per: Cenone di Capodanno");
+  // Una seconda volta non ripete la nota.
+  await cenone.getByRole("link", { name: "Prenota per questa data" }).click();
+  await expect(page.locator("#b-notes")).toHaveValue("Per: Cenone di Capodanno");
+});
+
+test("in evidenza: nelle altre lingue titoli tradotti e testo dello staff segnato in italiano", async ({ page }) => {
+  await serveNews(page, [newsItem(), newsItem({ id: "a1", kind: "news", title: "Chiusi il 24 a pranzo", eventDate: null, price: "", showUntil: null })]);
+  await page.goto("/en.html");
+  const section = page.locator("#novita");
+  await expect(section.getByRole("heading", { name: "What's on", level: 2 })).toBeVisible();
+  await expect(section).toContainText("Details in Italian.");
+  await expect(section.getByRole("heading", { name: "Cenone di Capodanno" })).toHaveAttribute("lang", "it");
+  await expect(section.getByRole("article", { name: "Cenone di Capodanno" }).getByRole("link", { name: "Book for this date" })).toBeVisible();
+  // Un avviso non ha il pulsante per prenotare.
+  await expect(section.getByRole("article", { name: "Chiusi il 24 a pranzo" }).getByRole("link")).toHaveCount(0);
+});

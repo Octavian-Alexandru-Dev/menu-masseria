@@ -191,3 +191,48 @@ test("visite al menù: chiunque può solo aggiungere 1 al giorno, e solo il pers
   const { db: strangerDb } = await as(TEST_NO_ROLE);
   await denied(getDoc(doc(strangerDb, "menuViews", day)));
 });
+
+test("novità sul sito: chiunque legge solo le pubblicate, le scrivono solo proprietario e amministratori, con i campi previsti", async () => {
+  const { db: admin, uid } = await as(TEST_ADMIN);
+  const by = { uid, name: "Admin" };
+  const base = {
+    kind: "event", title: `Regole novità ${Date.now()}`, text: "", eventDate: "2026-12-31", price: "", showFrom: null, showUntil: "2026-12-31",
+    published: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), createdBy: by, updatedBy: by, via: null, conversationId: null,
+  };
+  const pub = doc(collection(admin, "news"));
+  const hidden = doc(collection(admin, "news"));
+  try {
+    await setDoc(pub, base);
+    await setDoc(hidden, { ...base, title: `${base.title} bozza`, published: false });
+    // Campi o valori non previsti: rifiutati.
+    await denied(setDoc(doc(collection(admin, "news")), { ...base, kind: "promo" }));
+    await denied(setDoc(doc(collection(admin, "news")), { ...base, extra: 1 }));
+    await denied(setDoc(doc(collection(admin, "news")), { ...base, title: "" }));
+    await denied(setDoc(doc(collection(admin, "news")), { ...base, eventDate: "31/12/2026" }));
+    await denied(setDoc(doc(collection(admin, "news")), { ...base, updatedBy: { uid: "altro", name: "x" } }));
+    // In modifica la data di creazione non cambia (l'amministratore la riscrive com'era).
+    await denied(setDoc(pub, { ...base, createdAt: Timestamp.fromMillis(0) }));
+    const createdAt = (await getDoc(pub)).data().createdAt;
+    await setDoc(pub, { ...base, createdAt, text: "Modificata" });
+
+    // Il cameriere (e chi non ha un ruolo) non scrive.
+    const { db: waiter, uid: wuid } = await as(TEST_WAITER);
+    await denied(setDoc(doc(collection(waiter, "news")), { ...base, createdBy: { uid: wuid, name: "" }, updatedBy: { uid: wuid, name: "" } }));
+    await denied(deleteDoc(doc(waiter, "news", pub.id)));
+    expect((await getDoc(hidden)).exists()).toBe(true);
+
+    // Chi visita il sito: solo le pubblicate, con la query che lo dice.
+    const anon = anonymousDb();
+    expect((await getDoc(doc(anon, "news", pub.id))).data().title).toBe(base.title);
+    await denied(getDoc(doc(anon, "news", hidden.id)));
+    await denied(getDocs(collection(anon, "news")));
+    const { query, where } = await import("firebase/firestore");
+    const list = await getDocs(query(collection(anon, "news"), where("published", "==", true)));
+    expect(list.docs.map((d) => d.id)).toContain(pub.id);
+    expect(list.docs.map((d) => d.id)).not.toContain(hidden.id);
+    await denied(setDoc(doc(collection(anon, "news")), base));
+  } finally {
+    await deleteDoc(pub).catch(() => {});
+    await deleteDoc(hidden).catch(() => {});
+  }
+});

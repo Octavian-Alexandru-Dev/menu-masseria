@@ -9,4 +9,6 @@ export default defineConfig({
   site: "https://www.masseria-della-piana.it",
   trailingSlash: "ignore",
   build: { format: "file", inlineStylesheets: "never" },
+  // news.js usa le regole delle novità dell'app (../src/core/siteNews.js).
+  vite: { server: { fs: { allow: [".."] } } },
 });

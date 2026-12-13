@@ -157,6 +157,34 @@ allow creating a day at `1` or adding exactly `1`, with no other field and
 no delete; read by staff only. A determined visitor could still inflate it
 one at a time: an indicator, not an accounting figure.
 
+## `news/{id}` (site news: events, offers, notices)
+
+Shown in the "In evidenza" section of the landing page (`landing/`), written
+by the owner or an admin from Menù → Impostazioni → Novità sul sito
+(`MenuSettings.jsx`, `src/siteNewsData.js`) or through the assistant
+(`menu_novita_prepara`). Validation, visibility and order on the site:
+`src/core/siteNews.js`, shared by the app, the assistant and the landing.
+The landing never reads Firestore itself (no request to Google before
+consent): it calls the assistant's Worker, `GET /api/pubblico/menu/novita`
+(`feeds.novita` in `bot/plugin.js`, anonymous query `where published ==
+true`, public fields only, cached 5 minutes).
+
+| Field | Type | Notes |
+|---|---|---|
+| `kind` | `"event"` \| `"offer"` \| `"news"` | Serata (a dated evening: Christmas, New Year's Eve, Easter Monday…), Offerta, Avviso. |
+| `title` | string | 1–80 characters. |
+| `text` | string | Up to 400 characters, shown as written (line breaks kept). |
+| `eventDate` | `"YYYY-MM-DD"` \| null | Only for `event` (required there). |
+| `price` | string | Free text, up to 40 characters ("€ 70 a persona"); empty = not shown. |
+| `showFrom` / `showUntil` | `"YYYY-MM-DD"` \| null | Visible on the site in that range (Rome time zone); `null` = no bound. An event without `showUntil` gets its `eventDate`. |
+| `published` | boolean | `false` = kept in the list but not on the site. |
+| `createdAt` / `createdBy` | timestamp / `{ uid, name }` | Set once; edits never rewrite them (rules check it). |
+| `updatedAt` / `updatedBy` | timestamp / `{ uid, name }` | Server time and the caller's uid (rules check both). |
+| `via`, `conversationId` | string \| null | `"assistente"` and the conversation when written by the assistant. |
+
+The site shows at most 4 at a time: events first (nearest date first), then
+offers and notices (most recent `showFrom` first).
+
 ## `orders/{orderId}`
 
 One document per table order. See `docs/comande-camerieri.md` §4.2 for the
@@ -237,6 +265,9 @@ technically write anything an admin can except `staff/`; the finer
 restrictions (a waiter can't access Stats or edit the menu) are enforced in
 the UI only — a deliberate trade-off, all staff are trusted personnel.
 `menuViews/{day}` is the one collection the public writes to (see above).
+`news/{id}`: anyone reads the published ones (and may list only with
+`where published == true`), staff read all, only the owner/admins write,
+with the fields and formats above.
 Covered by `tests/firestore-rules.spec.js`.
 
 ## Entity relationships

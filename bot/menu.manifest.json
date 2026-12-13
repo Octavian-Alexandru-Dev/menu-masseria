@@ -1,7 +1,7 @@
 {
   "interfaceVersion": "1.2",
   "app": "menu",
-  "appVersion": "1.3.0",
+  "appVersion": "1.4.0",
   "description": "Menù digitale e cassa della Masseria della Piana: piatti e prezzi del menù pubblico, comande dei tavoli aperti, prenotazioni.",
   "roles": ["owner", "admin", "waiter"],
   "instructions": [
@@ -15,7 +15,8 @@
     "La linea della casa, da proporre al tavolo: dopo aver preparato un tavolo o una comanda guarda \"proposte\" nel risultato. menuCompleto → proponi il Menù completo per tutti gli adulti (prezzo e cosa comprende), prima dei piatti alla carta; menuBambini → con i bambini proponi il loro menù; menuConcordato → il gruppo ha già un menù concordato (note della prenotazione): segui quello e non proporre altro.",
     "Bevande: se in \"proposte\" c'è bevande (nessuna bevanda in comanda), proponile TUTTE insieme in una frase: acqua, un vino abbinato ai piatti con il motivo (da \"perche\") e il vino della casa, bibite e birra; se c'è solo vino, proponi il vino abbinato. Chiudi con :::scelte con 3-4 combinazioni pronte da toccare (es. \"2 acque frizzanti e 1L vino rosso della casa\", \"1 Gaglioppo e 2 acque\", \"Coca-Cola per tutti\"). Una proposta per tipo, una volta sola: non insistere.",
     "Gruppi e menù concordati: un menù concordato si mette come una riga fuori menù \"Menù concordato\" con il prezzo a persona e quantità = persone (nelle note i piatti); i piatti della casa o non presenti nel menù come righe fuori_menu con il loro prezzo (cucina: false per bevande o extra che non passano dalla cucina). Per le prenotazioni di gruppo, il menù concordato (piatti e prezzo a persona) va nelle note della prenotazione.",
-    "Se una bozza del tavolo o della comanda non è ancora confermata e la persona aggiunge o cambia qualcosa (es. le bevande proposte), rifai la bozza con TUTTE le righe, quelle di prima più le nuove: la nuova sostituisce la vecchia."
+    "Se una bozza del tavolo o della comanda non è ancora confermata e la persona aggiunge o cambia qualcosa (es. le bevande proposte), rifai la bozza con TUTTE le righe, quelle di prima più le nuove: la nuova sostituisce la vecchia.",
+    "Novità del sito (menu_novita_prepara): testi rivolti ai clienti, brevi e in italiano corretto, scritti con quello che dice la persona. Mai inventare prezzi, orari, piatti o date: se per una serata manca la data chiedila; il prezzo si mette solo se detto. Per cambiare o togliere una novità cerca prima l'id con menu_novita_cerca."
   ],
   "tools": [
     { "name": "menu_info", "kind": "read", "roles": ["owner", "admin", "waiter"], "status": "implemented",
@@ -70,6 +71,14 @@
       "description": "Analisi delle vendite sui conti chiusi (gli stessi della Dashboard statistiche): incasso, scontrini, coperti, quantità, margine, scontrino medio in un periodo, raggruppati per cameriere, piatto, categoria, giorno, giorno della settimana, ora o tavolo, con filtri e confronto con un altro periodo. Un solo strumento per tutte le domande su incassi e vendite: i numeri li calcola lo strumento, non inventarli né rifare i conti.",
       "examples": ["quanto abbiamo incassato ieri?", "chi ha chiuso più scontrini la settimana scorsa?", "quante margherite abbiamo venduto questo mese?", "com'è andata questa settimana rispetto alla precedente?"],
       "inputSchema": { "type": "object", "properties": { "dal": { "type": "string", "description": "Primo giorno AAAA-MM-GG (predefinito oggi)" }, "al": { "type": "string", "description": "Ultimo giorno AAAA-MM-GG, incluso (predefinito = dal). Al massimo 93 giorni." }, "raggruppa": { "type": "string", "enum": ["nessuno", "cameriere", "piatto", "categoria", "giorno", "giorno_settimana", "ora", "tavolo"], "description": "Come dividere i risultati (predefinito nessuno: solo il totale)" }, "ordina": { "type": "string", "enum": ["incasso", "scontrini", "coperti", "quantita", "margine", "scontrino_medio", "chiave"], "description": "Ordine dei gruppi, dal più alto (chiave = ordine naturale: giorni, ore)" }, "limite": { "type": "integer", "description": "Quanti gruppi al massimo (predefinito 10)" }, "cameriere": { "type": "string", "description": "Solo i tavoli di questo cameriere" }, "piatto": { "type": "string", "description": "Solo le righe di questo piatto" }, "categoria": { "type": "string", "description": "Solo le righe di questa categoria (es. Pizze, Bevande)" }, "confronta_dal": { "type": "string", "description": "Periodo di confronto, primo giorno AAAA-MM-GG" }, "confronta_al": { "type": "string", "description": "Periodo di confronto, ultimo giorno AAAA-MM-GG" }, "chiusure_automatiche": { "type": "boolean", "description": "Includere i tavoli chiusi in automatico dopo 24 ore (predefinito sì)" } } } },
+    { "name": "menu_novita_cerca", "kind": "read", "roles": ["owner", "admin"], "status": "implemented",
+      "description": "Novità del sito (sezione \"In evidenza\" della pagina principale masseria-della-piana.it): serate speciali, offerte e avvisi, con stato (sul sito ora, programmata, non pubblicata, finita), date e id per modificarle.",
+      "examples": ["cosa c'è in evidenza sul sito?", "la serata di Capodanno è già sul sito?"],
+      "inputSchema": { "type": "object", "properties": { "testo": { "type": "string", "description": "Parole del titolo o del testo da cercare" } } } },
+    { "name": "menu_novita_prepara", "kind": "draft", "roles": ["owner", "admin"], "status": "implemented",
+      "description": "Prepara una novità per il sito (sezione \"In evidenza\" della pagina principale): una serata speciale (Natale, Capodanno, Pasqua, Pasquetta, San Valentino…), un'offerta o un avviso per i clienti. Con id modifica una novità esistente (testo, date, prezzo) o la toglie dal sito (pubblicata: false).",
+      "examples": ["metti sul sito il cenone di Capodanno, 31 dicembre, 70 euro a persona bevande incluse", "pubblica un'offerta: menù degustazione per due a 50 euro fino a fine gennaio", "avvisa sul sito che il 24 dicembre siamo chiusi a pranzo", "togli dal sito la serata di Natale"],
+      "inputSchema": { "type": "object", "properties": { "id": { "type": "string", "description": "Solo per modificare o togliere una novità già salvata (da menu_novita_cerca)" }, "tipo": { "type": "string", "enum": ["serata", "offerta", "avviso"], "description": "serata = evento in una data; offerta = promozione; avviso = comunicazione (chiusure, orari)" }, "titolo": { "type": "string", "description": "Breve, per i clienti (max 80 caratteri), es. \"Cenone di Capodanno\"" }, "testo": { "type": "string", "description": "Per i clienti, in italiano corretto (max 400 caratteri): cosa comprende, orari, come prenotare. Solo fatti detti dalla persona" }, "data_serata": { "type": "string", "description": "AAAA-MM-GG, obbligatoria per una serata" }, "prezzo": { "type": "string", "description": "Come va scritto sul sito, es. \"€ 70 a persona, bevande incluse\". Solo se detto" }, "dal": { "type": "string", "description": "AAAA-MM-GG da quando si vede (predefinito oggi)" }, "al": { "type": "string", "description": "AAAA-MM-GG fino a quando si vede (serata: predefinito il giorno della serata)" }, "pubblicata": { "type": "boolean", "description": "false per toglierla dal sito senza eliminarla (predefinito true)" } } } },
     { "name": "menu_allergeni_leggi", "kind": "read", "roles": ["owner", "admin", "waiter"], "status": "planned",
       "description": "Allergeni di un piatto, ereditati dalla ricetta collegata in HACCP Control (vedi HACCP-Control/docs/brainstorming-magazzino-assistente.md § 9).",
       "inputSchema": { "type": "object", "required": ["piatto"], "properties": { "piatto": { "type": "string" } } } }
@@ -117,6 +126,20 @@
       "examples": [
         { "frase": "che vino consiglio con la tagliata e i paccheri?", "chiamate": [{ "strumento": "menu_abbinamenti_cerca", "argomenti": { "piatti": ["tagliata", "paccheri"] } }] },
         { "frase": "cosa propongo da bere al tavolo 5?", "chiamate": [{ "strumento": "menu_abbinamenti_cerca", "argomenti": { "tavolo": 5 } }] }
+      ] },
+    { "id": "sito", "title": "Novità sul sito",
+      "match": ["\\bsito\\b", "in evidenza", "\\bnovita\\b", "\\bpromo", "\\bofferta\\b", "\\bserat", "\\bevento\\b", "capodanno", "\\bnatale\\b", "\\bpasqu", "san valentino", "\\bferragosto\\b", "\\bcenone\\b", "\\bpubblica"],
+      "tools": ["menu_novita_prepara", "menu_novita_cerca"],
+      "instructions": [
+        "Serate speciali, offerte, promozioni e avvisi da mostrare ai clienti sul sito → menu_novita_prepara (una bozza da confermare).",
+        "tipo: serata se c'è una data precisa (Natale, Capodanno, Pasquetta…), offerta per promozioni e prezzi speciali, avviso per chiusure e orari.",
+        "Titolo breve; testo per i clienti con solo i fatti detti (cosa comprende, orario, prenotazione). Non aggiungere prezzi, piatti o orari non detti.",
+        "Per cambiare o togliere una novità: prima menu_novita_cerca per l'id, poi menu_novita_prepara con id (pubblicata: false per toglierla).",
+        "Una cena di gruppo o una prenotazione NON è una novità del sito: per quelle usa le prenotazioni."
+      ],
+      "examples": [
+        { "frase": "metti sul sito il cenone di Capodanno del 31, 70 euro a persona con bevande, prenotazione obbligatoria", "chiamate": [{ "strumento": "menu_novita_prepara", "argomenti": { "tipo": "serata", "titolo": "Cenone di Capodanno", "data_serata": "2026-12-31", "prezzo": "€ 70 a persona, bevande incluse", "testo": "Festeggia l'arrivo del nuovo anno in Masseria. Prenotazione obbligatoria." } }] },
+        { "frase": "togli dal sito la serata di Natale", "chiamate": [{ "strumento": "menu_novita_cerca", "argomenti": { "testo": "natale" } }] }
       ] },
     { "id": "gruppi", "title": "Gruppi, menù concordati e prezzi",
       "match": ["concordat", "fuori menu", "della casa", "\\bgrupp", "a persona", "a testa", "\\bprezzo\\b", "\\beuro\\b", "\\boffr", "\\bsconto\\b", "\\bcomunion", "\\bbattesim", "\\bcompleann", "\\bfesta\\b"],

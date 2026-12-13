@@ -330,3 +330,21 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   .hero { min-height: auto; }
   * { animation: none !important; transition: none !important; }
 }
+
+/* ------------------------------------------------------------ in evidenza
+   Serate, offerte e avvisi (news.js): schede su fondo chiaro, il tipo in
+   alto in terracotta, il pulsante per prenotare in fondo. */
+.news[hidden] { display: none; }
+.news { padding-top: clamp(3rem, 6vw, 5rem); }
+.news h2 { font-size: clamp(1.75rem, 3.4vw, 2.5rem); }
+.news > .note { margin-top: 0.5rem; }
+.news-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 1rem; margin-top: 1.5rem; }
+.news-card { display: flex; flex-direction: column; gap: 0.5rem; padding: 1.5rem; background: var(--bg-alt); border-radius: var(--radius); min-width: 0; }
+.news-card h3 { font-size: 1.35rem; overflow-wrap: anywhere; }
+.news-kind { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.news-when { font-weight: 500; }
+.news-when::first-letter { text-transform: uppercase; }
+.news-text { color: var(--ink-soft); white-space: pre-line; overflow-wrap: anywhere; }
+.news-price { font-weight: 700; }
+.news-price { margin-bottom: 0.75rem; }
+.news-card .news-book { align-self: flex-start; margin-top: auto; }

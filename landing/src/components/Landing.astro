@@ -8,7 +8,7 @@ import Icon from "./Icon.astro";
 import { LANGS, LANG_NAMES, OG_LOCALE, content } from "../i18n/content.js";
 import form from "../i18n/form.json";
 import {
-  ADDRESS_LABEL, COMPANY, MAPS_URL, MAP_EMBED_URL, MAX_PEOPLE, MENU_URL, NAME, PHONE, PHONE_LABEL, QUICK_PEOPLE,
+  ADDRESS_LABEL, COMPANY, MAPS_URL, MAP_EMBED_URL, MAX_PEOPLE, MENU_URL, NAME, NEWS_URL, PHONE, PHONE_LABEL, QUICK_PEOPLE,
   SERVICES, SHOP_URL, SITE, SOCIALS, STAFF_LANG_NAME, WHATSAPP_NUMBER, bookingSlots, hoursLabel, pathOf, whatsappUrl,
 } from "../data/restaurant.js";
 import { restaurantJsonLd } from "../data/seo.js";
@@ -111,6 +111,17 @@ const jsonLd = restaurantJsonLd({ url, description: t.metaDescription });
           <a class="btn btn-glass" href={MENU_URL}>{t.ctaMenu} <Icon name="arrow-up-right" size={18} /></a>
         </div>
       </div>
+    </section>
+
+    <!-- In evidenza: serate, offerte e avvisi pubblicati dallo staff (app del
+         menù o assistente), letti all'apertura da news.js. Nascosta finché
+         non ce n'è almeno una da mostrare oggi. -->
+    <section id="novita" class="section news" aria-labelledby="news-title" hidden
+      data-news data-src={NEWS_URL}
+      data-labels={JSON.stringify({ kinds: t.news.kinds, book: t.news.book, bookDate: t.news.bookDate })}>
+      <h2 id="news-title">{t.news.title}</h2>
+      {t.news.italianNote && <p class="note">{t.news.italianNote}</p>}
+      <div class="news-grid" data-news-list></div>
     </section>
 
     <section class="facts" aria-labelledby="facts-title">
@@ -289,6 +300,7 @@ const jsonLd = restaurantJsonLd({ url, description: t.metaDescription });
 
   <script>
     import "../scripts/landing.js";
+    import "../scripts/news.js";
   </script>
 </body>
 </html>

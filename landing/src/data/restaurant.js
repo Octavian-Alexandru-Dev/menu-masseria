@@ -59,3 +59,10 @@ export const SOCIALS = [
   { key: "Instagram", href: "https://www.instagram.com/fattoriadellapiana/", label: "Instagram", icon: "instagram-logo" },
   { key: "Facebook", href: "https://www.facebook.com/FattoriaDellaPiana", label: "Facebook", icon: "facebook-logo" },
 ];
+
+// Novità in evidenza (serate, offerte, avvisi): le pubblica lo staff dall'app
+// del menù (Impostazioni > Novità sul sito) o dall'assistente; la pagina le
+// legge all'apertura (src/scripts/news.js) dal Worker dell'assistente, che
+// le prende da Firestore e le tiene in cache 5 minuti. Così il browser di chi
+// visita non contatta Google (vedi il test "nessuna richiesta a Google").
+export const NEWS_URL = "https://automation-bot.automation-bot.workers.dev/api/pubblico/menu/novita";

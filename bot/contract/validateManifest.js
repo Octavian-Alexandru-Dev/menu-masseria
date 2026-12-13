@@ -113,5 +113,14 @@ export function validatePlugin(plugin) {
     if (!manifest.tools.some((t) => t.name === name)) errors.push(`${name}: gestore senza strumento nel manifest`);
   }
   if (typeof plugin.identify !== "function") errors.push("identify(ctx): manca (legge ruolo e nome della persona)");
+  // Dati pubblici facoltativi (GET /api/pubblico/<app>/<nome>): letture senza
+  // account, per pagine pubbliche come il sito del locale.
+  if (plugin.feeds != null) {
+    if (typeof plugin.feeds !== "object") errors.push("feeds: deve essere un oggetto { nome: funzione }");
+    else for (const [name, fn] of Object.entries(plugin.feeds)) {
+      if (!/^[a-z][a-z0-9-]*$/.test(name)) errors.push(`feeds.${name}: nome non valido (minuscole, cifre, trattini)`);
+      if (typeof fn !== "function") errors.push(`feeds.${name}: deve essere una funzione ({ db, clock }) => dati`);
+    }
+  }
   return errors;
 }
