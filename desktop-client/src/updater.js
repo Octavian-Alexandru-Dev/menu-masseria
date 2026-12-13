@@ -1,5 +1,8 @@
-// Automatic updates of the client itself, from the GitHub Releases published
-// by .github/workflows/desktop-client-release.yml (latest.yml + installer).
+// Automatic updates of the client itself, from the download site
+// (https://cassa-masseria-della-piana.web.app, Firebase Hosting) that
+// .github/workflows/desktop-client-release.yml fills with latest.yml +
+// installer + blockmap. The repo is private, so the GitHub Releases are only
+// an archive: installed clients can't read them.
 //
 // Downloaded by the app, not by a browser: no Edge/SmartScreen download
 // block, no need to reinstall by hand. Only the shell is updated this way —
