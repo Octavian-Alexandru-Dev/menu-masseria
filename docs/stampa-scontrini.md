@@ -7,7 +7,7 @@ stampante esce anche la **comanda per la cucina** a ogni "Invia comanda",
 solo con i piatti segnati "In comanda" (§2.1).
 
 **Download dell'installer:**
-[Masseria-Cassa-Setup.exe](https://cassa-masseria-della-piana.web.app/Masseria-Cassa-Setup.exe)
+[Masseria-Cassa-Setup.exe](https://www.masseria-della-piana.it/download/cassa/)
 (Windows 10/11 a 64 bit, sempre l'ultima versione).
 
 ## 1. La stampante
@@ -171,7 +171,7 @@ più di 7 giorni. Solo dati oggettivi, mai "ritardo".
 
 ## 3. Installazione sulla cassa
 
-1. Scarica [Masseria-Cassa-Setup.exe](https://cassa-masseria-della-piana.web.app/Masseria-Cassa-Setup.exe)
+1. Scarica [Masseria-Cassa-Setup.exe](https://www.masseria-della-piana.it/download/cassa/)
    (se Edge blocca il download, vedi §3.1) ed eseguilo. L'installer non è
    firmato digitalmente, quindi Windows mostra "PC protetto da Windows":
    scegli **Ulteriori informazioni → Esegui comunque**.
@@ -211,17 +211,20 @@ quindi **si ripresenterebbe a ogni nuova versione**. Per questo:
   computer della cassa.
 
 **Bookmark consigliato** (scarica sempre l'ultima versione, il nome del file
-non cambia mai; la pagina https://cassa-masseria-della-piana.web.app/ mostra la versione):
-`https://cassa-masseria-della-piana.web.app/Masseria-Cassa-Setup.exe`
+è sempre lo stesso: la pagina mostra l'ultima versione):
+`https://www.masseria-della-piana.it/download/cassa/`
 
 ### 3.2 Aggiornamenti e reinstallazione
 
-- **Da dove arrivano:** dalla 1.5.0 il programma scarica gli aggiornamenti
-  dal sito https://cassa-masseria-della-piana.web.app (Firebase Hosting, progetto del
-  menù), che il workflow di release riempie a ogni tag `cassa-v…`. Le
+- **Da dove arrivano:** dalla 1.5.1 il programma scarica gli aggiornamenti
+  da https://www.masseria-della-piana.it/download/cassa/ (spazio FTP della landing su Tophost). Il
+  tag `cassa-v…` compila l'installer su GitHub (Release privata, archivio);
+  poi `scripts/ftp-deploy-cassa.sh` **da questo Mac** lo carica sul dominio
+  (Tophost blocca l'FTP dai server di GitHub Actions), una cartella per
+  versione, e aggiorna `latest.yml` per ultimo. Le
   versioni fino alla 1.4.0 li cercavano nelle Release di GitHub, che con la
   repo privata non sono più leggibili: **sulle casse con la 1.4.0 o
-  precedente installa una volta a mano la 1.5.0** dal link qui sopra
+  precedente installa una volta a mano la 1.5.1** dal link qui sopra
   (aggiornamento sul posto, impostazioni e credenziali restano); da lì in
   poi gli aggiornamenti tornano automatici.
 - **Automatici (dalla 1.1.0):** il programma controlla gli aggiornamenti

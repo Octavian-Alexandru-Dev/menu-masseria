@@ -70,7 +70,7 @@ reservation started straight into its table.
 
 ## Windows till client — download
 
-**[⬇ Download Masseria-Cassa-Setup.exe](https://cassa-masseria-della-piana.web.app/Masseria-Cassa-Setup.exe)**
+**[⬇ Download Masseria-Cassa-Setup.exe](https://www.masseria-della-piana.it/download/cassa/)**
 (Windows 10/11, 64-bit — always the latest release)
 
 The till client (`desktop-client/`, Electron) wraps the same staff web app
