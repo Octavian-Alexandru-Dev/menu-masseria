@@ -48,10 +48,8 @@
     },
     "publish": [
       {
-        "provider": "github",
-        "owner": "Octavian-Alexandru-Dev",
-        "repo": "menu-masseria",
-        "releaseType": "release"
+        "provider": "generic",
+        "url": "https://cassa-masseria-della-piana.web.app/"
       }
     ]
   },
