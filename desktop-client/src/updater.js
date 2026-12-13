@@ -1,7 +1,7 @@
-// Automatic updates of the client itself, from the download site
-// (https://cassa-masseria-della-piana.web.app, Firebase Hosting) that
-// .github/workflows/desktop-client-release.yml fills with latest.yml +
-// installer + blockmap. The repo is private, so the GitHub Releases are only
+// Automatic updates of the client itself, from the download folder on the
+// landing site (https://www.masseria-della-piana.it/download/cassa/, Tophost), filled by
+// scripts/ftp-deploy-cassa.sh with latest.yml + one folder per version
+// (installer + blockmap). The repo is private, so the GitHub Releases are only
 // an archive: installed clients can't read them.
 //
 // Downloaded by the app, not by a browser: no Edge/SmartScreen download
