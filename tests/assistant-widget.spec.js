@@ -1,0 +1,93 @@
+import { test, expect } from "@playwright/test";
+import { TEST_WAITER } from "./test-env";
+import { staffLogin } from "./helpers/staffLogin";
+import { PHONE, navTo } from "./helpers/phone";
+
+// Assistente a comparsa nell'area staff (src/assistantWidget.js): l'app carica
+// widget.js dal bot (repo Automation-BOT, testato lì con la chat vera:
+// e2e/widget.spec.js) e gli passa l'accesso. Qui il widget è simulato: si
+// verifica il contratto con l'app — caricato solo dopo l'accesso, mount con
+// app "menu" e il token dell'utente, posizione sopra "Nuovo tavolo" in Tavoli
+// e sopra la barra in basso altrove, nascosto dentro un tavolo (barra d'azione
+// a tutta larghezza), "Assistente" in alto che apre il riquadro, unmount
+// all'uscita.
+test.use(PHONE);
+
+const ASSISTANT_ORIGIN = "https://automation-bot.automation-bot.workers.dev";
+
+// Stesso contratto di public/widget.js (window.Assistente); registra le chiamate.
+const FAKE_WIDGET = `
+  window.__widget = { mounts: [], opens: 0, unmounts: 0, state: null };
+  let mounted = null;
+  window.Assistente = {
+    version: 1,
+    mount(o) {
+      mounted = o;
+      window.__widget.mounts.push(o.app);
+      window.__widget.state = { basso: o.basso, nascosto: !!o.nascosto, tema: o.tema };
+      o.getIdToken().then((t) => { window.__widget.token = t; });
+    },
+    open() { window.__widget.opens++; },
+    update(c) { Object.assign(window.__widget.state, { ...c, nascosto: !!c.nascosto }); },
+    unmount() { mounted = null; window.__widget.unmounts++; },
+    mounted: () => !!mounted,
+  };
+`;
+
+const widgetState = (page) => page.evaluate(() => globalThis.__widget?.state);
+
+test("dopo l'accesso: pulsante con l'accesso dell'app, posizione per sezione, nascosto nel tavolo", async ({ page }) => {
+  const requests = [];
+  await page.route("**/widget.js", (route) => {
+    requests.push(route.request().url());
+    return route.fulfill({ contentType: "text/javascript", body: FAKE_WIDGET });
+  });
+  await page.goto("/?area=staff");
+  await expect(page.getByRole("button", { name: /accedi/i })).toBeVisible({ timeout: 10_000 });
+  expect(requests).toHaveLength(0); // prima dell'accesso non si carica
+
+  await staffLogin(page, TEST_WAITER);
+  await expect(page.getByRole("button", { name: "Nuovo tavolo" })).toBeVisible({ timeout: 10_000 });
+  await expect.poll(() => page.evaluate(() => globalThis.__widget?.mounts)).toEqual(["menu"]);
+  // Tavoli: sopra "Nuovo tavolo" (barra in basso 68 + 16 + pulsante 60 + 12).
+  expect(await widgetState(page)).toMatchObject({ basso: 156, nascosto: false, tema: "light" });
+  await expect.poll(() => page.evaluate(() => globalThis.__widget.token)).toBeTruthy();
+  const token = await page.evaluate(() => globalThis.__widget.token);
+  const claims = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
+  expect(claims.email).toBe(TEST_WAITER.email);
+
+  // Altre sezioni: subito sopra la barra in basso.
+  await navTo(page, "Prenotazioni");
+  await expect.poll(() => widgetState(page)).toMatchObject({ basso: 84, nascosto: false });
+  await navTo(page, "Tavoli");
+  await expect.poll(() => widgetState(page)).toMatchObject({ basso: 156 });
+
+  // Dentro un tavolo (schermata a tutta pagina con la barra d'azione): niente pulsante.
+  await page.getByRole("button", { name: "Nuovo tavolo" }).click();
+  await expect.poll(() => widgetState(page)).toMatchObject({ nascosto: true });
+  await page.getByRole("button", { name: "Tavoli", exact: true }).first().click();
+  await expect.poll(() => widgetState(page)).toMatchObject({ nascosto: false });
+
+  // "Assistente" nella barra in alto apre il riquadro, non cambia pagina.
+  const url = page.url();
+  await page.getByRole("banner").getByRole("link", { name: "Assistente" }).click();
+  expect(await page.evaluate(() => globalThis.__widget.opens)).toBe(1);
+  expect(page.url()).toBe(url);
+  expect(requests).toHaveLength(1);
+
+  // Uscita: il widget si smonta.
+  await page.getByRole("banner").getByRole("button", { name: "Esci" }).click();
+  await expect(page.getByRole("button", { name: /accedi/i })).toBeVisible({ timeout: 10_000 });
+  expect(await page.evaluate(() => globalThis.__widget.unmounts)).toBe(1);
+});
+
+test("bot non raggiungibile: 'Assistente' apre l'assistente a schermo intero", async ({ page }) => {
+  await page.route("**/widget.js", (route) => route.abort("connectionrefused"));
+  await page.route(`${ASSISTANT_ORIGIN}/**`, (route) => route.fulfill({ contentType: "text/html", body: "<title>Assistente</title>" }));
+  await page.goto("/?area=staff");
+  await staffLogin(page, TEST_WAITER);
+  const link = page.getByRole("banner").getByRole("link", { name: "Assistente" });
+  await expect(link).toBeVisible({ timeout: 10_000 });
+  await link.click();
+  await expect(page).toHaveURL(new RegExp(`^${ASSISTANT_ORIGIN}/\\?utente=`));
+});

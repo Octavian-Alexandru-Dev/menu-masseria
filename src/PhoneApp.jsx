@@ -28,6 +28,7 @@ import { FONT, TOUCH, TillButton, SidePanel, Segmented, SectionTitle, useCompact
 import { isAdminRole } from "./staffData";
 import { haccpLink } from "./haccpLink";
 import { assistantLink } from "./assistantLink";
+import { useAssistantWidget, openAssistant } from "./assistantWidget";
 
 const WaiterPanel = lazy(() => import("./Waiter").then((m) => ({ default: m.WaiterPanel })));
 const TillReservations = lazy(() => import("./TillReservations"));
@@ -73,7 +74,7 @@ const topBarButtonStyle = (t) => ({
 function TopBarButton({ t, icon: Icon, label, onClick, href }) {
   if (href) {
     return (
-      <a href={href} className="mdp-btn" style={topBarButtonStyle(t)}>
+      <a href={href} onClick={onClick} className="mdp-btn" style={topBarButtonStyle(t)}>
         <Icon size={22} /> {label}
       </a>
     );
@@ -101,7 +102,7 @@ function TopBar({ t, title, session, onZoom }) {
         {/* Autocontrollo HACCP: altra app, stessi account (haccpLink.js). */}
         <TopBarButton t={t} icon={ClipboardCheck} label="HACCP" href={haccpLink(session.user?.email)} />
         {/* Assistente: chat che prepara comande e registrazioni (assistantLink.js). */}
-        <TopBarButton t={t} icon={Sparkles} label="Assistente" href={assistantLink(session.user?.email)} />
+        <TopBarButton t={t} icon={Sparkles} label="Assistente" href={assistantLink(session.user?.email)} onClick={openAssistant} />
         <TopBarButton t={t} icon={ZoomIn} label="Zoom" onClick={onZoom} />
         {!logoutHiddenAtTill() && <TopBarButton t={t} icon={LogOut} label="Esci" onClick={staffLogout} />}
       </div>
@@ -232,6 +233,10 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
     ...(isAdmin ? [{ key: "stats", label: "Statistiche", title: "Statistiche", icon: BarChart3 }] : []),
   ];
   const current = sections.find((s) => s.key === section) || sections[0];
+  // Pulsante fisso dell'assistente (assistantWidget.js): sopra la barra in
+  // basso e, in Tavoli, sopra "Nuovo tavolo"; nascosto dentro un tavolo, dove
+  // la barra d'azione in basso occupa tutta la larghezza.
+  useAssistantWidget({ user: session.user, t, bottom: BOTTOM_NAV_HEIGHT + 16 + (current.key === "waiter" ? 72 : 0), hidden: immersive });
 
   const choose = (key) => {
     if (key === current.key) { window.scrollTo({ top: 0, behavior: scrollBehavior() }); return; }

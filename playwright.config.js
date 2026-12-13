@@ -54,6 +54,9 @@ export default defineConfig({
       // con "Upload immagini non configurato" (cloudinary.js).
       VITE_CLOUDINARY_CLOUD_NAME: "",
       VITE_CLOUDINARY_UPLOAD_PRESET: "",
+      // Widget dell'assistente (src/assistantWidget.js): indirizzo spento,
+      // così i test non caricano il bot vero; assistant-widget.spec.js lo simula.
+      VITE_ASSISTANT_WIDGET_URL: "http://127.0.0.1:9/widget.js",
     },
   },
 });
