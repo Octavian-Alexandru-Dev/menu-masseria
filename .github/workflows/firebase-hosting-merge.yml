@@ -54,6 +54,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Octavian-Alexandru-Dev/HACCP-Control
+          ssh-key: ${{ secrets.HACCP_READ_KEY }}
           path: .haccp
           sparse-checkout: |
             firestore.rules
@@ -80,6 +81,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Octavian-Alexandru-Dev/HACCP-Control
+          ssh-key: ${{ secrets.HACCP_READ_KEY }}
       - uses: actions/setup-node@v4
         with:
           node-version: 20
