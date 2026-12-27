@@ -37,6 +37,8 @@ import {
 } from "./sala-shared";
 import { LineEditor, CoversControl, DishTile, TicketLine, ReceiptPanel, ReservationCard } from "./OrderUi";
 import { ClosedOrderRow } from "./TillHistory";
+import { StaffNotesBoard, StaffNotesStrip, useStaffNotes } from "./StaffNotes";
+import { pendingDishes, pendingLabel } from "./orderDrafts";
 import {
   TOUCH, FONT, STATUS, SIDE_PANEL_WIDTH, TillButton, Stepper, SidePanel, SectionTitle, StatusPill, Field, tillInputStyle, CategoryGrid,
   useCompactLayout,
@@ -65,11 +67,12 @@ function TableCard({ t, order, kitchenProblems, onOpen }) {
   const id = tableIdentity(order);
   const status = tableStatus(order, kitchenProblems);
   const covers = (order.covers?.adults || 0) + (order.covers?.children || 0);
+  const pending = pendingDishes(order); // chosen on this device and not sent yet
   return (
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`${id.primary}${id.secondary ? ` (${id.secondary})` : ""} — ${status.label} — totale € ${formatCentsAsPrice(orderTotalCents(order))}`}
+      aria-label={`${id.primary}${id.secondary ? ` (${id.secondary})` : ""} — ${status.label} — totale € ${formatCentsAsPrice(orderTotalCents(order))}${pending > 0 ? ` — ${pendingLabel(pending)}` : ""}`}
       className="mdp-btn"
       style={{
         position: "relative", display: "flex", flexDirection: "column", alignItems: "stretch", textAlign: "left", gap: 2,
@@ -89,17 +92,19 @@ function TableCard({ t, order, kitchenProblems, onOpen }) {
       </span>
       <span style={{ marginTop: "auto", paddingTop: 8, fontSize: 19, fontWeight: 700 }}>€ {formatCentsAsPrice(orderTotalCents(order))}</span>
       <StatusPill color={status.color} style={{ alignSelf: "flex-start", marginTop: 4, whiteSpace: "normal", fontSize: 12, padding: "3px 8px" }}>{status.label}</StatusPill>
+      {pending > 0 && <StatusPill color={STATUS.waiting} style={{ alignSelf: "flex-start", marginTop: 4, whiteSpace: "normal", fontSize: 12, padding: "3px 8px" }}>{pendingLabel(pending)}</StatusPill>}
       {order._hasPendingWrites && <span style={{ marginTop: 4 }}><SyncBadge t={t} hasPendingWrites /></span>}
     </button>
   );
 }
 
-function TableList({ t, menu, orders, kitchenProblemsByOrder = {}, shiftClosedOrders, onOpenNew, onOpenOrder, todaysReservations, onOpenReservation, onAvviaReservation }) {
+function TableList({ t, menu, session, notes, orders, kitchenProblemsByOrder = {}, shiftClosedOrders, onOpenNew, onOpenOrder, todaysReservations, onOpenReservation, onAvviaReservation }) {
   const [closedOrderId, setClosedOrderId] = useState(null);
   const closedOrder = shiftClosedOrders.find((o) => o.id === closedOrderId);
   const sorted = [...orders].sort((a, b) => (a.tableNumber || 0) - (b.tableNumber || 0));
   return (
     <div style={{ maxWidth: WIDE_MAX, margin: "0 auto", padding: "16px 16px 104px", fontFamily: FONT, color: t.ink }}>
+      <StaffNotesBoard t={t} notes={notes} session={session} />
       <TodaysReservations t={t} reservations={todaysReservations} onOpen={onOpenReservation} onAvvia={onAvviaReservation} />
 
       <SectionTitle t={t} color={t.secondary} style={{ marginBottom: 10 }}>Tavoli aperti · {sorted.length}</SectionTitle>
@@ -292,7 +297,7 @@ const HEADER_HEIGHT = 64;
 // The "Categorie" button floating under the sticky bar (48px + 8px below, tucked under the search).
 const PICKER_HEIGHT = 48;
 
-function OrderDetail({ t, menu, menuCosts, order, senderName, onBack }) {
+function OrderDetail({ t, menu, menuCosts, order, senderName, notes, onBack }) {
   const d = useOrderDraft({ menu, menuCosts, order, senderName });
   // Tablet: dishes and ticket side by side (no full-screen pages, no bottom bar).
   const wide = !useCompactLayout();
@@ -539,6 +544,7 @@ function OrderDetail({ t, menu, menuCosts, order, senderName, onBack }) {
       <div style={wide ? { display: "grid", gridTemplateColumns: `minmax(0, 1fr) ${SIDE_PANEL_WIDTH}`, alignItems: "start" } : undefined}>
         <div style={{ minWidth: 0 }}>
           <div style={{ maxWidth: colMax, margin: "0 auto", padding: "12px 16px 0" }}>
+            <StaffNotesStrip notes={notes} style={{ marginBottom: 10 }} />
             <div style={{ padding: 12, borderRadius: 14, border: `1.5px solid ${t.line}`, background: t.card, display: "grid", gap: 8 }}>
               <CoversControl t={t} order={order} compact />
               {order.notes && <div style={{ fontSize: 15, color: STATUS.waiting, fontWeight: 600 }}>{order.notes}</div>}
@@ -635,7 +641,7 @@ function OrderDetail({ t, menu, menuCosts, order, senderName, onBack }) {
                 <div style={{ display: "grid", gridTemplateColumns: wide ? "repeat(auto-fill, minmax(190px, 1fr))" : "repeat(2, minmax(0, 1fr))", gap: 10 }}>
                   {s.items.map(({ item, categoryId, categoryName }) => (
                     <DishTile key={`${categoryId}-${item.id}`} t={t} item={item} offMenu={s.offMenu} compact
-                      quantityInDraft={draftQty(item.id)} onAdd={() => d.addToDraft(item, categoryId, categoryName)} />
+                      quantityInDraft={draftQty(item.id)} onAdd={() => d.addToDraft(item, categoryId, categoryName)} onRemove={() => d.removeOneFromDraft(item.id)} />
                   ))}
                 </div>
               </section>
@@ -705,6 +711,7 @@ function OrderDetail({ t, menu, menuCosts, order, senderName, onBack }) {
 export function WaiterPanel({ menu, session, setImmersive = () => {}, request = null, onRequestHandled = () => {}, onOpenReservation = () => {} }) {
   const t = THEMES[menu?.theme] || THEMES.minimal;
   const { orders, ordersReady, shiftClosedOrders, todaysReservations, menuCosts, kitchenProblemsByOrder, createTable: openTable, startFromReservation } = useSalaData({ menu, session });
+  const notes = useStaffNotes();
   const [view, setView] = useState({ mode: "list" }); // list | new (reservation?) | detail
   const [creating, setCreating] = useState(false);
 
@@ -751,7 +758,7 @@ export function WaiterPanel({ menu, session, setImmersive = () => {}, request = 
     );
   }
   if (view.mode === "detail" && currentOrder) {
-    return <OrderDetail key={currentOrder.id} t={t} menu={menu} menuCosts={menuCosts} order={currentOrder} senderName={session.name} onBack={() => setView({ mode: "list" })} />;
+    return <OrderDetail key={currentOrder.id} t={t} menu={menu} menuCosts={menuCosts} order={currentOrder} senderName={session.name} notes={notes} onBack={() => setView({ mode: "list" })} />;
   }
   if (view.mode === "detail") {
     return (
@@ -767,6 +774,8 @@ export function WaiterPanel({ menu, session, setImmersive = () => {}, request = 
     <TableList
       t={t}
       menu={menu}
+      session={session}
+      notes={notes}
       orders={orders}
       kitchenProblemsByOrder={kitchenProblemsByOrder}
       shiftClosedOrders={shiftClosedOrders}

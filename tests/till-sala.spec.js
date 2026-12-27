@@ -10,6 +10,7 @@ import { dayKey } from "../src/haccpPrintTimes.js";
 import { swipeLeft } from "./helpers/swipe";
 import { setTillLockRemotely, resetTillLockRemotely } from "./helpers/staffRoles";
 import { findReservationByName } from "./helpers/reservations";
+import { deleteStaffNotesByPrefix } from "./helpers/staffNotes";
 import { findNewsByTitle, deleteNewsByTitlePrefix } from "./helpers/siteNews";
 import { getMenu, findMenuItemByName, addMenuItemRemotely, updateMenuItemRemotely, removeMenuItemsByNamePrefix, addMenuCategoriesRemotely, removeMenuCategoriesByNamePrefix, findStaffByEmail, removeStaffByEmailRemotely, usernameEmail } from "./helpers/menuDoc";
 
@@ -1011,4 +1012,49 @@ test("novità sul sito alla cassa: avviso nuovo nell'elenco, poi eliminato con c
   } finally {
     await deleteNewsByTitlePrefix("Prova cassa novità ");
   }
+});
+
+test("note per la sala alla cassa: scritta nei Tavoli, visibile nella comanda, eliminata con conferma", async ({ page }) => {
+  const text = "Prova cassa nota: finito il pesce spada";
+  try {
+    await openTill(page);
+    const board = page.getByRole("region", { name: "Note per la sala" });
+    await board.getByRole("button", { name: "Lascia una nota ai colleghi" }).click();
+    const form = page.getByRole("dialog", { name: "Nuova nota" });
+    await form.getByRole("textbox", { name: "Testo della nota" }).fill(text);
+    await form.getByRole("button", { name: "Salva" }).click();
+    await expect(form).toHaveCount(0);
+    await expect(board.getByRole("button", { name: `Modifica nota: ${text}` })).toBeVisible();
+
+    await openTableWithKeypad(page);
+    await expect(page.getByRole("button", { name: `Note per la sala: ${text}` })).toBeVisible();
+    await page.getByRole("button", { name: "Tavoli", exact: true }).click();
+    await board.getByRole("button", { name: `Modifica nota: ${text}` }).click();
+    await page.getByRole("dialog", { name: "Modifica nota" }).getByRole("button", { name: "Elimina nota" }).click();
+    await page.getByRole("alertdialog", { name: "Eliminare la nota?" }).getByRole("button", { name: "Elimina" }).click();
+    await expect(board.getByRole("button", { name: "Lascia una nota ai colleghi" })).toBeVisible();
+  } finally {
+    await deleteStaffNotesByPrefix(text);
+  }
+});
+
+test("alla cassa «−» sul riquadro toglie un piatto e quelli da inviare restano dopo un ricaricamento", async ({ page }) => {
+  await openTill(page);
+  const tableNumber = await openTableWithKeypad(page);
+  await page.getByRole("tab", { name: "Antipasti" }).click();
+  const add = page.getByRole("button", { name: /^Aggiungi Bruschetta/ });
+  await add.click();
+  await add.click();
+  const remove = page.getByRole("button", { name: "Togli uno: Bruschetta" });
+  expect((await remove.boundingBox()).height).toBeGreaterThanOrEqual(48);
+  await remove.click();
+  await expect(page.getByRole("button", { name: "Invia comanda (1)" })).toBeEnabled();
+
+  await page.reload();
+  const tile = page.getByRole("button", { name: new RegExp(`^Tavolo ${tableNumber} — .* — 1 piatto da inviare$`) });
+  await tile.click({ timeout: 15_000 });
+  await expect(page.getByRole("group", { name: "Da inviare" }).getByRole("button", { name: /^Modifica Bruschetta: 1 ×/ })).toBeVisible();
+  await page.getByRole("tab", { name: "Antipasti" }).click();
+  await remove.click();
+  await expect(page.getByRole("button", { name: "Invia comanda (0)" })).toBeDisabled();
 });

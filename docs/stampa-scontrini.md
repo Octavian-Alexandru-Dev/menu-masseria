@@ -374,6 +374,18 @@ comande, preconto, chiusura.
   ci sono le prenotazioni di oggi (`ReservationCard`, `OrderUi.jsx`):
   toccando la scheda si apre la prenotazione in Prenotazioni (dettagli,
   modifica, avvio), "Avvia" apre subito il tavolo.
+- **Note per la sala** (`StaffNotes.jsx`, uguali sul telefono): in cima ai
+  Tavoli, messaggi a testo libero per i colleghi (piatto del giorno, piatti
+  finiti…), con chi li ha scritti e quando. Li scrive, corregge ed elimina
+  tutto il personale; "Solo per oggi" sparisce a fine servizio (alle 5),
+  "Finché non la tolgo" resta. Dentro ogni tavolo una riga li richiama e si
+  apre al tocco.
+- **Piatti da inviare:** il **−** sul riquadro ne toglie uno (prima dalla
+  riga senza nota). Restano nel `localStorage` del dispositivo
+  (`orderDrafts.js`) finché non si inviano o si chiude il tavolo: uscire dal
+  tavolo o ricaricare la pagina non li perde, e il riquadro del tavolo dice
+  "N piatti da inviare". Solo su quel dispositivo: gli altri li vedono dopo
+  l'invio.
 - **Nuovo tavolo:** tastierino numerico a schermo (la cassa non ha
   tastiera), coperti con +/−, nome e note facoltativi. Se il tavolo è già
   aperto lo segnala e offre "Vai al tavolo".
@@ -563,7 +575,9 @@ l'uso a una mano su uno schermo da 6":
   **Categorie · (categoria in vista)**, che segue lo scorrimento e riapre la
   griglia da qualunque punto; tornando in cima sparisce. I piatti a **riquadri in due
   colonne: un tocco = uno in più**, con il conteggio sul riquadro e la foto
-  in miniatura quando c'è. In basso una barra che non si sposta mai: **Comanda** (quanti da
+  in miniatura quando c'è; con un piatto scelto compare **−** sul riquadro,
+  che ne toglie uno senza aprire la comanda. Note per la sala e piatti da
+  inviare conservati: come alla cassa (§4.1). In basso una barra che non si sposta mai: **Comanda** (quanti da
   inviare e totale) a sinistra, **Invia comanda (N)** — o **Preconto**
   quando non c'è nulla da inviare — a destra. Lo stato della comanda per la
   cucina (e "Ristampa"/"Ignora" se non è stata stampata) sta sopra la barra.
@@ -738,6 +752,11 @@ campi (niente zoom automatico su iOS); nessuno scorrimento laterale a
 | Telefono: comandi del tavolo (coperti, piatti, categorie, barra in basso, quantità, rimuovi, modifica riga, Invia comanda) ≥ 44px | `tests/waiter-order.spec.js` |
 | Telefono 6" (393×851): nessuna schermata scorre di lato (sezioni, comanda, comanda del tavolo, modifica riga); barra delle sezioni in fondo con etichette intere | `tests/phone-app.spec.js` |
 | Telefono: un tocco = un piatto in più col conteggio sul riquadro; "Invia comanda" nella barra in basso; riga inviata resa "Offerto" dall'editor con "Salva" | `tests/phone-app.spec.js` |
+| Telefono: "−" sul riquadro del piatto (≥ 48px, il riquadro non cambia misura) ne toglie uno, prima dalle righe senza nota | `tests/phone-app.spec.js` |
+| Telefono: piatti da inviare conservati uscendo dal tavolo e dopo un ricaricamento, segnalati sul riquadro del tavolo; dopo l'invio non si ripropongono, neanche se la pagina si ricarica durante l'invio | `tests/phone-app.spec.js` |
+| Note per la sala (telefono): nuova (vuota non si salva), in cima ai Tavoli, vista e corretta da un collega, richiamo nella comanda, eliminazione con conferma, "Solo per oggi" scaduta nascosta, abbandono senza salvare; regole (logica) | `tests/staff-notes.spec.js` (fase propria) |
+| Cassa: nota per la sala scritta, vista nella comanda ed eliminata; "−" sul riquadro e piatti da inviare dopo un ricaricamento | `tests/till-sala.spec.js` |
+| Regole Firestore: note per la sala — solo il personale legge e scrive, con i campi previsti; chi le ha create non cambia | `tests/firestore-rules.spec.js` |
 | Telefono: tutte le categorie in una griglia in cima, già tutta visibile all'apertura senza toccare nulla (con piatti e "da inviare", ≥ 48px, niente scorrimento laterale), che porta alla sezione; passata la griglia compare il pulsante "Categorie: …" che segue la sezione in vista e riapre la griglia (Esc la chiude), e sparisce tornando in cima; l'ultima resta evidenziata anche se non può salire in cima (bug corretto) | `tests/phone-app.spec.js` |
 | Telefono: foto in miniatura sui piatti della comanda e della gestione menù (nessun riquadro vuoto senza foto); categorie del menù in griglia | `tests/phone-app.spec.js` |
 | Cassa: categorie in una griglia sempre visibile (nessuna oltre il bordo), con piatti e "da inviare"; foto in miniatura sui piatti della comanda e del Menù | `tests/till-sala.spec.js` |
