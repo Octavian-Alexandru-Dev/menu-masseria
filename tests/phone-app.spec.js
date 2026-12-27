@@ -344,6 +344,31 @@ test.describe("tablet da 10\"", () => {
     await expectNoSideScroll(page, "comanda su tablet");
   });
 
+  test("ruotato in orizzontale l'app si ridispone su tutta la larghezza, senza scorrimento laterale", async ({ page }) => {
+    await page.goto("/?area=staff");
+    await staffLogin(page, TEST_WAITER);
+    await expect(page.getByRole("button", { name: /nuovo tavolo/i })).toBeVisible({ timeout: 10_000 });
+    const n = await openTable(page);
+
+    await page.setViewportSize({ width: 1280, height: 800 }); // il tablet si gira
+    await expect.poll(() => layoutWidth(page)).toBe(1280);
+    expect(await page.evaluate(() => globalThis.matchMedia("(orientation: landscape)").matches)).toBe(true);
+    const ticket = page.getByRole("region", { name: "Comanda del tavolo" });
+    await expect(ticket).toContainText(`Tavolo ${n}`);
+    const ticketBox = await ticket.boundingBox();
+    expect(ticketBox.x + ticketBox.width).toBeCloseTo(1280, -1);
+    expect(ticketBox.y + ticketBox.height).toBeCloseTo(800, -1);
+    await expectNoSideScroll(page, "comanda su tablet in orizzontale");
+
+    // I Tavoli occupano tutta la larghezza; tornando in verticale si ridispone di nuovo.
+    await page.getByRole("main").getByRole("button", { name: "Tavoli", exact: true }).click(); // indietro dal tavolo
+    await expect.poll(async () => (await page.getByTestId("phone-tables-grid").boundingBox()).width).toBeGreaterThan(1100);
+    await expectNoSideScroll(page, "Tavoli su tablet in orizzontale");
+    await page.setViewportSize({ width: 800, height: 1280 });
+    await expect.poll(() => layoutWidth(page)).toBe(800);
+    await expectNoSideScroll(page, "Tavoli su tablet di nuovo in verticale");
+  });
+
   test("con lo zoom al 125% il tablet passa alla disposizione del telefono", async ({ page }) => {
     await page.addInitScript(() => globalThis.localStorage.setItem("mdp.displayZoom", "1.25"));
     await page.goto("/?area=staff");

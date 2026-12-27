@@ -747,6 +747,7 @@ campi (niente zoom automatico su iOS); nessuno scorrimento laterale a
 | Regole Firestore: visite al menù — chiunque può solo iniziare un giorno da 1 o aggiungere 1 (nessun altro valore o campo, nessuna eliminazione), solo il personale le legge | `tests/firestore-rules.spec.js` |
 | Telefono: gestione menù rapida — piatto nuovo con prezzo dal tastierino, "Aggiungi piatto"/"Salva" in fondo allo schermo, "Disponibile" spento → "Nascosto" | `tests/phone-app.spec.js` |
 | Telefono: area staff installabile (manifest solo nell'area staff, orientamento libero: tablet anche in orizzontale) | `tests/phone-app.spec.js` |
+| Tablet ruotato da verticale a orizzontale e ritorno: comanda e Tavoli si ridispongono su tutta la larghezza, nessuno scorrimento laterale | `tests/phone-app.spec.js` |
 | Telefono: niente Dashboard, sezioni nella barra in basso (Menù/Statistiche solo admin), tasto Indietro del browser tra le sezioni | `tests/staff-home.spec.js` |
 | Telefono: nota, quantità e rimozione di una riga da inviare dalla comanda del tavolo | `tests/waiter-order.spec.js` |
 | Menù pubblico: lingua scelta (`aria-pressed`) e categoria corrente (`aria-current`) leggibili dagli screen reader | `tests/client-view.spec.js` |

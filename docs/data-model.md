@@ -39,8 +39,11 @@ its category's default (`false` only if no dish in the category is printed).
 
 The menu editor (`TillMenu.jsx` + `MenuSettings.jsx`, the same screens on
 the till and on phones) writes these fields one edit at a time
-(`src/menuEdit.js`), applied in a Firestore transaction to the current
-server document (`MenuApp.jsx > handlePatch`). The only whole-document
+(`src/core/menuEdit.js`), applied in a Firestore transaction to the current
+server document (`MenuApp.jsx > handlePatch`). The assistant applies the same
+edits (`menu_carta_prepara` in `bot/plugin.js`): one draft with every change,
+written on confirmation as an update of only the changed top-level fields with
+a precondition on the menu it read, plus `menuCosts/data` for internal costs. The only whole-document
 write is restoring a JSON backup (`MenuApp.jsx > handleRestore`).
 
 **Translation**: `{ restaurantName?, tagline?, footerNote?, categories: { [catId]: { name?, subtitle?, items: { [itemId]: { name?, description?, tag? } } } } }`

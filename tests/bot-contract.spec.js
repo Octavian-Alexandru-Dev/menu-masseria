@@ -9,6 +9,7 @@ import { buildOpenOrder } from "../src/core/openOrder.js";
 import { analyzeSales, aggregateOrders, dayRangeIn } from "../src/core/salesStats.js";
 import { tableSuggestions, drinkPairings, kindOf } from "../src/core/upsell.js";
 import { lineGoesToKitchen } from "../src/core/kitchenTicket.js";
+import { menuEdits, combineEdits } from "../src/core/menuEdit.js";
 
 // Contratto dell'interfaccia comune del bot (Automation-BOT/contract,
 // copia in bot/contract/): manifest e plugin del menù la rispettano, e ciò
@@ -347,5 +348,111 @@ test.describe("Assistente: proposte al tavolo, fuori menù e prezzi concordati",
     const byTable = await plugin.handlers.menu_abbinamenti_cerca({ tavolo: 5 }, ctx);
     expect(Object.keys(byTable.data.proposte)).toEqual(["menuCompleto", "menuBambini", "bevande"]);
     for (const name of ["menu_prezzo_prepara", "menu_abbinamenti_cerca"]) expect(manifest.tools.find((t) => t.name === name).roles).toContain("waiter");
+  });
+});
+
+// Gestione del menù dalla chat (menu_carta_prepara): stesse modifiche della
+// cassa (src/core/menuEdit.js), una sola bozza, solo i campi cambiati con la
+// precondizione sul menù letto, solo per proprietario e amministratori.
+test.describe("Gestione menù dall'assistente", () => {
+  const baseMenu = () => ({
+    id: "data", restaurantName: "Masseria", coperto: { adults: "2,00", children: "1,00" }, theme: "rustica",
+    categories: [
+      { id: "cat-primi", name: "Primi", subtitle: "", visible: true, items: [
+        { id: "item-carbonara", name: "Carbonara", price: "12,00", description: "Guanciale e pecorino", visible: true, staffOnly: false },
+        { id: "item-paccheri", name: "Paccheri al ragù", price: "11,00", description: "", visible: true, staffOnly: false },
+      ] },
+      { id: "cat-bevande", name: "Bevande", subtitle: "", visible: true, items: [
+        { id: "item-acqua", name: "Acqua naturale", price: "2,00", visible: true, staffOnly: false, kitchenTicket: false },
+      ] },
+    ],
+    translations: { en: { categories: { "cat-primi": { name: "First courses", items: { "item-carbonara": { name: "Carbonara", description: "Guanciale and pecorino" } } } } } },
+  });
+  const admin = (collections) => ({ ...fakeCtx(collections), user: { uid: "a1", name: "Admin", role: "admin" } });
+
+  test("finito, prezzo e piatto nuovo in una bozza: stesso menù che salverebbe la cassa", async () => {
+    const menu = baseMenu();
+    const ctx = admin({ "menu/data": menu });
+    const res = await plugin.handlers.menu_carta_prepara({ piatti: [
+      { piatto: "carbonara", prezzo: "13" },
+      { piatto: "paccheri", visibile: false },
+      { nuovo: true, nome: "Spritz", categoria: "bevande", prezzo: "6,50" },
+    ] }, ctx);
+    expect(res.ok).toBe(true);
+    const [w] = res.draft.writes;
+    expect(res.draft.writes).toHaveLength(1);
+    expect(w).toMatchObject({ op: "update", path: "menu/data", ifUpdateTime: "t1", fields: ["categories"] });
+    const spritzId = res.data.result.nuovi[0].id;
+    const app = combineEdits(
+      menuEdits.updateItem("item-carbonara", { price: "13,00" }),
+      menuEdits.updateItem("item-paccheri", { visible: false }),
+      menuEdits.addItem("cat-bevande", { id: spritzId, name: "Spritz", price: "6,50", kitchenTicket: false, visible: true, staffOnly: false, description: "", tag: "", searchTags: "", image: "" }),
+    )(baseMenu());
+    expect(w.data.categories).toEqual(app.categories);
+    expect(res.draft.summary).toMatch(/Carbonara.*€ 12,00 → € 13,00/);
+    expect(res.draft.summary).toMatch(/Paccheri al ragù.*nascosto/);
+    expect(res.draft.summary).toMatch(/nuovo piatto «Spritz» in Bevande a € 6,50 \(non in comanda\)/);
+    expect(res.draft.preview.chiave).toBe("carta");
+  });
+
+  test("piatto nuovo senza prezzo o categoria: si chiede, non si inventa", async () => {
+    const ctx = admin({ "menu/data": baseMenu() });
+    const noPrice = await plugin.handlers.menu_carta_prepara({ piatti: [{ nuovo: true, nome: "Tiramisù", categoria: "primi" }] }, ctx).catch((e) => e);
+    expect(noPrice.code).toBe("NEEDS_ACTION");
+    const noCat = await plugin.handlers.menu_carta_prepara({ piatti: [{ nuovo: true, nome: "Tiramisù", prezzo: "6" }] }, ctx).catch((e) => e);
+    expect(noCat.code).toBe("NEEDS_ACTION");
+  });
+
+  test("categoria nuova e piatto nella stessa chiamata, coperto, eliminazioni con avviso, traduzioni da rivedere", async () => {
+    const ctx = admin({ "menu/data": baseMenu() });
+    const res = await plugin.handlers.menu_carta_prepara({
+      categorie: [{ nuova: true, nome: "Dolci", sottotitolo: "Fatti in casa" }, { categoria: "bevande", sposta: "prima" }],
+      piatti: [{ nuovo: true, nome: "Tiramisù", categoria: "Dolci", prezzo: "su richiesta" }, { piatto: "carbonara", descrizione: "Guanciale croccante e pecorino" }, { piatto: "acqua", elimina: true }],
+      impostazioni: { copertoAdulti: 2.5, tema: "Minimal" },
+    }, ctx);
+    const data = res.draft.writes[0].data;
+    expect(res.draft.writes[0].fields.sort()).toEqual(["categories", "coperto", "theme"]);
+    expect(data.coperto).toEqual({ adults: "2,50", children: "1,00" });
+    expect(data.theme).toBe("minimal");
+    expect(data.categories.map((c) => c.name)).toEqual(["Bevande", "Primi", "Dolci"]);
+    expect(data.categories[0].items).toEqual([]);
+    expect(data.categories[2]).toMatchObject({ subtitle: "Fatti in casa", items: [{ name: "Tiramisù", price: "SU RICHIESTA", kitchenTicket: true }] });
+    expect(res.draft.summary).toMatch(/ELIMINA «Acqua naturale»/);
+    expect(res.draft.warnings.join(" ")).toMatch(/Traduzioni di «Carbonara» \(en\)/);
+    expect(res.draft.warnings.join(" ")).toMatch(/Le comande già fatte non cambiano/);
+  });
+
+  test("costo interno: documento a parte, creato o aggiornato solo per il piatto (id con trattino quotato)", async () => {
+    const created = await plugin.handlers.menu_carta_prepara({ piatti: [{ piatto: "carbonara", costo: 3.2 }] }, admin({ "menu/data": baseMenu() }));
+    expect(created.draft.writes).toEqual([{ op: "create", path: "menuCosts/data", data: { "item-carbonara": "3,20" } }]);
+    const updated = await plugin.handlers.menu_carta_prepara({ piatti: [{ piatto: "carbonara", costo: "3,5" }] }, admin({ "menu/data": baseMenu(), "menuCosts/data": { id: "data", "item-paccheri": "2,00" } }));
+    expect(updated.draft.writes).toEqual([{ op: "update", path: "menuCosts/data", ifUpdateTime: "t1", fields: ["`item-carbonara`"], data: { "item-carbonara": "3,50" } }]);
+  });
+
+  test("un cameriere non cambia il menù; nessuna modifica reale → errore; nomi ambigui → candidati", async () => {
+    const waiter = await plugin.handlers.menu_carta_prepara({ piatti: [{ piatto: "carbonara", visibile: false }] }, fakeCtx({ "menu/data": baseMenu() })).catch((e) => e);
+    expect(waiter.code).toBe("FORBIDDEN");
+    const same = await plugin.handlers.menu_carta_prepara({ piatti: [{ piatto: "carbonara", prezzo: "12" }] }, admin({ "menu/data": baseMenu() })).catch((e) => e);
+    expect(same.code).toBe("INVALID_INPUT");
+    const menu = baseMenu();
+    menu.categories[0].items.push({ id: "item-scoglio", name: "Paccheri allo scoglio", price: "18,00", visible: true });
+    const amb = await plugin.handlers.menu_carta_prepara({ piatti: [{ piatto: "paccheri", visibile: false }] }, admin({ "menu/data": menu })).catch((e) => e);
+    expect(amb.code).toBe("AMBIGUOUS");
+    expect(amb.data.candidates.map((c) => c.nome)).toEqual(["Paccheri al ragù", "Paccheri allo scoglio"]);
+  });
+
+  test("piatti_cerca dà id, stato e costo (solo agli admin); carta_leggi le impostazioni; la guida riconosce le frasi", async () => {
+    const collections = { "menu/data": baseMenu(), "menuCosts/data": { id: "data", "item-carbonara": "3,20" } };
+    const asAdmin = await plugin.handlers.menu_piatti_cerca({ testo: "carbonara" }, admin(collections));
+    expect(asAdmin.data.piatti[0]).toMatchObject({ id: "item-carbonara", categoriaId: "cat-primi", nascosto: false, inComanda: true, costo: "€ 3,20" });
+    const asWaiter = await plugin.handlers.menu_piatti_cerca({ testo: "carbonara" }, fakeCtx(collections));
+    expect(asWaiter.data.piatti[0]).not.toHaveProperty("costo");
+    const settings = await plugin.handlers.menu_carta_leggi({}, admin(collections));
+    expect(settings.data).toMatchObject({ copertoAdulti: "2,00", tema: "rustica", lingue: ["en"] });
+    const fold = (t) => ` ${t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()} `;
+    const guideFor = (frase) => manifest.guides.filter((g) => g.match.some((r) => new RegExp(r, "i").test(fold(frase)))).map((g) => g.id);
+    for (const frase of ["la burrata è finita", "porta la tagliata a 22 euro", "aggiungi tra i primi i paccheri", "il coperto passa a 2,50", "crea la categoria Pizze"]) {
+      expect(guideFor(frase), frase).toContain("carta");
+    }
   });
 });

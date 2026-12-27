@@ -60,9 +60,11 @@ function useStaffAppMeta(t) {
 }
 
 // A top-bar action: icon above a short label, like the bottom bar's (it
-// keeps its label even at the largest zoom, where the bar is narrowest).
+// keeps its label even at the largest zoom, where the bar is narrowest: a
+// 393px phone at 150% is 262px wide, so margins and width shrink there,
+// never below the 48px touch target).
 const topBarButtonStyle = (t) => ({
-  minWidth: 56, minHeight: TOUCH, padding: "2px 6px", borderRadius: 12, border: "none", background: "none",
+  minWidth: "clamp(48px, calc(100vw - 250px), 56px)", minHeight: TOUCH, padding: "2px clamp(0px, calc((100vw - 290px) / 4), 6px)", borderRadius: 12, border: "none", background: "none",
   color: t.inkSoft, fontSize: 12, fontWeight: 600, fontFamily: FONT, cursor: "pointer", flexShrink: 0,
   display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2,
   textDecoration: "none",

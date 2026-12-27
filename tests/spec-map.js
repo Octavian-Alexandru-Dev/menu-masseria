@@ -67,6 +67,7 @@ export const SPECS_BY_FILE = {
   "src/TillMenu.jsx": MENU_ADMIN,
   "src/MenuSettings.jsx": [...MENU_ADMIN, "owner-claim", "site-news"],
   "src/menuEdit.js": MENU_ADMIN,
+  "src/core/menuEdit.js": [...MENU_ADMIN, "bot-contract"],
   "src/menuBackup.js": ["menu-settings"],
   "src/staffData.js": ["menu-settings", "till-sala", "firestore-rules", "owner-claim", "staff-home", "phone-app", "reservations", "order-history"],
   "src/tillLockData.js": ["menu-settings", "till-sala", "firestore-rules"],
