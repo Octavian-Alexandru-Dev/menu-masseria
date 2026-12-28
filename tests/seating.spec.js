@@ -3,7 +3,7 @@ import { ROOM } from "./helpers/roomPlan.js";
 import { chosenTables, tablesOf, tableFields, tablesLabel, openOrderAt } from "../src/core/tables.js";
 import { serviceNow, serviceOfTime, shiftDay } from "../src/core/service.js";
 import {
-  normalizePlan, serializePlan, planForDay, dayEntry, moveTables, rotateTable, withTables, touching, isOneBlock, tableByNumber,
+  normalizePlan, serializePlan, planForDay, dayEntry, moveTables, attachedTo, rotateTables, withTables, touching, isOneBlock, tableByNumber,
   furnitureOf, planProblems, gatherTables, freeSpot, insideRoom, seatingOf, withSeating,
   furnitureById, furnitureProblem, newFurniture, rotateFurniture, withFurniture, withFurnitureKind,
 } from "../src/core/floorPlan.js";
@@ -195,16 +195,33 @@ test("spostare un tavolo: si aggancia al vicino, non esce dalla sala né va sopr
   const block = moveTables(plan, [201, 202, 203], -100, 100);
   expect(block.tables.map((t) => [t.x, t.y])).toEqual([[700, 300], [700, 500], [700, 700]]);
   expect(isOneBlock(withTables(plan, block.tables), [201, 202, 203])).toBe(true);
-  expect(rotateTable(plan, 205).table).toMatchObject({ w: 100, h: 200 });
+  expect(rotateTables(plan, [205]).tables[0]).toMatchObject({ w: 100, h: 200 });
   // Lasciato sopra un altro tavolo, gli si mette accanto.
   const over = moveTables(plan, [205], 20, -290);
   expect(over.ok).toBe(true);
   expect(touching(over.tables[0], tableByNumber(plan, 204))).toBe(true);
   // Girato dove non ci sta, si sposta quanto basta.
   const boxed = withTables(plan, [{ ...tableByNumber(plan, 205), x: 0, y: 200 }]);
-  const r = rotateTable(boxed, 205);
+  const r = rotateTables(boxed, [205]);
   expect(r.ok).toBe(true);
-  expect(planProblems(withTables(boxed, [r.table]))).toEqual([]);
+  expect(planProblems(withTables(boxed, r.tables))).toEqual([]);
+});
+
+test("girare: i tavoli attaccati girano come uno solo, due volte tornano com'erano; anche uno quadrato", () => {
+  const base = normalizePlan({ width: 1000, height: 1000, tables: [{ number: 1, x: 300, y: 400, w: 200, h: 100, seats: 6, sides: "bc" }, { number: 2, x: 500, y: 400, w: 100, h: 100, seats: 2, sides: "cc" }, { number: 3, x: 700, y: 700, w: 100, h: 100, seats: 2, sides: "cc" }] });
+  const once = withTables(base, rotateTables(base, [1, 2]).tables);
+  expect(isOneBlock(once, [1, 2])).toBe(true);
+  expect(planProblems(once)).toEqual([]);
+  expect(tableByNumber(once, 1)).toMatchObject({ w: 100, h: 200, sides: "cb" }); // la panca che era sopra ora è a destra
+  expect(withTables(once, rotateTables(once, [1, 2]).tables)).toEqual(base);
+  // Quadrato: le misure non cambiano, i posti sì; e resta girato dopo averlo salvato.
+  const square = rotateTables(base, [3]).tables[0];
+  const saved = planForDay(base, { tables: { 3: dayEntry(square) } });
+  const seat = (p) => furnitureOf(p, tableByNumber(p, 3), 1).seats[0];
+  expect(Math.abs(seat(base).x - 750)).toBeLessThan(1);
+  expect(Math.abs(seat(saved).y - 750)).toBeLessThan(1);
+  expect(planForDay(base, { tables: { 3: dayEntry(rotateTables(saved, [3]).tables[0]) } })).toEqual(base);
+  expect(attachedTo(plan, [201, 202, 204], 201)).toEqual([201, 202]); // il 204 è lontano: non gira con loro
 });
 
 test("panche o sedie: si cambiano su tutti i lati usati, «miste» rimette quelle standard; le panche seguono il tavolo", () => {

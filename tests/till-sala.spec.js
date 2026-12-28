@@ -1189,6 +1189,42 @@ test("piantina alla cassa: si trascina e si unisce senza chiedere, si annulla; t
   }
 });
 
+test("piantina alla cassa: il doppio clic gira il tavolo; chi aspetta si trascina dall'elenco al tavolo, e da lì a un altro", async ({ page }) => {
+  const name = `Sala trascina ${Date.now()}`;
+  try {
+    await installRoom();
+    await seedReservation(name, { time: "", date: today(), adults: 5 });
+    await openTill(page);
+    const side = page.getByRole("region", { name: "Dettagli della sala" });
+    const table = (n) => page.getByRole("button", { name: new RegExp(`^Tavolo ${n},`) });
+    const center = async (locator) => { const box = await locator.boundingBox(); return [box.x + box.width / 2, box.y + box.height / 2]; };
+    const tables = async () => (await findReservationByName(name)).tables;
+
+    const flat = await table(205).boundingBox();
+    expect(flat.width).toBeGreaterThan(flat.height);
+    await page.mouse.dblclick(...await center(table(205)));
+    await expect.poll(async () => { const box = await table(205).boundingBox(); return box.height > box.width; }).toBe(true);
+    await expect(side.getByRole("button", { name: "4 adulti", exact: true })).toHaveCount(0); // non si è aperto
+
+    await page.mouse.move(...await center(side.getByRole("button", { name: new RegExp(`^${name}`) })));
+    await page.mouse.down();
+    await page.mouse.move(...await center(table(204)), { steps: 6 });
+    await expect(page.getByTestId("carry")).toContainText(name);
+    await page.mouse.up();
+    await expect.poll(tables).toEqual([204]);
+
+    await page.mouse.move(...await center(table(204)));
+    await page.mouse.down();
+    await expect(page.getByTestId("carry")).toBeVisible();
+    await page.mouse.move(...await center(table(205)), { steps: 6 });
+    await page.mouse.up();
+    await expect.poll(tables).toEqual([205]);
+  } finally {
+    await deleteTestReservationByName(name);
+    await removeRoom();
+  }
+});
+
 test("piantina alla cassa: un tavolo toccato si apre nella colonna di destra, si assegna una prenotazione e si stampa il prospetto", async ({ page }) => {
   const name = `Sala cassa ${Date.now()}`;
   const restore = await setMenuFields({ preparations: [{ id: "r", name: "Ricottina", adults: 1, children: 1, every: 1 }] });

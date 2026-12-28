@@ -31,7 +31,7 @@ export function useFloorPlan() {
   return { plan, view, setView, restoreView };
 }
 
-const samePlace = (a, b) => Boolean(a) === Boolean(b) && (!a || ["x", "y", "w", "h", "sides"].every((k) => a[k] === b[k]));
+const samePlace = (a, b) => Boolean(a) === Boolean(b) && (!a || ["x", "y", "w", "h", "sides", "vertical"].every((k) => a[k] === b[k]));
 
 export function useFloor({ plan: standard, sala }) {
   const { now, orders, kitchenProblemsByOrder } = sala;

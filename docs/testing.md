@@ -87,7 +87,8 @@ stessi. Le cause e le regole che ne derivano:
    `await expect.poll(() => findStaffByEmail(email)).toMatchObject(…)`.
 5. **Ogni test lavora sui propri dati e pulisce solo quelli.** I test della
    fase `chromium` girano in parallelo sullo stesso emulatore:
-   - crea dati con nomi unici (`Date.now()`, numeri casuali) e cercali per
+   - crea dati con nomi unici (`Date.now()`; per i tavoli `freshTableNumber()` di
+     `tests/helpers/tableNumber.js`: a caso due worker possono pescare lo stesso) e cercali per
      nome, mai "il primo" o "quanti sono";
    - non modificare i dati di partenza condivisi (piatti, costi, coperto del
      seed). Se serve un piatto da modificare, crealo (nascosto,

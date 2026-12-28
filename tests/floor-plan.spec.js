@@ -53,9 +53,11 @@ async function hold(page, n) {
   const box = await table(page, n).boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  await expect(panel(page).getByRole("button", { name: "Cambia tavolo" })).toBeVisible();
+  await expect(page.getByTestId("carry")).toBeVisible();
   await page.mouse.up();
+  await expect(panel(page).getByRole("button", { name: "Cambia tavolo" })).toBeVisible();
 }
+const center = async (locator) => { const box = await locator.boundingBox(); return [box.x + box.width / 2, box.y + box.height / 2]; };
 const undo = (page) => page.getByRole("button", { name: "Annulla l'ultimo spostamento" });
 const scaleOf = (page) => page.getByTestId("floor-map").evaluate((map) => {
   const top = (n) => map.querySelector(`[aria-label^="Tavolo ${n},"]`).getBoundingClientRect().top;
@@ -181,6 +183,63 @@ test("due tavoli liberi attaccati valgono come uno: si aprono insieme con un toc
   const order = (await openOrders()).find((o) => o.tables?.join() === "204,205");
   expect(order.covers).toEqual({ adults: 10, children: 1 });
   await deleteOrder(order.id);
+});
+
+test("due tocchi girano un tavolo senza aprirlo; due tavoli attaccati girano insieme; sul pavimento ingrandiscono", async ({ page }) => {
+  await open(page);
+  const scale = await scaleOf(page);
+  await page.mouse.dblclick(...await center(table(page, 205)));
+  await expect.poll(async () => (await savedDay())?.tables?.["205"]).toMatchObject({ w: 100, h: 200 });
+  await expect(panel(page)).toHaveCount(0);
+  await page.mouse.dblclick(...await center(table(page, 205)));
+  await expect.poll(async () => (await savedDay()).tables["205"]).toMatchObject({ x: 60, y: 400, w: 200, h: 100 });
+
+  await drag(page, 205, 5, -190, scale);
+  await expect(table(page, 205)).toHaveAccessibleName(/unito: 204 \+ 205/);
+  await page.mouse.dblclick(...await center(table(page, 204)));
+  await expect.poll(async () => (await savedDay()).tables["204"]).toMatchObject({ w: 100, h: 200 });
+  await expect.poll(async () => (await savedDay()).tables["205"]).toMatchObject({ w: 100, h: 200 });
+  await expect(table(page, 205)).toHaveAccessibleName(/unito: 204 \+ 205/);
+
+  const width = (await table(page, 206).boundingBox()).width;
+  const [x, y] = await center(table(page, 206));
+  await page.mouse.dblclick(x, y + 160 * scale); // pavimento
+  await expect.poll(async () => (await table(page, 206).boundingBox()).width).toBeGreaterThan(width * 1.8);
+  await expect(page.getByRole("button", { name: "Tutta la sala" })).toBeVisible();
+  const map = await page.getByTestId("floor-map").boundingBox();
+  await page.mouse.dblclick(map.x + map.width / 2, map.y + map.height / 2);
+  await expect.poll(async () => Math.round((await table(page, 206).boundingBox()).width)).toBe(Math.round(width));
+});
+
+test("tenendo premuto e trascinando si spostano i clienti, non il tavolo; chi aspetta si trascina dalla lista", async ({ page }) => {
+  await seedOrder(party("Sala Russo"), { tables: [204], adults: 5 });
+  await seedOrder(party("Sala Costa"), { tables: [206], adults: 2 });
+  await book("Sala Bianchi", { adults: 4 });
+  await open(page);
+  const lift = async (from, to) => {
+    await page.mouse.move(...await center(table(page, from)));
+    await page.mouse.down();
+    await expect(page.getByTestId("carry")).toBeVisible();
+    await page.mouse.move(...to, { steps: 5 });
+    await page.mouse.up();
+    await expect(page.getByTestId("carry")).toHaveCount(0);
+  };
+  await lift(204, await center(table(page, 206))); // occupato
+  await expect(page.getByRole("alert")).toContainText("Il 206 è occupato da Sala Costa.");
+  await lift(204, await center(table(page, 205)));
+  await expect.poll(async () => (await ordersByName("Sala Russo"))[0].tables).toEqual([205]);
+  expect(await savedDay()).toBeNull(); // i tavoli non si sono mossi
+  await undo(page).click();
+  await expect.poll(async () => (await ordersByName("Sala Russo"))[0].tables).toEqual([204]);
+
+  const waiting = page.getByRole("button", { name: /^Sala Bianchi, 4 persone/ });
+  await page.mouse.move(...await center(waiting));
+  await page.mouse.down();
+  await page.mouse.move(...await center(table(page, 202)), { steps: 6 });
+  await expect(page.getByTestId("carry")).toContainText("Sala Bianchi");
+  await page.mouse.up();
+  await seatedAt("Sala Bianchi").toEqual([202]);
+  await expect(waiting).toHaveCount(0);
 });
 
 test("un tavolo libero si apre con due tocchi: il tavolo e quante persone", async ({ page }) => {
@@ -487,6 +546,9 @@ test("arredi dalla piantina (amministratore): l'albero si tocca, si sposta e si 
   await dragItem(page, "Bancone", 100, -100, scale);
   await panel(page).getByRole("button", { name: "Gira" }).click();
   await expect.poll(() => savedItem("Bancone")).toMatchObject({ w: 140, h: 300 });
+  // Scelto, si gira anche con due tocchi.
+  await page.mouse.dblclick(...await center(furniture(page, "Bancone")));
+  await expect.poll(() => savedItem("Bancone")).toMatchObject({ w: 300, h: 140 });
   expect((await savedRoom()).tables).toHaveLength(6); // i tavoli non si toccano
   expect(await savedDay()).toBeNull();
 });
@@ -534,6 +596,15 @@ test("Impostazioni › Sala e tavoli: l'amministratore aggiunge un tavolo, ne ca
   await editor.getByRole("button", { name: "Salva la sala" }).click();
   await expect(editor.getByText("Sala salvata.")).toBeVisible();
   expect((await savedRoom()).tables.find((t) => t.number === 1)).toMatchObject({ seats: 7, max: 8, w: 200, h: 100 });
+  // Anche qui due tocchi girano, se c'è posto (il tavolo 1 è nell'angolo, contro il 204).
+  const onMap = (n) => editor.getByRole("button", { name: new RegExp(`^Tavolo ${n},`) });
+  await onMap(1).scrollIntoViewIfNeeded(); // la mappa sta sopra i campi, la pagina è scorsa in basso
+  await page.mouse.dblclick(...await center(onMap(1)));
+  await expect(editor.getByRole("alert")).toContainText("Girato non ci sta");
+  await page.mouse.dblclick(...await center(onMap(205)));
+  await editor.getByRole("button", { name: "Salva la sala" }).click();
+  await expect.poll(async () => (await savedRoom()).tables.find((t) => t.number === 205)).toMatchObject({ w: 100, h: 200 });
+  await onMap(1).click();
   await editor.getByRole("button", { name: "Togli il tavolo" }).click();
   await editor.getByRole("button", { name: "Impostazioni" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Esci" }).click();

@@ -27,8 +27,18 @@ gesto agisce subito e «Annulla» (per 2 minuti) rimette tavoli e gruppi com'era
 | Toccare un tavolo prenotato | La scheda: «Sono arrivati», cambia tavolo, togli dal tavolo |
 | Trascinare un tavolo | Si sposta. **Attaccato a un altro diventa uno solo; staccato torna da solo** |
 | Trascinare il cartellino nero di un gruppo | Tutti i suoi tavoli insieme |
+| Due tocchi su un tavolo | Gira di 90°, insieme a quelli attaccati; altri due e torna com'era. Vale anche per un arredo già scelto, e in Impostazioni › Sala e tavoli |
+| Due tocchi sul pavimento | Ingrandisce lì, o torna a tutta la sala |
 | Tenere premuto | La scheda del tavolo, anche se è occupato |
-| Toccare chi aspetta, sotto la mappa, e poi un tavolo | È seduto lì |
+| Tenere premuto e trascinare | I clienti (non il tavolo) si portano a un altro tavolo |
+| Trascinare chi aspetta su un tavolo, o toccarlo e poi toccare il tavolo | È seduto lì |
+
+Trascinando, un contorno verde dice prima di lasciare che i tavoli si uniranno;
+i telefoni Android danno anche una piccola vibrazione. Un tocco solo aspetta un
+quarto di secondo, per capire se ne arriva un altro; mentre si scelgono i tavoli
+no, perché lì due tocchi non servono. Ogni gesto ha anche la via con un pulsante
+(«Gira», «Sposta» nella comanda, «Cambia tavolo»), e l'elenco dei gesti è in fondo
+al riepilogo («Altro» sul telefono).
 
 ## Regole
 

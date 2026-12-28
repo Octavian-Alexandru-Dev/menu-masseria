@@ -6,6 +6,7 @@
 // Tavolo: { number, x, y, w, h, seats, max, sides }
 //   sides  due lettere, i due lati lunghi (sopra/sotto, o sinistra/destra se
 //          è in verticale): "b" panca, "c" sedie, "-" niente
+//   vertical  solo per i quadrati, che dalle misure non si capisce: è girato?
 // Arredo: { id, kind, name, x, y, w, h } — i tipi sono in FURNITURE_KINDS.
 
 export const FURNITURE_KINDS = {
@@ -37,8 +38,9 @@ export function normalizePlan(raw) {
   const seen = new Set();
   const tables = raw.tables.map((t) => {
     const seats = Math.max(1, num(t.seats, NEW_TABLE.seats));
+    const [w, h] = [Math.max(30, num(t.w, NEW_TABLE.w)), Math.max(30, num(t.h, NEW_TABLE.h))];
     return {
-      number: num(t.number, 0), x: num(t.x, 0), y: num(t.y, 0), w: Math.max(30, num(t.w, NEW_TABLE.w)), h: Math.max(30, num(t.h, NEW_TABLE.h)),
+      number: num(t.number, 0), x: num(t.x, 0), y: num(t.y, 0), w, h, vertical: w === h && Boolean(t.vertical),
       seats, max: Math.max(seats, num(t.max, seats)), sides: /^[bc-]{2}$/.test(t.sides) ? t.sides : "cc",
     };
   }).filter((t) => Number.isInteger(t.number) && t.number > 0 && !seen.has(t.number) && seen.add(t.number));
@@ -64,7 +66,7 @@ export const resizeRoom = (plan, width, height) => (isRectangular(plan) ? { ...p
 
 /* ----------------------------- spostamenti del giorno ----------------------------- */
 
-const DAY_FIELDS = ["x", "y", "w", "h", "sides"];
+const DAY_FIELDS = ["x", "y", "w", "h", "sides", "vertical"];
 /** Quello che si salva di un tavolo mosso (posti e numero restano quelli della sala standard). */
 export const dayEntry = (table) => Object.fromEntries(DAY_FIELDS.filter((k) => table[k] !== undefined).map((k) => [k, table[k]]));
 
@@ -77,7 +79,7 @@ export function planForDay(plan, day) {
 
 /* -------------------------------- geometria -------------------------------- */
 
-export const isHorizontal = (t) => t.w >= t.h;
+export const isHorizontal = (t) => t.w > t.h || (t.w === t.h && !t.vertical);
 export const overlaps = (a, b) => a.x < b.x + b.w - 1 && a.x + a.w > b.x + 1 && a.y < b.y + b.h - 1 && a.y + a.h > b.y + 1;
 const contains = (r, x, y) => x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h;
 
@@ -157,14 +159,41 @@ export function moveTables(plan, numbers, dx, dy, snapCm = 30) {
 }
 
 const turned = (r) => ({ ...r, w: r.h, h: r.w, x: roundTo(r.x + r.w / 2 - r.h / 2), y: roundTo(r.y + r.h / 2 - r.w / 2) });
-/** Girato di 90° sul posto, o nel punto più vicino dove ci sta → { table, ok }. */
-export function rotateTable(plan, number) {
-  const table = turned(tableByNumber(plan, number));
-  const steps = [];
-  for (let x = -100; x <= 100; x += 10) for (let y = -100; y <= 100; y += 10) steps.push([x, y]);
-  steps.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
-  const step = steps.find(([x, y]) => fits(plan, { ...table, x: table.x + x, y: table.y + y }, [number]));
-  return step ? { table: { ...table, x: table.x + step[0], y: table.y + step[1] }, ok: true } : { table, ok: false };
+/** I tavoli di `numbers` attaccati a questo, uno dopo l'altro (lui compreso). */
+export function attachedTo(plan, numbers, number) {
+  const reached = [number];
+  for (const n of reached) for (const o of numbers) if (!reached.includes(o) && tableByNumber(plan, o) && touching(tableByNumber(plan, n), tableByNumber(plan, o))) reached.push(o);
+  return reached;
+}
+
+/**
+ * Uno o più tavoli attaccati, girati di 90° tutti insieme come un tavolo solo;
+ * girati due volte tornano com'erano. Se lì non ci stanno vanno nel punto più
+ * vicino, meglio se staccati dagli altri (toccarne uno vorrebbe dire unirsi).
+ * → { tables, ok }
+ */
+export function rotateTables(plan, numbers) {
+  const list = numbers.map((n) => tableByNumber(plan, n)).filter(Boolean);
+  const [left, top] = [Math.min(...list.map((t) => t.x)), Math.min(...list.map((t) => t.y))];
+  const [w, h] = [Math.max(...list.map((t) => t.x + t.w)) - left, Math.max(...list.map((t) => t.y + t.h)) - top];
+  // Un blocco largo in senso orario, uno alto in senso contrario: così la seconda volta torna indietro.
+  const clockwise = list.length === 1 ? isHorizontal(list[0]) : w >= h;
+  const [x0, y0] = [roundTo(left + w / 2 - h / 2), roundTo(top + h / 2 - w / 2)];
+  const turnedBlock = list.map((t) => {
+    const [dx, dy] = [t.x - left, t.y - top];
+    const flip = clockwise === isHorizontal(t); // sopra ↔ destra, sotto ↔ sinistra
+    return {
+      ...t, w: t.h, h: t.w, vertical: t.w === t.h && isHorizontal(t), sides: flip ? t.sides[1] + t.sides[0] : t.sides,
+      x: x0 + (clockwise ? h - dy - t.h : dy), y: y0 + (clockwise ? dx : w - dx - t.w),
+    };
+  });
+  const others = plan.tables.filter((t) => !numbers.includes(t.number));
+  const spots = [];
+  for (let x = -100; x <= 100; x += 10) for (let y = -100; y <= 100; y += 10) spots.push([x, y]);
+  spots.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+  const fitting = spots.map(([x, y]) => turnedBlock.map((t) => ({ ...t, x: t.x + x, y: t.y + y }))).filter((tables) => tables.every((t) => fits(plan, t, numbers)));
+  const tables = fitting.find((block) => !block.some((t) => others.some((o) => touching(t, o)))) || fitting[0];
+  return tables ? { tables, ok: true } : { tables: turnedBlock, ok: false };
 }
 
 /**

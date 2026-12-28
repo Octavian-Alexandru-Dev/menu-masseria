@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { TEST_WAITER, TEST_ADMIN } from "./test-env";
 import { staffLogin } from "./helpers/staffLogin";
+import { freshTableNumber } from "./helpers/tableNumber";
 import { PHONE } from "./helpers/phone";
 import { deleteTestOrderByTableNumber } from "./firestore-cleanup";
 import { installDesktopBridgeMock, printedTexts } from "./helpers/desktopBridge";
@@ -24,10 +25,6 @@ test.describe.configure({ mode: "serial" });
 test.use(PHONE);
 
 const SENT_LINE = "Bruschetta";
-
-function freshTableNumber() {
-  return 11000 + Math.floor(Math.random() * 500);
-}
 
 const usedTables = [];
 test.afterEach(async () => {

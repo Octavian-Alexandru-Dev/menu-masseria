@@ -3,6 +3,7 @@ import { TEST_WAITER } from "./test-env";
 import { deleteTestOrderByTableNumber } from "./firestore-cleanup";
 import { staffLogin } from "./helpers/staffLogin";
 import { failPrintJobsByTableLabel } from "./helpers/printJobs";
+import { freshTableNumber } from "./helpers/tableNumber";
 import { PHONE } from "./helpers/phone";
 
 // Sul telefono (6"): da quando su schermi larghi (tablet) la comanda è una
@@ -11,18 +12,7 @@ import { PHONE } from "./helpers/phone";
 // provata in tests/phone-app.spec.js.
 test.use(PHONE);
 
-// Numero di tavolo "sentinella" molto alto e randomizzato ad ogni run, per
-// non essere mai confuso con un tavolo reale e per non collidere con un
-// eventuale residuo lasciato da un run precedente interrotto a metà.
-const TABLE_NUMBER = 9000 + Math.floor(Math.random() * 500);
-
-// Range distinto da TABLE_NUMBER sopra e da quelli usati in
-// reservations.spec.js, per i test aggiuntivi qui sotto
-// che aprono un proprio tavolo indipendente (i test girano in parallelo,
-// fullyParallel: true).
-function freshTableNumber() {
-  return 10000 + Math.floor(Math.random() * 500);
-}
+const TABLE_NUMBER = freshTableNumber();
 
 // La comanda del tavolo (righe da inviare e inviate, totale, Preconto,
 // Chiudi tavolo) si apre a schermo intero dal pulsante "Comanda" della barra

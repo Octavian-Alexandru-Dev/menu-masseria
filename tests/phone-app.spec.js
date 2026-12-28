@@ -3,6 +3,7 @@ import { TEST_ADMIN, TEST_WAITER } from "./test-env";
 import { staffLogin } from "./helpers/staffLogin";
 import { deleteTestOrderByTableNumber } from "./firestore-cleanup";
 import { removeMenuItemsByNamePrefix } from "./helpers/menuDoc";
+import { freshTableNumber } from "./helpers/tableNumber";
 import { PHONE } from "./helpers/phone";
 
 // L'area staff su uno smartphone da 6" (Pixel 5: 393×851 CSS px, 6,0"):
@@ -13,7 +14,6 @@ import { PHONE } from "./helpers/phone";
 test.use(PHONE);
 
 const MENU_PREFIX = "Telefono test";
-const tableNumber = () => 11000 + Math.floor(Math.random() * 500);
 const opened = [];
 const createdDishes = [];
 
@@ -27,7 +27,7 @@ test.afterEach(async () => {
 });
 
 async function openTable(page) {
-  const n = tableNumber();
+  const n = freshTableNumber();
   opened.push(n);
   await page.getByRole("button", { name: /nuovo tavolo/i }).click();
   await page.getByRole("textbox", { name: "Numero tavolo" }).or(page.getByRole("spinbutton", { name: "Numero tavolo" })).fill(String(n));

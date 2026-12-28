@@ -11,7 +11,7 @@ import { confirmAction } from "./confirmDialog";
 import { saveFloorPlan, subscribeFloorPlan } from "./floorPlanData";
 import {
   NEW_TABLE, SIDE_KINDS, emptyPlan, freeSpot, furnitureById, furnitureName, furnitureProblem, isHorizontal, isRectangular, movedFurniture, moveTables, newFurniture,
-  nextTableNumber, normalizePlan, planProblems, resizeRoom, rotateFurniture, rotateTable, serializePlan, tableByNumber, withFurniture, withTables,
+  nextTableNumber, normalizePlan, planProblems, resizeRoom, rotateFurniture, rotateTables, serializePlan, tableByNumber, withFurniture, withTables,
 } from "./core/floorPlan";
 import { FONT, TOUCH, Field, Notice, SectionTitle, Segmented, SidePanel, Stepper, TillButton, tillInputStyle } from "./TillUi";
 
@@ -147,6 +147,11 @@ export default function RoomEditor({ t, onBack }) {
     return { plan: withTables(plan, r.tables), ok: r.ok };
   };
   const onDrop = (target, result) => { setSelected(target); if (result.ok) change(result.plan); else error(result.problem || "Qui non ci sta: il tavolo è rimasto dov'era."); };
+  const rotate = (target) => {
+    if (target.furniture) { change(withFurniture(plan, target.furniture, rotateFurniture(furnitureById(plan, target.furniture)))); return; }
+    const { tables, ok } = rotateTables(plan, [target.table]);
+    if (ok) change(withTables(plan, tables)); else error("Girato non ci sta: prima fai spazio intorno.");
+  };
   const infoOf = (n) => { const x = tableByNumber(plan, n); return { status: "free", detail: `${x?.seats} posti`, label: `Tavolo ${n}, ${x?.seats} posti`, selected: selected?.table === n }; };
 
   return (
@@ -161,7 +166,7 @@ export default function RoomEditor({ t, onBack }) {
       {!plan ? <div style={{ padding: 30, color: t.inkSoft }}>Caricamento…</div> : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(340px, 100%), 1fr))", gap: 16, fontFamily: FONT, color: t.ink, alignItems: "start" }}>
           <div style={{ display: "flex", height: "min(56dvh, 760px)", borderRadius: 14, overflow: "hidden", border: `1.5px solid ${t.line}` }}>
-            <FloorMap plan={plan} infoOf={infoOf} draggable pickFurniture selectedFurniture={item?.id} onMove={onMove} onDrop={onDrop} onTap={(target) => { setSelected(target); setNotice(null); }} label="Sala standard" />
+            <FloorMap plan={plan} infoOf={infoOf} draggable pickFurniture selectedFurniture={item?.id} onMove={onMove} onDrop={onDrop} onTap={(target) => { setSelected(target); setNotice(null); }} onDouble={(target) => { setSelected(target); rotate(target); }} label="Sala standard" />
           </div>
           <div style={{ display: "grid", gap: 14 }}>
             <div style={pair}>
@@ -172,7 +177,7 @@ export default function RoomEditor({ t, onBack }) {
             {table && (
               <TableForm key={table.number} t={t} plan={plan} table={table}
                 onChange={(next, message) => { if (!next) { error(message); return; } change({ ...plan, tables: plan.tables.map((x) => (x.number === table.number ? next : x)) }); setSelected({ table: next.number }); }}
-                onRotate={() => { const r = rotateTable(plan, table.number); if (r.ok) change(withTables(plan, [r.table])); else error("Girato non ci sta: prima fai spazio intorno."); }}
+                onRotate={() => rotate({ table: table.number })}
                 onDelete={() => { change({ ...plan, tables: plan.tables.filter((x) => x.number !== table.number) }); setSelected(null); }} />
             )}
             {item && <SectionTitle t={t}>{furnitureName(item)}</SectionTitle>}
@@ -180,14 +185,14 @@ export default function RoomEditor({ t, onBack }) {
               <React.Fragment key={item.id}>
                 <FurnitureForm t={t} item={item} onChange={(next) => change(withFurniture(plan, item.id, next))} />
                 <div style={pair}>
-                  <TillButton t={t} icon={RotateCw} onClick={() => change(withFurniture(plan, item.id, rotateFurniture(item)))}>Gira</TillButton>
+                  <TillButton t={t} icon={RotateCw} onClick={() => rotate({ furniture: item.id })}>Gira</TillButton>
                   <TillButton t={t} variant="danger" icon={Trash2} onClick={() => { change(withFurniture(plan, item.id, null)); setSelected(null); }}>Togli l'arredo</TillButton>
                 </div>
               </React.Fragment>
             )}
             {!table && !item && (
               <>
-                <div style={{ fontSize: 15, color: t.inkSoft, lineHeight: 1.45 }}>Tocca un tavolo o un arredo per cambiarlo, trascinalo per spostarlo. È la disposizione di ogni giorno: gli spostamenti di una giornata si fanno dalla piantina, in Tavoli.</div>
+                <div style={{ fontSize: 15, color: t.inkSoft, lineHeight: 1.45 }}>Tocca un tavolo o un arredo per cambiarlo, trascinalo per spostarlo, toccalo due volte per girarlo. È la disposizione di ogni giorno: gli spostamenti di una giornata si fanno dalla piantina, in Tavoli.</div>
                 <RoomForm t={t} plan={plan} onChange={change} />
                 <SectionTitle t={t}>File</SectionTitle>
                 <div style={pair}>

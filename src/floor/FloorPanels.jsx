@@ -2,7 +2,7 @@
 // tavolo, quante persone, scelta dei tavoli, arredi. Solo presentazione: le
 // decisioni sono in core/seating.js, le azioni le riceve.
 import React, { useState } from "react";
-import { Baby, Check, ChevronLeft, ChevronRight, ClipboardList, Hand, List, Pencil, Play, Plus, RotateCw, Trash2, Undo2, User, Utensils, X } from "lucide-react";
+import { Baby, Check, ChevronLeft, ChevronRight, ClipboardList, List, Maximize2, Move, Pencil, Play, Plus, Pointer, RotateCw, Trash2, Undo2, User, Users, Utensils, X } from "lucide-react";
 import { TABLE_LOOK } from "../FloorMap";
 import FurnitureForm from "../FurnitureForm";
 import { coversLabel } from "../core/reservations";
@@ -20,9 +20,10 @@ const actions = { display: "flex", flexWrap: "wrap", gap: 8 };
 const grow = { flex: "1 1 130px", fontSize: 16, padding: "0 12px" };
 const third = { flex: "1 1 100px", fontSize: 16, padding: "0 8px" };
 
-function RowButton({ t, title, subtitle, tone, action, ...rest }) {
+// drag: si può trascinare di lato, verso la mappa (in su e in giù scorre l'elenco).
+function RowButton({ t, title, subtitle, tone, action, drag = false, ...rest }) {
   return (
-    <button type="button" className="mdp-btn" {...rest} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 60, padding: "8px 12px", borderRadius: 12, border: `1.5px solid ${t.line}`, background: t.card, color: t.ink, textAlign: "left", cursor: "pointer", fontFamily: FONT }}>
+    <button type="button" className="mdp-btn" {...rest} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 60, padding: "8px 12px", borderRadius: 12, border: `1.5px solid ${t.line}`, background: t.card, color: t.ink, textAlign: "left", cursor: "pointer", fontFamily: FONT, touchAction: drag ? "pan-y" : undefined }}>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: "block", fontSize: 17, fontWeight: 700, overflowWrap: "anywhere" }}>{title}</span>
         {subtitle && <span style={{ display: "block", fontSize: 14, color: tone || t.inkSoft, fontWeight: tone ? 600 : 400, lineHeight: 1.35 }}>{subtitle}</span>}
@@ -115,26 +116,28 @@ export function todoOf(floor) {
 
 const todoTarget = ({ party, assign }) => (assign ? { type: "assign", key: party.key } : { type: "card", table: party.tables[0] });
 
-export function TodoList({ t, todo, go }) {
+// carryProps(gruppo): trascinarlo sulla mappa, oltre che toccarlo.
+export function TodoList({ t, todo, go, carryProps }) {
   return (
     <div style={{ display: "grid", gap: 8 }}>
       {todo.map((x) => (
-        <RowButton key={x.party.key} t={t} title={partyName(x.party)} subtitle={x.text} tone={x.warn ? STATUS.danger : null} action={x.assign ? "Fai sedere" : "Vedi"} onClick={() => go(todoTarget(x))} />
+        <RowButton key={x.party.key} t={t} title={partyName(x.party)} subtitle={x.text} tone={x.warn ? STATUS.danger : null} action={x.assign ? "Fai sedere" : "Vedi"} onClick={() => go(todoTarget(x))}
+          {...(x.assign && carryProps ? { ...carryProps(x.party), drag: true } : null)} />
       ))}
     </div>
   );
 }
 
 // Telefono: chi aspetta un tavolo, sotto la mappa. I primi due, gli altri dietro «+N».
-export function Tray({ t, todo, go }) {
+export function Tray({ t, todo, go, carryProps }) {
   if (todo.length === 0) return null;
   const shown = todo.length > 3 ? todo.slice(0, 2) : todo.slice(0, 3);
   const chip = { minHeight: 52, minWidth: 0, borderRadius: 12, padding: "4px 10px", background: t.card, color: t.ink, cursor: "pointer", fontFamily: FONT, textAlign: "left" };
   return (
     <section aria-label="Da sistemare" style={{ display: "flex", gap: 6, padding: "6px 10px", background: t.bg, borderTop: `1px solid ${t.line}` }}>
       {shown.map((x) => (
-        <button key={x.party.key} type="button" className="mdp-btn" aria-label={`${partyName(x.party)}, ${people(x.party.people)}: ${x.assign ? "scegli il tavolo" : "da controllare"}`} onClick={() => go(todoTarget(x))}
-          style={{ ...chip, flex: "1 1 0", display: "flex", alignItems: "center", gap: 8, border: `2px solid ${x.warn ? STATUS.danger : STATUS.waiting}` }}>
+        <button key={x.party.key} type="button" className="mdp-btn" aria-label={`${partyName(x.party)}, ${people(x.party.people)}: ${x.assign ? "scegli il tavolo" : "da controllare"}`} onClick={() => go(todoTarget(x))} {...(x.assign ? carryProps(x.party) : null)}
+          style={{ ...chip, touchAction: x.assign ? "none" : undefined, userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", flex: "1 1 0", display: "flex", alignItems: "center", gap: 8, border: `2px solid ${x.warn ? STATUS.danger : STATUS.waiting}` }}>
           <span style={{ fontSize: 20, fontWeight: 800, display: "inline-flex", alignItems: "center", gap: 2, color: x.warn ? STATUS.danger : t.ink }}>{x.warn ? "!" : ""}{x.party.people}<User size={16} aria-hidden="true" /></span>
           <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{partyName(x.party)}{x.party.time && <span style={{ display: "block", fontSize: 13, fontWeight: 500, color: t.inkSoft }}>{x.party.time}</span>}</span>
         </button>
@@ -144,7 +147,24 @@ export function Tray({ t, todo, go }) {
   );
 }
 
-export function Overview({ t, compact, floor, standard, todo, go, onSeating, onAddFurniture, onReset }) {
+const GESTURES = [
+  [Pointer, "Un tocco", "apre il tavolo"],
+  [RotateCw, "Due tocchi", "lo girano"],
+  [Move, "Trascina", "lo sposta; attaccato a un altro si unisce"],
+  [Users, "Tieni premuto e trascina", "sposta i clienti a un altro tavolo"],
+  [Maximize2, "Due tocchi sul pavimento", "ingrandiscono"],
+];
+function Gestures({ t }) {
+  return (
+    <section aria-label="Gesti" style={{ display: "grid", gap: 8, marginTop: 4 }}>
+      {GESTURES.map(([Icon, what, does]) => (
+        <div key={what} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 15, color: t.inkSoft, lineHeight: 1.35 }}><Icon size={20} aria-hidden="true" style={{ flexShrink: 0 }} /><span><b style={{ color: t.ink }}>{what}</b> {does}</span></div>
+      ))}
+    </section>
+  );
+}
+
+export function Overview({ t, compact, floor, standard, todo, go, carryProps, onSeating, onAddFurniture, onReset }) {
   const total = floor.parties.reduce((s, p) => s + p.people, 0);
   const clash = planProblems(floor.plan);
   return (
@@ -153,19 +173,17 @@ export function Overview({ t, compact, floor, standard, todo, go, onSeating, onA
         subtitle={total === 0 ? "Nessun cliente" : `${people(total)}, ${floor.parties.length} ${floor.parties.length === 1 ? "gruppo" : "gruppi"}`} />
       <Legend floor={floor} />
       {clash.length > 0 && <Notice notice={{ tone: "error", text: `${clash.join(" ")} Trascinalo dove c'è posto.` }} />}
-      {todo.length > 0 && <><SectionTitle t={t}>Da sistemare · {todo.length}</SectionTitle><TodoList t={t} todo={todo} go={go} /></>}
+      {todo.length > 0 && <><SectionTitle t={t}>Da sistemare · {todo.length}</SectionTitle><TodoList t={t} todo={todo} go={go} carryProps={carryProps} /></>}
       <div style={actions}>
         {!compact && floor.live && <TillButton t={t} variant="primary" size={56} icon={Plus} style={grow} onClick={() => go({ type: "new" })}>Nuovo tavolo</TillButton>}
         <TillButton t={t} size={56} icon={ClipboardList} style={grow} onClick={() => go({ type: "prospetto" })}>Prospetto</TillButton>
       </div>
-      {todo.length === 0 && !compact && (
-        <div style={{ display: "flex", gap: 10, fontSize: 16, color: t.inkSoft, lineHeight: 1.45 }}><Hand size={22} aria-hidden="true" style={{ flexShrink: 0 }} />Tocca un tavolo per aprirlo, trascinalo per spostarlo. Due tavoli attaccati diventano uno solo.</div>
-      )}
       {floor.plan.tables.length > 0 && <SeatingChoice t={t} label="Sedute di tutti i tavoli" tables={floor.plan.tables} standard={standard.tables} onChange={(seating) => onSeating(floor.plan.tables.map((x) => x.number), seating)} />}
       <div style={actions}>
         {onAddFurniture && <TillButton t={t} size={52} icon={Plus} style={grow} onClick={onAddFurniture}>Aggiungi un arredo</TillButton>}
         {floor.moved && <TillButton t={t} size={52} style={grow} onClick={onReset}>Sala standard</TillButton>}
       </div>
+      <Gestures t={t} />
     </>
   );
 }
@@ -211,7 +229,7 @@ function Tools({ t, block, floor, standard, onRotate, onSeating }) {
   const pick = (plan) => block.map((n) => tableByNumber(plan, n)).filter(Boolean);
   return (
     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-      {onRotate && <TillButton t={t} size={TOUCH} icon={RotateCw} style={{ fontSize: 16, padding: "0 14px" }} onClick={onRotate}>Gira</TillButton>}
+      <TillButton t={t} size={TOUCH} icon={RotateCw} style={{ fontSize: 16, padding: "0 14px" }} onClick={onRotate}>Gira</TillButton>
       <SeatingChoice t={t} label="Sedute" tables={pick(floor.plan)} standard={pick(standard)} onChange={(seating) => onSeating(block, seating)} />
     </div>
   );
@@ -223,7 +241,7 @@ export function TablePanel({ t, floor, standard, number, busy, go, onGuests, onD
   const party = here[0];
   const block = floor.blockOf(number);
   const close = () => go({ type: "view" });
-  const tools = <Tools t={t} block={block} floor={floor} standard={standard} onSeating={onSeating} onRotate={block.length === 1 ? onRotate : null} />;
+  const tools = <Tools t={t} block={block} floor={floor} standard={standard} onSeating={onSeating} onRotate={onRotate} />;
   if (!party) {
     const waiting = unassigned(parties);
     const [seats, max] = [seatsAt(plan, block), maxAt(plan, block)];

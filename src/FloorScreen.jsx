@@ -9,7 +9,11 @@
 //   trascinare un tavolo         si sposta; attaccato a un altro diventa uno
 //                                solo, staccato torna da solo
 //   trascinare il cartellino     tutti i tavoli uniti insieme
-//   tenere premuto               la scheda del tavolo
+//   due tocchi su un tavolo      gira (con quelli attaccati)
+//   due tocchi sul pavimento     ingrandisce lì, o torna a tutta la sala
+//   tenere premuto               la scheda del tavolo; trascinando, i clienti
+//                                si alzano e si portano a un altro tavolo
+//   trascinare chi aspetta       dalla lista al suo tavolo
 //
 // `mode`:
 //   view       solo la mappa (held: l'ultimo tavolo mosso, si può girare; fresh:
@@ -23,7 +27,7 @@
 //   prospetto  il foglio per la cucina
 // Qui solo presentazione: decisioni in core/seating.js, dati in useFloor.js.
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Plus, RotateCw, Undo2, Utensils } from "lucide-react";
+import { Plus, RotateCw, Undo2, Users, Utensils } from "lucide-react";
 import FloorMap from "./FloorMap";
 import ProspettoPanel from "./ProspettoPanel";
 import { ChoosePanel, DayBar, FurnitureEditPanel, FurniturePanel, GuestPad, ModeBar, Overview, PanelTitle, TablePanel, Tray, dayLabel, dayText, todoOf } from "./floor/FloorPanels";
@@ -33,9 +37,9 @@ import { serviceLabel } from "./core/service";
 import { tablesText } from "./core/tables";
 import {
   broughtTogether, furnitureById, furnitureName, furnitureProblem, gatherTables, isOneBlock, movedFurniture, moveTables, newFurniture, rotateFurniture,
-  rotateTable, tableByNumber, withFurniture, withSeating, withTables,
+  attachedTo, rotateTables, tableByNumber, withFurniture, withSeating, withTables,
 } from "./core/floorPlan";
-import { arrivingParty, dropEffect, maxAt, partyAt, partyName, seatsText, suggestGroup, tapWhileChoosing } from "./core/seating";
+import { arrivingParty, checkAssignment, dropEffect, freeGroups, maxAt, partyAt, partyName, seatsText, suggestGroup, tapWhileChoosing } from "./core/seating";
 import { FONT, SIDE_PANEL_WIDTH, Notice, useCompactLayout } from "./TillUi";
 import { isAdminRole } from "./staffData";
 import { useFloor } from "./useFloor";
@@ -147,6 +151,41 @@ export default function FloorScreen({
     go({ type: "place" });
   };
 
+  /** Un gruppo che c'è già, al tavolo n: se basta è fatta, se no (o se c'è un avviso) si sceglie e si conferma. */
+  const seatAt = (them, n) => {
+    if (them.tables.includes(n)) return;
+    const block = partyAt(parties, n) ? [n] : floor.freeBlock(n);
+    const { error, warnings } = checkAssignment(plan, parties, them, block);
+    if (error) { problem(error); return; }
+    if (warnings.length === 0) { seatKnown(them, block); return; }
+    go({ type: "assign", key: them.key });
+    setChosen(maxAt(plan, block) >= them.people ? block : suggestGroup(plan, parties, them, n));
+  };
+
+  /* ---- prendere in mano i clienti ---- */
+  const mapApi = useRef(null);
+  const [carry, setCarry] = useState(null); // { party, at: [x, y], over: numero | null }
+  const onLift = (target, at) => setCarry({ party: partyAt(parties, target.table), at, over: null });
+  const onCarry = (at, over) => setCarry((c) => c && { ...c, at, over: over?.table || null });
+  const onCarryEnd = (over) => { if (over && carry) seatAt(carry.party, over.table); setCarry(null); };
+  // Lo stesso partendo da chi aspetta un tavolo, fuori dalla mappa.
+  const grab = useRef(null);
+  const carryProps = (them) => ({
+    onPointerDown: (e) => { if (e.button > 0 || busy) return; grab.current = { x: e.clientX, y: e.clientY, moved: false }; e.currentTarget.setPointerCapture?.(e.pointerId); },
+    onPointerMove: (e) => {
+      const g = grab.current;
+      if (!g || g.done || (!g.moved && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 9)) return;
+      g.moved = true;
+      const at = mapApi.current.pointOf(e);
+      g.over = mapApi.current.tableAt(at);
+      setCarry({ party: them, at, over: g.over?.table || null });
+    },
+    onPointerUp: () => { const g = grab.current; if (!g?.moved) { grab.current = null; return; } g.done = true; setCarry(null); if (g.over) seatAt(them, g.over.table); },
+    onPointerCancel: () => { grab.current = null; setCarry(null); },
+    // Il «click» che il browser manda dopo un trascinamento non è un tocco.
+    onClickCapture: (e) => { if (grab.current?.moved) { e.preventDefault(); e.stopPropagation(); } grab.current = null; },
+  });
+
   /* ---- trascinare e girare ---- */
   const item = mode.item ? furnitureById(plan, mode.item) : null;
   const { draft } = mode;
@@ -158,7 +197,11 @@ export default function FloorScreen({
       return { plan: withFurniture(plan, moved.id, moved), ok: !wrong, wrong, item: moved };
     }
     const { tables, ok } = moveTables(plan, movedBy(target), dx, dy, snap);
-    return { plan: withTables(plan, tables), ok, tables };
+    const after = withTables(plan, tables);
+    const moved = tables.map((x) => x.number);
+    const { seats } = dropEffect({ before: plan, after, standard, parties, moved });
+    const link = seats.find((s) => moved.every((n) => s.tables.includes(n)))?.tables || freeGroups(after, standard, parties).find((g) => g.includes(moved[0]) && g.length > moved.length);
+    return { plan: after, ok, tables, link };
   };
   const settle = (tables, held) => {
     const after = withTables(plan, tables);
@@ -184,8 +227,8 @@ export default function FloorScreen({
     if (!still) settle(result.tables, target.table);
   };
   const rotate = (n) => {
-    const { table, ok } = rotateTable(plan, n);
-    if (ok) settle([table], n);
+    const { tables, ok } = rotateTables(plan, attachedTo(plan, floor.blockOf(n), n));
+    if (ok) settle(tables, n);
     else problem("Girato non ci sta: prima fai spazio intorno.");
   };
   const changeSeating = (numbers, seating) => {
@@ -237,7 +280,13 @@ export default function FloorScreen({
     if (here?.kind === "order") onOpenOrder(here.id);
     else go({ type: "card", table: target.table });
   };
-  const onHold = (target) => { if (!choosing && mode.type !== "furniture") go({ type: "card", table: target.table }); };
+  const quiet = choosing || mode.type === "furniture"; // mentre si sceglie vale solo toccare (e trascinare i tavoli)
+  const onHold = (target) => go({ type: "card", table: target.table });
+  const onDouble = (target) => {
+    if (busy) return;
+    if (target.table) rotate(target.table);
+    else if (item) putFurniture(rotateFurniture(item));
+  };
 
   const table = mode.table && tableByNumber(plan, mode.table) ? mode.table : null;
   const selected = choosing ? picked : table ? floor.blockOf(table) : mode.held ? [mode.held] : [];
@@ -248,18 +297,14 @@ export default function FloorScreen({
 
   const todo = todoOf(floor);
   const overview = () => (
-    <Overview t={t} compact={compact} floor={floor} standard={standard} todo={todo} go={go} onSeating={changeSeating} onAddFurniture={canFurnish ? addFurniture : null} onReset={reset} />
+    <Overview t={t} compact={compact} floor={floor} standard={standard} todo={todo} go={go} carryProps={compact ? null : carryProps} onSeating={changeSeating} onAddFurniture={canFurnish ? addFurniture : null} onReset={reset} />
   );
   const panels = {
     view: compact ? null : overview,
     menu: overview,
     card: table && (() => (
       <TablePanel t={t} floor={floor} standard={standard} number={table} busy={busy} go={go} onGuests={onGuests(table)} onDetails={(children) => onNew({ tableNumber: table, children })}
-        onSeatHere={(them, block) => {
-          if (maxAt(plan, block) >= them.people) { seatKnown(them, block); return; }
-          go({ type: "assign", key: them.key });
-          setChosen(suggestGroup(plan, parties, them, table));
-        }}
+        onSeatHere={(them) => seatAt(them, table)}
         onUnseat={(them) => seatKnown(them, [])} onRotate={() => rotate(table)} onSeating={changeSeating} onOpenOrder={onOpenOrder} onAvvia={onAvvia} onOpenReservation={onOpenReservation} />
     )),
     new: () => <><PanelTitle t={t} title="Quanti sono?" onClose={() => go(VIEW)} /><GuestPad t={t} fits={Math.max(0, ...plan.tables.map((x) => x.max))} busy={busy} onPick={onGuests(null)} onDetails={(children) => onNew({ children })} /></>,
@@ -284,8 +329,14 @@ export default function FloorScreen({
     <div style={{ flex: 1, minHeight: 0, minWidth: 0, position: "relative", display: "flex" }}>
       <FloorMap plan={draft ? withFurniture(plan, draft.id, draft) : plan} infoOf={infoOf} groups={choosing && picked.length > 1 ? [...floor.groups.filter((g) => !g.some((n) => picked.includes(n))), picked] : floor.groups}
         draggable={(target) => (target.furniture ? target.furniture === (draft?.id || item?.id) : !busy && !draft)} zoomButtons={!compact}
-        pickFurniture={canFurnish && !choosing} pickOnly={draft?.id} selectedFurniture={draft?.id || item?.id} onMove={onMove} onDrop={onDrop} onTap={onTap} onHold={onHold} focus={choosing || table ? selected : []}
+        pickFurniture={canFurnish && !choosing} pickOnly={draft?.id} selectedFurniture={draft?.id || item?.id} onMove={onMove} onDrop={onDrop} onTap={onTap} onHold={quiet ? null : onHold} onDouble={quiet ? null : onDouble}
+        canLift={(target) => !busy && Boolean(partyAt(parties, target.table))} onLift={onLift} onCarry={onCarry} onCarryEnd={onCarryEnd} highlight={carry?.over} apiRef={mapApi} focus={choosing || table ? selected : []}
         insetLeft={compact ? 0 : 66} label={`Piantina, ${serviceLabel(floor.service).toLowerCase()} di ${dayText(floor.day, floor.today).toLowerCase()}`} />
+      {carry && (
+        <div data-testid="carry" aria-hidden="true" style={{ position: "absolute", left: `clamp(90px, ${carry.at[0]}px, calc(100% - 90px))`, top: carry.at[1], transform: "translate(-50%, -125%)", zIndex: 40, pointerEvents: "none", display: "inline-flex", alignItems: "center", gap: 6, padding: "10px 14px", borderRadius: 999, background: "#1b1b1a", color: "#fff", boxShadow: "0 8px 22px rgba(0,0,0,.4)", fontSize: 17, fontWeight: 800, whiteSpace: "nowrap" }}>
+          <Users size={20} />{carry.party.people} · {partyName(carry.party)}
+        </div>
+      )}
       {/* Sopra la mappa: cosa è appena successo, e i soli pulsanti che servono. A destra resta il posto dell'assistente. */}
       <div style={{ position: "absolute", left: compact ? 10 : ZOOM_BUTTONS, right: compact ? 84 : 10, bottom: 12, display: "grid", gap: 8, pointerEvents: "none" }}>
         {compact && !panel && message && <div style={{ justifySelf: "start", padding: "10px 14px", borderRadius: 14, background: "#fff", boxShadow: "0 2px 10px rgba(0,0,0,.25)" }}><Notice notice={message} /></div>}
@@ -316,7 +367,7 @@ export default function FloorScreen({
             <section aria-label="Dettagli della sala" style={{ overflowY: "auto", overscrollBehavior: "contain", padding: "12px 14px", display: "grid", gap: 10, background: t.bg, borderTop: `1px solid ${t.line}`, boxShadow: "0 -6px 18px rgba(0,0,0,.08)", boxSizing: "border-box" }}>
               {message && <Notice notice={message} />}{panel()}
             </section>
-          ) : <Tray t={t} todo={todo} go={go} />}
+          ) : <Tray t={t} todo={todo} go={go} carryProps={carryProps} />}
         </div>
         {prospetto}
       </div>
