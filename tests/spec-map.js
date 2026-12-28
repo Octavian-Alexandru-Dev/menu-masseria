@@ -17,7 +17,7 @@
 // valgono per tutta la cartella. I nomi delle spec sono senza ".spec.js".
 
 export const FULL_SUITE = [
-  "package.json", "package-lock.json", "playwright.config.js", "vite.config.js", "index.html",
+  "package.json", "package-lock.json", "playwright.config.js", "vite.config.js", "site.config.js", "index.html",
   "firestore.rules", "firebase.json", "docker-compose.emulator.yml", "Dockerfile.emulator", "seed-data/",
   "scripts/seed-emulator.js",
   "tests/stages.js", "tests/spec-map.js", "tests/global-setup.js", "tests/global-teardown.js", "tests/test-env.js",
@@ -55,6 +55,7 @@ export const SPECS_BY_FILE = {
   "src/repeatOrder.js": ["repeat-order", "phone-app", "till-sala"],
   "src/orderDrafts.js": ["phone-app", "waiter-order", "till-sala"],
   "src/Waiter.jsx": [...SALA, "staff-notes", "floor-plan"],
+  "src/waiter/": [...SALA, "staff-notes", "floor-plan"],
   "src/TillSala.jsx": TILL,
   "src/OrderUi.jsx": SALA,
   "src/sala-shared.jsx": SALA,

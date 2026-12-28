@@ -1,0 +1,50 @@
+// Prenotazioni.
+import { coversLabel, isBooked, buildReservation } from "../../src/core/reservations.js";
+import { tablesOf } from "../../src/core/tables.js";
+import { normalize } from "../text.js";
+
+const STATUS = { confirmed: "confermata", pending: "confermata", started: "arrivati (tavolo aperto)", cancelled: "disdetta", no_show: "non presentati", rejected: "rifiutata" };
+
+export const reservationsTools = {
+  async menu_prenotazioni_cerca({ data, al }, ctx) {
+    const from = data || ctx.clock.today;
+    const to = al || from;
+    if (![from, to].every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw new ctx.ToolError("INVALID_INPUT", "Date nel formato AAAA-MM-GG.");
+    // Stessa query dell'app (subscribeReservationsForRange): niente indice composito.
+    const list = await ctx.db.query("reservations", { where: [["date", ">=", from], ["date", "<=", to]], orderBy: [["date", "asc"]] });
+    const rows = list
+      .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
+      .map((r) => ({
+        id: r.id, data: r.date, ora: r.time || "", nome: r.name, coperti: coversLabel(r.covers), tavolo: r.tableNumber || null, ...(tablesOf(r).length > 1 ? { tavoliUniti: tablesOf(r) } : {}),
+        note: r.notes || "", stato: STATUS[r.status] || r.status,
+      }));
+    const booked = list.filter(isBooked);
+    const people = booked.reduce((s, r) => s + (r.covers?.adults || 0) + (r.covers?.children || 0), 0);
+    return ctx.ok({ dal: from, al: to, prenotazioniAttive: booked.length, persone: people, prenotazioni: rows });
+  },
+
+  async menu_prenotazione_prepara({ data, ora, nome, adulti, bambini = 0, telefono = "", note = "", tavolo = null }, ctx) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new ctx.ToolError("INVALID_INPUT", "La data va nel formato AAAA-MM-GG.");
+    if (!/^\d{1,2}:\d{2}$/.test(ora)) throw new ctx.ToolError("INVALID_INPUT", "L'ora va nel formato HH:MM.");
+    if (!(adulti >= 1)) throw new ctx.ToolError("INVALID_INPUT", "Serve almeno un adulto.");
+    const time = ora.padStart(5, "0");
+    const warnings = [];
+    if (data < ctx.clock.today) warnings.push(`La data ${data} è già passata.`);
+    const sameDay = await ctx.db.query("reservations", { where: [["date", ">=", data], ["date", "<=", data]], orderBy: [["date", "asc"]] });
+    const dup = sameDay.find((r) => isBooked(r) && normalize(r.name) === normalize(nome));
+    if (dup) warnings.push(`C'è già una prenotazione a nome ${dup.name} lo stesso giorno alle ${dup.time}.`);
+    if (tavolo && sameDay.some((r) => isBooked(r) && tablesOf(r).includes(tavolo) && r.time === time)) warnings.push(`Il tavolo ${tavolo} è già prenotato alle ${time}.`);
+    const covers = { adults: adulti, children: bambini || 0 };
+    const doc = buildReservation({
+      date: data, time, name: nome.trim(), phone: telefono.trim(), covers, notes: note.trim(), tableNumber: tavolo || null,
+      createdByUid: ctx.user.uid, createdByName: ctx.user.name, via: ctx.via, conversationId: ctx.conversationId,
+    }, ctx.db.SERVER_TIME);
+    const [y, m, d] = data.split("-");
+    return ctx.draft({
+      summary: `Prenotazione: ${nome.trim()} · ${d}/${m}/${y} alle ${time} · ${coversLabel(covers)}${tavolo ? ` · tavolo ${tavolo}` : ""}${note.trim() ? ` · ${note.trim()}` : ""}`,
+      preview: { data, ora: time, nome: nome.trim(), coperti: coversLabel(covers), tavolo: tavolo || null, note: note.trim() },
+      warnings,
+      writes: [{ op: "create", path: `reservations/${ctx.db.newId()}`, data: doc }],
+    });
+  },
+};

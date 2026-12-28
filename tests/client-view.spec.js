@@ -1,3 +1,4 @@
+import site from "../site.config.js";
 import { test, expect } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
@@ -144,4 +145,12 @@ test("un dispositivo dello staff non conta come visita al menù", async ({ brows
   } finally {
     await context.close();
   }
+});
+
+test("i dati del locale nella pagina arrivano da site.config.js", async ({ request }) => {
+  const html = await (await request.get("/")).text();
+  expect(html).not.toMatch(/\{\{/);
+  expect(html).toContain(`<title>${site.name} — Menù</title>`);
+  const schema = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)[1]);
+  expect(schema).toMatchObject({ "@type": "Restaurant", name: site.name, url: site.url, sameAs: site.sameAs });
 });

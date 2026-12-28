@@ -4,6 +4,7 @@
 // stay out of the public bundle.
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { ArrowLeft } from "lucide-react";
+import site from "../site.config.js";
 import { serviceNow, serviceLabel, SHIFT_BOUNDARY_HOUR } from "./core/service.js";
 import { tablesLabel } from "./core/tables.js";
 
@@ -407,7 +408,7 @@ export function applyTranslation(menu, translation) {
   };
 }
 
-// User-uploaded logo (Fattoria della Piana), embedded as an image.
+// User-uploaded logo, embedded as an image.
 
 /* ============================== GLOBAL STYLE ============================== */
 export function GlobalStyle({ t }) {
@@ -503,7 +504,7 @@ export function Logo({ width = 160 }) {
       <source srcSet="/logo.webp" type="image/webp" />
       <img
         src="/logo.jpg"
-        alt="Fattoria della Piana"
+        alt={site.logoName}
         width={width}
         loading="eager"
         style={{ width, height: "auto", display: "block", margin: "0 auto" }}

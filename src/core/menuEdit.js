@@ -1,8 +1,8 @@
 // Menu edits as pure functions ("mutators": menu → new menu), used by the
 // menu editor (TillMenu.jsx and its settings, MenuSettings.jsx — the same
 // screens on the till and on phones): every "Salva" applies one mutator at
-// once, inside a Firestore transaction on the latest saved menu (MenuApp.jsx
-// > handlePatch) — a device stays open all day, and writing back its own
+// once, inside a Firestore transaction on the latest saved menu (useMenu.js
+// > patchMenu) — a device stays open all day, and writing back its own
 // copy of the whole menu would undo edits made meanwhile from another one.
 //
 // Mutators find dishes and categories by id and throw MenuEditError when
@@ -11,7 +11,7 @@
 // applied both to the saved menu and to the local copy on screen.
 //
 // Pure (no Firebase, no React): the assistant applies the same mutators
-// (bot/plugin.js > menu_carta_prepara), so a dish edited from the chat is
+// (bot/tools/menu.js > menu_carta_prepara), so a dish edited from the chat is
 // identical to one edited on the till.
 
 export class MenuEditError extends Error {}

@@ -4,9 +4,10 @@
 // (?utente=marco) e l'HACCP lo trova già scritto, basta la password.
 // Nessun dato sensibile nell'indirizzo: il nome utente compare già sullo
 // schermo di login ("Rientra come …").
+import site from "../site.config.js";
 import { loginName } from "./staffUsername";
 
-export const HACCP_URL = "https://haccp.masseria-della-piana.it/";
+export const HACCP_URL = site.haccpUrl;
 
 export function haccpLink(email) {
   const user = loginName(email);

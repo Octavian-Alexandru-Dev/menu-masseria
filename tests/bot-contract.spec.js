@@ -60,8 +60,8 @@ test.describe("Interfaccia comune del bot", () => {
 
   test("plugin e moduli condivisi non importano Firebase né React", async () => {
     const { files } = JSON.parse(await readFile(new URL("../bot/files.json", import.meta.url), "utf8"));
-    const sources = ["bot/plugin.js"];
-    for (const f of files) {
+    const sources = [];
+    for (const f of ["bot", "bot/tools", ...files]) {
       const p = new URL(`../${f}`, import.meta.url);
       if ((await stat(p)).isDirectory()) sources.push(...(await readdir(p)).filter((x) => x.endsWith(".js")).map((x) => `${f}/${x}`));
       else sources.push(f);

@@ -12,6 +12,8 @@
 
 // Measured on the real printer: in Font A a full line is 42 characters (48
 // dashes wrapped as 42 + 6), i.e. ~512 printable dots on 80mm paper.
+import site from "../site.config.js";
+
 export const RECEIPT_COLUMNS = 42;
 export const PAPER_WIDTH_DOTS = 512;
 export const LOGO_WIDTH_DOTS = 400;
@@ -169,7 +171,7 @@ export function buildReceipt(payload, { logo = null, columns = RECEIPT_COLUMNS }
     line();
   } else {
     raw(GS, 0x21, 0x11);
-    line(payload.restaurantName || "Fattoria della Piana");
+    line(payload.restaurantName || site.logoName);
     raw(GS, 0x21, 0x00);
   }
   line(`Preconto - ${payload.tableLabel}`);

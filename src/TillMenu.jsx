@@ -20,7 +20,7 @@
 // Form edits apply only on "Salva"; quick commands (move, all in/out of the
 // kitchen ticket, delete with confirmation) apply at once. Every save is one
 // edit (menuEdit.js) applied to the menu as it is on the server right now
-// (onPatch → MenuApp.jsx > handlePatch), never this device's whole copy.
+// (onPatch → useMenu.js > patchMenu), never this device's whole copy.
 import React, { useState, useEffect } from "react";
 import {
   Plus, Settings2, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Trash2, Check, Keyboard, Upload, ImageOff, Ban, ChefHat, Repeat, EyeOff, Utensils, FolderPlus,

@@ -2,7 +2,9 @@
 // cosa dire a chi è alla cassa. Le versioni prima della 1.5.1 cercano gli
 // aggiornamenti in un posto che non esiste più: riprovare è inutile, va
 // installata a mano una volta quella nuova.
-export const CLIENT_DOWNLOAD_URL = import.meta.env?.VITE_CLIENT_DOWNLOAD_URL || "https://www.masseria-della-piana.it/download/cassa/";
+import site from "../site.config.js";
+
+export const CLIENT_DOWNLOAD_URL = import.meta.env?.VITE_CLIENT_DOWNLOAD_URL || site.tillDownloadUrl;
 const FIRST_SELF_UPDATING = [1, 5, 1];
 const DETAIL_MAX = 90;
 

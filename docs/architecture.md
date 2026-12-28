@@ -146,7 +146,7 @@ functions and no UI:
 `menu/data` itself is read by `MenuApp.jsx` (live, `onSnapshot`) and
 written in two ways, both transactions with a timeout and readable errors:
 
-- `handlePatch` — one edit from `menuEdit.js` (a dish, a category, a
+- `patchMenu` (`useMenu.js`) — one edit from `menuEdit.js` (a dish, a category, a
   setting…), applied to the document as it is on the server right now,
   then to the local copy: a device stays open all day and must never write
   back a stale whole menu;

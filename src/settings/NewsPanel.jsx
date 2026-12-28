@@ -11,7 +11,7 @@ import { PanelHeader } from "./SettingsUi";
 const NEWS_STATUS_COLOR = { live: STATUS.ok, scheduled: STATUS.waiting, draft: "#5c554b", expired: "#5c554b" };
 
 // Serate, offerte e avvisi nella sezione "In evidenza" della landing
-// (masseria-della-piana.it): l'elenco con lo stato di ognuna, poi una
+// (il sito principale): l'elenco con lo stato di ognuna, poi una
 // novità alla volta (nuova o da cambiare). Stessa pagina alla cassa e sul
 // telefono; le scrivono il proprietario e gli amministratori.
 export default function NewsPanel({ t, onBack, sheet }) {

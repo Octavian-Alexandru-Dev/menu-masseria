@@ -6,7 +6,9 @@
 // (in the console, or before usernames) keep working.
 // No mail means no "forgot password" by email: for a forgotten password the
 // account is removed and created again (GUIDA.md).
-export const USERNAME_DOMAIN = "staff.masseria.local";
+import site from "../site.config.js";
+
+export const USERNAME_DOMAIN = site.usernameDomain;
 
 export const USERNAME_MIN_LENGTH = 3;
 export const USERNAME_MAX_LENGTH = 30;

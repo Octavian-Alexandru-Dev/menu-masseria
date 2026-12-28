@@ -24,7 +24,7 @@
 //
 // As everywhere in the editor: form edits apply only on "Salva" and write
 // only what changed since the page opened (menuEdit.js, one transaction on
-// the menu as it is on the server — MenuApp.jsx > handlePatch).
+// the menu as it is on the server — useMenu.js > patchMenu).
 import React from "react";
 import RoomEditor from "./RoomEditor";
 import IdentityPanel from "./settings/IdentityPanel";

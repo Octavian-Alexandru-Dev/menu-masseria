@@ -3,58 +3,39 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Masseria della Piana — Menù</title>
+    <title>{{name}} — Menù</title>
     <meta
       name="description"
-      content="Menù digitale della Masseria della Piana: piatti, prezzi e categorie sempre aggiornati, consultabili da smartphone senza scaricare app."
+      content="{{description}}"
     />
-    <link rel="canonical" href="https://menu.masseria-della-piana.it/" />
+    <link rel="canonical" href="{{url}}" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="restaurant" />
-    <meta property="og:site_name" content="Masseria della Piana" />
-    <meta property="og:title" content="Masseria della Piana — Menù" />
+    <meta property="og:site_name" content="{{name}}" />
+    <meta property="og:title" content="{{name}} — Menù" />
     <meta
       property="og:description"
-      content="Menù digitale della Masseria della Piana: piatti, prezzi e categorie sempre aggiornati, consultabili da smartphone senza scaricare app."
+      content="{{description}}"
     />
-    <meta property="og:image" content="https://menu.masseria-della-piana.it/logo.jpg" />
-    <meta property="og:url" content="https://menu.masseria-della-piana.it/" />
+    <meta property="og:image" content="{{url}}logo.jpg" />
+    <meta property="og:url" content="{{url}}" />
     <meta property="og:locale" content="it_IT" />
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="Masseria della Piana — Menù" />
+    <meta name="twitter:title" content="{{name}} — Menù" />
     <meta
       name="twitter:description"
-      content="Menù digitale della Masseria della Piana: piatti, prezzi e categorie sempre aggiornati, consultabili da smartphone senza scaricare app."
+      content="{{description}}"
     />
-    <meta name="twitter:image" content="https://menu.masseria-della-piana.it/logo.jpg" />
+    <meta name="twitter:image" content="{{url}}logo.jpg" />
 
     <!-- schema.org/Restaurant -->
     <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "Restaurant",
-        "name": "Masseria della Piana",
-        "image": "https://menu.masseria-della-piana.it/logo.jpg",
-        "url": "https://menu.masseria-della-piana.it/",
-        "address": {
-          "@type": "PostalAddress",
-          "streetAddress": "Contrada Sovereto",
-          "addressLocality": "Candidoni",
-          "addressRegion": "RC",
-          "postalCode": "89020",
-          "addressCountry": "IT"
-        },
-        "sameAs": [
-          "https://www.instagram.com/fattoriadellapiana/",
-          "https://www.facebook.com/FattoriaDellaPiana",
-          "https://fattoria-della-piana.myshopify.com/"
-        ]
-      }
+      {{schema}}
     </script>
   </head>
   <body>
