@@ -23,7 +23,7 @@ export const FULL_SUITE = [
   "tests/stages.js", "tests/spec-map.js", "tests/global-setup.js", "tests/global-teardown.js", "tests/test-env.js",
   "tests/helpers/emulatorApp.js", "tests/helpers/appUrl.js",
   "src/main.jsx", "src/MenuApp.jsx", "src/shared.jsx", "src/TillUi.jsx", "src/confirmDialog.jsx",
-  "src/firebase-db.js", "src/firebase-auth.js", "src/staff-shared.jsx", "src/staffUsername.js", "src/StaffHome.jsx",
+  "src/firebase-db.js", "src/firebase-auth.js", "src/browserStorage.js", "src/staff-shared.jsx", "src/staffUsername.js", "src/StaffHome.jsx",
 ];
 
 const PHONE_STAFF = ["haccp-link", "assistant-link", "assistant-widget", "phone-app", "staff-home", "waiter-order", "reservations", "order-history", "stats-dashboard", "menu-settings", "admin-menu-costs"];
@@ -42,7 +42,11 @@ export const SPECS_BY_FILE = {
   "src/haccpLink.js": ["haccp-link"],
   "src/assistantLink.js": ["assistant-link"],
   "src/lastStaffAccount.js": ["staff-home", "admin-login", "till-client", "client-view"],
-  "src/Waiter.jsx": SALA,
+  "src/StaffNotes.jsx": ["staff-notes", "till-sala"],
+  "src/staffNotesData.js": ["staff-notes", "till-sala", "firestore-rules"],
+  "src/core/staffNotes.js": ["staff-notes", "till-sala"],
+  "src/orderDrafts.js": ["phone-app", "waiter-order", "till-sala"],
+  "src/Waiter.jsx": [...SALA, "staff-notes"],
   "src/TillSala.jsx": TILL,
   "src/OrderUi.jsx": SALA,
   "src/sala-shared.jsx": SALA,

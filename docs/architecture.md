@@ -85,6 +85,9 @@ The public menu is the highest-traffic, most latency-sensitive part of the
 app (customers on a restaurant's often-weak wifi), so a lot of the
 structure exists purely to keep its bundle small:
 
+- `browserStorage.js`: if the browser's IndexedDB never answers, Firebase
+  waits for it for ever and sends nothing; `MenuApp.jsx` detects it and
+  reloads once with an in-memory cache (retried with IndexedDB after an hour).
 - `firebase-db.js` (Firestore only) is imported everywhere; `firebase-auth.js`
   (Firebase Auth, a heavier module) is only imported once a user clicks
   "Gestione menù" or lands on a staff route.

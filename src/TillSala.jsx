@@ -41,6 +41,8 @@ import { confirmAction } from "./confirmDialog";
 import { staffLogout, logoutHiddenAtTill } from "./staff-shared";
 import { formatTime, elapsedLabel, SyncBadge, useSalaData, useOrderDraft, tableStatus } from "./sala-shared";
 import { LineEditor, CoversControl, DishTile, TicketLine, ReservationCard } from "./OrderUi";
+import { StaffNotesBoard, StaffNotesStrip, useStaffNotes } from "./StaffNotes";
+import { pendingDishes, pendingLabel } from "./orderDrafts";
 import { usePrintJob } from "./usePrintJob";
 import {
   TOUCH, FONT, STATUS, SIDE_PANEL_WIDTH, TillButton, Stepper, Keypad, SidePanel, SectionTitle, StatusPill, PrintStatusLine, CategoryGrid,
@@ -138,11 +140,12 @@ function TableTile({ t, order, kitchenProblems, onOpen }) {
   const id = tableIdentity(order);
   const status = tableStatus(order, kitchenProblems);
   const covers = (order.covers?.adults || 0) + (order.covers?.children || 0);
+  const pending = pendingDishes(order); // chosen at this till and not sent yet
   return (
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`${id.primary}${id.secondary ? ` (${id.secondary})` : ""} — ${status.label} — totale € ${formatCentsAsPrice(orderTotalCents(order))}`}
+      aria-label={`${id.primary}${id.secondary ? ` (${id.secondary})` : ""} — ${status.label} — totale € ${formatCentsAsPrice(orderTotalCents(order))}${pending > 0 ? ` — ${pendingLabel(pending)}` : ""}`}
       className="mdp-btn"
       style={{
         position: "relative", display: "flex", flexDirection: "column", alignItems: "stretch", textAlign: "left",
@@ -166,15 +169,17 @@ function TableTile({ t, order, kitchenProblems, onOpen }) {
       </span>
       <span style={{ marginTop: "auto", paddingTop: 10, fontSize: 22, fontWeight: 700 }}>€ {formatCentsAsPrice(orderTotalCents(order))}</span>
       <StatusPill color={status.color} style={{ alignSelf: "flex-start", marginTop: 6 }}>{status.label}</StatusPill>
+      {pending > 0 && <StatusPill color={STATUS.waiting} style={{ alignSelf: "flex-start", marginTop: 6 }}>{pendingLabel(pending)}</StatusPill>}
     </button>
   );
 }
 
-function FloorView({ t, orders, kitchenProblemsByOrder, todaysReservations, onNew, onOpen, onOpenReservation, onAvvia }) {
+function FloorView({ t, notes, session, orders, kitchenProblemsByOrder, todaysReservations, onNew, onOpen, onOpenReservation, onAvvia }) {
   const sorted = [...orders].sort((a, b) => (a.tableNumber || 0) - (b.tableNumber || 0));
   return (
     <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
       <div style={{ flex: 1, minWidth: 0, overflowY: "auto", padding: "18px 20px 96px" }}>
+        <StaffNotesBoard t={t} notes={notes} session={session} />
         <div data-testid="till-floor-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: 14 }}>
           <button type="button" onClick={onNew} className="mdp-btn" style={{
             minHeight: 190, borderRadius: 16, border: `2px dashed ${t.primary}`, background: t.bg, color: t.primary,
@@ -290,7 +295,7 @@ function NewTableDialog({ t, openOrders, onCancel, onCreate, onGoTo, busy, reser
 
 /* ------------------------------- order screen ------------------------------- */
 
-function OrderView({ t, menu, menuCosts, order, senderName, onBack }) {
+function OrderView({ t, menu, menuCosts, order, senderName, notes, onBack }) {
   const d = useOrderDraft({ menu, menuCosts, order, senderName });
   const [categoryId, setCategoryId] = useState(null);
   const menuScrollRef = useRef(null);
@@ -462,12 +467,13 @@ function OrderView({ t, menu, menuCosts, order, senderName, onBack }) {
             a long menu the category grid alone can fill a small till screen,
             and the dishes must stay reachable at any size and zoom. */}
         <div ref={menuScrollRef} data-testid="till-menu-scroll" style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "12px 20px 96px" }}>
+          <StaffNotesStrip notes={notes} style={{ marginBottom: 12 }} />
           <CategoryGrid t={t} label="Categorie del menù" minWidth={150} categories={categoryCards}
             activeId={activeTab} onSelect={setCategoryId} />
           <div ref={dishGridRef} aria-label="Piatti" role="group" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 12, marginTop: 14 }}>
             {tiles.map(({ item, categoryId: cId, categoryName, offMenu }) => (
               <DishTile key={`${cId}-${item.id}`} t={t} item={item} offMenu={offMenu} quantityInDraft={draftQty(item.id)}
-                onAdd={() => d.addToDraft(item, cId, categoryName)} />
+                onAdd={() => d.addToDraft(item, cId, categoryName)} onRemove={() => d.removeOneFromDraft(item.id)} />
             ))}
           </div>
         </div>
@@ -489,6 +495,7 @@ function OrderView({ t, menu, menuCosts, order, senderName, onBack }) {
 export default function TillSala({ menu, session, initialTab = "floor", admin = null }) {
   const t = THEMES[menu?.theme] || THEMES.minimal;
   const sala = useSalaData({ menu, session });
+  const notes = useStaffNotes();
   const tillLock = useTillLock();
   const withAdmin = Boolean(admin);
   const [tab, setTab] = useState(() => (!withAdmin && (initialTab === "menu" || initialTab === "stats") ? "floor" : initialTab)); // floor | reservations | history | menu | stats
@@ -563,7 +570,7 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
       )}
 
       {tab === "floor" && sala.ordersReady && openOrderId && currentOrder && (
-        <OrderView key={currentOrder.id} t={t} menu={menu} menuCosts={sala.menuCosts} order={currentOrder} senderName={session.name} onBack={() => setOpenOrderId(null)} />
+        <OrderView key={currentOrder.id} t={t} menu={menu} menuCosts={sala.menuCosts} order={currentOrder} senderName={session.name} notes={notes} onBack={() => setOpenOrderId(null)} />
       )}
 
       {tab === "floor" && sala.ordersReady && openOrderId && !currentOrder && (
@@ -575,7 +582,7 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
 
       {tab === "floor" && sala.ordersReady && !openOrderId && (
         <FloorView
-          t={t} orders={sala.orders} kitchenProblemsByOrder={sala.kitchenProblemsByOrder} todaysReservations={sala.todaysReservations}
+          t={t} notes={notes} session={session} orders={sala.orders} kitchenProblemsByOrder={sala.kitchenProblemsByOrder} todaysReservations={sala.todaysReservations}
           onNew={() => setDialog({})} onOpen={setOpenOrderId} onOpenReservation={openReservation} onAvvia={onAvvia}
         />
       )}

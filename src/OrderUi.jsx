@@ -5,7 +5,7 @@
 // used one can use the other; the phone just shows the editor as a
 // full-screen page (`sheet`) instead of in the till's side panel.
 import React, { useState } from "react";
-import { Users, Gift, Percent, RotateCcw, Trash2, Check, Keyboard, Printer, Play, ChevronRight } from "lucide-react";
+import { Minus, Users, Gift, Percent, RotateCcw, Trash2, Check, Keyboard, Printer, Play, ChevronRight } from "lucide-react";
 import { formatCentsAsPrice, parsePriceToCents, BackButton, tableIdentity } from "./shared";
 import { updateCovers, orderTotalCents, copertoTotalCents, markReceiptPrinted, confirmFinalReceipt } from "./orders";
 import { formatTime } from "./sala-shared";
@@ -241,33 +241,50 @@ export function CoversControl({ t, order, compact = false }) {
 
 // A dish to add: one tap = one more in the draft, the count on the tile.
 // With its photo (the one on the customers' menu) on the left, when it has one.
-export function DishTile({ t, item, quantityInDraft, offMenu, onAdd, compact = false }) {
+// Once in the draft a "−" appears in the bottom right corner: one less, right
+// there. The price row always keeps the room for it, so tiles never change
+// size under the finger while tapping.
+export function DishTile({ t, item, quantityInDraft, offMenu, onAdd, onRemove, compact = false }) {
   const thumb = compact ? 48 : 56;
   return (
-    <button
-      type="button"
-      onClick={onAdd}
-      aria-label={`Aggiungi ${item.name}, € ${item.price}`}
-      className="mdp-btn"
-      style={{
-        position: "relative", display: "flex", alignItems: "flex-start", gap: compact ? 10 : 12, textAlign: "left",
-        minHeight: compact ? 84 : 104, padding: compact ? "10px 12px" : "12px 14px", borderRadius: 14, cursor: "pointer", fontFamily: FONT, color: t.ink,
-        border: offMenu ? `2px dashed ${STATUS.waiting}` : `${quantityInDraft ? 2 : 1.5}px solid ${quantityInDraft ? t.primary : t.line}`,
-        background: quantityInDraft ? `${t.primary}14` : t.card, WebkitTapHighlightColor: "transparent",
-      }}
-    >
-      <DishThumb t={t} src={item.image ? optimizedImageUrl(item.image, { width: thumb * 2 }) : ""} size={thumb} />
-      <span style={{ flex: 1, minWidth: 0, alignSelf: "stretch", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-        <span style={{ fontSize: compact ? 16 : 17, fontWeight: 600, lineHeight: 1.25, paddingRight: quantityInDraft ? 30 : 0, overflowWrap: "anywhere" }}>{item.name}</span>
-        <span style={{ fontSize: compact ? 15 : 16, color: t.inkSoft, marginTop: 6 }}>€ {item.price}</span>
-      </span>
-      {quantityInDraft > 0 && (
-        <span aria-hidden="true" style={{
-          position: "absolute", top: 8, right: 8, minWidth: 30, height: 30, borderRadius: 15, padding: "0 8px",
-          background: t.primary, color: t.bg, fontSize: 16, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center",
-        }}>{quantityInDraft}</span>
+    <div style={{ position: "relative", display: "grid", minWidth: 0 }}>
+      <button
+        type="button"
+        onClick={onAdd}
+        aria-label={`Aggiungi ${item.name}, € ${item.price}`}
+        className="mdp-btn"
+        style={{
+          position: "relative", display: "flex", alignItems: "flex-start", gap: compact ? 10 : 12, textAlign: "left", minWidth: 0,
+          minHeight: compact ? 96 : 104, padding: compact ? "10px 12px" : "12px 14px", borderRadius: 14, cursor: "pointer", fontFamily: FONT, color: t.ink,
+          border: offMenu ? `2px dashed ${STATUS.waiting}` : `${quantityInDraft ? 2 : 1.5}px solid ${quantityInDraft ? t.primary : t.line}`,
+          background: quantityInDraft ? `${t.primary}14` : t.card, WebkitTapHighlightColor: "transparent",
+        }}
+      >
+        <DishThumb t={t} src={item.image ? optimizedImageUrl(item.image, { width: thumb * 2 }) : ""} size={thumb} />
+        <span style={{ flex: 1, minWidth: 0, alignSelf: "stretch", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+          <span style={{ fontSize: compact ? 16 : 17, fontWeight: 600, lineHeight: 1.25, paddingRight: quantityInDraft ? 30 : 0, overflowWrap: "anywhere" }}>{item.name}</span>
+          <span style={{ fontSize: compact ? 15 : 16, color: t.inkSoft, minHeight: 38, display: "flex", alignItems: "flex-end" }}>€ {item.price}</span>
+        </span>
+        {quantityInDraft > 0 && (
+          <span aria-hidden="true" style={{
+            position: "absolute", top: 8, right: 8, minWidth: 30, height: 30, borderRadius: 15, padding: "0 8px",
+            background: t.primary, color: t.bg, fontSize: 16, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center",
+          }}>{quantityInDraft}</span>
+        )}
+      </button>
+      {quantityInDraft > 0 && onRemove && (
+        // 48px to touch, a smaller circle to see.
+        <button type="button" onClick={onRemove} aria-label={`Togli uno: ${item.name}`} className="mdp-btn" style={{
+          position: "absolute", right: 0, bottom: 0, width: TOUCH, height: TOUCH, padding: 0, border: "none", background: "none", cursor: "pointer",
+          display: "flex", alignItems: "center", justifyContent: "center", WebkitTapHighlightColor: "transparent",
+        }}>
+          <span style={{
+            width: 34, height: 34, borderRadius: 17, border: `1.5px solid ${t.primary}`, background: t.card, color: t.primary,
+            display: "flex", alignItems: "center", justifyContent: "center",
+          }}><Minus size={20} strokeWidth={2.6} /></span>
+        </button>
       )}
-    </button>
+    </div>
   );
 }
 

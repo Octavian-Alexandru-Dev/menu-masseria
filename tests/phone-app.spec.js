@@ -105,6 +105,97 @@ test("presa della comanda: un tocco = un piatto in più col conteggio sul riquad
   await expect(page.getByTestId("phone-order-total")).toHaveText("€ 0,00");
 });
 
+test("un piatto di troppo si toglie dal suo riquadro con «−», senza aprire la comanda; la riga con la nota resta per ultima", async ({ page }) => {
+  await page.goto("/cameriere");
+  await staffLogin(page, TEST_WAITER);
+  await openTable(page);
+  const add = page.getByRole("button", { name: /^aggiungi caprese/i });
+  const remove = page.getByRole("button", { name: "Togli uno: Caprese" });
+  const ticketButton = page.getByRole("button", { name: "Apri la comanda del tavolo" });
+  await expect(remove).toHaveCount(0); // compare solo quando c'è qualcosa da togliere
+
+  // Una Caprese con la nota, poi altre due normali.
+  const before = await add.boundingBox();
+  await add.click();
+  // Il riquadro non cambia misura quando compare il «−» (niente salti sotto il dito).
+  expect((await add.boundingBox()).height).toBeCloseTo(before.height, 0);
+  await ticketButton.click();
+  await page.getByRole("button", { name: "Modifica Caprese" }).click();
+  await page.getByRole("textbox", { name: "Nota di Caprese" }).fill("senza basilico");
+  await page.getByRole("button", { name: /^salva$/i }).click();
+  await page.getByRole("dialog", { name: "Comanda del tavolo" }).getByRole("button", { name: "Piatti" }).click();
+  await add.click();
+  await add.click();
+  await expect(ticketButton).toContainText("3 da inviare");
+
+  const box = await remove.boundingBox();
+  expect(box.width).toBeGreaterThanOrEqual(48);
+  expect(box.height).toBeGreaterThanOrEqual(48);
+  await remove.click();
+  await remove.click();
+  await expect(ticketButton).toContainText("1 da inviare");
+  await ticketButton.click();
+  await expect(page.getByRole("group", { name: "Da inviare" })).toContainText("senza basilico");
+  await page.getByRole("dialog", { name: "Comanda del tavolo" }).getByRole("button", { name: "Piatti" }).click();
+  await remove.click();
+  await expect(remove).toHaveCount(0);
+  await expect(ticketButton).toContainText("Ancora vuota");
+});
+
+test("i piatti non ancora inviati restano sul telefono: tornando ai Tavoli, ricaricando la pagina, fino all'invio", async ({ page }) => {
+  await page.goto("/cameriere");
+  await staffLogin(page, TEST_WAITER);
+  const n = await openTable(page);
+  const add = page.getByRole("button", { name: /^aggiungi caprese/i });
+  await add.click();
+  await add.click();
+
+  // Ai Tavoli il riquadro ricorda che c'è qualcosa da inviare (scritto, non solo colore).
+  await page.getByRole("button", { name: "Tavoli", exact: true }).click();
+  const tile = page.getByRole("button", { name: new RegExp(`^Tavolo ${n} — `) });
+  await expect(tile).toContainText("2 piatti da inviare");
+
+  await page.reload();
+  await expect(tile).toContainText("2 piatti da inviare", { timeout: 15_000 });
+  await tile.click();
+  await expect(add).toContainText("2");
+  await page.getByRole("button", { name: "Invia comanda (2)" }).click();
+  await expect(page.getByText(/sincronizzata/i)).toBeVisible({ timeout: 15_000 });
+
+  // Inviati: dopo un altro ricaricamento non tornano (niente doppioni in cucina).
+  await page.reload();
+  await expect(tile).toBeVisible({ timeout: 15_000 });
+  await expect(tile).not.toContainText("da inviare");
+  await tile.click();
+  await expect(page.getByRole("button", { name: "Apri la comanda del tavolo" })).toContainText("1 voce");
+});
+
+test("se la pagina si ricarica durante un invio riuscito, le righe già arrivate sulla comanda non si ripropongono", async ({ page }) => {
+  await page.goto("/cameriere");
+  await staffLogin(page, TEST_WAITER);
+  const n = await openTable(page);
+  await page.getByRole("button", { name: /^aggiungi caprese/i }).click();
+  // Com'era salvata la bozza un attimo prima dell'invio…
+  const draftOf = () => page.evaluate(() => {
+    const store = globalThis.localStorage;
+    const key = Object.keys(store).find((k) => k.startsWith("mdp.draft."));
+    return key ? [key, store.getItem(key)] : null;
+  });
+  const saved = await draftOf();
+  expect(saved).not.toBeNull();
+  await page.getByRole("button", { name: "Invia comanda (1)" }).click();
+  await expect(page.getByText(/sincronizzata/i)).toBeVisible({ timeout: 15_000 });
+  await expect.poll(draftOf).toBeNull();
+  // …rimessa al suo posto: è ciò che resta se la pagina si chiude prima della conferma.
+  await page.evaluate(([k, v]) => globalThis.localStorage.setItem(k, v), saved);
+  await page.reload();
+  const tile = page.getByRole("button", { name: new RegExp(`^Tavolo ${n} — `) });
+  await expect(tile).toBeVisible({ timeout: 15_000 });
+  await expect(tile).not.toContainText("da inviare");
+  await tile.click();
+  await expect(page.getByRole("button", { name: /invia comanda/i })).toHaveCount(0);
+});
+
 // Una foto da 1×1 px al posto di quelle vere (placehold.co nel seed): i test
 // non dipendono dalla rete.
 const PNG_1PX = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=", "base64");

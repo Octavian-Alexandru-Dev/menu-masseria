@@ -3,10 +3,12 @@
 // to the public site, so we keep it as light as possible.
 // Admin access (firebase/auth, much heavier) lives in firebase-auth.js
 // and is only downloaded when someone clicks "Gestione menù".
+import { WITHOUT_STORAGE } from "./browserStorage"; // first: may hide a hung IndexedDB
 import { initializeApp } from "firebase/app";
 import {
   initializeFirestore,
   connectFirestoreEmulator,
+  memoryLocalCache,
   persistentLocalCache,
   persistentMultipleTabManager,
 } from "firebase/firestore";
@@ -42,8 +44,12 @@ export const app = initializeApp(firebaseConfig);
 // acquire the cache and save operations stay pending forever, with no
 // visible error. The "multi tab" version correctly coordinates the tabs
 // with each other and avoids this deadlock.
+//
+// In memory only when the browser's IndexedDB doesn't answer (browserStorage.js).
 export const db = initializeFirestore(app, {
-  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+  localCache: WITHOUT_STORAGE
+    ? memoryLocalCache()
+    : persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
 });
 
 if (USE_EMULATOR) {

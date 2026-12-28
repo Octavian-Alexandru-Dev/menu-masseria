@@ -188,6 +188,24 @@ true`, public fields only, cached 5 minutes).
 The site shows at most 4 at a time: events first (nearest date first), then
 offers and notices (most recent `showFrom` first).
 
+## `staffNotes/{id}` (notes for the staff)
+
+Free-text messages between colleagues ("Piatto del giorno: …"), shown at the
+top of Tavoli and inside every table's order (`StaffNotes.jsx`,
+`staffNotesData.js`, rules on what's valid and visible in
+`src/core/staffNotes.js`). Any staff member reads, writes, edits and deletes
+them; nobody else can read them.
+
+| Field | Type | Notes |
+|---|---|---|
+| `text` | string | 1–500 characters, line breaks kept. |
+| `showUntil` | `"YYYY-MM-DD"` \| null | Last service day it's shown ("Solo per oggi"; the service day ends at 5 a.m., Rome time); `null` = until deleted. |
+| `createdAt` / `createdBy` | timestamp / `{ uid, name }` | Set once. |
+| `updatedAt` / `updatedBy` | timestamp / `{ uid, name }` | Last edit: server time and the caller's uid (rules check both). |
+
+Notes expired for more than 7 days are deleted by the first device that
+opens the staff area.
+
 ## `orders/{orderId}`
 
 One document per table order. See `docs/comande-camerieri.md` §4.2 for the
@@ -272,6 +290,8 @@ the UI only — a deliberate trade-off, all staff are trusted personnel.
 `where published == true`), staff read all, only the owner/admins write,
 with the fields and formats above.
 Covered by `tests/firestore-rules.spec.js`.
+
+`staffNotes/{id}`: staff only, any role, with the fields and formats above.
 
 ## Entity relationships
 

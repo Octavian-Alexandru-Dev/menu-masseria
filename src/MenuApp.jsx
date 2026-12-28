@@ -16,6 +16,7 @@
 import React, { useState, useEffect, useCallback, Suspense, lazy } from "react";
 import { doc, onSnapshot, runTransaction } from "firebase/firestore";
 import { db } from "./firebase-db";
+import { storageResponds, restartWithoutStorage } from "./browserStorage";
 import { MENU_DOC_PATH, FALLBACK_STYLE, useUrlState } from "./shared";
 import ClientView from "./ClientView";
 import { getDesktopBridge } from "./desktop";
@@ -26,6 +27,7 @@ const PrintMenu = lazy(() => import("./PrintMenu"));
 const PrintStation = lazy(() => import("./PrintStation"));
 
 const LOAD_ATTEMPT_TIMEOUT_MS = 5000; // timeout for each attempt
+const STORAGE_CHECK_AFTER_MS = 2500; // nothing yet: is the browser's storage hung?
 const MAX_LOAD_ATTEMPTS = 3; // number of automatic retries before the final message
 const SAVE_TIMEOUT_MS = 8000;
 const MAX_MENU_BYTES = 900_000; // Firestore's document limit is 1 MiB
@@ -79,6 +81,15 @@ export default function App() {
     let cancelled = false;
     let unsubscribe = () => {};
     let timeoutId = null;
+    let anyAnswer = false;
+
+    // No answer at all, not even from the local cache: if it's the browser's
+    // IndexedDB that hangs, retrying is useless — reload without it.
+    const storageCheckId = setTimeout(async () => {
+      if (anyAnswer || await storageResponds() || anyAnswer || cancelled) return;
+      console.warn("[menu] IndexedDB non risponde: ricarico senza cache locale.");
+      restartWithoutStorage();
+    }, STORAGE_CHECK_AFTER_MS);
 
     // Each attempt opens its own onSnapshot subscription with a dedicated
     // timeout: if it expires with no data, it closes the subscription and
@@ -102,6 +113,7 @@ export default function App() {
         menuDocRef,
         (snap) => {
           gotAnyData = true;
+          anyAnswer = true;
           clearTimeout(timeoutId);
           if (snap.exists()) {
             const loaded = snap.data();
@@ -140,6 +152,7 @@ export default function App() {
     return () => {
       cancelled = true;
       clearTimeout(timeoutId);
+      clearTimeout(storageCheckId);
       unsubscribe();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
