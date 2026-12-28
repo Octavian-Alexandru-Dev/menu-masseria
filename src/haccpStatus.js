@@ -14,7 +14,7 @@
 // del menù pubblico.
 import { collection, doc, getDoc, getDocs, query, where, Timestamp } from "firebase/firestore";
 import { db } from "./firebase-db";
-import { effectiveControls } from "./haccp/schedule.js";
+import { buildSchedule, effectiveControls, startOfMonth, startOfWeek } from "./haccp/schedule.js";
 import { allRegisters } from "./haccp/registers.js";
 import { reportWindowStart, buildStatusReport, buildStatusReceipt } from "./haccp/statusReport.js";
 import { HACCP_URL } from "./haccpLink";
@@ -44,6 +44,21 @@ export async function loadHaccpStatusLines(now = new Date()) {
     establishment: planDoc?.plan?.establishment?.name || "",
     appUrl: new URL(HACCP_URL).host,
   });
+}
+
+// Le pulizie di oggi dal piano dell'HACCP (stampe automatiche, dailyReportsData.js):
+// quelle del giorno, momento per momento, e quelle della settimana e del mese
+// non ancora fatte. [{ label, items }]
+export async function loadCleaningSections(now = new Date()) {
+  const since = Timestamp.fromDate(new Date(Math.min(startOfWeek(now), startOfMonth(now))));
+  const [planSnap, tasks, cleaningLogs] = await Promise.all([
+    getDoc(doc(db, "settings", "plan")),
+    getDocs(collection(db, "cleaningTasks")).then(docs),
+    getDocs(query(collection(db, "cleaningLogs"), where("recordedAt", ">=", since))).then(docs),
+  ]);
+  const { controls } = effectiveControls(planSnap.exists() ? planSnap.data() : null, tasks);
+  const { sections } = buildSchedule({ controls: controls.filter((c) => c.register === "pulizie"), equipment: [], cleaningLogs, now });
+  return sections.map((s) => ({ label: s.label, items: s.items.filter((i) => i.period === "giorno" || i.status !== "fatto") }));
 }
 
 // Messaggio d'errore della stampa, comprensibile alla cassa.

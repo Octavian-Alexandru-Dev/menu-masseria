@@ -112,7 +112,9 @@ function applyWindowSettings() {
   mainWindow.setKiosk(Boolean(settings.kiosk));
   if (!settings.kiosk) mainWindow.setFullScreen(Boolean(settings.startFullscreen));
   mainWindow.webContents.setZoomFactor(Number(settings.zoomFactor) || 1);
-  app.setLoginItemSettings({ openAtLogin: Boolean(settings.launchAtLogin) });
+  const openAtLogin = Boolean(settings.launchAtLogin);
+  // Only when it changes: macOS refuses it to a program not installed.
+  if (app.getLoginItemSettings().openAtLogin !== openAtLogin) app.setLoginItemSettings({ openAtLogin });
 }
 
 function createMainWindow() {
@@ -224,17 +226,36 @@ ipcMain.on("app:version", (e) => { e.returnValue = app.getVersion(); });
 
 ipcMain.handle("bridge:config", (e) => {
   if (!fromApp(e)) return { ok: false, error: "Origine non autorizzata." };
-  return { ok: true, value: { stationName: settings.stationName } };
+  return { ok: true, value: { stationName: settings.stationName, printing: settings.printing } };
 });
 
-ipcMain.handle("bridge:print", async (e, bytes) => {
+async function printBytes(e, target, bytes) {
   if (!fromApp(e)) return { ok: false, error: "Origine non autorizzata." };
+  if (!settings.printing) return { ok: false, error: "Questo computer non stampa: lo fa la cassa." };
   if (!(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length > MAX_PRINT_BYTES) {
     return { ok: false, error: "Dati di stampa non validi." };
   }
   try {
-    await printer.printRaw(settings.printer, bytes);
+    await printer.printRaw(target, bytes);
     return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
+ipcMain.handle("bridge:print", (e, bytes) => printBytes(e, settings.printer, bytes));
+
+ipcMain.handle("bridge:print-to", (e, target, bytes) => {
+  const { host, port } = target || {};
+  if (!printer.isLocalTarget({ host, port })) return { ok: false, error: "Indirizzo della stampante non valido." };
+  return printBytes(e, { host, port }, bytes);
+});
+
+ipcMain.handle("bridge:discover-printers", async (e) => {
+  if (!fromApp(e)) return { ok: false, error: "Origine non autorizzata." };
+  try {
+    const found = await printer.discover();
+    return { ok: true, value: found.map((p) => ({ ...p, till: p.host === settings.printer.host && p.port === Number(settings.printer.port) })) };
   } catch (err) {
     return { ok: false, error: err.message };
   }
@@ -303,12 +324,12 @@ ipcMain.handle("settings:credentials", (e, action, email, password) => {
 
 ipcMain.handle("settings:save", (e, next) => {
   if (!isSettingsWindow(e)) return { ok: false, errors: ["Non autorizzato."] };
-  const previousUrl = settings.appUrl;
+  const previous = settings;
   const res = store.save(next);
   if (!res.ok) return res;
   settings = res.settings;
   applyWindowSettings();
-  if (settings.appUrl !== previousUrl) { loadApp(); startUpdateChecks(); }
+  if (settings.appUrl !== previous.appUrl || settings.printing !== previous.printing) { loadApp(); startUpdateChecks(); }
   return { ok: true, settings };
 });
 

@@ -19,7 +19,7 @@ export const auth = getAuth(app);
 
 // See firebase-db.js for the meaning of VITE_USE_FIREBASE_EMULATOR.
 if (USE_EMULATOR) {
-  connectAuthEmulator(auth, "http://localhost:9099", { disableWarnings: true });
+  connectAuthEmulator(auth, `http://localhost:${import.meta.env.VITE_EMULATOR_AUTH_PORT || 9099}`, { disableWarnings: true });
 }
 
 // A second Firebase app just for creating staff accounts (MenuSettings >
@@ -32,7 +32,7 @@ function getCreatorAuth() {
   if (!creatorAuth) {
     const creatorApp = getApps().find((a) => a.name === CREATOR_APP) || initializeApp(firebaseConfig, CREATOR_APP);
     creatorAuth = initializeAuth(creatorApp, { persistence: inMemoryPersistence });
-    if (USE_EMULATOR) connectAuthEmulator(creatorAuth, "http://localhost:9099", { disableWarnings: true });
+    if (USE_EMULATOR) connectAuthEmulator(creatorAuth, `http://localhost:${import.meta.env.VITE_EMULATOR_AUTH_PORT || 9099}`, { disableWarnings: true });
   }
   return creatorAuth;
 }

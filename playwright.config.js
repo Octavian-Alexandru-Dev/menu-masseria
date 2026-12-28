@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { APP_PORT, APP_URL } from "./tests/helpers/appUrl.js";
+import { AUTH_PORT, FIRESTORE_PORT } from "./tests/helpers/emulatorPorts.js";
 import { STAGES } from "./tests/stages.js";
 
 // L'intera suite gira contro gli emulatori Firebase locali (Docker), mai
@@ -44,6 +45,8 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       VITE_USE_FIREBASE_EMULATOR: "true",
+      VITE_EMULATOR_FIRESTORE_PORT: String(FIRESTORE_PORT),
+      VITE_EMULATOR_AUTH_PORT: String(AUTH_PORT),
       VITE_FIREBASE_API_KEY: "demo-key",
       VITE_FIREBASE_PROJECT_ID: "demo-masseria-test",
       // Azzerate esplicitamente: senza questo, Vite le leggerebbe comunque

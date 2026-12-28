@@ -30,7 +30,7 @@ const PHONE_STAFF = ["haccp-link", "assistant-link", "assistant-widget", "phone-
 const FLOOR = ["seating", "floor-plan", "till-sala"];
 const SALA = ["quick-notes", "repeat-order", "waiter-order", "phone-app", "reservations", "receipt-printing", "till-sala"];
 const MENU_ADMIN = ["quick-notes", "ordering-options", "menu-edit", "menu-settings", "admin-menu-costs", "phone-app", "till-sala"];
-const PRINTING = ["receipt-printing", "escpos", "haccp-print", "waiter-order", "till-sala", "desktop-client"];
+const PRINTING = ["receipt-printing", "escpos", "haccp-print", "auto-print", "waiter-order", "till-sala", "desktop-client"];
 const TILL = ["till-client", "till-sala", "desktop-client"];
 
 export const SPECS_BY_FILE = {
@@ -81,7 +81,7 @@ export const SPECS_BY_FILE = {
   "src/statsData.js": ["stats-dashboard", "till-sala"],
   "src/TillMenu.jsx": MENU_ADMIN,
   "src/MenuSettings.jsx": [...MENU_ADMIN, "owner-claim", "site-news", "floor-plan"],
-  "src/settings/": [...MENU_ADMIN, "owner-claim", "site-news", "floor-plan", "haccp-print", "print-menu"],
+  "src/settings/": [...MENU_ADMIN, "owner-claim", "site-news", "floor-plan", "haccp-print", "auto-print", "print-menu"],
   "src/core/menuTranslations.js": ["menu-settings"],
   "src/menuEdit.js": MENU_ADMIN,
   "src/core/menuEdit.js": [...MENU_ADMIN, "bot-contract"],
@@ -97,6 +97,12 @@ export const SPECS_BY_FILE = {
   "src/PrintStation.jsx": PRINTING,
   "src/escpos.js": PRINTING,
   "src/kitchenTicket.js": PRINTING,
+  // Stampe automatiche e stampanti.
+  "src/core/printTimes.js": ["auto-print", "haccp-print", "till-sala"],
+  "src/core/printers.js": ["auto-print", "till-sala"], "src/printersData.js": ["auto-print", "till-sala", "firestore-rules"],
+  "src/core/printSchedules.js": ["auto-print", "till-sala"], "src/printSchedulesData.js": ["auto-print", "till-sala", "firestore-rules"],
+  "src/core/dailyReports.js": ["auto-print", "till-sala"], "src/dailyReportsData.js": ["auto-print", "till-sala"],
+  "src/core/monthPrint.js": ["auto-print", "till-sala"], "src/usePrintSchedules.js": ["auto-print", "till-sala"],
   // Scontrino dello stato HACCP (copie dei moduli dell'HACCP in src/haccp/).
   "src/haccpPrint.js": ["haccp-print", "till-sala", "firestore-rules"],
   "src/haccpPrintTimes.js": ["haccp-print", "till-sala"],

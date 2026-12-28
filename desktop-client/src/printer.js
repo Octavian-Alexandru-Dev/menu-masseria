@@ -152,4 +152,12 @@ async function discover({ port = 9100, onProgress } = {}) {
   return results;
 }
 
-module.exports = { getStatus, printRaw, testPageBytes, discover };
+// The web app may ask to print only on the restaurant's own network: same rule
+// as isLocalAddress in its src/core/printers.js.
+function isLocalTarget({ host, port }) {
+  if (!net.isIPv4(String(host)) || !Number.isInteger(port) || port < 1 || port > 65535) return false;
+  const [a, b] = host.split(".").map(Number);
+  return a === 10 || a === 127 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+}
+
+module.exports = { isLocalTarget, getStatus, printRaw, testPageBytes, discover };

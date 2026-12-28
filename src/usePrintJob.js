@@ -28,7 +28,7 @@ function statusText(job, slow, enqueueError) {
       return slow
         ? { text: "La stampa si è interrotta (programma della cassa chiuso?). Riprova.", tone: "error" }
         : { text: "Stampa in corso alla cassa…", tone: "info" };
-    case "printed": return { text: "Stampato alla cassa", tone: "ok" };
+    case "printed": return { text: job.printerName ? `Stampato su «${job.printerName}»` : "Stampato alla cassa", tone: "ok" };
     case "expired": return { text: "Richiesta scaduta: nessuna cassa l'ha stampata.", tone: "error" };
     case "error": return { text: `Stampa non riuscita: ${job.error || "errore sconosciuto"}`, tone: "error" };
     default: return { text: "", tone: "info" };

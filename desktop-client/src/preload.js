@@ -14,6 +14,10 @@ contextBridge.exposeInMainWorld("mdpDesktop", {
   version: ipcRenderer.sendSync("app:version"),
   getConfig: () => call("bridge:config"),
   printRaw: (bytes) => call("bridge:print", bytes),
+  // Another printer of the restaurant ({ host, port }: core/printers.js of the
+  // web app) and the search for the ones on the network. Since client 1.6.0.
+  printTo: (target, bytes) => call("bridge:print-to", target, bytes),
+  discoverPrinters: () => call("bridge:discover-printers"),
   openSettings: () => ipcRenderer.send("bridge:open-settings"),
   reloadApp: () => ipcRenderer.send("bridge:reload"),
   toggleKeyboard: () => call("bridge:keyboard"),

@@ -8,6 +8,7 @@
 // processo: chi accedeva per ultimo decideva l'account di tutti, e una
 // pulizia del menù — che può scrivere solo l'amministratore — falliva o no a
 // seconda dell'ordine dei test nel worker.)
+import { AUTH_URL, FIRESTORE_PORT } from "./emulatorPorts.js";
 import { initializeApp, getApps } from "firebase/app";
 import { getAuth, connectAuthEmulator, signInWithEmailAndPassword } from "firebase/auth";
 import { getFirestore, connectFirestoreEmulator } from "firebase/firestore";
@@ -22,8 +23,8 @@ export function dbAs(account) {
     const app = getApps().find((a) => a.name === name) || initializeApp({ apiKey: "demo-key", projectId: "demo-masseria-test" }, name);
     const auth = getAuth(app);
     const db = getFirestore(app);
-    connectAuthEmulator(auth, "http://localhost:9099", { disableWarnings: true });
-    connectFirestoreEmulator(db, "localhost", 8080);
+    connectAuthEmulator(auth, AUTH_URL, { disableWarnings: true });
+    connectFirestoreEmulator(db, "localhost", FIRESTORE_PORT);
     const ready = signInWithEmailAndPassword(auth, account.email, account.password).then(() => db);
     // Un accesso fallito non resta in memoria: il prossimo helper riprova.
     ready.catch(() => sessions.delete(account.email));

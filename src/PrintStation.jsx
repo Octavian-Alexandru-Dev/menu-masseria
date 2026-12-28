@@ -8,7 +8,13 @@
 //
 // Also prints the "Stato dei registri HACCP" ticket (jobs of type "haccp",
 // src/haccpStatus.js) and queues it by itself at the time chosen in
-// Impostazioni › Stampa stato HACCP (haccpPrint.js, useHaccpAutoPrint).
+// Impostazioni › Stampa stato HACCP (haccpPrint.js, useHaccpAutoPrint), and
+// the automatic prints of Impostazioni › Stampe automatiche
+// (usePrintSchedules.js, jobs of type "report").
+//
+// Each job goes to its own printer (core/printers.js): the till's, or one of
+// those registered in Impostazioni › Stampanti, which the client (≥ 1.6.0)
+// reaches on the restaurant's network.
 //
 // The menu only offers what the installed client supports: a till still on
 // an older client version (bridge without toggleKeyboard/setFullscreen/
@@ -22,11 +28,14 @@ import { canCloseTill, closeTill } from "./closeTill";
 import UpdateBanner from "./UpdateBanner";
 import { useStaffSession, tillLogout } from "./staffSession";
 import { getDesktopBridge } from "./desktop";
-import { buildReceipt, buildKitchenTicket, buildHaccpStatusTicket, buildProspettoTicket, buildRoomTicket, grayToMonoBitmap, LOGO_WIDTH_DOTS } from "./escpos";
+import { buildReceipt, buildKitchenTicket, buildHaccpStatusTicket, buildPrinterTestTicket, buildProspettoTicket, buildReportTickets, buildRoomTicket, grayToMonoBitmap, LOGO_WIDTH_DOTS } from "./escpos";
 import {
   subscribePendingPrintJobs, claimPrintJob, finishPrintJob, expirePrintJob,
   isPrintJobExpired, purgeOldPrintJobs, enqueueHaccpStatusPrint,
 } from "./printJobs";
+import { subscribePrinters } from "./printersData";
+import { usePrintSchedules } from "./usePrintSchedules";
+import { printerFor } from "./core/printers.js";
 import { subscribeHaccpPrint, autoPrintDue, claimAutoPrintDay, dayKey } from "./haccpPrint";
 
 // Bytes of the HACCP status ticket, read from the registers right now.
@@ -114,13 +123,42 @@ export function loadReceiptLogo() {
   return logoPromise;
 }
 
-// Payload → bytes, per tipo di stampa (l'HACCP non ha payload: haccpTicketBytes).
+// Payload → bytes, per tipo di stampa. HACCP e stampe automatiche leggono i
+// dati adesso: se non riescono, la stampante non c'entra.
 const BYTES_BY_TYPE = {
   receipt: async (payload) => buildReceipt(payload, { logo: await loadReceiptLogo() }),
   kitchen: buildKitchenTicket,
   prospetto: buildProspettoTicket,
   room: buildRoomTicket,
+  haccp: haccpTicketBytes,
+  report: async (payload) => buildReportTickets(await (await import("./dailyReportsData")).loadReportTickets(payload)),
+  test: buildPrinterTestTicket,
 };
+
+// Alla stampante della cassa, o a un'altra del locale. Un client vecchio
+// conosce solo la sua: meglio dirlo che stampare nel posto sbagliato.
+async function sendToPrinter(bridge, printer, bytes) {
+  if (!printer) return bridge.printRaw(bytes);
+  if (typeof bridge.printTo !== "function") throw new Error(`Per stampare su «${printer.name}» il programma della cassa va aggiornato.`);
+  try {
+    return await bridge.printTo({ host: printer.host, port: printer.port }, bytes);
+  } catch (err) {
+    throw new Error(`«${printer.name}»: ${(err && err.message) || err}`);
+  }
+}
+
+// Le stampanti registrate, sempre aggiornate. ready: la prima lettura è
+// arrivata (o fallita): prima non si sa dove mandare le stampe.
+function watchPrinters() {
+  const state = { list: [] };
+  state.ready = new Promise((resolve) => {
+    state.stop = subscribePrinters((list) => { state.list = list; resolve(); }, (err) => {
+      console.error("[print] Stampanti non lette, uso quella della cassa:", err);
+      resolve();
+    });
+  });
+  return state;
+}
 
 function usePrintStation(bridge, active) {
   const [state, setState] = useState({ phase: "idle", lastError: null, printedCount: 0 });
@@ -132,6 +170,7 @@ function usePrintStation(bridge, active) {
     let cancelled = false;
     let stationName = "Cassa";
     bridge.getConfig().then((cfg) => { if (cfg?.stationName) stationName = cfg.stationName; }).catch(() => {});
+    const printers = watchPrinters();
     purgeOldPrintJobs().catch((err) => console.error("[print] Pulizia vecchie stampe fallita:", err));
 
     const processJob = async (job) => {
@@ -146,24 +185,23 @@ function usePrintStation(bridge, active) {
       });
       if (!won) return;
       setState((s) => ({ ...s, phase: "printing" }));
-      // HACCP ticket: the registers are read first. If that fails the
-      // printer is fine, so the error stays on the job (shown where the
-      // print was asked) and the station doesn't turn red.
-      let haccpBytes = null;
-      if (job.type === "haccp") {
-        try {
-          haccpBytes = await haccpTicketBytes();
-        } catch (err) {
-          console.error("[print] Scontrino HACCP non preparato:", err);
-          await finishPrintJob(job.id, err.message || String(err)).catch(() => {});
-          setState((s) => ({ ...s, phase: "idle" }));
-          return;
-        }
+      // Not prepared (e.g. the HACCP registers can't be read): the printer is
+      // fine, so the error stays on the job (shown where the print was asked)
+      // and the station doesn't turn red.
+      let bytes;
+      try {
+        bytes = await (BYTES_BY_TYPE[job.type] || BYTES_BY_TYPE.receipt)(job.payload);
+      } catch (err) {
+        console.error("[print] Stampa non preparata:", err);
+        await finishPrintJob(job.id, (err && err.message) || String(err)).catch(() => {});
+        setState((s) => ({ ...s, phase: "idle" }));
+        return;
       }
       try {
-        const bytes = haccpBytes || await (BYTES_BY_TYPE[job.type] || BYTES_BY_TYPE.receipt)(job.payload);
-        await bridge.printRaw(bytes);
-        await finishPrintJob(job.id, null);
+        await printers.ready;
+        const printer = printerFor(printers.list, job);
+        await sendToPrinter(bridge, printer, bytes);
+        await finishPrintJob(job.id, null, printer?.name || null);
         setState((s) => ({ phase: "idle", lastError: null, printedCount: s.printedCount + 1 }));
       } catch (err) {
         const message = (err && err.message) || String(err) || "Errore sconosciuto";
@@ -191,18 +229,32 @@ function usePrintStation(bridge, active) {
       setState((s) => ({ ...s, phase: "error", lastError: "Impossibile leggere la coda di stampa." }));
     });
 
-    return () => { cancelled = true; unsubscribe(); };
+    return () => { cancelled = true; unsubscribe(); printers.stop(); };
   }, [bridge, active]);
 
   return state;
 }
 
+// Does this computer print? Not one that only opens the app (e.g. a Mac at
+// home): it would take the prints meant for the till. null until known.
+function usePrintsHere(bridge) {
+  const [prints, setPrints] = useState(null);
+  useEffect(() => {
+    let gone = false;
+    bridge.getConfig().then((c) => c?.printing !== false, () => true).then((v) => { if (!gone) setPrints(v); });
+    return () => { gone = true; };
+  }, [bridge]);
+  return prints;
+}
+
 export default function PrintStation() {
   const bridge = getDesktopBridge();
   const session = useStaffSession();
-  const active = session.status === "ready";
+  const printsHere = usePrintsHere(bridge);
+  const active = session.status === "ready" && printsHere === true;
   const station = usePrintStation(bridge, active);
   useHaccpAutoPrint(active);
+  usePrintSchedules(active);
   const [menuOpen, setMenuOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(null);
   const [actionError, setActionError] = useState(null);
@@ -248,7 +300,9 @@ export default function PrintStation() {
   };
 
   const dot = !active ? "#9a9a9a" : station.phase === "error" ? "#c0392b" : station.phase === "printing" ? "#d68910" : "#2e8b57";
-  const label = !active
+  const label = printsHere === false
+    ? "Questo computer non stampa: lo fa la cassa del locale"
+    : !active
     ? "Stampante non attiva: serve il login"
     : station.phase === "error"
       ? `Stampante: errore — ${station.lastError}`

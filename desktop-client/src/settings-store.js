@@ -11,7 +11,10 @@ const DEFAULTS = {
   appUrl: "https://menu.masseria-della-piana.it/?area=staff",
   printer: { host: "192.168.1.164", port: 9100 },
   stationName: "Cassa",
-  startFullscreen: true,
+  // Only the till in the restaurant prints: it takes every print of the queue.
+  // On a Mac the program is for managing from elsewhere, so it starts off.
+  printing: process.platform === "win32",
+  startFullscreen: process.platform === "win32",
   kiosk: false,
   zoomFactor: 1,
   launchAtLogin: false,

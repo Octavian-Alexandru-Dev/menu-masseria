@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { Printer, Check } from "lucide-react";
-import { TillButton, SidePanel, SectionTitle, SwitchRow, Segmented, Notice, Stepper, ToggleGroup, PrintStatusLine } from "../TillUi";
-import { WEEKDAYS, subscribeHaccpPrint, saveHaccpPrint, nextPrintAt, describePrintAt } from "../haccpPrint";
+import { TillButton, SidePanel, SectionTitle, SwitchRow, Notice, PrintStatusLine } from "../TillUi";
+import { subscribeHaccpPrint, saveHaccpPrint, nextPrintAt, describePrintAt } from "../haccpPrint";
 import { enqueueHaccpStatusPrint } from "../printJobs";
 import { usePrintJob } from "../usePrintJob";
 import { PanelHeader } from "./SettingsUi";
-
-const MINUTES = [0, 15, 30, 45].map((m) => ({ value: m, label: `:${String(m).padStart(2, "0")}` }));
+import PrintTiming from "./PrintTiming";
 
 const sameDays = (a, b) => [...a].sort().join() === [...b].sort().join();
 
@@ -29,8 +28,6 @@ export default function HaccpPrintPanel({ t, onBack, sheet }) {
   }), []);
 
   const set = (key) => (value) => { setNotice(null); setValues((v) => ({ ...v, [key]: value })); };
-  const [hour, minute] = values ? values.time.split(":").map(Number) : [11, 30];
-  const setTime = (h, m) => set("time")(`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`);
   const changed = values && config && (values.enabled !== config.enabled || values.time !== config.time || !sameDays(values.days, config.days));
   const next = config ? nextPrintAt(config, new Date()) : null;
 
@@ -65,14 +62,7 @@ export default function HaccpPrintPanel({ t, onBack, sheet }) {
         <div style={{ display: "grid", gap: 16, paddingTop: 6 }}>
           <SwitchRow t={t} label="Stampa automatica" checked={values.enabled} onChange={set("enabled")}
             description="Nei giorni e all'ora scelti la cassa stampa lo stato dei registri HACCP: cosa è stato compilato, cosa manca, gli ultimi 30 giorni. Se a quell'ora è spenta, lo stampa appena si accende, una volta sola." />
-          <SectionTitle t={t}>Giorni</SectionTitle>
-          <ToggleGroup t={t} label="Giorni" options={WEEKDAYS} values={values.days} onChange={set("days")} />
-          <SectionTitle t={t}>Ora</SectionTitle>
-          <Stepper t={t} label="Ora" value={hour} min={0} onChange={(h) => setTime(Math.min(23, h), minute)} />
-          <div style={{ display: "grid", gap: 6 }}>
-            <span style={{ fontSize: 15, fontWeight: 600, color: t.inkSoft }}>Minuti</span>
-            <Segmented t={t} label="Minuti" value={minute} onChange={(m) => setTime(hour, m)} options={MINUTES} />
-          </div>
+          <PrintTiming t={t} days={values.days} time={values.time} onDays={set("days")} onTime={set("time")} />
           <div data-testid="haccp-next-print" style={{ fontSize: 16, lineHeight: 1.4 }}>
             {next ? <>Prossima stampa: <strong>{describePrintAt(next)}</strong></> : "Nessuna stampa automatica."}
             {changed && <span style={{ color: t.inkSoft }}> (le modifiche valgono dopo «Salva»)</span>}

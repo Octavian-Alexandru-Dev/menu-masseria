@@ -14,6 +14,7 @@
 // dashes wrapped as 42 + 6), i.e. ~512 printable dots on 80mm paper.
 import site from "../site.config.js";
 import { drawRoom } from "./core/roomPrint.js";
+import { drawMonth } from "./core/monthPrint.js";
 
 export const RECEIPT_COLUMNS = 42;
 export const PAPER_WIDTH_DOTS = 512;
@@ -443,4 +444,82 @@ export function buildRoomTicket(payload, { columns = RECEIPT_COLUMNS } = {}) {
   line(payload.printedLabel || "");
   raw(ESC, 0x45, 0, 0x0a, GS, 0x56, 0x42, 0x00);
   return Uint8Array.from(out);
+}
+
+// Elenco delle stampe automatiche (core/dailyReports.js): prenotazioni, pulizie,
+// cose da fare. Righe grandi da leggere in piedi; `box`: la casella da spuntare.
+export function buildListTicket(payload, { columns = RECEIPT_COLUMNS } = {}) {
+  const out = [];
+  const raw = (...bytes) => out.push(...bytes);
+  const line = (s = "") => raw(...encodeText(s + "\n"));
+  const size = (w, h) => raw(GS, 0x21, ((w - 1) << 4) | (h - 1));
+  const rule = () => { size(1, 1); line("-".repeat(columns)); };
+
+  raw(ESC, 0x40, ESC, 0x74, CP858_ESC_T, ESC, 0x45, 1, ESC, 0x61, 1);
+  size(2, 2);
+  line(payload.title);
+  size(1, 2);
+  line(payload.subtitle);
+  if (payload.total) line(payload.total);
+  raw(ESC, 0x61, 0);
+  if (payload.groups.length === 0) {
+    rule();
+    size(1, 2);
+    for (const s of wrapText(payload.empty, columns)) line(s);
+  }
+  for (const g of payload.groups) {
+    rule();
+    if (g.name) {
+      size(1, 2);
+      const count = g.count ? String(g.count) : "";
+      line(g.name.toUpperCase().padEnd(columns - count.length) + count);
+    }
+    for (const r of g.rows) {
+      const head = `${r.box ? (r.done ? "[X] " : "[ ] ") : ""}${r.head ? `${r.head}  ` : ""}`;
+      size(1, 2);
+      wrapText(r.text, columns - head.length).forEach((s, i) => line((i === 0 ? head : " ".repeat(head.length)) + s));
+      size(1, 1);
+      for (const note of r.notes || []) for (const s of wrapText(note, columns - head.length)) line(" ".repeat(head.length) + s);
+    }
+  }
+  rule();
+  raw(ESC, 0x61, 1);
+  line(payload.printedLabel || "");
+  raw(ESC, 0x45, 0, 0x0a, GS, 0x56, 0x42, 0x00);
+  return Uint8Array.from(out);
+}
+
+// Il calendario del mese (core/monthPrint.js), disegnato largo quanto la carta.
+export function buildMonthTicket(payload, { columns = RECEIPT_COLUMNS } = {}) {
+  const out = [];
+  const raw = (...bytes) => out.push(...bytes);
+  const line = (s = "") => raw(...encodeText(s + "\n"));
+  raw(ESC, 0x40, ESC, 0x74, CP858_ESC_T, ESC, 0x45, 1, ESC, 0x61, 1, GS, 0x21, 0x11);
+  for (const s of wrapText(payload.title, Math.floor(columns / 2))) line(s);
+  raw(GS, 0x21, 0x01);
+  line(payload.people > 0 ? `${payload.people} PERSONE PRENOTATE` : "NESSUNA PRENOTAZIONE");
+  raw(GS, 0x21, 0x00, ESC, 0x61, 0);
+  for (const byte of logoRasterCommands(drawMonth(payload, PAPER_WIDTH_DOTS).image())) out.push(byte);
+  raw(ESC, 0x61, 1);
+  line("Persone: P pranzo, C cena, + senza orario");
+  line(payload.printedLabel || "");
+  raw(ESC, 0x45, 0, 0x0a, GS, 0x56, 0x42, 0x00);
+  return Uint8Array.from(out);
+}
+
+// «Prova» di una stampante registrata (core/printers.js).
+export const buildPrinterTestTicket = ({ name, printedLabel }) => buildListTicket({
+  title: "PROVA", subtitle: name, groups: [], empty: "Se leggi questo scontrino la stampante funziona.", printedLabel,
+});
+
+// I fogli delle stampe automatiche: `ticket` in core/dailyReports.js.
+const REPORT_TICKETS = { list: buildListTicket, month: buildMonthTicket, room: buildRoomTicket, prospetto: buildProspettoTicket };
+
+/** Più scontrini in una stampa sola, ognuno tagliato. */
+export function buildReportTickets(tickets) {
+  const parts = tickets.map(({ ticket, payload }) => REPORT_TICKETS[ticket](payload));
+  const out = new Uint8Array(parts.reduce((s, p) => s + p.length, 0));
+  let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
 }

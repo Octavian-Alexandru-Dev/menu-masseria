@@ -6,6 +6,7 @@
 //
 // Uso: npm run seed:emulator (richiede gli emulatori già avviati, vedi
 // npm run emulators:up).
+import { AUTH_URL, FIRESTORE_PORT, FIRESTORE_URL } from "../tests/helpers/emulatorPorts.js";
 import { initializeApp } from "firebase/app";
 import { getAuth, connectAuthEmulator, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth";
 import { getFirestore, connectFirestoreEmulator, doc, setDoc, Timestamp } from "firebase/firestore";
@@ -14,8 +15,8 @@ const PROJECT_ID = "demo-masseria-test";
 const app = initializeApp({ apiKey: "demo-key", projectId: PROJECT_ID });
 const auth = getAuth(app);
 const db = getFirestore(app);
-connectAuthEmulator(auth, "http://localhost:9099", { disableWarnings: true });
-connectFirestoreEmulator(db, "localhost", 8080);
+connectAuthEmulator(auth, AUTH_URL, { disableWarnings: true });
+connectFirestoreEmulator(db, "localhost", FIRESTORE_PORT);
 
 export const SEED_ACCOUNTS = {
   // Il proprietario (unico, config/owner — vedi firestore.rules): aggiunge e
@@ -230,7 +231,7 @@ async function seedTestOrders(uids) {
 // col ruolo di proprietario), che ignorano le regole (solo in locale — sul
 // progetto reale il primo admin si crea a mano, vedi GUIDA.md).
 async function setDocAsOwner(path, fields) {
-  const url = `http://localhost:8080/v1/projects/${PROJECT_ID}/databases/(default)/documents/${path}`;
+  const url = `${FIRESTORE_URL}/v1/projects/${PROJECT_ID}/databases/(default)/documents/${path}`;
   const value = (v) => (typeof v === "number" ? { integerValue: String(v) } : { stringValue: v });
   const body = { fields: Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, value(v)])) };
   const res = await fetch(url, { method: "PATCH", headers: { Authorization: "Bearer owner", "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -257,7 +258,7 @@ async function seedMenuViews() {
   // relative al giorno in cui è stata esportata, che con il passare dei giorni
   // cadrebbero dentro il periodo controllato dai test e ne cambierebbero i
   // totali. Oggi compreso: lo incrementano solo i test.
-  const base = `http://localhost:8080/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
+  const base = `${FIRESTORE_URL}/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
   const res = await withRetry(() => fetch(`${base}/menuViews?pageSize=1000`, { headers: { Authorization: "Bearer owner" } }));
   const { documents = [] } = await res.json();
   for (const { name } of documents) {

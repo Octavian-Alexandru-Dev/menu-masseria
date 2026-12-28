@@ -54,6 +54,7 @@ test.beforeAll(async () => {
     printer: { host: "127.0.0.1", port: printer.port },
     stationName: "Cassa smoke test",
     startFullscreen: false,
+    printing: true, // su un Mac parte spenta
   }));
   const require = createRequire(path.join(CLIENT_DIR, "package.json"));
   // ELECTRON_RUN_AS_NODE (impostata ad es. dai terminali di VS Code, che è
@@ -111,6 +112,42 @@ test("il client carica la web app, espone il bridge e stampa un preconto inviato
   expect(receipt, "byte arrivati alla stampante").toBeTruthy();
   expect(receipt).toContain("Bruschetta");
   expect(receipt.endsWith("\x1dVB\x00")).toBe(true);
+});
+
+test("un computer che non stampa (com'è di suo un Mac): la spunta nelle impostazioni ferma ogni stampa, e si riaccende", async () => {
+  const till = await app.firstWindow();
+  const send = () => till.evaluate(() => globalThis.mdpDesktop.printRaw(new TextEncoder().encode("X")).then(() => "ok", (e) => e.message));
+  const setPrinting = async (on) => {
+    const opened = app.waitForEvent("window");
+    await till.evaluate(() => globalThis.mdpDesktop.openSettings());
+    const settings = await opened;
+    await settings.getByRole("checkbox", { name: /^Questo computer stampa/ }).setChecked(on);
+    await settings.getByRole("button", { name: "Salva", exact: true }).click();
+    await expect(settings.locator("#save-msg")).toHaveText("Impostazioni salvate.");
+    await settings.close();
+  };
+  await setPrinting(false);
+  await expect(till.getByRole("button", { name: /Questo computer non stampa/ })).toBeVisible({ timeout: 20_000 });
+  expect(await send()).toContain("Questo computer non stampa");
+  await setPrinting(true);
+  await expect(till.getByRole("button", { name: /stampante: pronta/i })).toBeVisible({ timeout: 20_000 });
+});
+
+test("un'altra stampante della rete: i byte arrivano a lei e non a quella della cassa; un indirizzo di fuori è rifiutato", async () => {
+  const till = await app.firstWindow();
+  const kitchen = await startFakePrinter();
+  try {
+    const before = printer.jobs.length;
+    const send = (target) => till.evaluate((to) => globalThis.mdpDesktop.printTo(to, new TextEncoder().encode("PROVA CUCINA")).then(() => "ok", (e) => e.message), target);
+    expect(await send({ host: "127.0.0.1", port: kitchen.port })).toBe("ok");
+    await expect.poll(() => kitchen.jobs.some((b) => b.toString("latin1").includes("PROVA CUCINA"))).toBe(true);
+    expect(printer.jobs.length).toBe(before);
+    expect(await send({ host: "8.8.8.8", port: 9100 })).toContain("Indirizzo della stampante non valido");
+    expect(await send(null)).toContain("Indirizzo della stampante non valido");
+    expect(await till.evaluate(() => typeof globalThis.mdpDesktop.discoverPrinters)).toBe("function");
+  } finally {
+    kitchen.server.close();
+  }
 });
 
 test("il menu Cassa apre le impostazioni native, con verifica stato e stampa di prova", async () => {

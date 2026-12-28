@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { AUTH_URL, FIRESTORE_PORT } from "./helpers/emulatorPorts.js";
 import { initializeApp } from "firebase/app";
 import { getAuth, connectAuthEmulator, signInWithEmailAndPassword, createUserWithEmailAndPassword } from "firebase/auth";
 import { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, increment, Timestamp, writeBatch, serverTimestamp } from "firebase/firestore";
@@ -17,8 +18,8 @@ async function as(account) {
     const app = initializeApp({ apiKey: "demo-key", projectId: "demo-masseria-test" }, `rules-${account.email}`);
     const auth = getAuth(app);
     const db = getFirestore(app);
-    connectAuthEmulator(auth, "http://localhost:9099", { disableWarnings: true });
-    connectFirestoreEmulator(db, "localhost", 8080);
+    connectAuthEmulator(auth, AUTH_URL, { disableWarnings: true });
+    connectFirestoreEmulator(db, "localhost", FIRESTORE_PORT);
     apps.set(account.email, { auth, db });
   }
   const { auth, db } = apps.get(account.email);
@@ -33,7 +34,7 @@ async function as(account) {
 function anonymousDb() {
   const app = initializeApp({ apiKey: "demo-key", projectId: "demo-masseria-test" }, `rules-anon-${Date.now()}-${Math.random()}`);
   const db = getFirestore(app);
-  connectFirestoreEmulator(db, "localhost", 8080);
+  connectFirestoreEmulator(db, "localhost", FIRESTORE_PORT);
   return db;
 }
 
@@ -170,6 +171,27 @@ test("stampa stato HACCP: la legge tutto il personale, la imposta solo un ammini
   // Il giorno stampato: solo data e ora del server, da chiunque del personale.
   await denied(setDoc(doc(waiterDb, "config", "haccpPrintRun"), { day: "1999-01-01", at: Timestamp.now() }));
   await denied(setDoc(doc(waiterDb, "config", "haccpPrintRun"), { day: "1999-01-01", at: serverTimestamp(), by: "x" }));
+});
+
+test("stampanti e stampe automatiche: le legge il personale, le cambia un amministratore; il giorno stampato solo con l'ora del server", async () => {
+  const { db: waiterDb } = await as(TEST_WAITER);
+  const { db: strangerDb } = await as(TEST_NO_ROLE);
+  const { db } = await as(TEST_ADMIN);
+  for (const [name, field] of [["printers", "printers"], ["printSchedules", "schedules"]]) {
+    await getDoc(doc(waiterDb, "config", name));
+    await denied(setDoc(doc(waiterDb, "config", name), { [field]: [] }));
+    await denied(getDoc(doc(strangerDb, "config", name)));
+    await denied(setDoc(doc(db, "config", name), { [field]: "x" }));
+    await denied(setDoc(doc(db, "config", name), { [field]: [], extra: 1 }));
+    await denied(setDoc(doc(db, "config", name), { [field]: Array.from({ length: 21 }, (_, i) => ({ id: String(i) })) }));
+  }
+  // (La scrittura valida dell'admin la copre tests/auto-print.spec.js.)
+  const run = (who, data) => setDoc(doc(who, "printRuns", "regole"), data);
+  await run(waiterDb, { day: "1999-01-01", at: serverTimestamp() });
+  await denied(run(waiterDb, { day: "1999-01-01", at: Timestamp.now() }));
+  await denied(run(waiterDb, { day: "ieri", at: serverTimestamp() }));
+  await denied(run(waiterDb, { day: "1999-01-01", at: serverTimestamp(), by: "x" }));
+  await denied(run(strangerDb, { day: "1999-01-01", at: serverTimestamp() }));
 });
 
 test("piantina: la sala standard la cambia solo un amministratore; gli spostamenti del giorno tutto il personale, con ora e autore veri", async () => {

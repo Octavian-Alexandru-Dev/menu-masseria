@@ -7,9 +7,9 @@ services:
       context: .
       dockerfile: Dockerfile.emulator
     ports:
-      - "8080:8080" # Firestore
-      - "9099:9099" # Auth
-      - "4000:4000" # Emulator UI
+      - "${MDP_FIRESTORE_PORT:-8080}:8080" # Firestore (altre porte: tests/helpers/emulatorPorts.js)
+      - "${MDP_AUTH_PORT:-9099}:9099" # Auth
+      - "${MDP_UI_PORT:-4000}:4000" # Emulator UI
     healthcheck:
       test: ["CMD", "sh", "-c", "curl -f http://localhost:8080 && curl -f http://localhost:9099"]
       interval: 2s

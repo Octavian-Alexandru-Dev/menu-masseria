@@ -22,7 +22,8 @@ function set(patch) {
 
 function init(listener) {
   onChange = listener;
-  if (!app.isPackaged) {
+  // On macOS an update needs an app signed with an Apple certificate.
+  if (!app.isPackaged || process.platform !== "win32") {
     set({ status: "dev" });
     return;
   }

@@ -25,7 +25,7 @@ function showSavedLogin(email) {
 
 function showUpdate(u) {
   const texts = {
-    dev: "Versione di sviluppo: aggiornamenti automatici disattivati.",
+    dev: "Su questo computer il programma non si aggiorna da solo (l'interfaccia sì).",
     idle: "",
     checking: "Controllo aggiornamenti…",
     "up-to-date": "Il programma è aggiornato.",
@@ -52,6 +52,7 @@ async function init() {
   $("autoLogin").checked = s.autoLogin;
   showSavedLogin(info.savedEmail);
   showUpdate(info.update);
+  $("printing").checked = s.printing;
   $("stationName").value = s.stationName;
   $("appUrl").value = s.appUrl;
   $("version").textContent = `Versione ${info.version} · Electron ${info.electron}`;
@@ -112,6 +113,7 @@ $("btn-save").addEventListener("click", (e) => busy(e.target, async () => {
     launchAtLogin: $("launchAtLogin").checked,
     keyboardMode: $("keyboardMode").value,
     autoLogin: $("autoLogin").checked,
+    printing: $("printing").checked,
     stationName: $("stationName").value.trim() || "Cassa",
     appUrl: $("appUrl").value.trim(),
   });

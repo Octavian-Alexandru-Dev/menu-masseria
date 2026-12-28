@@ -4,7 +4,8 @@
 // before. See docs/stampa-scontrini.md for the full API contract.
 //
 //   version              shell version string
-//   getConfig()          → Promise<{ stationName }>
+//   getConfig()          → Promise<{ stationName, printing }>; printing: false
+//                          = this computer never prints (since 1.6.0)
 //   printRaw(bytes)      → Promise<void>, rejects with a readable message
 //   openSettings()       opens the native printer/app settings window
 //   onUpdateAvailable(cb) → unsubscribe; cb fires when a newer web app
@@ -31,6 +32,13 @@
 //                          confirmed in the settings window. Its presence
 //                          also hides every "Esci" button in the web app
 //                          (staff-shared.jsx > logoutHiddenAtTill).
+//
+// Added in client 1.6.0:
+//   printTo({ host, port }, bytes) → Promise<void>; like printRaw, on another
+//                          printer of the local network (core/printers.js)
+//   discoverPrinters()   → Promise<[{ host, port, model, till }]>; looks for
+//                          printers on the network (a few seconds); till: the
+//                          one already set in the client
 export function getDesktopBridge() {
   return typeof window !== "undefined" && window.mdpDesktop ? window.mdpDesktop : null;
 }

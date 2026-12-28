@@ -12,9 +12,14 @@
 // della cassa salvate nel client ({ email, password }). version: versione del
 // client simulato. globalThis.__fireClientUpdate(stato) simula lo stato
 // dell'aggiornamento automatico del client (download, pronto, errore…).
-export async function installDesktopBridgeMock(page, { failWith = null, legacy = false, savedLogin = null, version = "test", noSettingsLogout = false } = {}) {
-  await page.addInitScript(({ failMessage, legacyApi, login, clientVersion, noLogoutRequest }) => {
+// Le altre stampanti (client 1.6): quello che ricevono finisce in
+// window.__printedTo come { host, port, bytes }; oldPrinting: true simula un
+// client che conosce solo la sua; found: cosa trova «Cerca nella rete». printing: false = un
+// computer che apre l'app ma non stampa (il Mac).
+export async function installDesktopBridgeMock(page, { failWith = null, legacy = false, savedLogin = null, version = "test", noSettingsLogout = false, oldPrinting = false, found = [], printing = true } = {}) {
+  await page.addInitScript(({ failMessage, legacyApi, login, clientVersion, noLogoutRequest, onePrinter, printersFound, printsHere }) => {
     globalThis.__printed = [];
+    globalThis.__printedTo = [];
     globalThis.__printFail = failMessage;
     globalThis.__settingsOpened = 0;
     globalThis.__reloaded = false;
@@ -23,7 +28,7 @@ export async function installDesktopBridgeMock(page, { failWith = null, legacy =
     globalThis.__quit = false;
     const bridge = {
       version: legacyApi ? "1.0.0" : clientVersion,
-      getConfig: async () => ({ stationName: "Cassa di test" }),
+      getConfig: async () => ({ stationName: "Cassa di test", printing: printsHere }),
       printRaw: async (bytes) => {
         if (globalThis.__printFail) throw new Error(globalThis.__printFail);
         globalThis.__printed.push(Array.from(bytes));
@@ -43,12 +48,19 @@ export async function installDesktopBridgeMock(page, { failWith = null, legacy =
         getSavedLogin: async () => login,
         onClientUpdateState: (cb) => { globalThis.__fireClientUpdate = cb; cb({ status: "idle" }); return () => {}; },
       });
+      if (!onePrinter) {
+        bridge.printTo = async (target, bytes) => {
+          if (globalThis.__printToFail) throw new Error(globalThis.__printToFail);
+          globalThis.__printedTo.push({ ...target, bytes: Array.from(bytes) });
+        };
+        bridge.discoverPrinters = async () => printersFound;
+      }
       if (!noLogoutRequest) {
         bridge.onLogoutRequest = (cb) => { globalThis.__fireLogoutRequest = cb; return () => {}; };
       }
     }
     globalThis.mdpDesktop = bridge;
-  }, { failMessage: failWith, legacyApi: legacy, login: savedLogin, clientVersion: version, noLogoutRequest: noSettingsLogout });
+  }, { failMessage: failWith, legacyApi: legacy, login: savedLogin, clientVersion: version, noLogoutRequest: noSettingsLogout, onePrinter: oldPrinting, printersFound: found, printsHere: printing });
 }
 
 // Ultimi byte stampati decodificati come latin1 (le lettere accentate CP858

@@ -20,6 +20,7 @@ import { auth } from "./firebase-auth";
 import { parsePriceToCents, tableIdentity } from "./shared";
 import { itemsTotalCents, copertoTotalCents, orderRef } from "./orders";
 import { buildKitchenTicketPayload } from "./kitchenTicket";
+import { schedulePayload } from "./core/printSchedules.js";
 
 export const PRINT_JOBS_COLLECTION = "printJobs";
 
@@ -71,51 +72,10 @@ export function buildReceiptPayload(order, menu, now = new Date()) {
   };
 }
 
-export async function enqueueReceiptPrint(order, menu) {
+/** Una stampa in attesa. printerId: la stampante chiesta (core/printers.js); senza, quella scelta per il suo tipo. */
+export function newPrintJob(type, payload, fields = {}) {
   const user = auth.currentUser;
-  const ref = await addDoc(printJobsRef(), {
-    type: "receipt",
-    orderId: order.id,
-    payload: buildReceiptPayload(order, menu),
-    status: "pending",
-    createdAt: serverTimestamp(),
-    requestedBy: { uid: user?.uid || null, email: user?.email || null },
-    claimedBy: null,
-    claimedAt: null,
-    finishedAt: null,
-    error: null,
-  });
-  return ref.id;
-}
-
-// Scontrino dello stato dei registri HACCP (src/haccpStatus.js): niente
-// payload, la cassa legge i registri al momento della stampa. `auto`: messo
-// in coda dalla programmazione della cassa (haccpPrint.js), non da "Stampa
-// ora".
-export async function enqueueHaccpStatusPrint({ auto = false } = {}) {
-  const user = auth.currentUser;
-  const ref = await addDoc(printJobsRef(), {
-    type: "haccp",
-    auto,
-    orderId: null,
-    payload: null,
-    status: "pending",
-    createdAt: serverTimestamp(),
-    requestedBy: { uid: user?.uid || null, email: user?.email || null },
-    claimedBy: null,
-    claimedAt: null,
-    finishedAt: null,
-    error: null,
-  });
-  return ref.id;
-}
-
-// Prospetto per la cucina (src/core/prospetto.js) e sala per chi prepara i
-// tavoli (src/core/roomPrint.js): il payload è la fotografia di quello che si
-// vedeva premendo "Stampa".
-const enqueueSnapshot = (type) => async (payload) => {
-  const user = auth.currentUser;
-  const ref = await addDoc(printJobsRef(), {
+  return {
     type,
     orderId: null,
     payload,
@@ -126,11 +86,34 @@ const enqueueSnapshot = (type) => async (payload) => {
     claimedAt: null,
     finishedAt: null,
     error: null,
-  });
-  return ref.id;
-};
-export const enqueueProspettoPrint = enqueueSnapshot("prospetto");
-export const enqueueRoomPrint = enqueueSnapshot("room");
+    ...fields,
+  };
+}
+const enqueue = async (type, payload, fields) => (await addDoc(printJobsRef(), newPrintJob(type, payload, fields))).id;
+
+export const enqueueReceiptPrint = (order, menu) => enqueue("receipt", buildReceiptPayload(order, menu), { orderId: order.id });
+
+// Scontrino dello stato dei registri HACCP (src/haccpStatus.js): niente
+// payload, la cassa legge i registri al momento della stampa. `auto`: messo
+// in coda dalla programmazione della cassa (haccpPrint.js), non da "Stampa
+// ora".
+export const enqueueHaccpStatusPrint = ({ auto = false } = {}) => enqueue("haccp", null, { auto });
+
+// Prospetto per la cucina (src/core/prospetto.js) e sala per chi prepara i
+// tavoli (src/core/roomPrint.js): il payload è la fotografia di quello che si
+// vedeva premendo "Stampa".
+export const enqueueProspettoPrint = (payload) => enqueue("prospetto", payload);
+export const enqueueRoomPrint = (payload) => enqueue("room", payload);
+
+// «Stampa ora» di una stampa automatica (src/core/printSchedules.js): i fogli
+// li prepara la cassa, con i dati del momento.
+export const enqueueReportPrint = (schedule) => enqueue("report", schedulePayload(schedule), { auto: false, printerId: schedule.printerId });
+
+/** «Prova» di una stampante registrata. */
+export const enqueuePrinterTest = ({ id, name }) => enqueue("test", { name }, { printerId: id });
+
+/** Accoda dentro una transazione, con un id deciso da chi chiama. */
+export const queueInTransaction = (tx, jobId, job) => tx.set(printJobRef(jobId), job);
 
 // "Invia comanda": the lines are added to the order and their kitchen ticket
 // (see kitchenTicket.js — only dishes flagged "In comanda") is queued in ONE
@@ -147,21 +130,9 @@ export async function sendOrderLinesWithKitchenTicket(order, lines, menu, sender
   const payload = buildKitchenTicketPayload(order, lines, menu, { senderName });
   let jobId = null;
   if (payload) {
-    const user = auth.currentUser;
     const ref = doc(printJobsRef());
     jobId = ref.id;
-    batch.set(ref, {
-      type: "kitchen",
-      orderId: order.id,
-      payload,
-      status: "pending",
-      createdAt: serverTimestamp(),
-      requestedBy: { uid: user?.uid || null, email: user?.email || null },
-      claimedBy: null,
-      claimedAt: null,
-      finishedAt: null,
-      error: null,
-    });
+    batch.set(ref, newPrintJob("kitchen", payload, { orderId: order.id }));
   }
   onJobId?.(jobId);
   await batch.commit();
@@ -255,9 +226,11 @@ export async function claimPrintJob(jobId, stationName) {
   });
 }
 
-export async function finishPrintJob(jobId, error) {
+/** printerName: da quale stampante è uscita, se non è quella della cassa. */
+export async function finishPrintJob(jobId, error, printerName = null) {
   return updateDoc(printJobRef(jobId), {
     status: error ? "error" : "printed",
+    printerName,
     error: error || null,
     finishedAt: serverTimestamp(),
   });

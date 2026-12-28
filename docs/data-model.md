@@ -157,6 +157,24 @@ null`) and an `auto` flag; the station reads the HACCP registers (HACCP
 collections in the same database, read-only role `cassa` in
 `haccpStaff/{uid}`) when it prints.
 
+## `config/printers`, `config/printSchedules` and `printRuns/{scheduleId}`
+
+Set by an admin in Menù → Impostazioni → Stampanti / Stampe automatiche, read by
+staff (`docs/stampa-scontrini.md` §2.3–2.4). Missing = only the till's printer,
+no automatic print.
+
+- `config/printers` `{ printers: [{ id, name, host, port, prints }] }`:
+  `prints` = the `printJobs` types that come out there (`PRINT_KINDS` in
+  `src/core/printers.js`); the till's own printer isn't listed (it's in the
+  Windows client's settings) and gets everything else.
+- `config/printSchedules` `{ schedules: [{ id, name, enabled, days, time,
+  reports, tasks, printerId, since }] }`: `reports` = keys of `REPORTS`
+  (`src/core/dailyReports.js`), `tasks` = the hand-written to-do list,
+  `printerId` `""` = the till's, `since` (ms) = when days/time were chosen, so a
+  time already past that day doesn't print at once.
+- `printRuns/{scheduleId}` `{ day: "YYYY-MM-DD", at }`: last day printed,
+  written in the same transaction that queues the job (`auto-{id}-{day}`).
+
 ## `menuViews/{YYYY-MM-DD}` (one document per day)
 
 Visits to the public menu, for Statistiche (`src/menuViews.js`,
@@ -289,6 +307,14 @@ Print queue for the thermal printer at the till — see
   `buildProspettoPayload` (`src/core/prospetto.js`), `orderId: null`.
 - `"room"`: the dining room drawn on the ticket; `payload` from
   `buildRoomPayload` (`src/core/roomPrint.js`), `orderId: null`.
+
+- `"report"`: an automatic print (`src/core/printSchedules.js`); `payload`
+  `{ name, reports, tasks }`, the till reads the data when it prints; `auto`:
+  queued by the schedule, not by "Stampa ora".
+- `"test"`: "Stampa di prova" of a registered printer, `payload: { name }`.
+
+`printerId` (optional): the printer asked for; without it the one chosen for
+that type. `printerName`: where it came out, when not the till's printer.
 
 They all carry `orderId`. `status`: `pending` →
 `printing` (claimed by a till client in a transaction, `claimedBy`) →

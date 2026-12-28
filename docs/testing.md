@@ -120,3 +120,20 @@ nel turno") può vedere il giorno cambiare a metà. Se capita, rilancia.
    timeout.
 3. Se fallisce sempre, è una regressione o un cambiamento di contratto: vedi
    le regole in `CLAUDE.md` ("Contract testing E2E").
+
+## Test e demo locale insieme
+
+I test accendono e spengono l'emulatore. Con la demo aperta sulle porte solite
+(`npm run dev`), falli girare su porte e contenitore a parte, così la demo non
+si spegne:
+
+```
+MDP_EMULATOR_OFFSET=400 COMPOSE_PROJECT_NAME=mdp-test npm run test:e2e
+```
+
+Le porte stanno in `tests/helpers/emulatorPorts.js`.
+
+Tra mezzanotte e le 5 i Tavoli mostrano ancora la serata di ieri (`core/service.js`),
+mentre i test di Prenotazioni prenotano per il giorno del calendario: di notte
+falliscono. Si sposta l'orologio a un'ora di giorno con la stessa data italiana:
+`TZ=Asia/Tokyo npm run test:e2e`.

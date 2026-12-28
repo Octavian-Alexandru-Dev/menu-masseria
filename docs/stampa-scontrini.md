@@ -169,6 +169,56 @@ più di 7 giorni. Solo dati oggettivi, mai "ritardo".
   "La cassa non può leggere i registri HACCP…" e la stampante resta
   "pronta": non è un suo guasto.
 
+### 2.3 Stampe automatiche
+
+*Menù → Impostazioni → Stampe automatiche* (telefono e cassa, solo
+amministratori): un elenco di stampe che la cassa fa **da sola**, ognuna con
+nome, giorni, ora, stampante e cosa contiene. Nessuna finché non se ne aggiunge
+una; quella nuova è già pronta: ogni giorno alle 10:00, prenotazioni del giorno
+e calendario del mese.
+
+| Foglio (`REPORTS` in `src/core/dailyReports.js`) | Contenuto |
+|---|---|
+| Prenotazioni del giorno | Per turno e per ora: nome, persone, bambini, tavolo, note |
+| Calendario del mese | Disegnato: per ogni giorno le persone prenotate a pranzo (P), a cena (C) o senza orario (+); oggi in evidenza |
+| Sala da preparare | Il disegno dei tavoli (come «Stampa la sala»), uno per turno |
+| Preparazioni | Il prospetto per la cucina, uno per turno |
+| Pulizie | Dal piano di pulizia dell'HACCP: quelle di oggi, e quelle della settimana e del mese non ancora fatte, con la casella |
+| Cose da fare | Un elenco scritto dal ristoratore, con la casella |
+
+- **Come:** nessun server. La cassa scarica gli orari (`config/printSchedules`),
+  resta in ascolto se cambiano e ogni 30 secondi mette in coda quelle arrivate
+  all'ora scelta (`src/usePrintSchedules.js`). Accesa più tardi, le stampa
+  appena parte. **Una volta al giorno** anche con più casse: il giorno
+  (`printRuns/{id}`) e la stampa in coda si scrivono nella stessa transazione.
+  Un orario già passato quando lo si sceglie vale dalla volta dopo.
+- I dati si leggono **al momento della stampa**. Dopo le 17 il pranzo non si
+  stampa più. Un foglio che non si riesce a preparare lo dice sulla carta, gli
+  altri escono lo stesso.
+- Le **pulizie** leggono l'HACCP: all'account della cassa serve lo stesso ruolo
+  «cassa» dello stato HACCP (§3.3).
+- Un foglio nuovo è una voce di `REPORTS`; un dato nuovo una voce di `SOURCES`
+  in `src/dailyReportsData.js`. Lo stato HACCP (§2.2) resta nella sua pagina.
+
+### 2.4 Più stampanti
+
+*Menù → Impostazioni → Stampanti*: quella della cassa c'è sempre (si imposta nel
+programma della cassa); le altre si aggiungono qui con nome e indirizzo nella
+rete del locale. Per ognuna si sceglie **cosa esce da lì** (comande, preconti,
+prospetto, sala, stato HACCP); quello che nessuna ha scelto esce alla cassa. Per
+le stampe automatiche la stampante si sceglie nella loro pagina.
+
+- Le stampe le manda sempre la cassa, che deve essere accesa e sulla stessa rete.
+- **Serve il programma della cassa dalla 1.6.0** (`printTo`, `discoverPrinters`
+  in `src/desktop.js`). Con uno più vecchio la stampa finisce con «il programma
+  della cassa va aggiornato»: mai sulla stampante sbagliata.
+- **Cerca nella rete** c'è solo alla cassa (un telefono non può farlo); da
+  telefono si scrive l'indirizzo. **Stampa di prova** funziona da entrambi.
+- Il programma accetta solo indirizzi della rete locale (`isLocalTarget`).
+- Gli scontrini sono fatti per carta da 80 mm: una stampante da 58 mm non va bene.
+- Se la stampante della cucina non risponde, la comanda è segnalata come non
+  stampata, con «Ristampa», come sempre.
+
 ## 3. Installazione sulla cassa
 
 1. Scarica [Masseria-Cassa-Setup.exe](https://www.masseria-della-piana.it/download/cassa/)
@@ -263,6 +313,19 @@ quindi **si ripresenterebbe a ogni nuova versione**. Per questo:
   ripartire da zero).
 - Le modifiche all'interfaccia (sito) **non** passano da qui: arrivano col
   normale deploy (banner "Aggiorna ora" entro 10 minuti).
+
+### 3.2.1 Sul Mac
+
+Lo stesso programma si apre anche su un Mac, per vedere e gestire il locale da
+fuori: `cd desktop-client && npm run dist:mac`, poi si copia
+`dist/mac-arm64/Masseria Cassa.app` in Applicazioni. Differenze:
+
+- **di suo non stampa**: chi stampa prende tutte le richieste in coda, quindi un
+  secondo computer lontano dal locale farebbe sparire gli scontrini. «Stampa»
+  funziona lo stesso: esce dalla cassa. È la spunta *Impostazioni → Questo
+  computer stampa* (dalla 1.6.0; su Windows è accesa);
+- non si aggiorna da solo (serve un certificato Apple): l'interfaccia sì, il
+  programma si ricompila; niente tastiera a schermo.
 
 ### 3.3 Creare l'account della cassa
 
@@ -733,6 +796,13 @@ campi (niente zoom automatico su iOS); nessuno scorrimento laterale a
 | Telefono: Impostazioni → Stampa stato HACCP — giorni e ora con i tasti, "Salva" solo se cambia, persistenza, prossima stampa scritta, "Stampa ora" accoda | `tests/haccp-print.spec.js` |
 | Cassa: stampa HACCP programmata una sola volta al giorno anche con due casse; senza ruolo "cassa" nell'HACCP esito spiegato, stampante "pronta"; "Stampa ora" con "Riprova stampa" | `tests/till-sala.spec.js` |
 | Regole: impostazioni della stampa HACCP le scrive solo l'amministratore, con i soli campi previsti; il giorno stampato solo con data e ora del server | `tests/firestore-rules.spec.js` |
+| Stampe automatiche (logica): da quando partono, cosa manca, i fogli (prenotazioni, calendario, sala e preparazioni per turno, pulizie, cose da fare), larghezza della carta | `tests/auto-print.spec.js` |
+| Telefono: Impostazioni → Stampe automatiche — nuova già pronta, cose da fare mancanti, salvare, ricaricare, «Stampa ora», togliere | `tests/auto-print.spec.js` |
+| Cassa: stampa automatica una volta sola anche con due casse, sulla stampante scelta; un foglio non letto non ferma gli altri | `tests/till-sala.spec.js` |
+| Stampanti: indirizzi solo della rete del locale, una stampante sola per tipo; da telefono aggiunta, prova, scelta nelle stampe automatiche | `tests/auto-print.spec.js` |
+| Cassa: stampanti cercate nella rete, prova riuscita e non, programma vecchio spiegato; il vero client manda i byte all'altra stampante e rifiuta indirizzi esterni | `tests/till-sala.spec.js`, `tests/desktop-client.spec.js` |
+| Un computer che non stampa (Mac): nessuna stampa presa, nemmeno le automatiche; la spunta nelle impostazioni del programma | `tests/till-sala.spec.js`, `tests/desktop-client.spec.js` |
+| Regole: stampanti e stampe automatiche le cambia solo un amministratore; il giorno stampato solo con l'ora del server | `tests/firestore-rules.spec.js` |
 | Richiesta in coda da oltre 10 minuti → `expired`, non stampata | `tests/receipt-printing.spec.js` |
 | Piantina, aprire: tavolo e numero di persone aprono la comanda; tante persone → consiglio, cambiare toccando o trascinando, indietro, conferma che accosta i tavoli; da elenco e da «Avvia»; «lo stesso» per un tavolo solo | `tests/seating.spec.js`, `tests/floor-plan.spec.js`, `tests/till-sala.spec.js` |
 | Tipo di categoria e piatto (vino, primo…) scelto in Gestione menù, il piatto vince sulla categoria; anche dalla chat; ripiego sul nome | `tests/ordering-options.spec.js`, `tests/bot-contract.spec.js` |

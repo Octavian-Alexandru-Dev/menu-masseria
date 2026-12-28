@@ -1,6 +1,7 @@
 // Accesso Node-side alla coda di stampa (printJobs, vedi src/printJobs.js)
 // sull'emulatore: semina richieste "vecchie" per il test di scadenza, legge
 // lo stato di una richiesta e pulisce quelle create dai test.
+import { FIRESTORE_URL } from "./emulatorPorts.js";
 import { doc, setDoc, getDoc, updateDoc, collection, query, where, getDocs, deleteDoc, Timestamp } from "firebase/firestore";
 import { waiterDb } from "./emulatorApp.js";
 
@@ -81,24 +82,41 @@ export async function getHaccpPrintRun() {
   return snap.exists() ? snap.data() : null;
 }
 
-export async function clearHaccpPrintRunBypassingRules() {
-  const url = "http://localhost:8080/v1/projects/demo-masseria-test/databases/(default)/documents/config/haccpPrintRun";
+async function deleteBypassingRules(path) {
+  const url = `${FIRESTORE_URL}/v1/projects/demo-masseria-test/databases/(default)/documents/${path}`;
   const res = await fetch(url, { method: "DELETE", headers: { Authorization: "Bearer owner" } });
-  if (!res.ok && res.status !== 404) throw new Error(`haccpPrintRun: ${res.status} ${await res.text()}`);
+  if (!res.ok && res.status !== 404) throw new Error(`${path}: ${res.status} ${await res.text()}`);
 }
+export const clearHaccpPrintRunBypassingRules = () => deleteBypassingRules("config/haccpPrintRun");
 
-export async function haccpPrintJobs() {
+export async function printJobsOfType(type) {
   const db = await waiterDb();
-  const snap = await getDocs(query(collection(db, "printJobs"), where("type", "==", "haccp")));
+  const snap = await getDocs(query(collection(db, "printJobs"), where("type", "==", type)));
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
-
-export async function deleteHaccpPrintJobs() {
+export async function deletePrintJobsOfType(type) {
   try {
     const db = await waiterDb();
-    const snap = await getDocs(query(collection(db, "printJobs"), where("type", "==", "haccp")));
-    await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
+    await Promise.all((await printJobsOfType(type)).map((j) => deleteDoc(doc(db, "printJobs", j.id))));
   } catch (err) {
-    console.error("[test cleanup] Eliminazione stampe HACCP fallita:", err.message || err);
+    console.error(`[test cleanup] Eliminazione stampe "${type}" fallita:`, err.message || err);
   }
+}
+export const haccpPrintJobs = () => printJobsOfType("haccp");
+export const deleteHaccpPrintJobs = () => deletePrintJobsOfType("haccp");
+
+// Stampe automatiche e stampanti registrate (src/core/printSchedules.js,
+// src/core/printers.js), come le scrive l'amministratore.
+const adminDoc = async (...path) => doc(await (await import("./emulatorApp.js")).adminDb(), ...path);
+const dataOf = async (ref) => (await getDoc(ref)).data() || null;
+export const setPrintSchedules = async (schedules) => setDoc(await adminDoc("config", "printSchedules"), { schedules });
+export const getPrintSchedules = async () => (await dataOf(await adminDoc("config", "printSchedules")))?.schedules || [];
+export const setPrinters = async (printers) => setDoc(await adminDoc("config", "printers"), { printers });
+export const getPrinters = async () => (await dataOf(await adminDoc("config", "printers")))?.printers || [];
+export const getPrintRun = async (id) => dataOf(await adminDoc("printRuns", id));
+export async function clearAutoPrints(ids = []) {
+  await setPrintSchedules([]);
+  await setPrinters([]);
+  await Promise.all(["report", "test"].map(deletePrintJobsOfType));
+  await Promise.all(ids.map((id) => deleteBypassingRules(`printRuns/${id}`)));
 }

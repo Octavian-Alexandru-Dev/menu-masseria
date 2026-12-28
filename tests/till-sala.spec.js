@@ -4,7 +4,7 @@ import { deleteTestOrderByTableNumber, deleteTestReservationByName } from "./fir
 import { installDesktopBridgeMock, printedTexts } from "./helpers/desktopBridge";
 import {
   deletePrintJobsByTableLabel, setHaccpPrintRemotely, resetHaccpPrintRemotely, getHaccpPrintRun, clearHaccpPrintRunBypassingRules,
-  haccpPrintJobs, deleteHaccpPrintJobs,
+  haccpPrintJobs, deleteHaccpPrintJobs, clearAutoPrints, getPrintRun, getPrinters, printJobsOfType, setPrintSchedules, setPrinters,
 } from "./helpers/printJobs";
 import { dayKey } from "../src/haccpPrintTimes.js";
 import { swipeLeft } from "./helpers/swipe";
@@ -1024,6 +1024,104 @@ test("stampa stato HACCP: programmata una volta al giorno anche con due casse, �
     await resetHaccpPrintRemotely();
     await clearHaccpPrintRunBypassingRules();
     await deleteHaccpPrintJobs();
+  }
+});
+
+// Stampe automatiche (core/printSchedules.js): la cassa scarica gli orari e
+// stampa da sola, sulla stampante scelta, una volta al giorno anche con più casse.
+test("stampe automatiche: all'ora scelta la cassa stampa da sola nella stampante scelta, una volta sola anche con due casse", async ({ page, context }) => {
+  const id = "till-test";
+  await clearAutoPrints([id]);
+  const kitchen = { id: "cucina", name: "Cucina", host: "192.168.1.50", port: 9100, prints: ["kitchen"] };
+  const reports = ["bookings", "month", "cleaning", "tasks"];
+  await setPrinters([kitchen]);
+  await setPrintSchedules([{ id, name: "Mattina", enabled: true, days: [0, 1, 2, 3, 4, 5, 6], time: "00:00", reports, tasks: ["Accendere il camino"], printerId: "cucina", since: 0 }]);
+  const printedTo = (p) => p.evaluate(() => globalThis.__printedTo.map((x) => ({ host: x.host, port: x.port, text: String.fromCharCode(...x.bytes) })));
+  try {
+    await openTill(page, { savedLogin: TEST_WAITER });
+    await expect.poll(async () => (await printJobsOfType("report")).map((j) => [j.auto, j.status]), { timeout: 20_000 }).toEqual([[true, "printed"]]);
+    expect((await getPrintRun(id)).day).toBe(dayKey(new Date()));
+    const [print, ...rest] = await printedTo(page);
+    expect(rest).toEqual([]);
+    expect(print).toMatchObject({ host: "192.168.1.50", port: 9100 });
+    for (const text of ["PRENOTAZIONI", "P pranzo, C cena", "[ ] Accendere il camino"]) expect(print.text).toContain(text);
+    // Le pulizie (registri HACCP, qui negati) lo dicono sulla carta: il resto esce lo stesso.
+    expect(print.text).toMatch(/PULIZIE[\s\S]*registri\s+HACCP/);
+    expect(await page.evaluate(() => globalThis.__printed.length)).toBe(0); // niente alla stampante della cassa
+
+    const second = await context.newPage();
+    await openTill(second, { savedLogin: TEST_WAITER });
+    await expect(second.locator("[data-print-station-phase]")).toHaveAttribute("data-print-station-phase", "idle");
+    // Cambiarne una riapre il controllo su tutte e due le casse: oggi è già uscita.
+    await setPrintSchedules([{ id, name: "Mattina bis", enabled: true, days: [0, 1, 2, 3, 4, 5, 6], time: "00:00", reports: ["tasks"], tasks: ["Altro"], printerId: "", since: 0 },
+      { id: "till-test-2", name: "Seconda", enabled: true, days: [0, 1, 2, 3, 4, 5, 6], time: "00:00", reports: ["tasks"], tasks: ["Seconda stampa"], printerId: "", since: 0 }]);
+    await expect.poll(async () => (await printJobsOfType("report")).map((j) => [j.payload.name, j.status]).sort(), { timeout: 20_000 }).toEqual([["Mattina", "printed"], ["Seconda", "printed"]]);
+    await second.close();
+  } finally {
+    await clearAutoPrints([id, "till-test-2"]);
+  }
+});
+
+test("un computer che non stampa (il programma aperto su un Mac) non tocca le stampe del locale, nemmeno quelle automatiche", async ({ page, context }) => {
+  const id = "till-mac";
+  await clearAutoPrints([id]);
+  await setPrintSchedules([{ id, name: "Mattina", enabled: true, days: [0, 1, 2, 3, 4, 5, 6], time: "00:00", reports: ["tasks"], tasks: ["Accendere il camino"], printerId: "", since: 0 }]);
+  try {
+    await openTill(page, { savedLogin: TEST_WAITER, printing: false });
+    await expect(page.getByRole("button", { name: /Questo computer non stampa/ })).toHaveAttribute("data-print-station-phase", "inactive");
+    const till = await context.newPage();
+    await openTill(till, { savedLogin: TEST_WAITER });
+    await expect.poll(async () => (await printJobsOfType("report")).map((j) => j.status), { timeout: 20_000 }).toEqual(["printed"]);
+    expect(await till.evaluate(() => globalThis.__printed.length)).toBe(1);
+    expect(await page.evaluate(() => globalThis.__printed.length)).toBe(0);
+  } finally {
+    await clearAutoPrints([id]);
+  }
+});
+
+test("stampanti alla cassa: si cerca nella rete, si salva, la prova esce da lei; se è spenta dice quale; con un programma vecchio lo spiega", async ({ page, context }) => {
+  await clearAutoPrints();
+  const openPrinters = async (p, options) => {
+    await openTill(p, { savedLogin: TEST_ADMIN, ...options });
+    await p.getByRole("navigation", { name: "Sezioni della sala" }).getByRole("button", { name: /^menù$/i }).click();
+    await p.getByRole("button", { name: "Impostazioni", exact: true }).click();
+    await p.getByRole("button", { name: /^Stampanti/ }).click();
+  };
+  try {
+    await openPrinters(page, { found: [{ host: "192.168.1.164", port: 9100, model: "POSBANK A6E", till: true }, { host: "192.168.1.77", port: 9100, model: "EPSON TM-T20", till: false }] });
+    await page.getByRole("button", { name: "Aggiungi stampante" }).click();
+    const form = page.getByRole("region", { name: "Nuova stampante" });
+    await form.getByRole("button", { name: "Cerca nella rete" }).click();
+    await expect(form.getByRole("button", { name: /POSBANK/ })).toHaveCount(0); // quella della cassa c'è già
+    await form.getByRole("button", { name: /EPSON TM-T20/ }).click();
+    await expect(form.getByLabel("Indirizzo nella rete")).toHaveValue("192.168.1.77");
+    await form.getByLabel("Nome della stampante").fill("Cucina");
+    await form.getByRole("button", { name: "Salva" }).click();
+    const saved = page.getByRole("region", { name: "Cucina" });
+    await expect(saved.getByText("Salvato.")).toBeVisible();
+    expect((await getPrinters()).map((p) => p.host)).toEqual(["192.168.1.77"]);
+
+    await page.evaluate(() => { globalThis.__printToFail = "non risponde"; });
+    await saved.getByRole("button", { name: "Stampa di prova" }).click();
+    await expect(saved.getByRole("status", { name: "Stato della prova" })).toContainText("«Cucina»: non risponde", { timeout: 15_000 });
+    await page.evaluate(() => { globalThis.__printToFail = null; });
+    await saved.getByRole("button", { name: "Riprova stampa" }).click();
+    await expect(saved.getByRole("status", { name: "Stato della prova" })).toHaveText("Stampato su «Cucina»", { timeout: 15_000 });
+    expect(await page.evaluate(() => globalThis.__printedTo.map((x) => x.host))).toEqual(["192.168.1.77"]);
+    expect(await page.evaluate(() => globalThis.__printed.length)).toBe(0);
+    await page.close();
+
+    // Un programma della cassa non aggiornato conosce solo la sua stampante.
+    const old = await context.newPage();
+    await openPrinters(old, { oldPrinting: true });
+    await old.getByRole("button", { name: /^Cucina/ }).click();
+    const panel = old.getByRole("region", { name: "Cucina" });
+    await expect(panel.getByText(/il programma della cassa va aggiornato/)).toBeVisible();
+    await panel.getByRole("button", { name: "Stampa di prova" }).click();
+    await expect(panel.getByRole("status", { name: "Stato della prova" })).toContainText("Per stampare su «Cucina» il programma della cassa va aggiornato", { timeout: 15_000 });
+    expect(await old.evaluate(() => globalThis.__printed.length)).toBe(0);
+  } finally {
+    await clearAutoPrints();
   }
 });
 

@@ -15,8 +15,10 @@ import { updateFailure, updatesItself } from "../src/clientUpdate.js";
 // "cassa" con la stazione di stampa attiva, quindi non deve girare in
 // parallelo con tests/receipt-printing.spec.js.
 
+// Caricamento a freddo più accesso automatico, con gli altri test in parallelo:
+// su un computer carico passa i 10 secondi.
 async function expectSignedInAsWaiter(page) {
-  await expect(page.getByRole("button", { name: /nuovo tavolo/i })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("button", { name: /nuovo tavolo/i })).toBeVisible({ timeout: 20_000 });
 }
 
 test("il menu Cassa apre tastiera, schermo intero, impostazioni e chiude il programma solo dopo conferma", async ({ page }) => {

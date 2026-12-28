@@ -15,6 +15,7 @@ import { execSync, spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { STAGES, stageOf } from "../tests/stages.js";
+import { emulatorEnv } from "../tests/helpers/emulatorPorts.js";
 import { FULL_SUITE, SPECS_BY_FILE, IGNORED, matchPath } from "../tests/spec-map.js";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -139,7 +140,7 @@ const failed = [];
 const down = () => { try { execSync("npm run emulators:down", { cwd: ROOT, stdio: "inherit" }); } catch { /* già spento */ } };
 process.on("SIGINT", () => { down(); process.exit(130); });
 try {
-  execSync("npm run emulators:up", { cwd: ROOT, stdio: "inherit" });
+  execSync("npm run emulators:up", { cwd: ROOT, stdio: "inherit", env: emulatorEnv });
   execSync("npm run seed:emulator", { cwd: ROOT, stdio: "inherit" });
   for (const { stage, files } of byStage) {
     console.log(`\n━━ Fase ${stage} ━━`);

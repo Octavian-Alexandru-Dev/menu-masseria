@@ -17,6 +17,10 @@
 //    (new accounts are created right here, see staffData.js), plus who is
 //    the owner;
 //  - Blocco cassa: the till's PIN lock (TillLock.jsx);
+//  - Stampe automatiche: what the till prints by itself, on which days and
+//    when (core/printSchedules.js, core/dailyReports.js);
+//  - Stampanti: the restaurant's other printers and what comes out of each
+//    (core/printers.js);
 //  - Stampa stato HACCP: days and time of the till's HACCP status ticket
 //    (haccpPrint.js), plus "Stampa ora";
 //  - Stampa del menù: printable version (PDF from the browser's print);
@@ -37,14 +41,16 @@ import StaffPanel from "./settings/StaffPanel";
 import TillLockPanel from "./settings/TillLockPanel";
 import NewsPanel from "./settings/NewsPanel";
 import HaccpPrintPanel from "./settings/HaccpPrintPanel";
+import PrintSchedulesPanel from "./settings/PrintSchedulesPanel";
+import PrintersPanel from "./settings/PrintersPanel";
 import PrintPanel from "./settings/PrintPanel";
 import BackupPanel from "./settings/BackupPanel";
 import {
-  Store, Coins, Link2, Languages, Users, Printer, DatabaseBackup, Eye, ChevronRight, KeyRound, ClipboardCheck, Megaphone, CalendarClock, ChefHat, Map as MapIcon,
+  Store, Coins, Link2, Languages, Users, Printer, DatabaseBackup, Eye, KeyRound, ClipboardCheck, Megaphone, CalendarClock, ChefHat, Map as MapIcon, AlarmClock, Network,
 } from "lucide-react";
 import { LANGUAGES, countMissingTranslations } from "./shared";
-import { FONT, STATUS, SidePanel } from "./TillUi";
-import { PanelHeader } from "./settings/SettingsUi";
+import { SidePanel } from "./TillUi";
+import { HubRow, PanelHeader } from "./settings/SettingsUi";
 
 // Una pagina nuova è una voce qui, con il suo file in settings/.
 const PAGES = [
@@ -58,29 +64,12 @@ const PAGES = [
   { key: "news", label: "Novità sul sito", description: "Serate, offerte e avvisi in evidenza sulla pagina principale", icon: Megaphone, Panel: NewsPanel },
   { key: "staff", label: "Personale", description: "Chi accede all'area riservata e con quale ruolo", icon: Users, Panel: StaffPanel },
   { key: "tillLock", label: "Blocco cassa", description: "PIN per sbloccare la cassa, dopo quanto si blocca", icon: KeyRound, Panel: TillLockPanel },
+  { key: "printSchedules", label: "Stampe automatiche", description: "Cosa la cassa stampa da sola, in quali giorni e a che ora", icon: AlarmClock, Panel: PrintSchedulesPanel },
+  { key: "printers", label: "Stampanti", description: "Quelle del locale e cosa esce da ognuna", icon: Network, Panel: PrintersPanel },
   { key: "haccpPrint", label: "Stampa stato HACCP", description: "Scontrino dei registri HACCP alla cassa: giorni e ora", icon: ClipboardCheck, Panel: HaccpPrintPanel },
   { key: "print", label: "Stampa del menù", description: "Versione da stampare o salvare in PDF", icon: Printer, Panel: PrintPanel },
   { key: "backup", label: "Backup", description: "Scarica o ripristina tutto il menù", icon: DatabaseBackup, Panel: BackupPanel },
 ];
-
-function HubRow({ t, icon: Icon, label, description, badge, onClick }) {
-  return (
-    <button type="button" onClick={onClick} className="mdp-btn" style={{
-      display: "flex", alignItems: "center", gap: 14, width: "100%", minHeight: 68, padding: "10px 14px",
-      borderRadius: 14, border: `1.5px solid ${t.line}`, background: t.card, color: t.ink, textAlign: "left", cursor: "pointer", fontFamily: FONT,
-    }}>
-      <span style={{ width: 40, height: 40, borderRadius: 12, background: `${t.primary}14`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-        <Icon size={21} color={t.primary} />
-      </span>
-      <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: "block", fontSize: 17, fontWeight: 600 }}>{label}</span>
-        {description && <span style={{ display: "block", fontSize: 14, color: t.inkSoft, marginTop: 2 }}>{description}</span>}
-      </span>
-      {badge && <span style={{ fontSize: 13, fontWeight: 700, color: STATUS.waiting, whiteSpace: "nowrap" }}>{badge}</span>}
-      <ChevronRight size={20} color={t.inkSoft} />
-    </button>
-  );
-}
 
 function SettingsHub({ t, menu, sheet, onOpen, onClose, onPreview }) {
   const missing = LANGUAGES.filter((l) => l.code !== "it").reduce((s, l) => s + countMissingTranslations(menu, menu.translations?.[l.code]), 0);

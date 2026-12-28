@@ -4,12 +4,13 @@
 // simulare un progetto senza proprietario (quello in produzione prima del
 // ruolo) si scrive con le credenziali "owner" della REST API dell'emulatore,
 // che ignorano le regole — come fa scripts/seed-emulator.js.
+import { FIRESTORE_URL } from "./emulatorPorts.js";
 import { webcrypto } from "node:crypto";
 import { doc, getDoc, setDoc, getDocs, collection, query, where } from "firebase/firestore";
 import { adminDb } from "./emulatorApp.js";
 import { TEST_OWNER } from "../test-env.js";
 
-const BASE = "http://localhost:8080/v1/projects/demo-masseria-test/databases/(default)/documents";
+const BASE = `${FIRESTORE_URL}/v1/projects/demo-masseria-test/databases/(default)/documents`;
 const HEADERS = { Authorization: "Bearer owner", "Content-Type": "application/json" };
 
 async function rest(method, path, fields) {
