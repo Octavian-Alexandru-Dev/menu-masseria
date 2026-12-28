@@ -164,8 +164,7 @@ const handlers = {
       if (err instanceof MenuEditError) throw new ctx.ToolError("INVALID_INPUT", err.message);
       throw err;
     }
-    const nextData = { ...next };
-    delete nextData.id; // aggiunto dalla lettura, non è un campo del documento
+    const { id: _id, ...nextData } = next;
     if (JSON.stringify(nextData).length > MAX_MENU_BYTES) throw new ctx.ToolError("INVALID_INPUT", "Il menù diventerebbe troppo grande per essere salvato.");
     const fields = Object.keys(nextData).filter((k) => JSON.stringify(nextData[k]) !== JSON.stringify(menu[k]));
     const writes = [];

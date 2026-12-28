@@ -2,7 +2,6 @@ import { test, expect } from "@playwright/test";
 import { initializeApp } from "firebase/app";
 import { getAuth, connectAuthEmulator, signInWithEmailAndPassword, createUserWithEmailAndPassword } from "firebase/auth";
 import { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, increment, Timestamp, writeBatch, serverTimestamp } from "firebase/firestore";
-import { serviceDay } from "../src/core/staffNotes.js";
 import { TEST_OWNER, TEST_ADMIN, TEST_WAITER, TEST_KITCHEN, TEST_NO_ROLE } from "./test-env";
 
 // Regole di firestore.rules sull'emulatore, senza browser. Da quando gli
@@ -235,43 +234,5 @@ test("novità sul sito: chiunque legge solo le pubblicate, le scrivono solo prop
   } finally {
     await deleteDoc(pub).catch(() => {});
     await deleteDoc(hidden).catch(() => {});
-  }
-});
-
-test("note per la sala: le legge, scrive, corregge ed elimina tutto il personale con i campi previsti, nessun altro", async () => {
-  const { db: waiter, uid } = await as(TEST_WAITER);
-  const by = { uid, name: "Cameriere" };
-  // Scaduta l'altro ieri: non compare sulle pagine degli altri test in corso.
-  const base = {
-    text: "Regole note", showUntil: serviceDay(Date.now() - 2 * 24 * 3600_000),
-    createdAt: serverTimestamp(), createdBy: by, updatedAt: serverTimestamp(), updatedBy: by,
-  };
-  const ref = doc(collection(waiter, "staffNotes"));
-  const other = () => doc(collection(waiter, "staffNotes"));
-  try {
-    await setDoc(ref, base);
-    await denied(setDoc(other(), { ...base, text: "" }));
-    await denied(setDoc(other(), { ...base, text: "x".repeat(501) }));
-    await denied(setDoc(other(), { ...base, extra: 1 }));
-    await denied(setDoc(other(), { ...base, showUntil: "domani" }));
-    await denied(setDoc(other(), { ...base, createdBy: { uid: "altro", name: "x" } }));
-    await denied(setDoc(other(), { ...base, updatedBy: { uid: "altro", name: "x" } }));
-
-    // Un collega la corregge a suo nome; chi l'ha creata resta scritto.
-    const { db: admin, uid: adminUid } = await as(TEST_ADMIN);
-    const adminBy = { uid: adminUid, name: "Admin" };
-    await updateDoc(doc(admin, "staffNotes", ref.id), { text: "Corretta", updatedAt: serverTimestamp(), updatedBy: adminBy });
-    await denied(updateDoc(doc(admin, "staffNotes", ref.id), { createdBy: adminBy, updatedAt: serverTimestamp(), updatedBy: adminBy }));
-
-    const { db: stranger } = await as(TEST_NO_ROLE);
-    for (const db of [stranger, anonymousDb()]) {
-      await denied(getDocs(collection(db, "staffNotes")));
-      await denied(deleteDoc(doc(db, "staffNotes", ref.id)));
-      await denied(setDoc(doc(collection(db, "staffNotes")), base));
-    }
-    await deleteDoc(doc(admin, "staffNotes", ref.id));
-    expect((await getDoc(ref)).exists()).toBe(false);
-  } finally {
-    await deleteDoc(ref).catch(() => {});
   }
 });

@@ -15,9 +15,6 @@ export const STAGES = [
   // Prints from the till: after the other "till" specs, so no other till
   // page (print station) can claim its print jobs.
   { name: "till-sala", spec: /till-sala\.spec\.js$/ },
-  // A staff note shows up on every device: alone, so it never moves things
-  // around on another test's page.
-  { name: "staff-notes", spec: /staff-notes\.spec\.js$/ },
   { name: "desktop-client", spec: /desktop-client\.spec\.js$/ },
   // Changes who the (only) owner is: alone, after everything else, so no
   // other test sees a project without an owner.

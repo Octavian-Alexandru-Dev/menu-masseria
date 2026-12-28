@@ -16,7 +16,6 @@ import { subscribeMenuCosts } from "./menuCosts";
 import { sendOrderLinesWithKitchenTicket, subscribeUnfinishedKitchenJobs, kitchenJobProblem } from "./printJobs";
 import { useOrderKitchenTickets } from "./usePrintJob";
 import { STATUS } from "./TillUi";
-import { loadOrderDraft, saveOrderDraft, withoutSent, pruneOrderDrafts } from "./orderDrafts";
 
 export function formatTime(ts) {
   return ts?.toDate ? ts.toDate().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) : null;
@@ -124,7 +123,6 @@ export function useSalaData({ menu, session }) {
 
   useEffect(() => {
     runDailyExpiredReservationsCleanup();
-    pruneOrderDrafts();
   }, []);
 
   // Kitchen tickets that may not have reached the kitchen, counted per order:
@@ -196,15 +194,7 @@ export function useSalaData({ menu, session }) {
 // printed at the till, see kitchenTicket.js), closing, and the lines already
 // sent grouped by menu category. senderName: who is sending (on the ticket).
 export function useOrderDraft({ menu, menuCosts, order, senderName }) {
-  // { lineId, menuItemId, name, price, categoryId, categoryName, quantity, notes }
-  // Kept on this device (orderDrafts.js): leaving the table or reloading the
-  // page doesn't lose the dishes still to send.
-  const [draft, setDraft] = useState(() => loadOrderDraft(order.id, order.items));
-  const [inFlight, setInFlight] = useState([]); // lines being sent, not confirmed yet
-  // Lines being sent stay saved too: reloading mid-send must not lose them.
-  // If that send did reach the order, they're recognised by lineId below.
-  useEffect(() => { saveOrderDraft(order.id, [...inFlight, ...draft]); }, [order.id, inFlight, draft]);
-  useEffect(() => { setDraft((d) => withoutSent(d, order.items)); }, [order.items]);
+  const [draft, setDraft] = useState([]); // { lineId, menuItemId, name, price, categoryId, categoryName, quantity, notes }
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
   const [closing, setClosing] = useState(false);
@@ -259,19 +249,6 @@ export function useOrderDraft({ menu, menuCosts, order, senderName }) {
   const changeQty = (lineId, delta) => {
     setDraft((d) => d.map((l) => (l.lineId === lineId ? { ...l, quantity: Math.max(1, l.quantity + delta) } : l)));
   };
-  // "−" on a dish's tile: one less, without opening the ticket. With several
-  // lines of the same dish, the plain one goes first: a line with a note
-  // ("senza glutine") or its own price is only touched when it's the last.
-  const removeOneFromDraft = (itemId) => {
-    setDraft((d) => {
-      const lines = d.filter((l) => l.menuItemId === itemId);
-      const line = lines.filter((l) => !l.notes && !l.priceNote).pop() || lines.filter((l) => !l.notes).pop() || lines[lines.length - 1];
-      if (!line) return d;
-      return line.quantity > 1
-        ? d.map((l) => (l === line ? { ...l, quantity: l.quantity - 1 } : l))
-        : d.filter((l) => l !== line);
-    });
-  };
   const removeDraftLine = (lineId) => setDraft((d) => d.filter((l) => l.lineId !== lineId));
   const setDraftNote = (lineId, notes) => setDraft((d) => d.map((l) => (l.lineId === lineId ? { ...l, notes } : l)));
   // Whole-line edit from the till's line editor (quantity, price, note).
@@ -314,7 +291,6 @@ export function useOrderDraft({ menu, menuCosts, order, senderName }) {
     sendingRef.current = true;
     const sent = draft;
     setDraft([]);
-    setInFlight(sent);
     setSending(true);
     setSendError("");
     try {
@@ -328,7 +304,6 @@ export function useOrderDraft({ menu, menuCosts, order, senderName }) {
       setSendError("Invio non riuscito. Verifica la connessione e riprova.");
     } finally {
       sendingRef.current = false;
-      setInFlight([]);
       setSending(false);
     }
   };
@@ -338,8 +313,6 @@ export function useOrderDraft({ menu, menuCosts, order, senderName }) {
     setClosing(true);
     try {
       await closeOrder(order.id);
-      setDraft([]);
-      saveOrderDraft(order.id, []);
       return true;
     } catch (err) {
       console.error("[waiter] Chiusura tavolo fallita:", err);
@@ -362,7 +335,7 @@ export function useOrderDraft({ menu, menuCosts, order, senderName }) {
   const totalCents = orderTotalCents(order) + draft.reduce((s, l) => s + parsePriceToCents(l.price) * l.quantity, 0);
 
   return {
-    draft, draftCount, addToDraft, removeOneFromDraft, changeQty, removeDraftLine, setDraftNote, updateDraftLine, saveLine, removeLine,
+    draft, draftCount, addToDraft, changeQty, removeDraftLine, setDraftNote, updateDraftLine, saveLine, removeLine,
     send, sending, sendError, closeTable, closing,
     kitchenTicket,
     normalItems, offMenuItems, searchEnabled, itemSearch, setItemSearch, isItemSearching,

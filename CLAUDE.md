@@ -45,8 +45,6 @@ Prenotazioni, Storico, Menù e Statistiche sono **la stessa schermata** sui due 
 | Preconto e stampa | `OrderUi.jsx` > `ReceiptPanel` | `TillSala.jsx` (stampa diretta), `ReceiptPanel` nello Storico | `printJobs.js`, `usePrintJob.js`, `escpos.js` |
 | Comanda per la cucina | `Waiter.jsx` | `TillSala.jsx` | `kitchenTicket.js`, `printJobs.js` |
 | Storico | `TillHistory.jsx` | `TillHistory.jsx` | `orders.js` |
-| Piatti non ancora inviati (bozza della comanda nel `localStorage` del dispositivo; "−" sul riquadro del piatto) | `Waiter.jsx` | `TillSala.jsx` | `orderDrafts.js`, `sala-shared.jsx` (`useOrderDraft`), `OrderUi.jsx` > `DishTile` |
-| Note per la sala (messaggi ai colleghi in cima ai Tavoli e dentro ogni comanda; le scrive tutto il personale) | `StaffNotes.jsx` | `StaffNotes.jsx` | `src/core/staffNotes.js`, `staffNotesData.js`, `firestore.rules` (`staffNotes`) |
 | Prenotazioni | `TillReservations.jsx` | `TillReservations.jsx` | `reservationsData.js` |
 | Gestione menù e impostazioni | `TillMenu.jsx`, `MenuSettings.jsx` | `TillMenu.jsx`, `MenuSettings.jsx` | `core/menuEdit.js` (anche l'assistente: `menu_carta_prepara`), `menuCosts.js`, `menuBackup.js`, `menuPrint.js`, `staffData.js` |
 | Statistiche | `TillStats.jsx` | `TillStats.jsx` | `statsData.js` |
