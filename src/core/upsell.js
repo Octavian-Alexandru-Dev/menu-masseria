@@ -10,6 +10,7 @@
 //   vale e il Menù completo non si propone.
 //
 // Puro: niente Firebase né React (lo verifica tests/bot-contract.spec.js).
+import { DRINKS, isFoodKind, kindOf } from "./dishKinds.js";
 import { parsePriceToCents } from "./money.js";
 
 const fold = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -17,28 +18,6 @@ const euro = (price) => {
   const cents = parsePriceToCents(price);
   return cents > 0 ? `€ ${price}` : String(price || "");
 };
-
-// Tipo di voce dal nome suo e della categoria.
-export function kindOf(item, category) {
-  const n = fold(item?.name);
-  const c = fold(category?.name);
-  const both = `${n} ${c}`;
-  if (/\b(baby|bambin)/.test(both)) return "bambini";
-  if (/^men[uù]\b/.test(n) || /\bmen[uù]\b/.test(c)) return "menu";
-  if (/\bacqua\b/.test(n)) return "acqua";
-  if (/\bbirr/.test(n)) return "birra";
-  if (/\bvin[oi]\b|bollicin|spumant|prosecco|\bbrut\b/.test(both)) return "vino";
-  if (/bibit|bevand|drink|coca|fanta|sprite|chinotto|aranciat|\bsoda\b/.test(both)) return "bibita";
-  if (/digestiv|amar[oi]\b|liquor|grappa|limoncello/.test(both)) return "digestivo";
-  if (/caffe|espresso/.test(n)) return "caffe";
-  if (/dolc|gelat|dessert|tartufo|torta|tiramis/.test(both)) return "dolce";
-  if (/antipast|tagliere|formagg|salum/.test(both)) return "antipasto";
-  if (/\bprimi\b|\bprimo\b|pasta|scialatiell|pacchier|penne|risott|mezze maniche/.test(both)) return "primo";
-  if (/contorn|patat|insalat/.test(both)) return "contorno";
-  return "secondo";
-}
-
-export const DRINKS = ["acqua", "birra", "vino", "bibita"];
 
 // Voci ordinabili: visibili, nelle categorie visibili (anche "solo staff").
 export function menuEntries(menu) {
@@ -105,7 +84,7 @@ export function tableSuggestions({ menu, lines = [], adults = 0, children = 0, b
   // le rende un menù); "Menù concordato" conta come menù.
   const kindOfLine = (l) => byId.get(l.menuItemId)?.kind || (l.menuItemId ? "secondo" : kindOf({ name: l.name }, { name: "" }));
   const count = (kind) => lines.filter((l) => kindOfLine(l) === kind).reduce((s, l) => s + (l.quantity || 0), 0);
-  const food = lines.map(kindOfLine).filter((k) => !DRINKS.includes(k) && !["digestivo", "caffe"].includes(k));
+  const food = lines.map(kindOfLine).filter(isFoodKind);
   const out = {};
 
   const agreed = agreedMenuNote(booking?.notes);

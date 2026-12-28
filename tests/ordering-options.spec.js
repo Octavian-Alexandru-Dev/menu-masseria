@@ -79,3 +79,33 @@ test("«Ripetibile» si accende per tutta la categoria con un tocco e si cambia 
   await dish.getByRole("button", { name: /^salva$/i }).click();
   await expect.poll(saved, { timeout: 10_000 }).toEqual([true, false]);
 });
+
+test("il tipo si sceglie per la categoria e, dove serve, per il singolo piatto", async ({ page }) => {
+  const stamp = Date.now();
+  const cat = { id: `cat-tipo-${stamp}`, name: `Tipo test ${stamp}`, subtitle: "", visible: true, items: ["a", "b"].map((k) => ({ id: `tipo-${k}-${stamp}`, name: `Voce ${k} ${stamp}`, price: "2,00", visible: true, staffOnly: false })) };
+  categories.push(cat.name);
+  await addMenuCategoriesRemotely([cat]);
+  const saved = async () => {
+    const c = (await getMenu()).categories.find((x) => x.id === cat.id);
+    return [c.kind || "", ...c.items.map((i) => i.kind || "")];
+  };
+  await page.goto("/?area=staff");
+  await staffLogin(page, TEST_ADMIN);
+  await navTo(page, "Menù");
+  await page.getByRole("tab", { name: cat.name }).click();
+  await page.getByRole("button", { name: "Categoria", exact: true }).click();
+  const panel = page.getByRole("dialog", { name: "Categoria" });
+  await expect(panel.getByText(/si intuisce dal nome \(Secondo\)/)).toBeVisible();
+  await panel.getByRole("group", { name: "Tipo della categoria" }).getByRole("button", { name: "Bibita" }).click();
+  await panel.getByRole("button", { name: /^salva$/i }).click();
+  await expect.poll(saved, { timeout: 10_000 }).toEqual(["bibita", "", ""]);
+  await panel.getByRole("button", { name: "Piatti" }).click();
+
+  await page.getByRole("button", { name: `Modifica ${cat.items[0].name}` }).click();
+  const dish = page.getByRole("dialog", { name: "Modifica piatto" });
+  const kinds = dish.getByRole("group", { name: "Tipo del piatto" });
+  await expect(kinds.getByRole("button", { name: "Come la categoria (Bibita)" })).toHaveAttribute("aria-pressed", "true");
+  await kinds.getByRole("button", { name: "Acqua" }).click();
+  await dish.getByRole("button", { name: /^salva$/i }).click();
+  await expect.poll(saved, { timeout: 10_000 }).toEqual(["bibita", "acqua", ""]);
+});

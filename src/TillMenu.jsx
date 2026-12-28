@@ -30,13 +30,14 @@ import { menuEdits, combineEdits } from "./menuEdit";
 import MenuSettings, { useSaver } from "./MenuSettings";
 import { parseQuickNotes } from "./quickNotes";
 import { isRepeatable, defaultRepeatableForCategory } from "./core/orderingOptions";
+import { DISH_KINDS, guessKind, kindLabel } from "./core/dishKinds";
 import { itemGoesToKitchen, defaultKitchenTicketForCategory } from "./kitchenTicket";
 import { subscribeMenuCosts, saveMenuCost } from "./menuCosts";
 import { uploadMenuImage, optimizedImageUrl } from "./cloudinary";
 import { confirmAction } from "./confirmDialog";
 import {
   TOUCH, FONT, STATUS, SIDE_PANEL_WIDTH, TillButton, SidePanel, SectionTitle, StatusPill,
-  Field, SwitchRow, PriceKeypad, Notice, tillInputStyle, useCompactLayout, CategoryGrid, DishThumb,
+  Field, SwitchRow, PriceKeypad, Notice, tillInputStyle, useCompactLayout, CategoryGrid, DishThumb, ChoiceChips,
 } from "./TillUi";
 
 const isOnRequest = (price) => /richiesta/i.test(price || "");
@@ -71,6 +72,8 @@ function DishAdminTile({ t, item, selected, onSelect }) {
   );
 }
 
+const KIND_OPTIONS = DISH_KINDS.map(({ key, label }) => ({ value: key, label }));
+
 /* ------------------------------- dish editor ------------------------------- */
 
 // How the waiter will see the quick notes being written (quickNotes.js).
@@ -91,7 +94,7 @@ function dishFormValues(item, cost, categoryId) {
   return {
     name: (item.name || "").trim(), price: item.price || "0,00", kitchenTicket: itemGoesToKitchen(item), repeatable: isRepeatable(item),
     visible: item.visible !== false, staffOnly: item.staffOnly === true, description: (item.description || "").trim(),
-    tag: (item.tag || "").trim(), searchTags: (item.searchTags || "").trim(), quickNotes: (item.quickNotes || "").trim(), image: item.image || "",
+    tag: (item.tag || "").trim(), searchTags: (item.searchTags || "").trim(), quickNotes: (item.quickNotes || "").trim(), image: item.image || "", kind: item.kind || "",
     cost: cost || "", categoryId,
   };
 }
@@ -113,6 +116,7 @@ function DishEditor({ t, menu, item, categoryId, isNew, cost, onPatch, onClose, 
   const [tag, setTag] = useState(opened.tag);
   const [searchTags, setSearchTags] = useState(opened.searchTags);
   const [quickNotes, setQuickNotes] = useState(opened.quickNotes);
+  const [kind, setKind] = useState(opened.kind);
   const [costValue, setCostValue] = useState(opened.cost);
   // The costs arrive on their own (menuCosts.js): a panel opened before they
   // did shows the cost as soon as it arrives, unless it's been changed here.
@@ -140,7 +144,7 @@ function DishEditor({ t, menu, item, categoryId, isNew, cost, onPatch, onClose, 
     if (!name.trim()) { saver.setNotice({ tone: "error", text: "Scrivi il nome del piatto." }); return; }
     const current = {
       name: name.trim(), price, kitchenTicket, repeatable, visible, staffOnly,
-      description: description.trim(), tag: tag.trim(), searchTags: searchTags.trim(), quickNotes: quickNotes.trim(), image,
+      description: description.trim(), tag: tag.trim(), searchTags: searchTags.trim(), quickNotes: quickNotes.trim(), image, kind,
     };
     const costChanged = costValue !== opened.cost;
     let edit;
@@ -202,6 +206,7 @@ function DishEditor({ t, menu, item, categoryId, isNew, cost, onPatch, onClose, 
   };
 
   const category = menu.categories.find((c) => c.id === categoryId);
+  const kindOfCategory = kindLabel(menu.categories.find((c) => c.id === targetCatId)?.kind);
   const index = category ? category.items.findIndex((it) => it.id === item.id) : -1;
 
   return (
@@ -322,17 +327,15 @@ function DishEditor({ t, menu, item, categoryId, isNew, cost, onPatch, onClose, 
 
         <div>
           <SectionTitle t={t} style={{ marginBottom: 8 }}>Categoria</SectionTitle>
-          <div role="group" aria-label="Categoria del piatto" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {menu.categories.map((c) => {
-              const active = c.id === targetCatId;
-              return (
-                <button key={c.id} type="button" aria-pressed={active} onClick={() => chooseCategory(c)} className="mdp-btn" style={{
-                  minHeight: TOUCH, padding: "0 14px", borderRadius: 12, fontSize: 15, fontWeight: 600, cursor: "pointer", fontFamily: FONT,
-                  border: `1.5px solid ${active ? t.primary : t.line}`, background: active ? t.primary : t.card, color: active ? t.bg : t.ink,
-                }}>{c.name || "Senza nome"}</button>
-              );
-            })}
-          </div>
+          <ChoiceChips t={t} label="Categoria del piatto" value={targetCatId} onChange={(id) => chooseCategory(menu.categories.find((c) => c.id === id))}
+            options={menu.categories.map((c) => ({ value: c.id, label: c.name || "Senza nome" }))} />
+        </div>
+
+        <div>
+          <SectionTitle t={t} style={{ marginBottom: 4 }}>Tipo</SectionTitle>
+          <div style={{ fontSize: 14, color: t.inkSoft, marginBottom: 8, lineHeight: 1.4 }}>Sceglilo solo se è diverso dal resto della categoria (es. l'acqua tra le bibite).</div>
+          <ChoiceChips t={t} label="Tipo del piatto" value={kind} onChange={setKind}
+            options={[{ value: "", label: kindOfCategory ? `Come la categoria (${kindOfCategory})` : "Come la categoria" }, ...KIND_OPTIONS]} />
         </div>
 
         {!isNew && (
@@ -356,12 +359,13 @@ function DishEditor({ t, menu, item, categoryId, isNew, cost, onPatch, onClose, 
 function CategoryPanel({ t, menu, category, isNew, onPatch, onCreated, onDeleted, sheet = false, onClose }) {
   // As in DishEditor: "Salva" writes only what changed since the panel opened.
   const [opened, setOpened] = useState(() => ({
-    name: category?.name || "", subtitle: category?.subtitle || "", quickNotes: category?.quickNotes || "", visible: category ? category.visible !== false : true,
+    name: category?.name || "", subtitle: category?.subtitle || "", quickNotes: category?.quickNotes || "", kind: category?.kind || "", visible: category ? category.visible !== false : true,
   }));
   const [name, setName] = useState(opened.name);
   const [subtitle, setSubtitle] = useState(opened.subtitle);
   const [quickNotes, setQuickNotes] = useState(opened.quickNotes);
   const [visible, setVisible] = useState(opened.visible);
+  const [kind, setKind] = useState(opened.kind);
   const [newId] = useState(() => `cat-${uid()}`); // one id per new category: a retry can't make two
   const saver = useSaver(onPatch);
   const input = tillInputStyle(t);
@@ -374,7 +378,7 @@ function CategoryPanel({ t, menu, category, isNew, onPatch, onCreated, onDeleted
     );
   }
 
-  const fields = { name: name.trim(), subtitle: subtitle.trim(), quickNotes: quickNotes.trim(), visible };
+  const fields = { name: name.trim(), subtitle: subtitle.trim(), quickNotes: quickNotes.trim(), kind, visible };
   const changed = Object.fromEntries(Object.entries(fields).filter(([key, value]) => value !== opened[key]));
   const dirty = isNew || Object.keys(changed).length > 0;
   const save = async () => {
@@ -441,6 +445,14 @@ function CategoryPanel({ t, menu, category, isNew, onPatch, onCreated, onDeleted
           <input aria-label="Note rapide della categoria" value={quickNotes} onChange={(e) => setQuickNotes(e.target.value)} style={input} placeholder="es. Senza glutine, Da dividere" />
         </Field>
         <QuickNotesPreview t={t} text={quickNotes} />
+        <div>
+          <SectionTitle t={t} style={{ marginBottom: 4 }}>Tipo</SectionTitle>
+          <div style={{ fontSize: 14, color: t.inkSoft, marginBottom: 8, lineHeight: 1.4 }}>
+            Che cosa sono i piatti di questa categoria: serve all'assistente per proporre le cose giuste al tavolo.
+            {!kind && name.trim() ? ` Se non lo scegli, si intuisce dal nome (${kindLabel(guessKind({}, { name }))}).` : ""}
+          </div>
+          <ChoiceChips t={t} label="Tipo della categoria" value={kind} onChange={(k) => setKind(k === kind ? "" : k)} options={KIND_OPTIONS} />
+        </div>
         <SwitchRow t={t} label="Visibile ai clienti" checked={visible} onChange={setVisible}
           description="Spenta: tutta la categoria sparisce dal menù dei clienti." />
 

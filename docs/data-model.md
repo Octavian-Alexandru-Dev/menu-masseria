@@ -28,10 +28,14 @@ by `MenuApp.jsx`.
 | `reviewLinks` | `{ google?: LinkEntry, tripadvisor?: LinkEntry }` | |
 | `socialLinks` | `{ instagram?: LinkEntry, facebook?: LinkEntry, shop?: LinkEntry }` | |
 
-**Category**: `{ id: string, name: string, subtitle: string, visible: boolean, quickNotes?: string, items: Item[] }`
+**Category**: `{ id: string, name: string, subtitle: string, visible: boolean, quickNotes?: string, kind?: string, items: Item[] }`
 
-**Item**: `{ id: string, name: string, price: string, description: string, tag?: string, image?: string, searchTags?: string, quickNotes?: string, visible: boolean, staffOnly: boolean, kitchenTicket?: boolean, repeatable?: boolean }`
+**Item**: `{ id: string, name: string, price: string, description: string, tag?: string, image?: string, searchTags?: string, quickNotes?: string, visible: boolean, staffOnly: boolean, kitchenTicket?: boolean, repeatable?: boolean, kind?: string }`
 — `repeatable`: shown in "Ripeti" once sent; missing = `false`.
+— `kind` (category and item): what the dish is (`vino`, `primo`, `dolce`…, the
+keys of `DISH_KINDS` in `src/core/dishKinds.js`), used for what to propose at
+the table. The item's wins over its category's; missing/`""` on both = guessed
+from the words of the names.
 — `quickNotes` (category and item): the waiter's quick notes for the line
 editor, comma-separated, `/` between alternatives (`"Al sangue / Ben cotta,
 Senza glutine"`, see `src/quickNotes.js`).

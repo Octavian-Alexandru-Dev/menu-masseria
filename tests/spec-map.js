@@ -70,7 +70,7 @@ export const SPECS_BY_FILE = {
   "src/core/salesStats.js": ["stats-dashboard", "till-sala", "bot-contract"],
   "src/core/openOrder.js": [...SALA, "bot-contract"],
   "src/core/orderingOptions.js": ["repeat-order", "ordering-options", "reservations", "till-sala", "bot-contract"],
-  "src/core/upsell.js": ["bot-contract"],
+  "src/core/upsell.js": ["bot-contract"], "src/core/dishKinds.js": ["bot-contract", "ordering-options"],
   "src/core/siteNews.js": ["site-news", "till-sala", "bot-contract"],
   "src/siteNewsData.js": ["site-news", "till-sala", "firestore-rules"],
   "bot/": ["bot-contract"],

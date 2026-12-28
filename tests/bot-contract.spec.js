@@ -7,7 +7,8 @@ import { buildOrderLine } from "../src/core/orderLine.js";
 import { buildKitchenTicketPayload } from "../src/core/kitchenTicket.js";
 import { buildOpenOrder } from "../src/core/openOrder.js";
 import { analyzeSales, aggregateOrders, dayRangeIn } from "../src/core/salesStats.js";
-import { tableSuggestions, drinkPairings, kindOf } from "../src/core/upsell.js";
+import { tableSuggestions, drinkPairings } from "../src/core/upsell.js";
+import { DISH_KINDS, guessKind, kindOf, parseKind } from "../src/core/dishKinds.js";
 import { lineGoesToKitchen } from "../src/core/kitchenTicket.js";
 import { menuEdits, combineEdits } from "../src/core/menuEdit.js";
 
@@ -281,6 +282,21 @@ test.describe("Assistente: proposte al tavolo, fuori menù e prezzi concordati",
     expect(drinkPairings(menu, ["antipasto"]).vini[0].nome).toBe("Critone Cirò Bianco IGT");
   });
 
+  test("il tipo scelto dal ristoratore vince sulle parole del nome: prima il piatto, poi la categoria", () => {
+    const altro = { categories: [
+      { id: "c1", name: "Cantina", kind: "vino", items: [{ id: "a", name: "Etichetta nera", price: "20,00", description: "Ideale con antipasti." }] },
+      { id: "c2", name: "Da bere", kind: "bibita", items: [{ id: "b", name: "Sorgente 1L", price: "2,00", kind: "acqua" }, { id: "c", name: "Pasta di mandorle", price: "3,00" }] },
+    ] };
+    const proposte = drinkPairings(altro, ["antipasto"]);
+    expect(proposte.vini.map((v) => v.nome)).toEqual(["Etichetta nera"]);
+    expect(proposte.acqua.map((v) => v.nome)).toEqual(["Sorgente 1L"]);
+    expect(proposte.bibite.map((v) => v.nome)).toEqual(["Pasta di mandorle"]);
+    // Un valore che non esiste non conta: si torna a intuire dal nome.
+    expect(kindOf({ name: "Tiramisù", kind: "boh" }, { name: "Fine pasto" })).toBe("dolce");
+    expect(guessKind({ name: "Tiramisù" })).toBe("dolce");
+    expect(["Vino", "caffè", "Menù a prezzo fisso", "", "boh"].map(parseKind)).toEqual(["vino", "caffe", "menu", "", null]);
+  });
+
   test("gruppo con menù concordato nelle note della prenotazione: niente Menù completo, il concordato arriva al modello", async () => {
     const ctx = fakeCtx({
       "menu/data": menu, orders: [],
@@ -410,6 +426,18 @@ test.describe("Gestione menù dall'assistente", () => {
     expect(res.draft.summary).toMatch(/Paccheri al ragù.*nascosto/);
     expect(res.draft.summary).toMatch(/nuovo piatto «Spritz» in Bevande a € 6,50 \(non in comanda\)/);
     expect(res.draft.preview.chiave).toBe("carta");
+  });
+
+  test("tipo di categoria e piatto dalla chat: stessi campi della cassa, tipo sconosciuto rifiutato, elenco del manifest allineato", async () => {
+    const ctx = admin({ "menu/data": baseMenu() });
+    const res = await plugin.handlers.menu_carta_prepara({ categorie: [{ categoria: "bevande", tipo: "Bibita" }], piatti: [{ piatto: "acqua", tipo: "acqua" }] }, ctx);
+    const app = combineEdits(menuEdits.updateCategory("cat-bevande", { kind: "bibita" }), menuEdits.updateItem("item-acqua", { kind: "acqua" }))(baseMenu());
+    expect(res.draft.writes[0].data.categories).toEqual(app.categories);
+    expect(res.draft.summary).toMatch(/tipo: Bibita.*tipo: Acqua/);
+    const wrong = await plugin.handlers.menu_carta_prepara({ categorie: [{ categoria: "bevande", tipo: "boh" }] }, ctx).catch((e) => e);
+    expect(wrong.code).toBe("INVALID_INPUT");
+    const { piatti, categorie } = manifest.tools.find((x) => x.name === "menu_carta_prepara").inputSchema.properties;
+    for (const p of [piatti, categorie]) expect(p.items.properties.tipo.enum).toEqual([...DISH_KINDS.map((k) => k.key), ""]);
   });
 
   test("piatto nuovo senza prezzo o categoria: si chiede, non si inventa", async () => {

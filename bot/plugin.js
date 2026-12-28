@@ -17,7 +17,8 @@ import { buildOpenOrder, firstFreeTable } from "../src/core/openOrder.js";
 import { chosenTables, openOrderAt, tablesLabel, tablesOf } from "../src/core/tables.js";
 import { analyzeSales, compareAggregates, aggregateOrders, dayRangeIn, SALES_GROUPS, SALES_SORTS } from "../src/core/salesStats.js";
 import { defaultRepeatableForCategory } from "../src/core/orderingOptions.js";
-import { tableSuggestions, drinkPairings, menuEntries, kindOf } from "../src/core/upsell.js";
+import { tableSuggestions, drinkPairings, menuEntries } from "../src/core/upsell.js";
+import { DISH_KINDS, guessKind, kindLabel, kindOf, parseKind } from "../src/core/dishKinds.js";
 import { normalizeNews, buildNewsDoc, newsStatus, newsOnSite, newsForStaff, newsKindLabel, NEWS_STATUS_LABEL } from "../src/core/siteNews.js";
 
 const normalize = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
@@ -120,7 +121,7 @@ const handlers = {
           prezzo: cents > 0 ? euro(cents) : item.price || "", descrizione: item.description || "",
           visibileAiClienti: item.visible !== false && cat.visible !== false && !item.staffOnly, soloStaff: !!item.staffOnly,
           nascosto: item.visible === false, inComanda: itemGoesToKitchen(item),
-          etichetta: item.tag || "", paroleChiave: item.searchTags || "", foto: !!item.image,
+          tipo: kindOf(item, cat), etichetta: item.tag || "", paroleChiave: item.searchTags || "", foto: !!item.image,
           ...(costs ? { costo: costs[item.id] ? `€ ${costs[item.id]}` : null } : {}),
         });
       }
@@ -394,7 +395,7 @@ const handlers = {
     }
     const entries = menuEntries(menu);
     const kinds = (Array.isArray(piatti) ? piatti : []).map((p) => {
-      try { const d = findDish(ctx, entries, p); return kindOf(d.item, d.category); } catch { return kindOf({ name: p }, { name: "" }); }
+      try { const d = findDish(ctx, entries, p); return kindOf(d.item, d.category); } catch { return guessKind({ name: p }); }
     });
     return ctx.ok({ piatti, bevande: drinkPairings(menu, kinds) });
   },
@@ -641,6 +642,19 @@ function planMenuChanges(ctx, menu, { piatti, categorie, impostazioni }) {
   const bool = (v, what) => {
     try { return yesNo(v, what); } catch { throw new ctx.ToolError("INVALID_INPUT", `${what}: sì o no.`); }
   };
+  // Tipo del piatto o della categoria (core/dishKinds.js); "" lo toglie.
+  const kind = (v) => {
+    if (v === undefined || v === null) return undefined;
+    const key = parseKind(v);
+    if (key === null) throw new ctx.ToolError("INVALID_INPUT", `Tipo «${v}» sconosciuto: ${DISH_KINDS.map((k) => k.label).join(", ")}.`);
+    return key;
+  };
+  const setKind = (target, value, fields, parts) => {
+    const key = kind(value);
+    if (key === undefined || key === (target.kind || "")) return;
+    fields.kind = key;
+    parts.push(key ? `tipo: ${kindLabel(key)}` : "senza tipo");
+  };
   const staleTranslations = (catId, itemId, name) => {
     const langs = Object.entries(menu.translations || {}).filter(([, tr]) => (itemId ? tr?.categories?.[catId]?.items?.[itemId] : tr?.categories?.[catId])).map(([l]) => l);
     if (langs.length) warnings.push(`Traduzioni di «${name}» (${langs.join(", ")}) da rivedere: Menù › Impostazioni › Traduzioni.`);
@@ -652,7 +666,7 @@ function planMenuChanges(ctx, menu, { piatti, categorie, impostazioni }) {
       if (!name) throw new ctx.ToolError("INVALID_INPUT", "Manca il nome della nuova categoria.");
       if (work.categories.some((x) => normalize(x.name) === normalize(name))) throw new ctx.ToolError("INVALID_INPUT", `La categoria «${name}» c'è già.`);
       const id = `cat-${ctx.db.newId().slice(0, 8).toLowerCase()}`;
-      apply(menuEdits.addCategory({ id, name, subtitle: String(c.sottotitolo || "").trim(), visible: bool(c.visibile, "visibile") ?? true, items: [] }));
+      apply(menuEdits.addCategory({ id, name, subtitle: String(c.sottotitolo || "").trim(), visible: bool(c.visibile, "visibile") ?? true, ...(kind(c.tipo) ? { kind: kind(c.tipo) } : {}), items: [] }));
       lines.push(`nuova categoria «${name}»`);
       created.push({ categoria: name, id });
       continue;
@@ -670,6 +684,7 @@ function planMenuChanges(ctx, menu, { piatti, categorie, impostazioni }) {
     if (c.sottotitolo !== undefined && String(c.sottotitolo).trim() !== (cat.subtitle || "")) { fields.subtitle = String(c.sottotitolo).trim(); parts.push(fields.subtitle ? `sottotitolo «${fields.subtitle}»` : "senza sottotitolo"); }
     const vis = bool(c.visibile, "visibile");
     if (vis !== undefined && vis !== (cat.visible !== false)) { fields.visible = vis; parts.push(vis ? "visibile ai clienti" : "nascosta ai clienti"); }
+    setKind(cat, c.tipo, fields, parts);
     if (Object.keys(fields).length) apply(menuEdits.updateCategory(cat.id, fields));
     if (fields.name || fields.subtitle !== undefined) staleTranslations(cat.id, null, cat.name);
     const kitchen = bool(c.inComanda, "inComanda");
@@ -699,7 +714,7 @@ function planMenuChanges(ctx, menu, { piatti, categorie, impostazioni }) {
         kitchenTicket: kitchen ?? defaultKitchenTicketForCategory(cat), repeatable: defaultRepeatableForCategory(cat),
         visible: bool(p.visibile, "visibile") ?? true, staffOnly: bool(p.fuoriMenu, "fuoriMenu") ?? false,
         description: String(p.descrizione || "").trim(), tag: String(p.etichetta || "").trim(),
-        searchTags: String(p.paroleChiave || "").trim(), image: "",
+        searchTags: String(p.paroleChiave || "").trim(), image: "", ...(kind(p.tipo) ? { kind: kind(p.tipo) } : {}),
       };
       apply(menuEdits.addItem(cat.id, item));
       lines.push(`nuovo piatto «${name}» in ${cat.name} a ${priceText(item.price)}${item.staffOnly ? " (fuori menù, solo staff)" : ""}${item.kitchenTicket ? "" : " (non in comanda)"}`);
@@ -743,6 +758,7 @@ function planMenuChanges(ctx, menu, { piatti, categorie, impostazioni }) {
     if (staff !== undefined && staff !== !!item.staffOnly) { fields.staffOnly = staff; parts.push(staff ? "fuori menù (solo staff)" : "nel menù dei clienti"); }
     const kitchen = bool(p.inComanda, "inComanda");
     if (kitchen !== undefined && kitchen !== itemGoesToKitchen(item)) { fields.kitchenTicket = kitchen; parts.push(kitchen ? "va in comanda" : "non va in comanda"); }
+    setKind(item, p.tipo, fields, parts);
     if (Object.keys(fields).length) apply(menuEdits.updateItem(item.id, fields));
     if (fields.name || fields.description !== undefined || fields.tag !== undefined) staleTranslations(category.id, item.id, item.name);
     if (p.categoria) {

@@ -249,6 +249,23 @@ export function Segmented({ t, label, options, value, onChange }) {
 
 // Like Segmented, but several values can be on at once (e.g. the days of
 // the week): `values` is an array, onChange gets the new array.
+/** Una scelta tra molte, su più righe: options [{ value, label }]. */
+export function ChoiceChips({ t, label, options, value, onChange }) {
+  return (
+    <div role="group" aria-label={label} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+      {options.map((o) => {
+        const active = o.value === value;
+        return (
+          <button key={o.value} type="button" aria-pressed={active} onClick={() => onChange(o.value)} className="mdp-btn" style={{
+            minHeight: TOUCH, padding: "0 14px", borderRadius: 12, fontSize: 15, fontWeight: 600, cursor: "pointer", fontFamily: FONT,
+            border: `1.5px solid ${active ? t.primary : t.line}`, background: active ? t.primary : t.card, color: active ? t.bg : t.ink,
+          }}>{o.label}</button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function ToggleGroup({ t, label, options, values, onChange }) {
   const toggle = (v) => onChange(values.includes(v) ? values.filter((x) => x !== v) : [...values, v]);
   return (
