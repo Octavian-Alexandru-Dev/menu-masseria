@@ -860,6 +860,53 @@ test("statistiche della cassa: periodo a tocco, numeri grandi, confronto e class
   await expect(views.getByRole("group", { name: "Visite al menù nel tempo" }).getByRole("button")).toHaveCount(7, { timeout: 10_000 });
 });
 
+/* --------------------------- chiudere il programma --------------------------- */
+
+test("«Chiudi» sempre in alto a destra, in ogni sezione e su uno schermo da 12 pollici: chiede conferma e dice che i tavoli restano", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 738 });
+  await openTillAsAdmin(page);
+  const close = page.getByRole("button", { name: "Chiudi programma" });
+  const nav = page.getByRole("navigation", { name: "Sezioni della sala" });
+  await expect(nav.getByRole("button", { name: "Statistiche" })).toBeInViewport({ ratio: 0.98 }); // non toglie posto alle sezioni
+  for (const name of [/^Tavoli/, "Prenotazioni", "Storico", "Menù", "Statistiche"]) {
+    await nav.getByRole("button", { name }).click();
+    await expect(close).toBeInViewport({ ratio: 1 });
+  }
+  const box = await close.boundingBox();
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(48);
+  await nav.getByRole("button", { name: /^Tavoli/ }).click();
+  await openTableWithKeypad(page);
+  await close.click(); // anche dentro una comanda
+  const dialog = page.getByRole("alertdialog", { name: /chiudere il programma/i });
+  await expect(dialog).toContainText(/resta(no)? salvat/);
+  await expect(dialog).toContainText("icona sul desktop");
+  await dialog.getByRole("button", { name: "No, resta aperto" }).click();
+  expect(await page.evaluate(() => globalThis.__quit)).toBe(false);
+  await close.click();
+  await dialog.getByRole("button", { name: "Sì, chiudi" }).click();
+  expect(await page.evaluate(() => globalThis.__quit)).toBe(true);
+});
+
+test("cassa bloccata: chi non ha il PIN può chiudere il programma, ma alla riapertura è ancora bloccata", async ({ page, context }) => {
+  try {
+    await setTillLockRemotely({ pin: "2468", lockOnStart: false, timeoutMinutes: 0 });
+    await openTill(page);
+    await page.getByRole("button", { name: "Blocca", exact: true }).click();
+    const lock = page.getByRole("dialog", { name: "Cassa bloccata" });
+    const close = lock.getByRole("button", { name: "Chiudi programma" });
+    await expect(close).toBeInViewport({ ratio: 1 });
+    await close.click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Sì, chiudi" }).click();
+    expect(await page.evaluate(() => globalThis.__quit)).toBe(true);
+    // Riaperto: una pagina nuova con lo stesso profilo.
+    await page.close();
+    const again = await context.newPage();
+    await installDesktopBridgeMock(again, { savedLogin: TEST_WAITER });
+    await again.goto("/cameriere");
+    await expect(again.getByRole("dialog", { name: "Cassa bloccata" })).toBeVisible({ timeout: 15_000 });
+  } finally { await resetTillLockRemotely(); }
+});
+
 /* ------------------------------ blocco cassa ------------------------------ */
 
 async function typePin(scope, pin) {

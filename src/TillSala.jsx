@@ -30,7 +30,7 @@
 import React, { useState, useEffect, useRef, Suspense, lazy } from "react";
 import {
   Plus, Users, Clock, Utensils, CalendarDays, History, LayoutGrid, BookOpen, BarChart3,
-  Send, Lock, Printer, LogOut, Map as MapIcon,
+  Send, Lock, Printer, LogOut, Map as MapIcon, Power,
 } from "lucide-react";
 import {
   THEMES, GlobalStyle, Logo, formatCentsAsPrice, tableIdentity, currentShiftLabel, BackButton,
@@ -44,6 +44,7 @@ import { chosenTables, openOrderAt, tablesOf, tablesText } from "./core/tables";
 import { bookedAt, bookedText, needsTableChoice, occupiedText } from "./core/seating";
 import { useFloorPlan } from "./useFloor";
 import FloorScreen from "./FloorScreen";
+import { canCloseTill, closeTill } from "./closeTill";
 import { orderableDish } from "./repeatOrder";
 import { LineEditor, CoversControl, DishTile, RepeatRow, TicketLine, ReservationCard } from "./OrderUi";
 import { StaffNotesBoard, StaffNotesStrip, useStaffNotes } from "./StaffNotes";
@@ -72,6 +73,19 @@ function useClock() {
 const DATE_LABEL = new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long" });
 
 /* --------------------------------- top bar --------------------------------- */
+
+// Sempre nello stesso angolo, in ogni sezione: chi chiude la sera non deve cercarlo.
+function CloseButton({ openTables }) {
+  if (!canCloseTill()) return null;
+  return (
+    <button type="button" className="mdp-btn" aria-label="Chiudi programma" onClick={() => closeTill({ openTables })} style={{
+      display: "grid", justifyItems: "center", alignContent: "center", gap: 2, minWidth: 76, height: 56, padding: "0 10px", borderRadius: 12, flexShrink: 0,
+      border: `1.5px solid ${STATUS.danger}`, background: "#fff", color: STATUS.danger, fontSize: 15, fontWeight: 700, fontFamily: FONT, cursor: "pointer",
+    }}>
+      <Power size={20} aria-hidden="true" /> Chiudi
+    </button>
+  );
+}
 
 function TopBar({ t, session, tab, onTab, openCount, withAdmin, onLock }) {
   const now = useClock();
@@ -127,14 +141,16 @@ function TopBar({ t, session, tab, onTab, openCount, withAdmin, onLock }) {
       {!logoutHiddenAtTill() && (
         <TillButton t={t} icon={LogOut} size={TOUCH} onClick={staffLogout} style={{ fontSize: 15, color: t.inkSoft }}>Esci</TillButton>
       )}
-      <div style={{ marginLeft: "auto", textAlign: "right", fontFamily: FONT, flexShrink: 0, whiteSpace: "nowrap" }}>
+      {/* Se manca spazio cede la data, non le sezioni. */}
+      <div style={{ marginLeft: "auto", textAlign: "right", fontFamily: FONT, flexShrink: 1000, minWidth: 76, whiteSpace: "nowrap" }}>
         <div style={{ fontSize: 26, fontWeight: 700, color: t.ink, lineHeight: 1.1 }}>
           {now.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}
         </div>
-        <div style={{ fontSize: 14, color: t.inkSoft, textTransform: "capitalize" }}>
+        <div style={{ fontSize: 14, color: t.inkSoft, textTransform: "capitalize", overflow: "hidden", textOverflow: "ellipsis" }}>
           {DATE_LABEL.format(now)} · {currentShiftLabel()} · {session.name}
         </div>
       </div>
+      <CloseButton openTables={openCount} />
     </div>
   );
 }
@@ -617,7 +633,7 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
         />
       )}
 
-      {tillLock.locked && <TillLockScreen t={t} config={tillLock.config} sessionName={session.name} onUnlock={tillLock.unlock} />}
+      {tillLock.locked && <TillLockScreen t={t} config={tillLock.config} sessionName={session.name} openTables={sala.orders.length} onUnlock={tillLock.unlock} />}
     </div>
   );
 }

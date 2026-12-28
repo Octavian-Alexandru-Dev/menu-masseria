@@ -3,13 +3,14 @@
 // (see docs/comande-camerieri.md, §3). Loaded only by those (lazy-loaded in
 // MenuApp.jsx), never by the public site.
 import React, { useState, useEffect, useRef } from "react";
-import { Lock, AlertCircle, LogOut, UserRound, LogIn } from "lucide-react";
+import { Lock, AlertCircle, LogOut, UserRound, LogIn, Power } from "lucide-react";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "./firebase-db";
 import { auth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "./firebase-auth";
 import { THEMES, GlobalStyle, Logo, FALLBACK_STYLE } from "./shared";
 import { FONT, STATUS, TOUCH, TillButton, Field, tillInputStyle } from "./TillUi";
 import { getDesktopBridge } from "./desktop";
+import { canCloseTill, closeTill } from "./closeTill";
 import { confirmAction } from "./confirmDialog";
 import { loginEmail, loginName } from "./staffUsername";
 import { getLastStaffAccount, rememberStaffAccount, forgetLastStaffAccount, rememberStaffPassword, loadStaffPassword, forgetStaffPassword } from "./lastStaffAccount";
@@ -198,6 +199,7 @@ export function StaffLoginScreen({ title, subtitle, theme }) {
           {busy ? "Accesso…" : "Accedi"}
         </TillButton>
       </form>
+      {canCloseTill() && <TillButton t={t} variant="danger" size={56} icon={Power} onClick={() => closeTill()} style={{ width: "100%", marginTop: 24 }}>Chiudi programma</TillButton>}
     </StaffCard>
   );
 }

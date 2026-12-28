@@ -5,7 +5,8 @@
 // inert: nothing behind it can be reached.
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { Lock, LockOpen, AlertCircle } from "lucide-react";
+import { Lock, LockOpen, AlertCircle, Power } from "lucide-react";
+import { canCloseTill, closeTill } from "./closeTill";
 import { Logo, GlobalStyle } from "./shared";
 import { FONT, STATUS, TillButton, Keypad } from "./TillUi";
 import { subscribeTillLock, lockActive, pinMatches, rememberLocked, wasLocked, PIN_MAX_LENGTH, PIN_MIN_LENGTH } from "./tillLockData";
@@ -80,7 +81,7 @@ export function pressPinKey(pin, key) {
   return pin.length < PIN_MAX_LENGTH ? pin + key : pin;
 }
 
-export function TillLockScreen({ t, config, sessionName, onUnlock }) {
+export function TillLockScreen({ t, config, sessionName, openTables = 0, onUnlock }) {
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [checking, setChecking] = useState(false);
@@ -155,6 +156,8 @@ export function TillLockScreen({ t, config, sessionName, onUnlock }) {
         <div style={{ fontSize: 14, color: t.inkSoft, textAlign: "center", lineHeight: 1.45 }}>
           PIN dimenticato? Un amministratore lo cambia da Menù › Impostazioni › Blocco cassa, anche dal telefono.
         </div>
+        {/* Senza PIN: chi chiude il locale può non averlo. Alla riapertura è ancora bloccata. */}
+        {canCloseTill() && <TillButton t={t} variant="danger" size={56} icon={Power} onClick={() => closeTill({ openTables })}>Chiudi programma</TillButton>}
       </div>
     </div>,
     document.body,

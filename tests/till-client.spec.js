@@ -48,13 +48,24 @@ test("il menu Cassa apre tastiera, schermo intero, impostazioni e chiude il prog
   await menu.getByRole("menuitem", { name: "Chiudi programma" }).click();
   const dialog = page.getByRole("alertdialog", { name: /chiudere il programma della cassa/i });
   await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name: "Annulla" }).click();
+  await dialog.getByRole("button", { name: "No, resta aperto" }).click();
   await expect(dialog).toHaveCount(0);
   expect(await page.evaluate(() => globalThis.__quit)).toBe(false);
 
   await cassa.click();
   await menu.getByRole("menuitem", { name: "Chiudi programma" }).click();
-  await dialog.getByRole("button", { name: "Chiudi programma" }).click();
+  await dialog.getByRole("button", { name: "Sì, chiudi" }).click();
+  expect(await page.evaluate(() => globalThis.__quit)).toBe(true);
+});
+
+test("dalla schermata di accesso il programma si chiude senza account", async ({ page }) => {
+  await installDesktopBridgeMock(page);
+  await page.goto("/cameriere");
+  const close = page.getByRole("button", { name: "Chiudi programma" });
+  await expect(close).toBeVisible({ timeout: 10_000 });
+  expect((await close.boundingBox()).height).toBeGreaterThanOrEqual(48);
+  await close.click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Sì, chiudi" }).click();
   expect(await page.evaluate(() => globalThis.__quit)).toBe(true);
 });
 

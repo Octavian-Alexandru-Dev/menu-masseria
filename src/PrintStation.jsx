@@ -18,7 +18,7 @@
 // in a normal browser.
 import React, { useEffect, useRef, useState } from "react";
 import { Keyboard, Maximize, Minimize, Settings, Power } from "lucide-react";
-import { confirmAction } from "./confirmDialog";
+import { canCloseTill, closeTill } from "./closeTill";
 import UpdateBanner from "./UpdateBanner";
 import { useStaffSession, tillLogout } from "./staff-shared";
 import { getDesktopBridge } from "./desktop";
@@ -217,7 +217,7 @@ export default function PrintStation() {
 
   const canKeyboard = typeof bridge.toggleKeyboard === "function";
   const canFullscreen = typeof bridge.setFullscreen === "function";
-  const canQuit = typeof bridge.quitApp === "function";
+  const canQuit = canCloseTill();
 
   const openMenu = () => {
     setActionError(null);
@@ -238,16 +238,7 @@ export default function PrintStation() {
   const onKeyboard = () => run(async () => { setMenuOpen(false); await bridge.toggleKeyboard(); });
   const onFullscreen = () => run(async () => setFullscreen(await bridge.setFullscreen(!fullscreen)));
   const onSettings = () => { setMenuOpen(false); bridge.openSettings(); };
-  const onQuit = async () => {
-    setMenuOpen(false);
-    const confirmed = await confirmAction({
-      title: "Chiudere il programma della cassa?",
-      message: "Finché resta chiuso, i preconti inviati dai telefoni non verranno stampati.",
-      confirmLabel: "Chiudi programma",
-      danger: true,
-    });
-    if (confirmed) bridge.quitApp();
-  };
+  const onQuit = () => { setMenuOpen(false); closeTill(); };
 
   const menuItem = {
     display: "flex", alignItems: "center", gap: 12, width: "100%", minHeight: 54, padding: "0 16px",

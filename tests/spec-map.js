@@ -99,7 +99,7 @@ export const SPECS_BY_FILE = {
   "src/haccpStatus.js": ["haccp-print", "till-sala"],
   "src/haccp/": ["haccp-print", "till-sala"],
   "src/desktop.js": [...TILL, "receipt-printing"],
-  "src/UpdateBanner.jsx": ["till-client", "desktop-client"], "src/clientUpdate.js": ["till-client"],
+  "src/UpdateBanner.jsx": ["till-client", "desktop-client"], "src/clientUpdate.js": ["till-client"], "src/closeTill.js": ["till-client", "till-sala"],
   "desktop-client/": ["desktop-client", "till-client"],
   "public/staff.webmanifest": ["phone-app"],
   "src/displayZoom.js": ["phone-app"],
