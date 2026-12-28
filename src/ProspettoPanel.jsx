@@ -67,7 +67,7 @@ export default function ProspettoPanel({ t, menu, session, floor, dayLabel, shee
                   }}>
                     <span style={{ minWidth: 34, fontSize: 24, fontWeight: 800, textAlign: "center" }}>{p.people}</span>
                     <span style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{ display: "block", fontSize: 17, fontWeight: 700 }}>{p.tables.length > 0 ? `T${p.tables.join("+")} ` : ""}{partyName(p)}</span>
+                      <span style={{ display: "block", fontSize: 17, fontWeight: 700 }}>{p.tables.length > 0 ? `T${p.tables[0]} ` : ""}{partyName(p)}</span>
                       <span style={{ display: "block", fontSize: 14, color: t.inkSoft }}>{coversLabel(p.covers)}{p.time ? ` · ${p.time}` : ""}</span>
                       {p.notes && <span style={{ display: "block", fontSize: 14, fontWeight: 600, color: STATUS.waiting }}>{p.notes}</span>}
                     </span>

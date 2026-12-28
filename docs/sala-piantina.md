@@ -25,9 +25,9 @@ gesto agisce subito e «Annulla» (per 2 minuti) rimette tavoli e gruppi com'era
 | Toccare un tavolo occupato | Si apre la comanda |
 | Toccare un tavolo libero | «Quante persone?»: un tocco sul numero e la comanda è aperta. Prima, se servono, i bambini; nome e note nel modulo completo |
 | Toccare un tavolo prenotato | La scheda: «Sono arrivati», cambia tavolo, togli dal tavolo |
-| Trascinare un tavolo | Si sposta. **Attaccato a un altro diventa uno solo; staccato torna da solo** |
-| Trascinare il cartellino nero di un gruppo | Tutti i suoi tavoli insieme |
-| Due tocchi su un tavolo | Gira di 90°, insieme a quelli attaccati; altri due e torna com'era. Vale anche per un arredo già scelto, e in Impostazioni › Sala e tavoli |
+| Trascinare un tavolo | Si sposta. **Attaccato a un altro, diventano un tavolo solo**: un riquadro, il numero più piccolo, un gesto per spostarlo o girarlo |
+| «Separa» (forbici, dopo aver toccato o mosso un tavolo unito, e nella sua scheda) | Torna quello che era: i clienti restano al numero che avevano, gli altri tavoli si liberano e vanno al loro posto |
+| Due tocchi su un tavolo | Gira di 90°; altri due e torna com'era. Vale anche per un arredo già scelto, e in Impostazioni › Sala e tavoli |
 | Due tocchi sul pavimento | Ingrandisce lì, o torna a tutta la sala |
 | Tenere premuto | La scheda del tavolo, anche se è occupato |
 | Tenere premuto e trascinare | I clienti (non il tavolo) si portano a un altro tavolo |
@@ -44,11 +44,11 @@ al riepilogo («Altro» sul telefono).
 
 | Azione | Cosa succede |
 |---|---|
-| Attaccare un tavolo libero a un gruppo | Un tavolo solo, **un conto solo** |
-| Attaccare due tavoli liberi | Valgono come uno (posti sommati, si aprono insieme). Non si salva: si vede da dove sono i tavoli (`freeGroups`) |
+| Attaccare un tavolo libero a un gruppo | Un tavolo solo, **un conto solo**, il numero più piccolo ovunque (piantina, comanda, conto, prospetto, assistente). `tables` tiene i numeri veri, per separarli. Se la cucina ha già una comanda con l'altro numero, l'avviso di dirlo |
+| Attaccare due tavoli liberi | Un tavolo solo, con i posti sommati e il numero più piccolo. Non si salva: si vede da dove sono i tavoli (`freeGroups`) |
 | Tavoli già accostati nella sala standard | Restano separati, se no una fila intera sarebbe un tavolo solo. Si uniscono scegliendoli insieme |
 | Attaccare due gruppi di clienti | Restano due conti, con un avviso |
-| Staccare un tavolo da un gruppo | Il gruppo resta agli altri suoi tavoli; se i posti non bastano è segnalato con «!» |
+| Separare un tavolo occupato | I clienti restano al numero più piccolo; se i posti non bastano è segnalato con «!» |
 | Lasciare un tavolo sopra un altro | Gli si mette accanto, sul lato libero più vicino |
 | Lasciarlo sopra un arredo o fuori | Torna dov'era |
 | Girare un tavolo | Dove non ci sta si sposta quanto basta |
@@ -92,6 +92,15 @@ preparare. Riguarda **un solo turno**. Tutti inclusi in partenza; un tocco
 toglie un gruppo e ricalcola. Si stampa alla cassa (`printJobs`, tipo
 `prospetto`). Le quantità (`menu.preparations`) si scrivono in Impostazioni ›
 Preparazioni e si arrotondano in su per gruppo.
+
+## La sala sullo scontrino
+
+«Stampa la sala» (riepilogo della piantina) stampa alla cassa il disegno in
+scala del turno che si guarda: tavoli occupati neri con numero e persone, liberi
+bianchi, panche e sedie, arredi; sotto, chi siede dove, quali tavoli sono uniti
+e chi è senza tavolo. Una sala più larga che lunga si stampa per il lungo della
+carta. `src/core/roomPrint.js` (dati e disegno, su `core/bitmap.js`),
+`escpos.js` › `buildRoomTicket`, `printJobs` tipo `room`.
 
 ## Sala standard
 

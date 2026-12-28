@@ -5,10 +5,10 @@
 // docs/sala-piantina.md.
 //
 // "Gruppo" (party): una comanda aperta o una prenotazione ancora attesa.
-import { openOrderAt, tablesLabel, tablesOf, tablesText } from "./tables.js";
+import { joinedText, openOrderAt, tableList, tablesLabel, tablesOf, tablesText } from "./tables.js";
 import { isBooked } from "./reservations.js";
 import { serviceNow, serviceOfTime } from "./service.js";
-import { broughtTogether, gatherTables, tableByNumber, isOneBlock, touching } from "./floorPlan.js";
+import { attachedTo, broughtTogether, gatherTables, spreadTables, tableByNumber, isOneBlock, touching } from "./floorPlan.js";
 
 export const peopleOf = (covers) => (covers?.adults || 0) + (covers?.children || 0);
 
@@ -66,7 +66,7 @@ export function partyProblems(plan, parties, party) {
   for (const other of parties) {
     if (other.key === party.key) continue;
     const shared = other.tables.filter((n) => party.tables.includes(n));
-    if (shared.length > 0) out.push(`Al ${tablesText(shared)} c'è anche ${partyName(other)}${other.time ? ` alle ${other.time}` : other.kind === "order" ? ", già seduto" : ""}.`);
+    if (shared.length > 0) out.push(`Al ${party.tables[0]} c'è anche ${partyName(other)}${other.time ? ` alle ${other.time}` : other.kind === "order" ? ", già seduto" : ""}.`);
   }
   return out;
 }
@@ -180,10 +180,10 @@ export function checkAssignment(plan, parties, party, tables) {
     if (other.key === party.key) continue;
     const shared = other.tables.filter((n) => tables.includes(n));
     if (shared.length === 0) continue;
-    if (other.kind === "order" && party.kind === "order") return { error: `Il ${tablesText(shared)} è occupato da ${partyName(other)}.`, warnings: [] };
+    if (other.kind === "order" && party.kind === "order") return { error: `Il ${other.tables[0]} è occupato da ${partyName(other)}.`, warnings: [] };
     warnings.push(other.kind === "order"
-      ? `Al ${tablesText(shared)} è ancora seduto ${partyName(other)}: si potrà avviare quando avrà finito.`
-      : `Il ${tablesText(shared)} è già prenotato per ${partyName(other)}${other.time ? ` alle ${other.time}` : ""}.`);
+      ? `Al ${other.tables[0]} è ancora seduto ${partyName(other)}: si potrà avviare quando avrà finito.`
+      : `Il ${other.tables[0]} è già prenotato per ${partyName(other)}${other.time ? ` alle ${other.time}` : ""}.`);
   }
   const max = maxAt(plan, tables);
   if (max < party.people) warnings.push(`Sono ${party.people} persone e qui ce ne stanno al massimo ${max}.`);
@@ -210,22 +210,39 @@ export function freeGroups(plan, standard, parties) {
 }
 
 /**
- * Dei tavoli (`moved`) sono stati lasciati in un punto nuovo: chi siede dove,
- * adesso? Attaccare unisce, staccare separa; senza chiedere (c'è «Annulla»).
+ * I tavoli che insieme a questo sono un tavolo solo, in ordine: il primo è il
+ * numero che si vede. Uniti = dello stesso gruppo di clienti (o liberi e
+ * accostati di proposito, `loose`) e attaccati davvero.
+ */
+export function unitOf(plan, parties, loose, n) {
+  const party = partyAt(parties, n);
+  const together = party ? party.tables.filter((x) => tableByNumber(plan, x) && partyAt(parties, x)?.key === party.key) : loose.find((g) => g.includes(n)) || [n];
+  return tableList(attachedTo(plan, together, n));
+}
+
+/**
+ * «Separa»: un tavolo unito torna quello che era. I clienti restano al numero
+ * che avevano, gli altri tavoli si liberano.
+ * → { tables: mossi, seats: [{ party, tables }] }, o null se non c'è spazio
+ */
+export function splitUnit({ plan, standard, parties, numbers }) {
+  const tables = spreadTables(plan, standard, numbers);
+  if (!tables) return null;
+  const [stay, ...rest] = tableList(numbers);
+  const party = partyAt(parties, stay);
+  return { tables, seats: party ? [{ party, tables: party.tables.filter((n) => !rest.includes(n)) }] : [] };
+}
+
+/**
+ * Un tavolo, o più tavoli uniti (`moved`), è stato lasciato in un punto nuovo:
+ * chi siede dove, adesso? Attaccare unisce, senza chiedere (c'è «Annulla»).
  * Due gruppi di clienti diversi non si uniscono mai: hanno due conti.
  * → { seats: [{ party, tables }] da salvare, conflict: [gruppo, gruppo] | null }
  */
 export function dropEffect({ before, after, standard, parties, moved }) {
-  const touch = (plan, a, b) => { const [x, y] = [tableByNumber(plan, a), tableByNumber(plan, b)]; return Boolean(x && y && touching(x, y)); };
   const seats = [];
-  let mine = partyAt(parties, moved[0]);
-  const rest = mine ? mine.tables.filter((n) => !moved.includes(n)) : [];
-  const linked = (plan) => moved.some((m) => rest.some((n) => touch(plan, m, n)));
-  // Solo se era attaccato: avvicinare poco alla volta un tavolo lontano non lo toglie al gruppo.
-  if (rest.length > 0 && linked(before) && !linked(after)) {
-    seats.push({ party: mine, tables: rest });
-    mine = null;
-  }
+  const mine = partyAt(parties, moved[0]);
+  const rest = mine ? mine.tables.filter((n) => !moved.includes(n)) : []; // suoi, ma lontani
   const near = after.tables.map((t) => t.number).filter((n) => !moved.includes(n) && !rest.includes(n)
     && moved.some((m) => broughtTogether(after, standard, m, n) && !broughtTogether(before, standard, m, n)));
   const hosts = [...new Map(near.map((n) => partyAt(parties, n)).filter(Boolean).map((p) => [p.key, p])).values()];
@@ -233,17 +250,17 @@ export function dropEffect({ before, after, standard, parties, moved }) {
     if (hosts.length > 0) return { seats, conflict: [mine, hosts[0]] };
     const loose = freeGroups(after, standard, parties);
     const free = near.flatMap((n) => loose.find((g) => g.includes(n)) || [n]);
-    if (free.length > 0) seats.push({ party: mine, tables: [...new Set([...mine.tables, ...free])] });
+    if (free.length > 0) seats.push({ party: mine, tables: tableList([...mine.tables, ...free]) });
     return { seats, conflict: null };
   }
   if (hosts.length > 1) return { seats, conflict: hosts.slice(0, 2) };
-  if (hosts.length === 1) seats.push({ party: hosts[0], tables: [...hosts[0].tables, ...moved] });
+  if (hosts.length === 1) seats.push({ party: hosts[0], tables: tableList([...hosts[0].tables, ...moved]) });
   return { seats, conflict: null };
 }
 
 /** Cosa è successo, in breve. */
 export function seatsText(seats) {
-  return seats.map(({ party, tables }) => (tables.length === 0 ? `${partyName(party)}: senza tavolo.` : `${partyName(party)}: ${tables.length > 1 ? "tavoli" : "tavolo"} ${tablesText(tables)}.`)).join(" ");
+  return seats.map(({ party, tables }) => (tables.length === 0 ? `${partyName(party)}: senza tavolo.` : `${partyName(party)}: tavolo ${tableList(tables)[0]}.`)).join(" ");
 }
 
 /**
@@ -283,30 +300,29 @@ export function partyState(party, kitchenProblems = 0) {
 const topmost = (plan, tables) => [...known(plan, tables)].sort((a, b) => a.y - b.y || a.x - b.x)[0]?.number;
 const peopleText = (n) => (n === 1 ? "1 persona" : `${n} persone`);
 
-/** Map numero → cosa disegnare e cosa leggere ad alta voce su quel tavolo. loose: freeGroups. */
+/**
+ * Map numero → cosa disegnare e cosa leggere ad alta voce su quel tavolo.
+ * I tavoli uniti dicono tutti la stessa cosa (unit: i loro numeri), tranne
+ * `people`, le persone sedute a ciascuno. loose: freeGroups.
+ */
 export function floorInfo(plan, parties, kitchenProblemsByOrder = {}, loose = []) {
   const out = new Map();
   for (const t of plan.tables) {
     const party = partyAt(parties, t.number);
     const status = partyState(party, kitchenProblemsByOrder[party?.id]);
+    const unit = unitOf(plan, parties, loose, t.number);
+    const joined = joinedText(party ? party.tables : unit);
     if (!party) {
-      const group = loose.find((g) => g.includes(t.number));
-      out.set(t.number, {
-        status, name: "", detail: `${t.seats} posti`, time: "", people: 0, party: null, badge: group && topmost(plan, group) === t.number ? `${seatsAt(plan, group)} posti` : null,
-        label: `Tavolo ${t.number}, libero, ${t.seats} posti${group ? `, unito: ${tablesText(group)}` : ""}`,
-      });
+      const seats = seatsAt(plan, unit);
+      out.set(t.number, { status, unit, name: "", detail: `${seats} posti`, time: "", people: 0, party: null, label: `Tavolo ${unit[0]}, libero, ${seats} posti${joined && `, ${joined}`}` });
       continue;
     }
-    const inPlan = known(plan, party.tables);
-    const joined = inPlan.length > 1;
-    const people = splitPeople(plan, party)[t.number];
-    const lead = topmost(plan, party.tables) === t.number;
+    const split = splitPeople(plan, party);
     const alert = partyProblems(plan, parties, party).length > 0;
     out.set(t.number, {
-      status, party, people, alert, lead,
-      name: joined ? "" : party.name, detail: `${people} pers.`, time: party.time,
-      badge: joined && lead ? `${partyName(party)} · ${party.people}` : null,
-      label: `Tavolo ${t.number}, ${partyName(party)}, ${peopleText(party.people)}, ${TABLE_STATES[status].one}${party.time ? ` alle ${party.time}` : ""}${joined ? `, unito: ${tablesText(party.tables)}` : ""}${alert ? ", da controllare" : ""}`,
+      status, unit, party, people: split[t.number], alert, lead: unit.includes(topmost(plan, party.tables)),
+      name: party.name, detail: `${unit.reduce((s, n) => s + split[n], 0)} pers.`, time: party.time,
+      label: `Tavolo ${unit[0]}, ${partyName(party)}, ${peopleText(party.people)}, ${TABLE_STATES[status].one}${party.time ? ` alle ${party.time}` : ""}${joined && `, ${joined}`}${alert ? ", da controllare" : ""}`,
     });
   }
   return out;
@@ -323,6 +339,7 @@ export const bookedAt = (reservations, tables, exceptId = null, now = new Date()
 export const bookedText = (r) => `${tablesLabel(r)}: prenotato per ${r.name || "un cliente"}${r.time ? ` alle ${r.time}` : ""}.`;
 
 export function occupiedText(order, tables) {
-  const busy = tablesOf(order).filter((n) => tables.includes(n));
-  return busy.length > 1 ? `I tavoli ${tablesText(busy)} sono già aperti.` : `Il tavolo ${tablesText(busy)} è già aperto.`;
+  const [number, ...rest] = tablesOf(order);
+  const asked = tables.includes(number) ? null : rest.find((n) => tables.includes(n));
+  return asked ? `Il tavolo ${asked} è unito al ${number}, che è già aperto.` : `Il tavolo ${number} è già aperto.`;
 }

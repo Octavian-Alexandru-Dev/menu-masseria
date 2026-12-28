@@ -57,6 +57,9 @@ async function openTill(page, bridgeOptions = {}) {
   await expect(page.getByRole("button", { name: "Nuovo tavolo" })).toBeVisible({ timeout: 10_000 });
 }
 
+// La piantina, con posizioni e prenotazioni già arrivate: prima non si trascina.
+const floorReady = (page) => expect(page.getByTestId("floor-map")).toHaveAttribute("aria-busy", "false");
+
 async function openTableWithKeypad(page, { adults = 2 } = {}) {
   const tableNumber = freshTableNumber();
   usedTables.push(tableNumber);
@@ -1152,7 +1155,7 @@ test("piantina alla cassa: nuovo tavolo per 9, il tastierino guida a sceglierne 
     await expect(page.getByRole("status", { name: "Tavoli scelti" })).toContainText("Tavoli 201 + 202");
     await page.screenshot({ path: test.info().outputPath("scelta-cassa.png") });
     await side.getByRole("button", { name: "Conferma", exact: true }).click();
-    await expect(side.getByRole("heading")).toHaveText(`Tavoli 201 + 202 · ${name}`);
+    await expect(side.getByRole("heading")).toHaveText(`Tavolo 201 · ${name}`);
     expect((await ordersByName(name)).map((o) => o.tables)).toEqual([[201, 202]]);
     await expect(side.getByRole("button", { name: "Apri la comanda" })).toBeVisible();
   } finally {
@@ -1166,6 +1169,7 @@ test("piantina alla cassa: si trascina e si unisce senza chiedere, si annulla; t
   try {
     await installRoom();
     await openTill(page);
+    await floorReady(page);
     const side = page.getByRole("region", { name: "Dettagli della sala" });
     const table = (n) => page.getByRole("button", { name: new RegExp(`^Tavolo ${n},`) });
     const [from, to] = [await table(206).boundingBox(), await table(204).boundingBox()];
@@ -1173,7 +1177,12 @@ test("piantina alla cassa: si trascina e si unisce senza chiedere, si annulla; t
     await page.mouse.down();
     await page.mouse.move(to.x + to.width + 40, to.y + to.height / 2, { steps: 6 });
     await page.mouse.up();
-    await expect(table(206)).toHaveAccessibleName(/unito: 204 \+ 206/);
+    await expect(table(204)).toHaveAccessibleName(/unito: 204 \+ 206/);
+    await expect(table(206)).toHaveCount(0); // è un tavolo solo
+    await page.getByRole("button", { name: "Separa il tavolo 204" }).click();
+    await expect(table(206)).toHaveAccessibleName(/libero, 2 posti$/);
+    await page.getByRole("button", { name: "Annulla l'ultimo spostamento" }).click();
+    await expect(table(206)).toHaveCount(0);
     await page.getByRole("button", { name: "Annulla l'ultimo spostamento" }).click();
     await expect(table(206)).not.toHaveAccessibleName(/unito/);
     await table(204).click();
@@ -1195,6 +1204,7 @@ test("piantina alla cassa: il doppio clic gira il tavolo; chi aspetta si trascin
     await installRoom();
     await seedReservation(name, { time: "", date: today(), adults: 5 });
     await openTill(page);
+    await floorReady(page);
     const side = page.getByRole("region", { name: "Dettagli della sala" });
     const table = (n) => page.getByRole("button", { name: new RegExp(`^Tavolo ${n},`) });
     const center = async (locator) => { const box = await locator.boundingBox(); return [box.x + box.width / 2, box.y + box.height / 2]; };
@@ -1219,6 +1229,28 @@ test("piantina alla cassa: il doppio clic gira il tavolo; chi aspetta si trascin
     await page.mouse.move(...await center(table(205)), { steps: 6 });
     await page.mouse.up();
     await expect.poll(tables).toEqual([205]);
+  } finally {
+    await deleteTestReservationByName(name);
+    await removeRoom();
+  }
+});
+
+test("piantina alla cassa: «Stampa la sala» stampa il disegno con chi siede dove; se la stampante non va lo dice e si riprova", async ({ page }) => {
+  const name = `Sala stampa ${Date.now()}`;
+  try {
+    await installRoom();
+    await seedReservation(name, { time: "", date: today(), adults: 9, tables: [204, 205] });
+    await openTill(page);
+    const side = page.getByRole("region", { name: "Dettagli della sala" });
+    await expect(page.getByRole("button", { name: new RegExp(`^Tavolo 204, ${name}`) })).toBeVisible();
+    await page.evaluate(() => { globalThis.__printFail = "Carta esaurita"; });
+    await side.getByRole("button", { name: "Stampa la sala" }).click();
+    await expect(side.getByText(/Stampa non riuscita: .*Carta esaurita/)).toBeVisible();
+    await page.evaluate(() => { globalThis.__printFail = null; });
+    await side.getByRole("button", { name: "Riprova a stampare la sala" }).click();
+    await expect(side.getByText("Stampato alla cassa")).toBeVisible();
+    const ticket = (await printedTexts(page)).at(-1);
+    for (const text of ["SALA", "T204", name, "\x1dv0"]) expect(ticket).toContain(text);
   } finally {
     await deleteTestReservationByName(name);
     await removeRoom();

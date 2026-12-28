@@ -13,6 +13,7 @@
 // Measured on the real printer: in Font A a full line is 42 characters (48
 // dashes wrapped as 42 + 6), i.e. ~512 printable dots on 80mm paper.
 import site from "../site.config.js";
+import { drawRoom } from "./core/roomPrint.js";
 
 export const RECEIPT_COLUMNS = 42;
 export const PAPER_WIDTH_DOTS = 512;
@@ -243,7 +244,7 @@ export function buildKitchenTicket(payload, { columns = RECEIPT_COLUMNS } = {}) 
 
   align(1);
   size(3, 3);
-  const tableTitle = payload.tableTitle || (payload.tableNumber != null ? `TAVOLO ${payload.tableNumber}` : payload.tableLabel);
+  const tableTitle = payload.tableNumber != null ? `TAVOLO ${payload.tableNumber}` : payload.tableLabel;
   for (const s of wrapText(tableTitle, tableColumns)) line(s);
   if (payload.tableName) {
     size(2, 2);
@@ -395,6 +396,49 @@ export function buildProspettoTicket(payload, { columns = RECEIPT_COLUMNS } = {}
     for (const p of payload.preparations) pair(p.name, p.total, half);
   }
   rule();
+  raw(ESC, 0x61, 1);
+  line(payload.printedLabel || "");
+  raw(ESC, 0x45, 0, 0x0a, GS, 0x56, 0x42, 0x00);
+  return Uint8Array.from(out);
+}
+
+// La sala per chi prepara i tavoli (src/core/roomPrint.js): il disegno in scala
+// largo quanto la carta, poi chi siede dove, quali tavoli sono uniti e chi è
+// ancora senza tavolo.
+export function buildRoomTicket(payload, { columns = RECEIPT_COLUMNS } = {}) {
+  const out = [];
+  const raw = (...bytes) => out.push(...bytes);
+  const line = (s = "") => raw(...encodeText(s + "\n"));
+  const size = (w, h) => raw(GS, 0x21, ((w - 1) << 4) | (h - 1));
+  const row = (head, text) => wrapText(text, columns - head.length).forEach((s, i) => line((i === 0 ? head : " ".repeat(head.length)) + s));
+  const details = (r) => [r.name, `${r.people} pers.`, r.time].filter(Boolean).join(" - ");
+
+  raw(ESC, 0x40, ESC, 0x74, CP858_ESC_T, ESC, 0x45, 1, ESC, 0x61, 1);
+  size(2, 2);
+  line(payload.title);
+  size(1, 2);
+  line([payload.serviceLabel, payload.dayLabel].filter(Boolean).join(" - "));
+  line(`${payload.people} PERSONE`);
+  size(1, 1);
+  raw(ESC, 0x61, 0);
+  // Un byte alla volta: un disegno intero è troppo lungo per una chiamata sola.
+  for (const byte of logoRasterCommands(drawRoom(payload, PAPER_WIDTH_DOTS).image())) out.push(byte);
+  line();
+  for (const r of payload.rows) {
+    size(1, 2);
+    row(`T${r.number}`.padEnd(6), r.people > 0 ? details(r) : r.name);
+    size(1, 1);
+    for (const s of [r.joined, r.note].filter(Boolean)) row(" ".repeat(6), s);
+  }
+  if (payload.waiting.length > 0) {
+    size(1, 1);
+    line("-".repeat(columns));
+    size(1, 2);
+    line("SENZA TAVOLO");
+    for (const r of payload.waiting) row("  ", details(r));
+  }
+  size(1, 1);
+  line("-".repeat(columns));
   raw(ESC, 0x61, 1);
   line(payload.printedLabel || "");
   raw(ESC, 0x45, 0, 0x0a, GS, 0x56, 0x42, 0x00);

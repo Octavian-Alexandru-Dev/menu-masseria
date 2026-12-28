@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { Map as MapIcon } from "lucide-react";
 import { BackButton } from "../shared";
 import { coversLabel } from "../reservationsData";
-import { chosenTables, openOrderAt } from "../core/tables";
+import { chosenTables, openOrderAt, tablesOf } from "../core/tables";
 import { bookedAt, bookedText, newTableStep, occupiedText, peopleOf } from "../core/seating";
 import { TOUCH, FONT, STATUS, TillButton, Stepper, SidePanel, SectionTitle, Field, tillInputStyle, Notice } from "../TillUi";
 
@@ -19,12 +19,12 @@ export function NewTableForm({ t, plan, openOrders, reservations = [], reservati
   const [children, setChildren] = useState(initial.children || 0);
   const [notes, setNotes] = useState(initial.notes || "");
   const number = parseInt(tableNumber, 10) || 0;
-  const tables = chosenTables(number, reservation);
+  const tables = chosenTables(number, reservation, initial.joined);
   const alreadyOpen = openOrderAt(openOrders, tables);
   const booked = bookedAt(reservations, tables, reservation?.id);
   const input = tillInputStyle(t);
 
-  const fields = { tableNumber: number, tables, tableName: tableName.trim(), adults, children, notes };
+  const fields = { tableNumber: number, tables, tableName: tableName.trim(), adults, children, notes, joined: initial.joined };
   const step = newTableStep(plan, { number, tables, people: peopleOf(reservation?.covers || fields) });
 
   const open = () => { if (number && !busy && !alreadyOpen) onCreate(fields); };
@@ -70,7 +70,7 @@ export function NewTableForm({ t, plan, openOrders, reservations = [], reservati
             {occupiedText(alreadyOpen, tables)}
             <button type="button" onClick={() => onGoTo(alreadyOpen.id)} className="mdp-btn" style={{
               minHeight: TOUCH, borderRadius: 10, border: "none", background: "#7a4a00", color: "#fff", fontSize: 16, fontWeight: 700, cursor: "pointer", fontFamily: FONT,
-            }}>Vai al tavolo {alreadyOpen.tableNumber}</button>
+            }}>Vai al tavolo {tablesOf(alreadyOpen)[0]}</button>
           </div>
         )}
         {!alreadyOpen && booked && <div role="status" style={{ fontSize: 16, fontWeight: 600, color: STATUS.waiting, lineHeight: 1.4 }}>{bookedText(booked)}</div>}

@@ -1,13 +1,14 @@
 // I tavoli occupati da una prenotazione o da una comanda: uno solo, o più
-// tavoli uniti. È l'UNICO posto dove sta scritto chi siede dove; la piantina
+// tavoli uniti, che per chi lavora sono UN tavolo con il numero più piccolo. È l'UNICO posto dove sta scritto chi siede dove; la piantina
 // (floorPlan.js) salva solo la posizione dei tavoli, così le due cose non
 // possono contraddirsi.
 //
-//   tableNumber  il primo tavolo (c'era già prima dei tavoli uniti)
-//   tables       tutti i tavoli, il primo compreso
+//   tableNumber  il numero che si legge ovunque: il più piccolo dei tavoli uniti
+//   tables       tutti i tavoli, in ordine (servono per separarli)
 // Puro: usato dall'app e dall'assistente.
 
-const clean = (list) => [...new Set((list || []).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+/** Numeri validi, senza doppioni, dal più piccolo: il primo è il numero del tavolo. */
+export const tableList = (list) => [...new Set((list || []).map(Number).filter((n) => Number.isInteger(n) && n > 0))].sort((a, b) => a - b);
 
 /**
  * Tavoli di un documento. Se `tables` non contiene `tableNumber`, il numero è
@@ -17,23 +18,24 @@ const clean = (list) => [...new Set((list || []).map(Number).filter((n) => Numbe
 export function tablesOf(doc) {
   const first = Number(doc?.tableNumber) || null;
   if (!first) return [];
-  const tables = clean(doc.tables);
+  const tables = tableList(doc.tables);
   return tables.includes(first) ? tables : [first];
 }
 
 /** I campi da salvare: sempre tutti e due, insieme. */
 export function tableFields(tables) {
-  const list = clean(tables);
+  const list = tableList(tables);
   return { tableNumber: list[0] ?? null, tables: list };
 }
 
 export const tablesText = (tables) => (tables || []).join(" + ");
-/** "Tavolo 6", "Tavoli 10 + 11", "" senza tavolo. */
+/** "Tavolo 6" (il 10 e l'11 uniti sono il "Tavolo 10"), "" senza tavolo. */
 export function tablesLabel(doc) {
-  const tables = tablesOf(doc);
-  if (tables.length === 0) return "";
-  return `${tables.length > 1 ? "Tavoli" : "Tavolo"} ${tablesText(tables)}`;
+  const [number] = tablesOf(doc);
+  return number ? `Tavolo ${number}` : "";
 }
+/** "unito: 10 + 11", per chi deve sapere di quali tavoli è fatto; "" se è uno solo. */
+export const joinedText = (tables) => (tables.length > 1 ? `unito: ${tablesText(tables)}` : "");
 
 /** La comanda aperta che occupa uno di questi tavoli (esclusa `exceptId`), o null. */
 export function openOrderAt(orders, tables, exceptId = null) {
@@ -41,7 +43,11 @@ export function openOrderAt(orders, tables, exceptId = null) {
 }
 
 /**
- * I tavoli scelti con il numero: avviando una prenotazione con il suo numero
- * restano tutti i suoi tavoli uniti; con un altro numero vale solo quello.
+ * I tavoli scelti con il numero: quello di un tavolo unito (`joined`: i gruppi
+ * di tavoli liberi già attaccati) li prende tutti, come quello della
+ * prenotazione che si avvia; con un altro numero vale solo quello.
  */
-export const chosenTables = (number, reservation = null) => (reservation && number === reservation.tableNumber ? tablesOf(reservation) : number ? [number] : []);
+export function chosenTables(number, reservation = null, joined = []) {
+  if (!number) return [];
+  return [tablesOf(reservation), ...joined].find((tables) => tables.includes(number)) || [number];
+}

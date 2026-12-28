@@ -238,7 +238,7 @@ there.
 One document per table order. See `docs/comande-camerieri.md` §4.2 for the
 full field list and lifecycle (open → closed/auto_closed, the receipt
 sub-object, the 24h auto-close). Key points not to duplicate here:
-- `tables`: every table of a joined group, `tableNumber` = the first one. Missing
+- `tables`: every table of a joined group, `tableNumber` = the smallest one. Missing
   or not containing `tableNumber` (older documents and app versions) = just
   `tableNumber` (`tablesOf` in `src/core/tables.js`). Same on reservations,
   where both are empty until a table is assigned.
@@ -287,6 +287,8 @@ Print queue for the thermal printer at the till — see
 
 - `"prospetto"`: the kitchen summary of a service; `payload` from
   `buildProspettoPayload` (`src/core/prospetto.js`), `orderId: null`.
+- `"room"`: the dining room drawn on the ticket; `payload` from
+  `buildRoomPayload` (`src/core/roomPrint.js`), `orderId: null`.
 
 They all carry `orderId`. `status`: `pending` →
 `printing` (claimed by a till client in a transaction, `claimedBy`) →

@@ -142,8 +142,8 @@ export const tablesTools = {
     let bookingMeta = null;
     if (booking) bookingMeta = await ctx.db.get(`reservations/${booking.id}`, { meta: true });
     const number = tavolo ?? booking?.tableNumber ?? firstFreeTable(openOrders);
-    if (booking && [null, undefined, booking.tableNumber].includes(tavolo) && openOrderAt(openOrders, tablesOf(booking))) {
-      throw new ctx.ToolError("CONFLICT", `La prenotazione di ${booking.name} è ${tablesOf(booking).length > 1 ? `ai ${tablesLabel(booking).toLowerCase()}, che però sono occupati` : `al ${tablesLabel(booking).toLowerCase()}, che però è già aperto`}: a che tavolo li metto?`, { tavoloLibero: firstFreeTable(openOrders) });
+    if (booking && (tavolo == null || tablesOf(booking).includes(tavolo)) && openOrderAt(openOrders, tablesOf(booking))) {
+      throw new ctx.ToolError("CONFLICT", `La prenotazione di ${booking.name} è al ${tablesLabel(booking).toLowerCase()}, che però è già aperto: a che tavolo li metto?`, { tavoloLibero: firstFreeTable(openOrders) });
     }
 
     const { menu, lines } = Array.isArray(righe) && righe.length ? await prepareLines(ctx, righe) : { menu: await ctx.db.get("menu/data"), lines: [] };

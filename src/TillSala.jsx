@@ -40,7 +40,7 @@ import { coversLabel } from "./reservationsData";
 import { confirmAction } from "./confirmDialog";
 import { staffLogout, logoutHiddenAtTill } from "./staffSession";
 import { formatTime, elapsedLabel, SyncBadge, useSalaData, useOrderDraft, tableStatus } from "./sala-shared";
-import { chosenTables, openOrderAt, tablesOf, tablesText } from "./core/tables";
+import { chosenTables, openOrderAt, tablesOf } from "./core/tables";
 import { arrivingParty, bookedAt, bookedText, needsTableChoice, newTableStep, occupiedText, peopleOf } from "./core/seating";
 import { useFloorPlan } from "./useFloor";
 import FloorScreen from "./FloorScreen";
@@ -177,10 +177,10 @@ function TableTile({ t, order, kitchenProblems, onOpen }) {
     >
       <span aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 8, background: status.color }} />
       <span style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
-        <span style={{ fontSize: 15, color: t.inkSoft, fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.6 }}>{tablesOf(order).length > 1 ? "Tavoli" : "Tavolo"}</span>
+        <span style={{ fontSize: 15, color: t.inkSoft, fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.6 }}>Tavolo</span>
         {order._hasPendingWrites && <SyncBadge t={t} hasPendingWrites />}
       </span>
-      <span style={{ fontSize: tablesOf(order).length > 1 ? 30 : 44, fontWeight: 700, lineHeight: 1.05 }}>{tablesText(tablesOf(order))}</span>
+      <span style={{ fontSize: 44, fontWeight: 700, lineHeight: 1.05 }}>{tablesOf(order)[0]}</span>
       {order.tableName && (
         <span style={{ fontSize: 16, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{order.tableName}</span>
       )}
@@ -243,10 +243,10 @@ function NewTableDialog({ t, plan, openOrders, reservations = [], onCancel, onCr
   const [tableName, setTableName] = useState(initial.tableName || "");
   const [notes, setNotes] = useState(initial.notes || "");
   const number = parseInt(digits, 10) || 0;
-  const tables = chosenTables(number, reservation);
+  const tables = chosenTables(number, reservation, initial.joined);
   const alreadyOpen = openOrderAt(openOrders, tables);
   const booked = bookedAt(reservations, tables, reservation?.id);
-  const fields = { tableNumber: number, tables, tableName: tableName.trim(), adults, children, notes };
+  const fields = { tableNumber: number, tables, tableName: tableName.trim(), adults, children, notes, joined: initial.joined };
   const step = newTableStep(plan, { number, tables, people: peopleOf(reservation?.covers || fields) });
 
   const press = (k) => {
@@ -306,7 +306,7 @@ function NewTableDialog({ t, plan, openOrders, reservations = [], onCancel, onCr
             <span>{occupiedText(alreadyOpen, tables)}</span>
             <button type="button" onClick={() => onGoTo(alreadyOpen.id)} className="mdp-btn" style={{
               minHeight: TOUCH, padding: "0 16px", borderRadius: 10, border: "none", background: "#7a4a00", color: "#fff", fontSize: 15, fontWeight: 700, cursor: "pointer",
-            }}>Vai al tavolo {alreadyOpen.tableNumber}</button>
+            }}>Vai al tavolo {tablesOf(alreadyOpen)[0]}</button>
           </div>
         )}
         {!alreadyOpen && booked && <div role="status" style={{ marginTop: 16, fontSize: 16, fontWeight: 600, color: STATUS.waiting }}>{bookedText(booked)}</div>}

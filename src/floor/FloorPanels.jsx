@@ -2,12 +2,13 @@
 // tavolo, quante persone, scelta dei tavoli, arredi. Solo presentazione: le
 // decisioni sono in core/seating.js, le azioni le riceve.
 import React, { useState } from "react";
-import { Baby, Check, ChevronLeft, ChevronRight, ClipboardList, List, Maximize2, Move, Pencil, Play, Plus, Pointer, RotateCw, Trash2, Undo2, User, Users, Utensils, X } from "lucide-react";
+import { Baby, Check, ChevronLeft, ChevronRight, ClipboardList, List, Maximize2, Move, Pencil, Play, Plus, Pointer, RotateCw, Scissors, Trash2, Undo2, User, Users, Utensils, X } from "lucide-react";
 import { TABLE_LOOK } from "../FloorMap";
 import FurnitureForm from "../FurnitureForm";
+import RoomPrintButton from "./RoomPrintButton";
 import { coversLabel } from "../core/reservations";
 import { SERVICES, serviceLabel, shiftDay } from "../core/service";
-import { tablesLabel, tablesText } from "../core/tables";
+import { joinedText, tablesLabel, tablesText } from "../core/tables";
 import { SEATINGS, furnitureName, planProblems, seatingOf, tableByNumber } from "../core/floorPlan";
 import { TABLE_STATES, checkAssignment, maxAt, offPlan, partiesAt, partyName, partyProblems, partyState, seatsAt, unassigned } from "../core/seating";
 import { FONT, STATUS, TOUCH, Notice, SectionTitle, Segmented, StatusPill, TillButton } from "../TillUi";
@@ -150,7 +151,7 @@ export function Tray({ t, todo, go, carryProps }) {
 const GESTURES = [
   [Pointer, "Un tocco", "apre il tavolo"],
   [RotateCw, "Due tocchi", "lo girano"],
-  [Move, "Trascina", "lo sposta; attaccato a un altro si unisce"],
+  [Move, "Trascina", "lo sposta; attaccato a un altro diventa un tavolo solo"],
   [Users, "Tieni premuto e trascina", "sposta i clienti a un altro tavolo"],
   [Maximize2, "Due tocchi sul pavimento", "ingrandiscono"],
 ];
@@ -164,7 +165,7 @@ function Gestures({ t }) {
   );
 }
 
-export function Overview({ t, compact, floor, standard, todo, go, carryProps, onSeating, onAddFurniture, onReset }) {
+export function Overview({ t, compact, floor, standard, todo, go, carryProps, printedBy, onSeating, onAddFurniture, onReset }) {
   const total = floor.parties.reduce((s, p) => s + p.people, 0);
   const clash = planProblems(floor.plan);
   return (
@@ -178,6 +179,7 @@ export function Overview({ t, compact, floor, standard, todo, go, carryProps, on
         {!compact && floor.live && <TillButton t={t} variant="primary" size={56} icon={Plus} style={grow} onClick={() => go({ type: "new" })}>Nuovo tavolo</TillButton>}
         <TillButton t={t} size={56} icon={ClipboardList} style={grow} onClick={() => go({ type: "prospetto" })}>Prospetto</TillButton>
       </div>
+      <RoomPrintButton t={t} floor={floor} dayLabel={dayLabel(floor.day)} printedBy={printedBy} />
       {floor.plan.tables.length > 0 && <SeatingChoice t={t} label="Sedute di tutti i tavoli" tables={floor.plan.tables} standard={standard.tables} onChange={(seating) => onSeating(floor.plan.tables.map((x) => x.number), seating)} />}
       <div style={actions}>
         {onAddFurniture && <TillButton t={t} size={52} icon={Plus} style={grow} onClick={onAddFurniture}>Aggiungi un arredo</TillButton>}
@@ -225,29 +227,31 @@ export function GuestPad({ t, fits, busy, onPick, onDetails }) {
   );
 }
 
-function Tools({ t, block, floor, standard, onRotate, onSeating }) {
+function Tools({ t, block, floor, standard, onRotate, onSeparate, onSeating }) {
   const pick = (plan) => block.map((n) => tableByNumber(plan, n)).filter(Boolean);
   return (
     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
       <TillButton t={t} size={TOUCH} icon={RotateCw} style={{ fontSize: 16, padding: "0 14px" }} onClick={onRotate}>Gira</TillButton>
+      {onSeparate && <TillButton t={t} size={TOUCH} icon={Scissors} style={{ fontSize: 16, padding: "0 14px" }} onClick={onSeparate}>Separa</TillButton>}
       <SeatingChoice t={t} label="Sedute" tables={pick(floor.plan)} standard={pick(standard)} onChange={(seating) => onSeating(block, seating)} />
     </div>
   );
 }
 
-export function TablePanel({ t, floor, standard, number, busy, go, onGuests, onDetails, onSeatHere, onUnseat, onRotate, onSeating, onOpenOrder, onAvvia, onOpenReservation }) {
+export function TablePanel({ t, floor, standard, number, busy, go, onGuests, onDetails, onSeatHere, onUnseat, onRotate, onSeparate, onSeating, onOpenOrder, onAvvia, onOpenReservation }) {
   const { plan, parties, info, live, today } = floor;
   const here = partiesAt(parties, number);
   const party = here[0];
   const block = floor.blockOf(number);
+  const joined = joinedText(block) && ` · ${joinedText(block)}`;
   const close = () => go({ type: "view" });
-  const tools = <Tools t={t} block={block} floor={floor} standard={standard} onSeating={onSeating} onRotate={onRotate} />;
+  const tools = <Tools t={t} block={block} floor={floor} standard={standard} onSeating={onSeating} onRotate={onRotate} onSeparate={onSeparate} />;
   if (!party) {
     const waiting = unassigned(parties);
     const [seats, max] = [seatsAt(plan, block), maxAt(plan, block)];
     return (
       <>
-        <PanelTitle t={t} title={`${block.length > 1 ? "Tavoli" : "Tavolo"} ${tablesText(block)}`} subtitle={`Libero · ${seats} posti${max > seats ? `, al massimo ${max}` : ""}`} onClose={close} />
+        <PanelTitle t={t} title={`Tavolo ${block[0]}`} subtitle={`Libero · ${seats} posti${max > seats ? `, al massimo ${max}` : ""}${joined}`} onClose={close} />
         {waiting.map((p) => <RowButton key={p.key} t={t} disabled={busy} title={partyName(p)} subtitle={`${coversLabel(p.covers)}${p.time ? ` · ${p.time}` : ""}`} action="Metti qui" onClick={() => onSeatHere(p, block)} />)}
         {live && <GuestPad t={t} fits={max} busy={busy} onPick={onGuests} onDetails={onDetails} />}
         {tools}
@@ -260,7 +264,7 @@ export function TablePanel({ t, floor, standard, number, busy, go, onGuests, onD
     <>
       <PanelTitle t={t} title={`${tablesLabel(party.doc)} · ${partyName(party)}`} onClose={close}
         pill={<StatusPill color={look.bg} style={{ color: look.ink }}>{TABLE_STATES[state].one}</StatusPill>}
-        subtitle={`${coversLabel(party.covers)}${party.time ? ` · ore ${party.time}` : ""} · ${seatsAt(plan, party.tables)} posti`} />
+        subtitle={`${coversLabel(party.covers)}${party.time ? ` · ore ${party.time}` : ""} · ${seatsAt(plan, party.tables)} posti${joined}`} />
       {party.notes && <div style={{ fontSize: 15, fontWeight: 600, color: STATUS.waiting, lineHeight: 1.4 }}>{party.notes}</div>}
       {partyProblems(plan, parties, party).map((text) => <Notice key={text} notice={{ tone: "error", text }} />)}
       {here.slice(1).map((p) => <div key={p.key} style={{ fontSize: 15, color: t.inkSoft }}>Poi: <b>{partyName(p)}</b>, {people(p.people)}{p.time ? ` alle ${p.time}` : ""}</div>)}
@@ -281,6 +285,7 @@ export function ChoosePanel({ t, floor, party, tables, busy, onConfirm, onCancel
   const { error, warnings } = checkAssignment(floor.plan, floor.parties, party, tables);
   const same = [...tables].sort().join() === [...party.tables].sort().join();
   const max = maxAt(floor.plan, tables);
+  const single = tables.length <= floor.unitOf(tables[0]).length;
   return (
     <>
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -288,7 +293,7 @@ export function ChoosePanel({ t, floor, party, tables, busy, onConfirm, onCancel
         <div style={{ flex: 1, minWidth: 0 }}>
           <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800, lineHeight: 1.2, fontFamily: FONT, overflowWrap: "anywhere" }}>{party.name || "Dove si siedono?"}</h2>
           <div role="status" aria-label="Tavoli scelti" style={{ fontSize: 15, fontWeight: 600, color: max < party.people ? STATUS.waiting : STATUS.ok }}>
-            {tables.length === 0 ? "Tocca un tavolo" : `${tables.length > 1 ? "Tavoli" : "Tavolo"} ${tablesText(tables)} · ${max < party.people ? `aggiungine un altro: ${max} posti` : `${max} posti`}`}
+            {tables.length === 0 ? "Tocca un tavolo" : `${single ? `Tavolo ${tables[0]}` : `Tavoli ${tablesText(tables)}`} · ${max < party.people ? `aggiungine un altro: ${max} posti` : `${max} posti`}`}
           </div>
         </div>
       </div>

@@ -34,6 +34,7 @@ async function open(page, account = TEST_WAITER) {
   await page.goto("/?area=staff");
   await staffLogin(page, account);
   await expect(table(page, 204)).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("floor-map")).toHaveAttribute("aria-busy", "false"); // prima non si trascina: non si sa ancora chi c'è
 }
 const tap = (page, n) => table(page, n).tap(); // aspetta che la mappa sia ferma
 // Trascina un tavolo con il centro sul punto (x, y) della sala, in centimetri:
@@ -90,18 +91,29 @@ test("la sala in scala: si legge chi c'è, si passa all'elenco e la scelta resta
   await expect(table(page, 204)).toBeVisible();
 });
 
-test("staccare un tavolo lo toglie al gruppo senza chiedere; «Annulla» rimette tutto, tavolo e gruppo", async ({ page }) => {
+test("tavoli uniti: uno solo, con il numero più piccolo; si trascina intero, «Separa» lo divide e «Annulla» rimette tutto", async ({ page }) => {
   await book("Sala Bianchi", { adults: 10, tables: [201, 202] });
   await open(page);
-  const scale = await scaleOf(page);
-  await drag(page, 201, -150, 0, scale);
-  await seatedAt("Sala Bianchi").toEqual([202]);
+  await expect(table(page, 201)).toHaveAccessibleName(/Sala Bianchi, 10 persone.*unito: 201 \+ 202/);
+  await expect(table(page, 202)).toHaveCount(0);
+  const [one, both] = [await table(page, 203).boundingBox(), await table(page, 201).boundingBox()];
+  expect(both.height / one.height).toBeGreaterThan(1.8); // un riquadro solo, lungo il doppio
+  await drag(page, 201, -150, 0, await scaleOf(page));
+  await expect.poll(async () => { const { tables } = (await savedDay()) || {}; return [tables?.["201"]?.x, tables?.["202"]?.x]; }).toEqual([650, 650]);
+  await seatedAt("Sala Bianchi").toEqual([201, 202]);
+
+  const separate = page.getByRole("button", { name: "Separa il tavolo 201" });
+  expect((await separate.boundingBox()).height).toBeGreaterThanOrEqual(48);
+  await separate.click();
+  await seatedAt("Sala Bianchi").toEqual([201]);
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
-  await expect(page.getByText("Sala Bianchi: tavolo 202.")).toBeVisible();
-  await expect(table(page, 201)).toHaveAccessibleName(/libero/);
-  await expect(table(page, 202)).toHaveAccessibleName(/da controllare/); // in 10 a un tavolo da 7
+  await expect(page.getByText(/^Sala Bianchi: tavolo 201\. Posti insufficienti/)).toBeVisible(); // in 10 a un tavolo da 7
+  await expect(table(page, 202)).toHaveAccessibleName(/libero/);
+  await expect(separate).toHaveCount(0);
   await undo(page).click();
   await seatedAt("Sala Bianchi").toEqual([201, 202]);
+  await expect(table(page, 202)).toHaveCount(0);
+  await undo(page).click();
   await expect.poll(async () => (await savedDay())?.tables?.["201"]).toBeUndefined();
   await expect(undo(page)).toHaveCount(0);
 });
@@ -138,7 +150,7 @@ test("un tocco su un tavolo occupato apre la comanda; da lì «Cambia tavolo»; 
   await expect(panel(page).getByRole("alert")).toContainText("Il 206 è occupato da Sala Costa.");
   await tap(page, 205);
   await expect.poll(async () => (await ordersByName("Sala Russo"))[0].tables).toEqual([205]);
-  await expect(page.getByRole("alert")).toContainText("Avvisa la cucina: sulle comande già stampate c'è il tavolo 201.");
+  await expect(page.getByRole("alert")).toContainText("Avvisa la cucina: sulle comande già stampate c'è il tavolo 201, ora è il 205.");
   // Ripensandoci non cambia niente.
   await hold(page, 205);
   await panel(page).getByRole("button", { name: "Cambia tavolo" }).click();
@@ -156,30 +168,51 @@ test("attaccare un tavolo libero a un gruppo lo unisce subito; all'arrivo la com
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await expect.poll(async () => (await savedDay())?.tables?.["205"]).toMatchObject({ x: 60, y: 200 });
   expect((await savedRoom()).tables.find((t) => t.number === 205)).toMatchObject({ x: 60, y: 400 }); // la sala standard non cambia
-  await tap(page, 205);
+  await expect(table(page, 205)).toHaveCount(0);
+  await tap(page, 204);
+  await expect(panel(page)).toContainText("unito: 204 + 205");
   await panel(page).getByRole("button", { name: "Sono arrivati" }).click();
-  await expect(page.getByText("Tavoli 204 + 205").first()).toBeVisible();
+  await expect(page.getByText("Tavolo 204").first()).toBeVisible();
   await expect.poll(async () => (await ordersByName("Sala Greco")).map((o) => o.tables)).toEqual([[204, 205]]);
 });
 
-test("due tavoli liberi attaccati valgono come uno: si aprono insieme con un tocco sul numero; il cartellino li sposta tutti e due", async ({ page }) => {
+test("due tavoli liberi attaccati diventano uno, con il numero più piccolo: si sposta, si apre anche dal modulo con il nome, si separa", async ({ page }) => {
   await open(page);
   const scale = await scaleOf(page);
   await drag(page, 205, 5, -190, scale);
-  await expect(table(page, 205)).toHaveAccessibleName(/unito: 204 \+ 205/);
-  const tag = await page.locator("[data-group-tag='204']").boundingBox();
-  await page.mouse.move(tag.x + tag.width / 2, tag.y + tag.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(tag.x + tag.width / 2 + 60 * scale, tag.y + tag.height / 2 + 100 * scale, { steps: 5 });
-  await page.mouse.up();
+  await expect(page.getByText("Uniti: ora è il tavolo 204.")).toBeVisible();
+  await expect(table(page, 204)).toHaveAccessibleName("Tavolo 204, libero, 12 posti, unito: 204 + 205");
+  await expect(table(page, 205)).toHaveCount(0);
+  await drag(page, 204, 60, 100, scale);
   await expect.poll(async () => { const { tables } = await savedDay(); return [tables["204"]?.y - 100, tables["205"]?.y - 200]; }).toEqual([100, 100]);
+
+  // Dalla scheda: «Separa» lo divide, e si annulla.
   await tap(page, 204);
-  await expect(panel(page).getByRole("heading")).toHaveText("Tavoli 204 + 205");
+  await expect(panel(page).getByRole("heading")).toHaveText("Tavolo 204");
+  await expect(panel(page)).toContainText("12 posti");
+  await panel(page).getByRole("button", { name: "Separa" }).click();
+  await expect(table(page, 205)).toHaveAccessibleName(/libero, 6 posti$/);
+  await undo(page).click();
+  await expect(table(page, 205)).toHaveCount(0);
+
+  // Con nome e note resta un tavolo solo.
+  const name = party("Sala Unita");
+  await tap(page, 204);
+  await panel(page).getByRole("button", { name: /^Con nome o note/ }).click();
+  const form = page.getByRole("dialog", { name: "Nuovo tavolo" });
+  await addAdults(form, 9);
+  await form.getByPlaceholder(/Famiglia Rossi/).fill(name);
+  await form.getByRole("button", { name: "Apri tavolo 204" }).click();
+  await expect.poll(async () => (await ordersByName(name)).map((o) => [o.tableNumber, o.tables])).toEqual([[204, [204, 205]]]);
+});
+
+test("un tavolo già unito si apre con un tocco sul numero, come uno solo", async ({ page }) => {
+  await open(page);
+  await drag(page, 205, 5, -190, await scaleOf(page));
+  await tap(page, 204);
   await panel(page).getByRole("button", { name: "Aumenta bambini" }).click();
   await panel(page).getByRole("button", { name: "10 adulti" }).click();
-  await expect(page.getByText("Tavoli 204 + 205: salvato.")).toBeVisible();
-  await page.getByRole("button", { name: "Apri la comanda" }).click();
-  await expect(page.getByRole("tab", { name: "Antipasti" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Antipasti" })).toBeVisible(); // già nella comanda
   const order = (await openOrders()).find((o) => o.tables?.join() === "204,205");
   expect(order.covers).toEqual({ adults: 10, children: 1 });
   await deleteOrder(order.id);
@@ -195,11 +228,11 @@ test("due tocchi girano un tavolo senza aprirlo; due tavoli attaccati girano ins
   await expect.poll(async () => (await savedDay()).tables["205"]).toMatchObject({ x: 60, y: 400, w: 200, h: 100 });
 
   await drag(page, 205, 5, -190, scale);
-  await expect(table(page, 205)).toHaveAccessibleName(/unito: 204 \+ 205/);
+  await expect(table(page, 204)).toHaveAccessibleName(/unito: 204 \+ 205/);
   await page.mouse.dblclick(...await center(table(page, 204)));
   await expect.poll(async () => (await savedDay()).tables["204"]).toMatchObject({ w: 100, h: 200 });
   await expect.poll(async () => (await savedDay()).tables["205"]).toMatchObject({ w: 100, h: 200 });
-  await expect(table(page, 205)).toHaveAccessibleName(/unito: 204 \+ 205/);
+  await expect(table(page, 204)).toHaveAccessibleName(/unito: 204 \+ 205/);
 
   const width = (await table(page, 206).boundingBox()).width;
   const [x, y] = await center(table(page, 206));
@@ -258,7 +291,7 @@ test("modificando la prenotazione i tavoli uniti restano; scrivendo un altro num
   await open(page);
   await navTo(page, "Prenotazioni");
   await page.getByRole("button", { name: /^Sala Greco/ }).click();
-  await expect(sheet(page)).toContainText("Tavoli 204 + 205");
+  await expect(sheet(page)).toContainText("Tavolo 204");
   await sheet(page).getByRole("button", { name: "Modifica" }).click();
   await expect(sheet(page).getByRole("note")).toContainText("Tavoli uniti: 204 + 205");
   await sheet(page).getByRole("button", { name: "Aumenta adulti" }).click();
@@ -376,7 +409,7 @@ test("nuovo tavolo per 15: piantina con i tavoli consigliati, si cambiano e si s
   await expect(chosen).toContainText("Tavoli 202 + 203 + 206");
   expect(await ordersByName(name)).toHaveLength(0); // niente salvato prima di confermare
   await panel(page).getByRole("button", { name: "Conferma" }).click();
-  await expect(page.getByText("Tavoli 202 + 203 + 206: salvato.")).toBeVisible();
+  await expect(page.getByText("Tavolo 202: salvato.")).toBeVisible();
   const [order] = await ordersByName(name);
   expect(order).toMatchObject({ tableNumber: 202, tables: [202, 203, 206], covers: { adults: 15, children: 0 }, status: "open" });
   await page.getByRole("button", { name: "Apri la comanda" }).click();
@@ -389,7 +422,7 @@ test("dal tavolo toccato, 12 persone: consiglia anche il vicino e confermando li
   await panel(page).getByRole("button", { name: "12 adulti" }).click();
   await expect(page.getByRole("status", { name: "Tavoli scelti" })).toContainText("Tavoli 204 + 205");
   await panel(page).getByRole("button", { name: "Conferma" }).click();
-  await expect(page.getByText("Tavoli 204 + 205: salvato.")).toBeVisible();
+  await expect(page.getByText("Tavolo 204: salvato.")).toBeVisible();
   await expect.poll(async () => Object.keys((await savedDay())?.tables || {}).length).toBe(1); // ne basta spostare uno
   await expect(table(page, 204)).not.toHaveAccessibleName(/da controllare/); // non sono più lontani
   const order = (await openOrders()).find((o) => o.tables?.join() === "204,205");

@@ -205,7 +205,7 @@ test.describe("Assistente: tavoli, comande composte, incassi", () => {
     const opened = await plugin.handlers.menu_tavolo_prepara({ nome: "verdi", adulti: 9 }, ctx);
     expect(opened.draft.writes[0].data).toMatchObject({ tableNumber: 5, tables: [5, 6] });
     const added = await plugin.handlers.menu_comanda_prepara({ tavolo: 11, righe: [{ piatto: "margherita" }] }, ctx);
-    expect(added.draft.summary).toContain("Bianchi (tavoli 10 + 11)");
+    expect(added.draft.summary).toContain("Bianchi (tavolo 10)");
   });
 
   test("incassi: numeri da src/core/salesStats.js, uguali alla Dashboard; per cameriere, piatto, giorni di Roma", async () => {

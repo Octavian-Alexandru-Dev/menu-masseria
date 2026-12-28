@@ -60,7 +60,7 @@ export function buildProspettoPayload({ plan, parties, menu, serviceLabel, dayLa
     groups: prospettoRows(plan, parties).map((g) => ({
       name: g.name, people: g.rows.reduce((s, r) => s + r.people, 0),
       rows: g.rows.map((r) => ({
-        people: r.people, table: r.tables.length > 0 ? r.tables.join("+") : null, name: partyName(r.party), time: r.party.time, children: r.children, note: r.note,
+        people: r.people, table: r.tables.length > 0 ? String(r.tables[0]) : null, name: partyName(r.party), time: r.party.time, children: r.children, note: r.note,
       })),
     })),
     preparations: prospettoTotals(menu, parties),

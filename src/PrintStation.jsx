@@ -22,7 +22,7 @@ import { canCloseTill, closeTill } from "./closeTill";
 import UpdateBanner from "./UpdateBanner";
 import { useStaffSession, tillLogout } from "./staffSession";
 import { getDesktopBridge } from "./desktop";
-import { buildReceipt, buildKitchenTicket, buildHaccpStatusTicket, buildProspettoTicket, grayToMonoBitmap, LOGO_WIDTH_DOTS } from "./escpos";
+import { buildReceipt, buildKitchenTicket, buildHaccpStatusTicket, buildProspettoTicket, buildRoomTicket, grayToMonoBitmap, LOGO_WIDTH_DOTS } from "./escpos";
 import {
   subscribePendingPrintJobs, claimPrintJob, finishPrintJob, expirePrintJob,
   isPrintJobExpired, purgeOldPrintJobs, enqueueHaccpStatusPrint,
@@ -119,6 +119,7 @@ const BYTES_BY_TYPE = {
   receipt: async (payload) => buildReceipt(payload, { logo: await loadReceiptLogo() }),
   kitchen: buildKitchenTicket,
   prospetto: buildProspettoTicket,
+  room: buildRoomTicket,
 };
 
 function usePrintStation(bridge, active) {

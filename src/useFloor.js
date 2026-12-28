@@ -8,7 +8,7 @@ import { subscribeFloorPlan, subscribeFloorDay, saveDayTables, saveFurniture, re
 import { changeTables, seatingErrorText } from "./seatingData";
 import { fits, furnitureById, furnitureProblem, planForDay, sameFurniture, tableByNumber, withFurniture, withTables } from "./core/floorPlan";
 import { floorInfo, freeGroups, partiesAt, partiesOf, partyAt } from "./core/seating";
-import { tablesText } from "./core/tables";
+import { tableList } from "./core/tables";
 
 const VIEW_KEY = "mdp.floorView"; // "map" | "list", su questo dispositivo
 
@@ -53,7 +53,10 @@ export function useFloor({ plan: standard, sala }) {
   const parties = partiesOf({ orders, reservations, service, live });
   const loose = freeGroups(plan, standard, parties);
   const info = floorInfo(plan, parties, live ? kitchenProblemsByOrder : {}, loose);
-  const groups = parties.filter((p) => p.tables.length > 1 && p.tables.every((n) => partyAt(parties, n)?.key === p.key)).map((p) => p.tables).concat(loose);
+  /** I tavoli che con questo sono un tavolo solo, dal più piccolo (il numero che si vede). */
+  const unitOf = (n) => info.get(n)?.unit || [n];
+  /** Gruppi con tavoli ancora lontani tra loro: si disegna una linea che li lega. */
+  const apart = parties.filter((p) => p.tables.length > 1 && p.tables.every((n) => partyAt(parties, n)?.key === p.key && unitOf(n).length < p.tables.length)).map((p) => p.tables);
   const freeBlock = (n) => loose.find((g) => g.includes(n)) || [n];
   /** I tavoli uniti a questo: dello stesso gruppo, o liberi e attaccati. */
   const blockOf = (n) => (partyAt(parties, n)?.tables || freeBlock(n)).filter((x) => tableByNumber(plan, x));
@@ -76,7 +79,8 @@ export function useFloor({ plan: standard, sala }) {
    * cambiano tavolo (`seats`: [{ party, tables }]). Si annulla tutto insieme.
    * → { error } o { tell: avviso per la cucina, "" se non serve }
    */
-  const apply = async ({ tables = [], seats = [] }) => {
+  const apply = async ({ tables = [], seats: wanted = [] }) => {
+    const seats = wanted.map((s) => ({ ...s, tables: tableList(s.tables) }));
     const moves = tables.map((t) => ({ n: t.number, before: placeOf(t.number), after: t }));
     const back = () => saveDayTables(day, Object.fromEntries(moves.map(({ n, before }) => [n, before])));
     undoStack.current.push({ moves, seats });
@@ -94,7 +98,7 @@ export function useFloor({ plan: standard, sala }) {
     try { await moved; } catch (err) { clearUndo(); return { error: failed(err) }; }
     // La cucina ha in mano una comanda con il vecchio numero.
     const told = seats.filter(({ party, tables: next }) => party.kind === "order" && (party.doc.items || []).length > 0 && next[0] !== party.tables[0]);
-    return { error: null, tell: told.map(({ party }) => `Avvisa la cucina: sulle comande già stampate c'è il tavolo ${tablesText(party.tables)}.`).join(" ") };
+    return { error: null, tell: told.map(({ party, tables: [number] }) => `Avvisa la cucina: sulle comande già stampate c'è il tavolo ${party.tables[0]}, ora è il ${number}.`).join(" ") };
   };
   // Le azioni qui sotto restituiscono un messaggio d'errore, o null.
   /** Arredi: fanno parte della sala di ogni giorno. item null = tolto. */
@@ -133,5 +137,5 @@ export function useFloor({ plan: standard, sala }) {
   // Prenotazioni e tavoli del giorno sono arrivati: prima non si può dire quali tavoli sono liberi.
   const ready = booked.day === day && moves.day === day;
 
-  return { ready, plan, parties, info, groups, blockOf, freeBlock, day, service, today, live, look, moved: Object.keys(dayDoc?.tables || {}).length > 0, apply, putFurniture, undo, canUndo: undoCount > 0, reset };
+  return { ready, plan, parties, info, apart, loose, blockOf, freeBlock, unitOf, day, service, today, live, look, moved: Object.keys(dayDoc?.tables || {}).length > 0, apply, putFurniture, undo, canUndo: undoCount > 0, reset };
 }

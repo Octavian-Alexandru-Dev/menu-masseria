@@ -83,9 +83,7 @@ export function buildKitchenTicketPayload(order, lines, menu, { now = new Date()
     // Same field as the receipt's, so tools that look up a table's print
     // jobs (and the tests' cleanup) treat both kinds alike.
     tableLabel: order.tableName ? `${order.tableName} (${tablesLabel(order)})` : tablesLabel(order),
-    tableNumber: order.tableNumber ?? null,
-    // Tavoli uniti: "10+11" al posto del numero (escpos.js).
-    ...(tablesOf(order).length > 1 ? { tableTitle: `TAVOLI ${tablesOf(order).join("+")}` } : {}),
+    tableNumber: tablesOf(order)[0] ?? null,
     tableName: order.tableName || "",
     covers: coversText(order),
     timeLabel: now.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", ...(timeZone ? { timeZone } : {}) }),

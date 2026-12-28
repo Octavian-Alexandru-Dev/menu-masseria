@@ -126,6 +126,37 @@ export function fits(plan, rect, ignore = []) {
     && !plan.tables.some((t) => !ignore.includes(t.number) && overlaps(rect, t));
 }
 
+/** La sala con tutto quello che le sta intorno (la cucina, una porta). */
+export function planBounds(plan, margin = 0) {
+  const xs = [0, plan.width, ...plan.furniture.flatMap((f) => [f.x, f.x + f.w])];
+  const ys = [0, plan.height, ...plan.furniture.flatMap((f) => [f.y, f.y + f.h])];
+  const [x, y] = [Math.min(...xs) - margin, Math.min(...ys) - margin];
+  return { x, y, w: Math.max(...xs) + margin - x, h: Math.max(...ys) + margin - y };
+}
+
+export function boxOf(rects) {
+  const [x, y] = [Math.min(...rects.map((r) => r.x)), Math.min(...rects.map((r) => r.y))];
+  return { x, y, w: Math.max(...rects.map((r) => r.x + r.w)) - x, h: Math.max(...rects.map((r) => r.y + r.h)) - y };
+}
+
+/**
+ * I tavoli come si vedono: quelli uniti sono uno solo, con il numero più
+ * piccolo. unitOf(n) → i numeri uniti a n, in ordine (core/seating.js).
+ * → [{ number, tables, solid: è un rettangolo pieno, face: dove si scrive }]
+ */
+export function unitsOf(plan, unitOf) {
+  const done = new Set();
+  return plan.tables.flatMap((t) => {
+    if (done.has(t.number)) return [];
+    const numbers = unitOf(t.number) || [t.number];
+    numbers.forEach((n) => done.add(n));
+    const tables = plan.tables.filter((o) => numbers.includes(o.number));
+    const box = boxOf(tables);
+    const solid = tables.reduce((s, o) => s + o.w * o.h, 0) > box.w * box.h * 0.95;
+    return [{ number: numbers[0], tables, solid, face: solid ? box : tables.find((o) => o.number === numbers[0]) || tables[0] }];
+  });
+}
+
 const roundTo = (v) => Math.round(v / GRID_CM) * GRID_CM;
 
 /** Accostati di proposito: a contatto, e non come stanno già nella sala standard. */
@@ -224,6 +255,38 @@ export function gatherTables(plan, numbers) {
     return { placed: placed.slice(1), cost };
   };
   return all.map(around).filter(Boolean).sort((a, b) => a.cost - b.cost)[0]?.placed || null;
+}
+
+const ROOMY = 60; // cm: tra due tavoli separati ci si deve poter sedere
+/**
+ * Divide tavoli uniti: il primo resta dov'è, gli altri restano dove sono (se
+ * erano già separati), tornano al posto della sala standard, o vanno nel punto
+ * libero più vicino. → i tavoli mossi, o null se non c'è spazio.
+ */
+export function spreadTables(plan, standard, numbers) {
+  let now = plan;
+  const moved = [];
+  for (const n of [...numbers].sort((a, b) => a - b).slice(1)) {
+    const t = tableByNumber(now, n);
+    const others = now.tables.filter((o) => o.number !== n);
+    const alone = (r) => { const p = withTables(now, [r]); return fits(p, r, [n]) && !others.some((o) => broughtTogether(p, standard, n, o.number)); };
+    const roomy = (r) => !others.some((o) => overlaps({ x: r.x - ROOMY, y: r.y - ROOMY, w: r.w + 2 * ROOMY, h: r.h + 2 * ROOMY }, o));
+    const { x, y, w, h, vertical } = tableByNumber(standard, n) || t;
+    const home = { ...t, x, y, w, h, vertical };
+    if (isHorizontal(home) !== isHorizontal(t)) home.sides = t.sides[1] + t.sides[0];
+    let spot = [t, home].find(alone);
+    if (!spot) {
+      const around = [];
+      for (let dx = -400; dx <= 400; dx += 20) for (let dy = -400; dy <= 400; dy += 20) around.push({ ...t, x: roundTo(t.x + dx), y: roundTo(t.y + dy), away: Math.hypot(dx, dy) });
+      const free = around.sort((a, b) => a.away - b.away).filter(alone);
+      const best = free.find(roomy) || free[0];
+      if (!best) return null;
+      const { away: _, ...place } = best;
+      spot = place;
+    }
+    if (spot !== t) { now = withTables(now, [spot]); moved.push(spot); }
+  }
+  return moved;
 }
 
 export const withTables = (plan, changed) => ({ ...plan, tables: plan.tables.map((t) => changed.find((c) => c.number === t.number) || t) });
