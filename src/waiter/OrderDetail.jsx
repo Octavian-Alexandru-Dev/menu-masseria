@@ -5,7 +5,7 @@ import { formatCentsAsPrice, parsePriceToCents, tableIdentity, BackButton, scrol
 import { orderTotalCents, copertoTotalCents } from "../orders";
 import { confirmAction } from "../confirmDialog";
 import { formatTime, SyncBadge, useOrderDraft } from "../sala-shared";
-import { LineEditor, CoversControl, DishTile, RepeatRow, TicketLine, ReceiptPanel } from "../OrderUi";
+import { ChangeTableButton, LineEditor, CoversControl, DishTile, RepeatRow, TicketLine, ReceiptPanel } from "../OrderUi";
 import { StaffNotesStrip } from "../StaffNotes";
 import { orderableDish } from "../repeatOrder";
 import { TOUCH, FONT, STATUS, SIDE_PANEL_WIDTH, TillButton, SidePanel, SectionTitle, CategoryGrid, useCompactLayout } from "../TillUi";
@@ -79,7 +79,7 @@ const HEADER_HEIGHT = 64;
 // The "Categorie" button floating under the sticky bar (48px + 8px below, tucked under the search).
 const PICKER_HEIGHT = 48;
 
-export function OrderDetail({ t, menu, menuCosts, order, senderName, notes, onBack }) {
+export function OrderDetail({ t, menu, menuCosts, order, senderName, notes, onBack, onChangeTable = null }) {
   const d = useOrderDraft({ menu, menuCosts, order, senderName });
   // Tablet: dishes and ticket side by side (no full-screen pages, no bottom bar).
   const wide = !useCompactLayout();
@@ -322,6 +322,7 @@ export function OrderDetail({ t, menu, menuCosts, order, senderName, notes, onBa
               <SyncBadge t={t} hasPendingWrites={order._hasPendingWrites} />
             </div>
           </div>
+          {onChangeTable && <ChangeTableButton t={t} onClick={onChangeTable} />}
         </div>
       </header>
 

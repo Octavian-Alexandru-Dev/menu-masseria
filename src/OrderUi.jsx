@@ -5,7 +5,7 @@
 // used one can use the other; the phone just shows the editor as a
 // full-screen page (`sheet`) instead of in the till's side panel.
 import React, { useState } from "react";
-import { Minus, Users, Gift, Percent, RotateCcw, Repeat, Trash2, Check, Keyboard, Printer, Play, ChevronRight } from "lucide-react";
+import { ArrowLeftRight, Minus, Users, Gift, Percent, RotateCcw, Repeat, Trash2, Check, Keyboard, Printer, Play, ChevronRight } from "lucide-react";
 import { formatCentsAsPrice, parsePriceToCents, BackButton, tableIdentity } from "./shared";
 import { updateCovers, orderTotalCents, copertoTotalCents, markReceiptPrinted, confirmFinalReceipt } from "./orders";
 import { formatTime } from "./sala-shared";
@@ -214,6 +214,15 @@ export function LineEditor({ t, menu, line, sent, locked, onSave, onRemove, onRe
         )}
       </div>
     </SidePanel>
+  );
+}
+
+/** Dalla comanda alla piantina, a scegliere un altro tavolo per questi clienti. */
+export function ChangeTableButton({ t, onClick }) {
+  return (
+    <button type="button" className="mdp-btn" aria-label="Cambia tavolo" onClick={onClick} style={{ minWidth: 56, height: 52, borderRadius: 12, border: `1.5px solid ${t.line}`, background: t.card, color: t.ink, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, fontSize: 12, fontWeight: 700, fontFamily: FONT, cursor: "pointer", flexShrink: 0 }}>
+      <ArrowLeftRight size={20} aria-hidden="true" />Sposta
+    </button>
   );
 }
 

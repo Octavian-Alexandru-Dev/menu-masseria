@@ -7,15 +7,18 @@ import { subscribeReservationsForDate } from "./reservationsData";
 import { subscribeFloorPlan, subscribeFloorDay, saveDayTables, saveFurniture, resetFloorDay } from "./floorPlanData";
 import { changeTables, seatingErrorText } from "./seatingData";
 import { fits, furnitureById, furnitureProblem, planForDay, sameFurniture, tableByNumber, withFurniture, withTables } from "./core/floorPlan";
-import { floorInfo, partiesOf, partyAt } from "./core/seating";
+import { floorInfo, freeGroups, partiesAt, partiesOf, partyAt } from "./core/seating";
 import { tablesText } from "./core/tables";
 
 const VIEW_KEY = "mdp.floorView"; // "map" | "list", su questo dispositivo
 
+const savedView = () => { try { return localStorage.getItem(VIEW_KEY) === "list" ? "list" : "map"; } catch { return "map"; } };
+const UNDO_MS = 120_000; // «Annulla» riguarda quello che si è appena fatto
+
 /** plan: undefined finché si legge, null se la sala non è configurata. */
 export function useFloorPlan() {
   const [plan, setPlan] = useState(undefined);
-  const [view, setViewState] = useState(() => { try { return localStorage.getItem(VIEW_KEY) === "list" ? "list" : "map"; } catch { return "map"; } });
+  const [view, setViewState] = useState(savedView);
   useEffect(() => subscribeFloorPlan(setPlan, (err) => { console.error("[sala] Piantina non letta:", err); setPlan(null); }), []);
   /** remember: false = solo per adesso, senza cambiare la scelta del dispositivo. */
   const setView = (next, { remember = true } = {}) => {
@@ -23,7 +26,9 @@ export function useFloorPlan() {
     if (!remember) return;
     try { localStorage.setItem(VIEW_KEY, next); } catch { /* vale fino alla chiusura della pagina */ }
   };
-  return { plan, view, setView };
+  /** Torna alla vista scelta sul dispositivo. */
+  const restoreView = () => setViewState(savedView());
+  return { plan, view, setView, restoreView };
 }
 
 const samePlace = (a, b) => Boolean(a) === Boolean(b) && (!a || ["x", "y", "w", "h", "sides"].every((k) => a[k] === b[k]));
@@ -46,10 +51,12 @@ export function useFloor({ plan: standard, sala }) {
 
   const plan = useMemo(() => planForDay(standard, dayDoc), [standard, dayDoc]);
   const parties = partiesOf({ orders, reservations, service, live });
-  const info = floorInfo(plan, parties, live ? kitchenProblemsByOrder : {});
-  const groups = parties.filter((p) => p.tables.length > 1 && p.tables.every((n) => partyAt(parties, n)?.key === p.key)).map((p) => p.tables);
-  /** I tavoli che si muovono insieme a questo. */
-  const blockOf = (n) => (partyAt(parties, n)?.tables || [n]).filter((x) => tableByNumber(plan, x));
+  const loose = freeGroups(plan, standard, parties);
+  const info = floorInfo(plan, parties, live ? kitchenProblemsByOrder : {}, loose);
+  const groups = parties.filter((p) => p.tables.length > 1 && p.tables.every((n) => partyAt(parties, n)?.key === p.key)).map((p) => p.tables).concat(loose);
+  const freeBlock = (n) => loose.find((g) => g.includes(n)) || [n];
+  /** I tavoli uniti a questo: dello stesso gruppo, o liberi e attaccati. */
+  const blockOf = (n) => (partyAt(parties, n)?.tables || freeBlock(n)).filter((x) => tableByNumber(plan, x));
 
   /* ---- posizione dei tavoli ---- */
   const placeOf = (n) => dayDoc?.tables?.[n] || null;
@@ -57,14 +64,39 @@ export function useFloor({ plan: standard, sala }) {
   const [undoCount, setUndoCount] = useState(0);
   const clearUndo = () => { undoStack.current = []; setUndoCount(0); };
   useEffect(clearUndo, [day]);
+  useEffect(() => {
+    if (undoCount === 0) return undefined;
+    const timer = setTimeout(clearUndo, UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [undoCount]);
   const failed = (err) => { console.error("[sala] Sala non salvata:", err); return "Non salvato: controlla la connessione e riprova."; };
 
-  // Le azioni restituiscono un messaggio d'errore, o null.
-  const place = async (tables) => {
-    undoStack.current.push(tables.map((t) => ({ n: t.number, before: placeOf(t.number), after: t })));
+  /**
+   * Un gesto solo: tavoli spostati (`tables`) e gruppi che di conseguenza
+   * cambiano tavolo (`seats`: [{ party, tables }]). Si annulla tutto insieme.
+   * → { error } o { tell: avviso per la cucina, "" se non serve }
+   */
+  const apply = async ({ tables = [], seats = [] }) => {
+    const moves = tables.map((t) => ({ n: t.number, before: placeOf(t.number), after: t }));
+    const back = () => saveDayTables(day, Object.fromEntries(moves.map(({ n, before }) => [n, before])));
+    undoStack.current.push({ moves, seats });
     setUndoCount(undoStack.current.length);
-    try { await saveDayTables(day, Object.fromEntries(tables.map((t) => [t.number, t]))); return null; } catch (err) { clearUndo(); return failed(err); }
+    // I tavoli si vedono subito al posto nuovo, prima della risposta del server.
+    const moved = moves.length > 0 ? saveDayTables(day, Object.fromEntries(tables.map((t) => [t.number, t]))) : Promise.resolve();
+    moved.catch(() => {}); // se fallisce lo dice l'await qui sotto
+    try {
+      if (seats.length > 0) await changeTables(seats);
+    } catch (err) {
+      clearUndo();
+      if (moves.length > 0) back().catch((e) => console.error("[sala] Tavoli non rimessi a posto:", e));
+      return { error: seatingErrorText(err) };
+    }
+    try { await moved; } catch (err) { clearUndo(); return { error: failed(err) }; }
+    // La cucina ha in mano una comanda con il vecchio numero.
+    const told = seats.filter(({ party, tables: next }) => party.kind === "order" && (party.doc.items || []).length > 0 && next[0] !== party.tables[0]);
+    return { error: null, tell: told.map(({ party }) => `Avvisa la cucina: sulle comande già stampate c'è il tavolo ${tablesText(party.tables)}.`).join(" ") };
   };
+  // Le azioni qui sotto restituiscono un messaggio d'errore, o null.
   /** Arredi: fanno parte della sala di ogni giorno. item null = tolto. */
   const putFurniture = async (id, item) => {
     undoStack.current.push({ id, before: furnitureById(standard, id), after: item });
@@ -83,31 +115,23 @@ export function useFloor({ plan: standard, sala }) {
     setUndoCount(undoStack.current.length);
     if (!step) return null;
     if (step.id) return undoFurniture(step);
-    const back = step.map(({ n, before }) => ({ ...tableByNumber(standard, n), ...before, number: n }));
+    const back = step.moves.map(({ n, before }) => ({ ...tableByNumber(standard, n), ...before, number: n }));
     const others = withTables(plan, back);
-    if (step.some(({ n, after }) => !samePlace(placeOf(n), after)) || back.some((t) => !fits(others, t, [t.number]))) {
+    const taken = step.seats.some(({ party, tables }) => party.tables.some((n) => !tables.includes(n) && partiesAt(parties, n).some((p) => p.key !== party.key && !step.seats.some((x) => x.party.key === p.key))));
+    if (taken || step.moves.some(({ n, after }) => !samePlace(placeOf(n), after)) || back.some((t) => !fits(others, t, [t.number]))) {
       clearUndo();
-      return "Nel frattempo i tavoli sono stati spostati da un altro dispositivo: non annullo.";
+      return "Nel frattempo la sala è cambiata: non annullo.";
     }
-    try { await saveDayTables(day, Object.fromEntries(step.map(({ n, before }) => [n, before]))); return null; } catch (err) { return failed(err); }
+    try {
+      if (step.seats.length > 0) await changeTables(step.seats.map(({ party, tables }) => ({ party: { ...party, tables }, tables: party.tables })));
+    } catch (err) { clearUndo(); return seatingErrorText(err); }
+    if (step.moves.length === 0) return null;
+    try { await saveDayTables(day, Object.fromEntries(step.moves.map(({ n, before }) => [n, before]))); return null; } catch (err) { return failed(err); }
   };
   const reset = async () => { clearUndo(); try { await resetFloorDay(day); return null; } catch (err) { return failed(err); } };
-
-  /* ---- chi siede dove ---- */
-  const seat = async (party, tables) => {
-    try {
-      await changeTables(party, tables);
-      clearUndo(); // annullare uno spostamento non deve disfare un'unione
-      // La cucina ha in mano una comanda con il vecchio numero.
-      const told = party.kind === "order" && (party.doc.items || []).length > 0 && tables[0] !== party.tables[0];
-      return { ok: true, tell: told ? `Avvisa la cucina: sulle comande già stampate c'è il tavolo ${tablesText(party.tables)}.` : "" };
-    } catch (err) {
-      return { ok: false, error: seatingErrorText(err) };
-    }
-  };
 
   // Prenotazioni e tavoli del giorno sono arrivati: prima non si può dire quali tavoli sono liberi.
   const ready = booked.day === day && moves.day === day;
 
-  return { ready, plan, parties, info, groups, blockOf, day, service, today, live, look, moved: Object.keys(dayDoc?.tables || {}).length > 0, movedTable: (n) => Boolean(placeOf(n)), place, putFurniture, undo, canUndo: undoCount > 0, reset, seat };
+  return { ready, plan, parties, info, groups, blockOf, freeBlock, day, service, today, live, look, moved: Object.keys(dayDoc?.tables || {}).length > 0, apply, putFurniture, undo, canUndo: undoCount > 0, reset };
 }

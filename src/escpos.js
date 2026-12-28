@@ -364,24 +364,27 @@ export function buildProspettoTicket(payload, { columns = RECEIPT_COLUMNS } = {}
     rule();
     size(1, 2);
     pair(group.name.toUpperCase(), group.people, columns);
-    group.rows.forEach((r, i) => {
-      const bar = r.joined ? "|" : "";
+    for (const r of group.rows) {
       size(2, 2);
-      const head = `${bar}${String(r.people).padStart(2)} ${r.table ? `T${r.table}`.padEnd(4) : ""}`;
-      wrapText(r.name, half - head.length - 1).forEach((s, j) => line((j === 0 ? `${head} ` : `${bar.padEnd(head.length)} `) + s));
+      const head = `${String(r.people).padStart(2)} ${r.table ? `T${r.table}`.padEnd(4) : ""}`;
+      const room = half - head.length - 1;
+      if (room >= 10) wrapText(r.name, room).forEach((s, j) => line((j === 0 ? `${head} ` : `${"".padEnd(head.length)} `) + s));
+      else { // tanti tavoli uniti: il nome va a capo
+        for (const s of wrapText(head, half)) line(s);
+        for (const s of wrapText(r.name, half - 3)) line(`   ${s}`);
+      }
       const marks = [r.children > 0 ? `${r.children} ${r.children === 1 ? "BAMBINO" : "BAMBINI"}` : "", r.note ? `! ${r.note}` : ""].filter(Boolean);
       size(1, 2);
       for (const m of marks) {
         for (const s of wrapText(m, columns - 6)) {
-          text(`${bar.padEnd(3)}`);
+          text("   ");
           reverse(true);
           text(` ${s} `);
           reverse(false);
           line();
         }
       }
-      if (r.joined && group.rows[i + 1]?.joined !== r.joined) line(`${bar} = ${r.joinedPeople} INSIEME`);
-    });
+    }
   }
 
   if ((payload.preparations || []).length > 0) {

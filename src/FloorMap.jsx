@@ -4,28 +4,31 @@
 // trascinato. Usata dai Tavoli (FloorScreen.jsx) e dalle Impostazioni
 // (RoomEditor.jsx).
 //
-// Gesti: un dito sposta la vista — o il tavolo, se `draggable` —, due dita (o
-// +/−, o la rotella) ingrandiscono. Un tocco prende il tavolo più vicino entro
+// Gesti: un dito su un tavolo lo trascina (se `draggable`), sul pavimento sposta
+// la vista; il cartellino di un gruppo trascina tutti i suoi tavoli insieme; due
+// dita (o +/−, o la rotella) ingrandiscono; tenere premuto = `onHold`. Un tocco prende il tavolo più vicino entro
 // HIT px: a sala intera, su un telefono, un tavolo è alto meno di un dito.
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Minus, Plus } from "lucide-react";
+import { Clock, Maximize2, Minus, Move, NotebookPen, Plus, Receipt, Utensils } from "lucide-react";
 import { FONT, STATUS, TOUCH } from "./TillUi";
-import { furnitureName, furnitureOf } from "./core/floorPlan";
+import { furnitureName, furnitureOf, isOneBlock } from "./core/floorPlan";
 
 const HIT = 22;
+const HOLD_MS = 550;
 const CONTROLS = 68; // px occupati in basso da + e −
 const MARGIN = 12; // cm attorno alla sala
 const MAX_SCALE = 1.5; // px per cm
 const INK = "#1b1b1a";
 const FLOOR = "#f1e7d6";
 
-// Colori di stato della sala: fissi (come STATUS), sempre insieme a un testo.
+// Colori di stato della sala: fissi (come STATUS), sempre insieme a un disegno
+// (Icon) che si capisce senza leggere e senza distinguere i colori.
 export const TABLE_LOOK = {
   free: { label: "Liberi", bg: "#fffdf8", line: "#b9a98c", ink: "#4a463e" },
-  arriving: { label: "In arrivo", bg: "#f8d48a", line: "#b98219", ink: INK },
-  toOrder: { label: "Da ordinare", bg: "#a35a00", line: "#7a4300", ink: "#fff" },
-  served: { label: "Serviti", bg: STATUS.ok, line: "#1c5232", ink: "#fff" },
-  bill: { label: "Conto", bg: STATUS.info, line: "#1d4176", ink: "#fff" },
+  arriving: { label: "In arrivo", Icon: Clock, bg: "#f8d48a", line: "#b98219", ink: INK },
+  toOrder: { label: "Da ordinare", Icon: NotebookPen, bg: "#a35a00", line: "#7a4300", ink: "#fff" },
+  served: { label: "Serviti", Icon: Utensils, bg: STATUS.ok, line: "#1c5232", ink: "#fff" },
+  bill: { label: "Conto", Icon: Receipt, bg: STATUS.info, line: "#1d4176", ink: "#fff" },
   problem: { label: "Da controllare", bg: STATUS.danger, line: "#7c2015", ink: "#fff" },
 };
 
@@ -110,15 +113,17 @@ function TableText({ t, info, k, px, text }) {
 
 /**
  * plan        pianta da disegnare
- * infoOf(n)   { status, name, detail, time, people, label, alert, dim, selected, badge }
+ * infoOf(n)   { status, name, detail, time, people, label, alert, dim, selected, badge, lead }
  * groups      [[numeri]] tavoli uniti, con un contorno solo
- * draggable   trascina i tavoli (e gli arredi, con pickFurniture)
+ * draggable   true, o (target) => booleano: cosa si trascina
  * pickOnly    id del solo arredo che si può prendere (mentre lo si modifica)
  * onMove(target, dx, dy, snapCm) → { plan, ok }: la pianta mentre si trascina
  * onDrop(target, { plan, ok }), onTap(target | null)
- *   target: { table } | { furniture }
+ *   target: { table } | { table, group: true } (dal cartellino) | { furniture }
+ * onHold(target)  premuto a lungo senza muoverlo
+ * zoomButtons     + e − (sul telefono bastano due dita)
  */
-export default function FloorMap({ plan, infoOf, groups = [], draggable = false, pickFurniture = false, pickOnly = null, selectedFurniture = null, onMove, onDrop, onTap, focus = null, insetBottom = 0, insetLeft = 0, label = "Piantina della sala" }) {
+export default function FloorMap({ plan, infoOf, groups = [], draggable = false, pickFurniture = false, pickOnly = null, selectedFurniture = null, onMove, onDrop, onTap, onHold, zoomButtons = true, focus = [], insetBottom = 0, insetLeft = 0, label = "Piantina della sala" }) {
   const boxRef = useRef(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [view, setView] = useState({ x: 0, y: 0, k: null }); // k null = tutta la sala
@@ -164,7 +169,7 @@ export default function FloorMap({ plan, infoOf, groups = [], draggable = false,
   const zoomed = Math.abs(k - fit) > 0.02;
 
   const latest = useRef(null);
-  latest.current = { v, k, plan, size, clamp };
+  latest.current = { v, k, plan, size, clamp, tags: [] }; // tags: riempito dal disegno, qui sotto
 
   const zoomAt = (nextK, sx, sy) => {
     const { v: cur, clamp: c } = latest.current;
@@ -172,15 +177,18 @@ export default function FloorMap({ plan, infoOf, groups = [], draggable = false,
     setView({ k: limited, x: cur.x + sx / cur.k - sx / limited, y: cur.y + sy / cur.k - sy / limited });
   };
 
-  // Il tavolo (o l'arredo) scelto resta in vista sopra il pannello in basso.
-  const focused = plan.tables.find((t) => t.number === focus) || plan.furniture.find((f) => f.id === selectedFurniture) || null;
+  // I tavoli (o l'arredo) scelti restano in vista sopra il pannello in basso.
+  const inFocus = [...plan.tables.filter((t) => focus.includes(t.number)), ...plan.furniture.filter((f) => f.id === selectedFurniture)];
+  const top = Math.min(...inFocus.map((r) => r.y));
+  const bottom = Math.max(...inFocus.map((r) => r.y + r.h));
   useEffect(() => {
-    if (!focused || !size.h) return;
+    if (inFocus.length === 0 || !size.h) return;
     const { v: cur } = latest.current;
     const seen = (size.h - insetBottom - CONTROLS) / cur.k; // non sotto + e −: lì non si può prendere
-    if (focused.y + focused.h + 10 > cur.y + seen) setView({ ...cur, y: focused.y + focused.h + 10 - seen });
-    else if (focused.y < cur.y) setView({ ...cur, y: focused.y - 30 });
-  }, [focus, selectedFurniture, insetBottom, size.h]); // eslint-disable-line react-hooks/exhaustive-deps
+    const above = 34 / cur.k; // il cartellino di un gruppo sta sopra
+    if (top - above < cur.y || bottom - top + above > seen) setView({ ...cur, y: top - above });
+    else if (bottom + 10 > cur.y + seen) setView({ ...cur, y: bottom + 10 - seen });
+  }, [focus.join(), selectedFurniture, insetBottom, size.h]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ---- gesti ---- */
   const pointers = useRef(new Map());
@@ -199,12 +207,17 @@ export default function FloorMap({ plan, infoOf, groups = [], draggable = false,
       const d = Math.hypot(Math.max(r.x - x, 0, x - r.x - r.w), Math.max(r.y - y, 0, y - r.y - r.h));
       return d <= HIT / cur.k && (!best || d < best.d) ? { r, d } : best;
     }, null);
+    const tag = pickOnly ? null : latest.current.tags.find((r) => x > r.x - 8 / cur.k && x < r.x + r.w + 8 / cur.k && y > r.y - 12 / cur.k && y < r.y + r.h);
+    if (tag) return { table: tag.table, group: true };
     const table = pickOnly ? null : nearest(p.tables);
     const item = pickFurniture ? nearest(p.furniture.filter((f) => !pickOnly || f.id === pickOnly)) : null;
     if (item && (!table || item.d < table.d)) return { furniture: item.r.id };
     return table ? { table: table.r.number } : null;
   };
-  const cancelDrag = () => { gesture.current = null; setPreview(null); };
+  const holdTimer = useRef(null);
+  useEffect(() => () => clearTimeout(holdTimer.current), []);
+  const cancelDrag = () => { clearTimeout(holdTimer.current); gesture.current = null; setPreview(null); };
+  const grabs = (target) => Boolean(target) && (typeof draggable === "function" ? draggable(target) : draggable);
 
   const onPointerDown = (e) => {
     if (e.button > 0 || e.target.closest("[data-map-control]")) return;
@@ -217,6 +230,8 @@ export default function FloorMap({ plan, infoOf, groups = [], draggable = false,
     } else if (pointers.current.size === 1) {
       const at = local(e);
       gesture.current = { at, from: latest.current.v, target: pick(at), moved: false };
+      const g = gesture.current;
+      if (onHold && g.target?.table) holdTimer.current = setTimeout(() => { if (gesture.current === g && !g.moved) { cancelDrag(); onHold(g.target); } }, HOLD_MS);
     }
   };
   const onPointerMove = (e) => {
@@ -232,9 +247,10 @@ export default function FloorMap({ plan, infoOf, groups = [], draggable = false,
     const [x, y] = local(e);
     const dx = x - g.at[0];
     const dy = y - g.at[1];
-    if (!g.moved && Math.hypot(dx, dy) < 8) return;
+    if (!g.moved && Math.hypot(dx, dy) < 9) return;
     g.moved = true;
-    if (draggable && g.target) {
+    clearTimeout(holdTimer.current);
+    if (grabs(g.target)) {
       g.result = onMove(g.target, dx / k, dy / k, Math.min(35, 15 / k));
       setPreview({ ...g.result, target: g.target });
     } else setView({ k: g.from.k, x: g.from.x - dx / g.from.k, y: g.from.y - dy / g.from.k });
@@ -243,8 +259,7 @@ export default function FloorMap({ plan, infoOf, groups = [], draggable = false,
     if (!pointers.current.delete(e.pointerId)) return;
     const g = gesture.current;
     if (g?.pinch) { if (pointers.current.size === 0) gesture.current = null; return; }
-    gesture.current = null;
-    setPreview(null);
+    cancelDrag();
     if (!g || e.type === "pointercancel") return;
     if (g.result) onDrop(g.target, g.result);
     else if (!g.moved) onTap?.(g.target);
@@ -262,8 +277,16 @@ export default function FloorMap({ plan, infoOf, groups = [], draggable = false,
     <text x={x} y={y} fontSize={px(fontPx)} fontWeight={weight} fill={fill} textAnchor="middle" dominantBaseline="central" pointerEvents="none">{value}</text>
   );
   const wrong = preview && !preview.ok ? preview : null;
-  const isWrong = (n) => wrong && (wrong.target.table === n || groups.some((g) => g.includes(n) && g.includes(wrong.target.table)));
+  const isWrong = (n) => wrong && (wrong.target.table === n || (wrong.target.group && groups.some((g) => g.includes(n) && g.includes(wrong.target.table))));
   const infos = new Map(shown.tables.map((t) => [t.number, infoOf(t.number)]));
+  // I cartellini dei tavoli uniti: nome e persone del gruppo, e la presa per spostarlo tutto.
+  const tags = shown.tables.filter((t) => infos.get(t.number).badge).map((t) => {
+    const value = infos.get(t.number).badge;
+    const w = px(value.length * 7.6 + 34);
+    const y = Math.max(v.y + px(2), t.y - px(29));
+    return { table: t.number, value, w, h: px(27), x: Math.max(v.x + px(2), Math.min(v.x + size.w / k - w - px(2), t.x + t.w / 2 - w / 2)), y };
+  });
+  latest.current.tags = tags;
   const button = { minWidth: TOUCH, height: TOUCH, borderRadius: 14, border: "none", background: "#fff", color: INK, boxShadow: "0 2px 8px rgba(0,0,0,.22)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", fontFamily: FONT, fontSize: 14, fontWeight: 700 };
 
   return (
@@ -316,32 +339,42 @@ export default function FloorMap({ plan, infoOf, groups = [], draggable = false,
           const w = Math.max(...list.map((t) => t.x + t.w)) - x;
           const h = Math.max(...list.map((t) => t.y + t.h)) - y;
           const filled = list.reduce((s, t) => s + t.w * t.h, 0) > w * h * 0.95;
-          // Uniti davvero: un contorno solo. Ancora lontani: una linea che li lega.
+          // Uniti davvero: un contorno solo (o uno per tavolo, se fanno una L). Ancora lontani: una linea che li lega.
+          if (!filled && isOneBlock(shown, g)) return list.map((t) => <rect key={t.number} x={t.x - 1} y={t.y - 1} width={t.w + 2} height={t.h + 2} rx="10" fill="none" stroke={INK} strokeWidth={px(2.5)} pointerEvents="none" />);
           return filled
             ? <rect key={g.join()} x={x - 3} y={y - 3} width={w + 6} height={h + 6} rx="12" fill="none" stroke={INK} strokeWidth={px(2.5)} pointerEvents="none" />
             : <path key={g.join()} d={`M${list.map((t) => `${t.x + t.w / 2} ${t.y + t.h / 2}`).join("L")}`} fill="none" stroke={INK} strokeWidth={px(2.5)} strokeDasharray={`${px(7)} ${px(5)}`} pointerEvents="none" />;
         })}
         {shown.tables.map((t) => {
           const info = infos.get(t.number);
+          const look = TABLE_LOOK[info.status] || TABLE_LOOK.free;
           return (
             <g key={t.number} opacity={info.dim ? 0.28 : 1} pointerEvents="none" aria-hidden="true">
               <TableText t={t} info={info} k={k} px={px} text={text} />
               {info.alert && <g><circle cx={t.x + t.w} cy={t.y} r={px(10)} fill={STATUS.danger} stroke="#fff" strokeWidth={px(2)} />{text(t.x + t.w, t.y, "!", 13, "#fff", 800)}</g>}
-              {info.badge && (() => {
-                const w = px(info.badge.length * 7.6 + 12);
-                const x = Math.max(v.x + px(2), Math.min(v.x + size.w / k - w - px(2), t.x + t.w / 2 - w / 2));
-                return <g><rect x={x} y={t.y - px(25)} width={w} height={px(22)} rx={px(7)} fill={INK} />{text(x + w / 2, t.y - px(14), info.badge, 12, "#fff")}</g>;
+              {look.Icon && info.lead && (() => { // sempre dentro il riquadro, anche per un tavolo contro il muro
+                const [x, y] = [Math.max(t.x, v.x + px(13)), Math.max(t.y, v.y + px(13))];
+                return <g><circle cx={x} cy={y} r={px(11)} fill="#fff" stroke={look.line} strokeWidth={px(1.5)} /><look.Icon x={x - px(7)} y={y - px(7)} width={px(14)} height={px(14)} color={INK} strokeWidth={2.4} /></g>;
               })()}
             </g>
           );
         })}
+        {tags.map((g) => (
+          <g key={g.table} data-group-tag={g.table} aria-hidden="true" style={{ cursor: "grab" }} opacity={infos.get(g.table).dim ? 0.28 : 1}>
+            <rect x={g.x} y={g.y} width={g.w} height={g.h} rx={px(8)} fill={INK} />
+            <Move x={g.x + px(7)} y={g.y + px(6)} width={px(15)} height={px(15)} color="#fff" strokeWidth={2.4} />
+            {text(g.x + g.w / 2 + px(9), g.y + g.h / 2, g.value, 12.5, "#fff")}
+          </g>
+        ))}
         </g>
       </svg>
-      <div data-map-control style={{ position: "absolute", left: 10 + insetLeft, bottom: 10 + insetBottom, display: "flex", gap: 6 }}>
-        <button type="button" className="mdp-btn" aria-label="Ingrandisci la piantina" onClick={() => zoomAt(k * 1.5, size.w / 2, (size.h - insetBottom) / 2)} style={button}><Plus size={22} /></button>
-        <button type="button" className="mdp-btn" aria-label="Riduci la piantina" onClick={() => zoomAt(k / 1.5, size.w / 2, (size.h - insetBottom) / 2)} style={button}><Minus size={22} /></button>
-        {zoomed && <button type="button" className="mdp-btn" onClick={() => setView({ x: 0, y: 0, k: null })} style={{ ...button, padding: "0 12px" }}>Tutta la sala</button>}
-      </div>
+      {zoomed && <button data-map-control type="button" className="mdp-btn" aria-label="Tutta la sala" title="Tutta la sala" onClick={() => setView({ x: 0, y: 0, k: null })} style={{ ...button, position: "absolute", top: 8, left: 8 + insetLeft }}><Maximize2 size={21} /></button>}
+      {zoomButtons && (
+        <div data-map-control style={{ position: "absolute", left: 10 + insetLeft, bottom: 10 + insetBottom, display: "flex", gap: 6 }}>
+          <button type="button" className="mdp-btn" aria-label="Ingrandisci la piantina" onClick={() => zoomAt(k * 1.5, size.w / 2, (size.h - insetBottom) / 2)} style={button}><Plus size={22} /></button>
+          <button type="button" className="mdp-btn" aria-label="Riduci la piantina" onClick={() => zoomAt(k / 1.5, size.w / 2, (size.h - insetBottom) / 2)} style={button}><Minus size={22} /></button>
+        </div>
+      )}
     </div>
   );
 }

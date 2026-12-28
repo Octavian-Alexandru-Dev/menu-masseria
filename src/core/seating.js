@@ -8,7 +8,7 @@
 import { openOrderAt, tablesLabel, tablesOf, tablesText } from "./tables.js";
 import { isBooked } from "./reservations.js";
 import { serviceNow, serviceOfTime } from "./service.js";
-import { tableByNumber, isOneBlock, touching } from "./floorPlan.js";
+import { broughtTogether, gatherTables, tableByNumber, isOneBlock, touching } from "./floorPlan.js";
 
 export const peopleOf = (covers) => (covers?.adults || 0) + (covers?.children || 0);
 
@@ -187,60 +187,76 @@ export function checkAssignment(plan, parties, party, tables) {
   }
   const max = maxAt(plan, tables);
   if (max < party.people) warnings.push(`Sono ${party.people} persone e qui ce ne stanno al massimo ${max}.`);
-  if (tables.length > 1 && !isOneBlock(plan, tables)) warnings.push(`I tavoli ${tablesText(tables)} non sono vicini: ricordati di accostarli.`);
+  if (tables.length > 1 && gatherTables(plan, tables) === null) warnings.push(`I tavoli ${tablesText(tables)} non sono vicini e non c'è spazio per accostarli.`);
   return { error: null, warnings };
 }
 
-/* --------------------------------- unire --------------------------------- */
+/* ----------------------------- unire e separare ----------------------------- */
 
 /**
- * Tavoli `moved` appena accostati a `neighbors`: a chi andrebbero uniti?
- * null = niente da chiedere (tutti liberi, o già dello stesso gruppo).
- * → { party, tables } | { conflict: [gruppo, gruppo] }
+ * Tavoli liberi accostati di proposito: valgono come un tavolo solo, anche se
+ * ancora non ci siede nessuno. Non si salva: si vede da dove sono i tavoli.
  */
-export function joinProposal(parties, moved, neighbors) {
-  const near = neighbors.map((n) => ({ n, party: partyAt(parties, n) }));
-  const mine = partyAt(parties, moved[0]);
+export function freeGroups(plan, standard, parties) {
+  const left = new Set(plan.tables.map((t) => t.number).filter((n) => !partyAt(parties, n)));
+  const out = [];
+  for (const n of [...left]) {
+    if (!left.delete(n)) continue;
+    const group = [n];
+    for (const a of group) for (const b of [...left]) if (broughtTogether(plan, standard, a, b)) { left.delete(b); group.push(b); }
+    if (group.length > 1) out.push(group.sort((a, b) => a - b));
+  }
+  return out;
+}
+
+/**
+ * Dei tavoli (`moved`) sono stati lasciati in un punto nuovo: chi siede dove,
+ * adesso? Attaccare unisce, staccare separa; senza chiedere (c'è «Annulla»).
+ * Due gruppi di clienti diversi non si uniscono mai: hanno due conti.
+ * → { seats: [{ party, tables }] da salvare, conflict: [gruppo, gruppo] | null }
+ */
+export function dropEffect({ before, after, standard, parties, moved }) {
+  const touch = (plan, a, b) => { const [x, y] = [tableByNumber(plan, a), tableByNumber(plan, b)]; return Boolean(x && y && touching(x, y)); };
+  const seats = [];
+  let mine = partyAt(parties, moved[0]);
+  const rest = mine ? mine.tables.filter((n) => !moved.includes(n)) : [];
+  const linked = (plan) => moved.some((m) => rest.some((n) => touch(plan, m, n)));
+  // Solo se era attaccato: avvicinare poco alla volta un tavolo lontano non lo toglie al gruppo.
+  if (rest.length > 0 && linked(before) && !linked(after)) {
+    seats.push({ party: mine, tables: rest });
+    mine = null;
+  }
+  const near = after.tables.map((t) => t.number).filter((n) => !moved.includes(n) && !rest.includes(n)
+    && moved.some((m) => broughtTogether(after, standard, m, n) && !broughtTogether(before, standard, m, n)));
+  const hosts = [...new Map(near.map((n) => partyAt(parties, n)).filter(Boolean).map((p) => [p.key, p])).values()];
   if (mine) {
-    const free = near.filter((x) => !x.party).map((x) => x.n);
-    if (free.length > 0) return { party: mine, tables: [...mine.tables, ...free] };
-    const other = near.find((x) => x.party && x.party.key !== mine.key);
-    return other ? { conflict: [mine, other.party] } : null;
+    if (hosts.length > 0) return { seats, conflict: [mine, hosts[0]] };
+    const loose = freeGroups(after, standard, parties);
+    const free = near.flatMap((n) => loose.find((g) => g.includes(n)) || [n]);
+    if (free.length > 0) seats.push({ party: mine, tables: [...new Set([...mine.tables, ...free])] });
+    return { seats, conflict: null };
   }
-  const hosts = [...new Set(near.map((x) => x.party).filter(Boolean))];
-  if (hosts.length === 0) return null;
-  if (hosts.length > 1) return { conflict: hosts.slice(0, 2) };
-  return { party: hosts[0], tables: [...hosts[0].tables, ...moved] };
+  if (hosts.length > 1) return { seats, conflict: hosts.slice(0, 2) };
+  if (hosts.length === 1) seats.push({ party: hosts[0], tables: [...hosts[0].tables, ...moved] });
+  return { seats, conflict: null };
 }
 
-/* -------------------------------- separare -------------------------------- */
+/** Cosa è successo, in breve. */
+export function seatsText(seats) {
+  return seats.map(({ party, tables }) => (tables.length === 0 ? `${partyName(party)}: senza tavolo.` : `${partyName(party)}: ${tables.length > 1 ? "tavoli" : "tavolo"} ${tablesText(tables)}.`)).join(" ");
+}
 
 /**
- * Si toglie il tavolo `removed` a un gruppo. Se quelli che restano bastano, il
- * gruppo ci rimane; se non bastano, una prenotazione torna intera tra quelle da
- * assegnare (non la si lascia a metà), mentre chi è già seduto resta dov'è, con
- * l'avviso che i posti non bastano. L'ultimo tavolo di una comanda non si toglie.
- * → { tables, outcome: "kept" | "unassigned" | "tight" | "impossible", message }
+ * Si sceglie dove siede un gruppo e si tocca un tavolo (`block`: con quelli
+ * attaccati). Se basta da solo è fatta; se no si aggiunge a quelli scelti.
+ * → { done: tavoli } | { chosen: tavoli } | { error }
  */
-export function removeTable(plan, party, removed) {
-  const rest = party.tables.filter((n) => n !== removed);
-  const name = partyName(party);
-  const where = `${rest.length > 1 ? "ai tavoli" : "al tavolo"} ${tablesText(rest)}`;
-  if (party.kind === "order" && rest.length === 0) return { tables: party.tables, outcome: "impossible", message: `${name} è seduto: spostalo su un altro tavolo, o chiudi il conto.` };
-  if (rest.length > 0 && maxAt(plan, rest) >= party.people) return { tables: rest, outcome: "kept", message: `${name} (${party.people} persone) resta ${where}.` };
-  if (party.kind === "order") return { tables: rest, outcome: "tight", message: `${name} resta ${where}, ma sono ${party.people} persone per ${maxAt(plan, rest)} posti al massimo.` };
-  return { tables: [], outcome: "unassigned", message: `${rest.length > 0 ? `Per ${party.people} persone ${where} non c'è posto. ` : ""}${name} torna tra le prenotazioni da assegnare.` };
-}
-
-/** Come si può sciogliere un gruppo: ogni voce è un pulsante. */
-export function separationChoices(plan, party) {
-  if (party.kind === "reservation") {
-    return [
-      ...party.tables.filter((n) => (tableByNumber(plan, n)?.max || 0) >= party.people).map((n) => ({ tables: [n], label: `Resta solo al ${n}` })),
-      { tables: [], label: "Torna da assegnare" },
-    ];
-  }
-  return party.tables.map((n) => ({ tables: [n], label: `Resta solo al ${n}`, tight: (tableByNumber(plan, n)?.max || 0) < party.people }));
+export function tapWhileChoosing(plan, parties, party, chosen, block) {
+  const { error, warnings } = checkAssignment(plan, parties, party, block);
+  if (error) return { error };
+  const enough = maxAt(plan, block) >= party.people;
+  if (enough) return warnings.length > 0 ? { chosen: block } : { done: block };
+  return { chosen: block.every((n) => chosen.includes(n)) ? chosen.filter((n) => !block.includes(n)) : [...new Set([...chosen, ...block])] };
 }
 
 /* ------------------------- cosa si vede sulla piantina ------------------------- */
@@ -264,27 +280,32 @@ export function partyState(party, kitchenProblems = 0) {
   return (items || []).length === 0 ? "toOrder" : "served";
 }
 
+const topmost = (plan, tables) => [...known(plan, tables)].sort((a, b) => a.y - b.y || a.x - b.x)[0]?.number;
 const peopleText = (n) => (n === 1 ? "1 persona" : `${n} persone`);
 
-/** Map numero → cosa disegnare e cosa leggere ad alta voce su quel tavolo. */
-export function floorInfo(plan, parties, kitchenProblemsByOrder = {}) {
+/** Map numero → cosa disegnare e cosa leggere ad alta voce su quel tavolo. loose: freeGroups. */
+export function floorInfo(plan, parties, kitchenProblemsByOrder = {}, loose = []) {
   const out = new Map();
   for (const t of plan.tables) {
     const party = partyAt(parties, t.number);
     const status = partyState(party, kitchenProblemsByOrder[party?.id]);
     if (!party) {
-      out.set(t.number, { status, name: "", detail: `${t.seats} posti`, time: "", people: 0, party: null, label: `Tavolo ${t.number}, libero, ${t.seats} posti` });
+      const group = loose.find((g) => g.includes(t.number));
+      out.set(t.number, {
+        status, name: "", detail: `${t.seats} posti`, time: "", people: 0, party: null, badge: group && topmost(plan, group) === t.number ? `${seatsAt(plan, group)} posti` : null,
+        label: `Tavolo ${t.number}, libero, ${t.seats} posti${group ? `, unito: ${tablesText(group)}` : ""}`,
+      });
       continue;
     }
     const inPlan = known(plan, party.tables);
     const joined = inPlan.length > 1;
     const people = splitPeople(plan, party)[t.number];
-    const topmost = [...inPlan].sort((a, b) => a.y - b.y || a.x - b.x)[0];
+    const lead = topmost(plan, party.tables) === t.number;
     const alert = partyProblems(plan, parties, party).length > 0;
     out.set(t.number, {
-      status, party, people, alert,
+      status, party, people, alert, lead,
       name: joined ? "" : party.name, detail: `${people} pers.`, time: party.time,
-      badge: joined && t.number === topmost?.number ? `${partyName(party)} · ${party.people}` : null,
+      badge: joined && lead ? `${partyName(party)} · ${party.people}` : null,
       label: `Tavolo ${t.number}, ${partyName(party)}, ${peopleText(party.people)}, ${TABLE_STATES[status].one}${party.time ? ` alle ${party.time}` : ""}${joined ? `, unito: ${tablesText(party.tables)}` : ""}${alert ? ", da controllare" : ""}`,
     });
   }

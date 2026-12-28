@@ -1,8 +1,8 @@
 # Piantina della sala, tavoli uniti e prospetto
 
 Tavoli › Piantina è la sala vista dall'alto, in scala, uguale su telefono e
-cassa (`FloorScreen.jsx`; sul telefono il pannello sta sotto la mappa, alla
-cassa a destra). Senza una sala configurata (`config/floorPlan`) resta solo
+cassa (`FloorScreen.jsx` e `src/floor/`; sul telefono la mappa prende tutto lo schermo
+e un pannello compare solo quando serve, alla cassa è la colonna di destra). Senza una sala configurata (`config/floorPlan`) resta solo
 l'elenco dei tavoli. «Elenco» e «Vedi la piantina» si alternano, e la scelta
 resta sul dispositivo.
 
@@ -15,28 +15,44 @@ resta sul dispositivo.
 tavoli, e annullare, eliminare, spostare di giorno o chiudere un conto libera i
 tavoli da solo.
 
+## I gesti
+
+La sala si usa di fretta: nessuna modalità da accendere e nessuna conferma. Ogni
+gesto agisce subito e «Annulla» (per 2 minuti) rimette tavoli e gruppi com'erano.
+
+| Gesto | Cosa succede |
+|---|---|
+| Toccare un tavolo occupato | Si apre la comanda |
+| Toccare un tavolo libero | «Quante persone?»: un tocco sul numero e la comanda è aperta. Prima, se servono, i bambini; nome e note nel modulo completo |
+| Toccare un tavolo prenotato | La scheda: «Sono arrivati», cambia tavolo, togli dal tavolo |
+| Trascinare un tavolo | Si sposta. **Attaccato a un altro diventa uno solo; staccato torna da solo** |
+| Trascinare il cartellino nero di un gruppo | Tutti i suoi tavoli insieme |
+| Tenere premuto | La scheda del tavolo, anche se è occupato |
+| Toccare chi aspetta, sotto la mappa, e poi un tavolo | È seduto lì |
+
 ## Regole
 
 | Azione | Cosa succede |
 |---|---|
-| Togliere un tavolo a una **prenotazione** | Se i posti rimasti bastano (al massimo ≥ persone) resta lì; se no, dopo una conferma, **torna intera da assegnare** e tutti i suoi tavoli si liberano |
-| Togliere un tavolo a chi è **già seduto** | Si sceglie dove resta; mai senza tavolo. Se i posti non bastano si può, con conferma e segnalazione |
-| Accostare un tavolo libero a un gruppo | «Unire…?» → un tavolo solo, **un conto solo**; «Solo vicini» sposta e basta |
-| Accostare due gruppi diversi | Restano due gruppi, con un avviso |
-| Accostare due tavoli liberi | Niente: si uniscono quando li si assegna insieme |
-| Trascinare tavoli uniti | Si muovono insieme; trascinare non cambia mai chi è assegnato |
-| Lasciare un tavolo sopra un altro, un arredo o fuori | Torna dov'era |
-| «Annulla» | Solo spostamenti, su questo dispositivo; non se un collega ha mosso lo stesso tavolo dopo, né oltre un'unione o separazione |
-| «Sala standard» | Rimette i tavoli al loro posto; le assegnazioni restano. I gruppi uniti finiti lontani sono segnalati |
-| Assegnare | Tavolo consigliato già scelto (il più piccolo libero che basta, o tavoli accostati). Posti stretti, tavoli lontani o già prenotati nel turno: avviso, «Conferma lo stesso» |
-| «Nuovo tavolo» (o «Avvia») per più persone di quante ne tiene il tavolo scritto, o senza numero | Il pulsante diventa «Scegli i tavoli»: piantina con i tavoli consigliati già scelti (accostati; se no i liberi più vicini, partendo dal numero scritto), si toccano per aggiungerli o toglierli, «Sposta i tavoli» per accostarli. «Conferma» apre la comanda e resta sulla piantina con «Apri la comanda». «Indietro» torna al modulo com'era. «Apri solo il N lo stesso» salta tutto. Gli spostamenti fatti restano anche tornando indietro |
-| Spostare una comanda su un tavolo con un'altra comanda | Non si può |
-| Cambiare tavolo dopo aver inviato piatti | Si può, con l'avviso di dirlo alla cucina (sulla comanda stampata c'è il vecchio numero) |
-| «Avvia» con uno dei tavoli occupato | Si apre la scelta del tavolo, che dice quale è già aperto |
+| Attaccare un tavolo libero a un gruppo | Un tavolo solo, **un conto solo** |
+| Attaccare due tavoli liberi | Valgono come uno (posti sommati, si aprono insieme). Non si salva: si vede da dove sono i tavoli (`freeGroups`) |
+| Tavoli già accostati nella sala standard | Restano separati, se no una fila intera sarebbe un tavolo solo. Si uniscono scegliendoli insieme |
+| Attaccare due gruppi di clienti | Restano due conti, con un avviso |
+| Staccare un tavolo da un gruppo | Il gruppo resta agli altri suoi tavoli; se i posti non bastano è segnalato con «!» |
+| Lasciare un tavolo sopra un altro | Gli si mette accanto, sul lato libero più vicino |
+| Lasciarlo sopra un arredo o fuori | Torna dov'era |
+| Girare un tavolo | Dove non ci sta si sposta quanto basta |
+| Più persone dei posti | Piantina con i tavoli consigliati già scelti; si toccano (o si trascinano accanto) per cambiarli, poi «Conferma»: **se sono lontani si accostano da soli** (`gatherTables`) |
+| Scegliere un tavolo che basta da solo | Fatto al primo tocco. Se è già prenotato nel turno, l'avviso e poi «Conferma» |
+| Aprire o cambiare con più tavoli | Si resta sulla piantina, con «Apri la comanda» |
+| Mettere una comanda su un tavolo con un'altra comanda | Non si può |
+| Cambiare tavolo dopo aver inviato piatti | Si può, con l'avviso di dirlo alla cucina |
+| «Avvia» senza tavolo, o con uno occupato | Si sceglie sulla piantina |
 | «Avvia» su due dispositivi insieme | Una comanda sola: il secondo apre quella del primo |
-| Stesso tavolo per due gruppi del turno | Si vede chi è seduto o arriva prima, e «Poi: …»; la doppia assegnazione è segnalata |
-| Prenotazione cambiata da altri mentre si assegna | Si esce con un avviso; le scritture sono transazioni che controllano stato e tavoli |
-| Tavolo tolto dalla sala con qualcuno assegnato | Il gruppo compare in «Da sistemare» come fuori dalla piantina |
+| Stesso tavolo per due gruppi del turno | Si vede chi è seduto o arriva prima; la doppia assegnazione è segnalata |
+| Prenotazione cambiata da altri mentre si sceglie | Si esce con un avviso; le scritture sono transazioni che controllano stato e tavoli |
+| Tavolo tolto dalla sala con qualcuno assegnato | Il gruppo compare tra quelli da sistemare |
+| «Sala standard» (l'unica con conferma: vale per tutti e non si annulla) | Rimette i tavoli al loro posto; le assegnazioni restano |
 | Numero cambiato dalla prenotazione | Restano solo quel tavolo; se il numero non cambia, i tavoli uniti restano |
 
 **Giorni e turni.** Si guarda il turno in corso o uno futuro. Pranzo o cena
@@ -45,15 +61,15 @@ dipendono dall'orario (confine 17:00; prima delle 5 è ancora la cena di ieri,
 comande aperte contano solo nel turno in corso. La disposizione è una per
 giorno; il giorno dopo si riparte dalla standard.
 
-**Panche o sedie.** In «Sposta» si sceglie per un tavolo, per dei tavoli uniti o
-per tutti insieme; «Miste» (solo se la sala standard lo è) rimette i lati della
+**Panche o sedie.** Si sceglie dalla scheda di un tavolo (o di tavoli uniti), o
+per tutti insieme dal riepilogo («Altro» sul telefono); «Miste» (solo se la sala standard lo è) rimette i lati della
 standard. Vale per quel giorno, come gli spostamenti; per sempre, lato per lato,
 in Impostazioni › Sala e tavoli. Le panche seguono sempre il tavolo. I posti tra due tavoli accostati spariscono; chi avanza va a
 capotavola.
 
 **Arredi** (albero, bancone, mobili…). Un amministratore li tocca direttamente
-sulla piantina: trascinare, «Gira», «Modifica» (nome, misure vere, tipo),
-«Togli» (con conferma), e «Aggiungi un arredo» da «Sposta»; «Annulla» vale
+sulla piantina (solo dopo si trascinano, così non si muovono per sbaglio): trascinare, «Gira», «Modifica» (nome, misure vere, tipo),
+«Togli» (con conferma), e «Aggiungi un arredo» dal riepilogo; «Annulla» vale
 anche per loro. **Valgono per ogni giorno** (stanno in `config/floorPlan`),
 quindi «Sala standard» non li tocca e i camerieri li vedono soltanto. Non vanno
 sopra un tavolo, nemmeno dove quel tavolo sta di solito.
@@ -61,7 +77,7 @@ sopra un tavolo, nemmeno dove quel tavolo sta di solito.
 ## Prospetto
 
 Persone per tavolo, fila per fila (dal fondo o dall'alto), con bambini e note
-in evidenza, i tavoli uniti legati, chi è ancora senza tavolo, e il totale da
+in evidenza; **tavoli uniti = un tavolo solo** (un 4 e un 2 attaccati sono un 6); chi è ancora senza tavolo, e il totale da
 preparare. Riguarda **un solo turno**. Tutti inclusi in partenza; un tocco
 toglie un gruppo e ricalcola. Si stampa alla cassa (`printJobs`, tipo
 `prospetto`). Le quantità (`menu.preparations`) si scrivono in Impostazioni ›

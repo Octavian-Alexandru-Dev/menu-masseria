@@ -117,10 +117,6 @@ export function isOneBlock(plan, numbers) {
   return reached.size === list.length;
 }
 
-export const neighborsOf = (plan, numbers) => plan.tables
-  .filter((t) => !numbers.includes(t.number) && numbers.some((n) => { const a = tableByNumber(plan, n); return a && touching(a, t); }))
-  .map((t) => t.number);
-
 /** Il posto è valido? `ignore`: tavoli che si stanno muovendo insieme. */
 export function fits(plan, rect, ignore = []) {
   return insideRoom(plan, rect)
@@ -130,37 +126,75 @@ export function fits(plan, rect, ignore = []) {
 
 const roundTo = (v) => Math.round(v / GRID_CM) * GRID_CM;
 
+/** Accostati di proposito: a contatto, e non come stanno già nella sala standard. */
+export function broughtTogether(plan, standard, a, b) {
+  const [ta, tb] = [tableByNumber(plan, a), tableByNumber(plan, b)];
+  if (!ta || !tb || !touching(ta, tb)) return false;
+  const [sa, sb] = [tableByNumber(standard, a), tableByNumber(standard, b)];
+  return !(sa && sb && touching(sa, sb) && ta.x - tb.x === sa.x - sb.x && ta.y - tb.y === sa.y - sb.y);
+}
+
+const REACH = 160; // cm: quanto lontano si cerca un posto per un tavolo lasciato dove non ci sta
+
 /**
  * Trascinamento di uno o più tavoli insieme di (dx, dy): si attaccano da soli
- * al lato di un tavolo entro `snapCm`, altrimenti alla griglia.
+ * al lato di un tavolo entro `snapCm`, altrimenti alla griglia. Lasciati sopra
+ * un altro tavolo, si accostano al suo lato libero più vicino.
  * → { tables: [tavoli nella nuova posizione], ok }
  */
 export function moveTables(plan, numbers, dx, dy, snapCm = 30) {
   const moving = numbers.map((n) => tableByNumber(plan, n)).filter(Boolean);
   const lead = moving[0];
   if (!lead) return { tables: [], ok: false };
-  let mx = roundTo(lead.x + dx) - lead.x;
-  let my = roundTo(lead.y + dy) - lead.y;
-  let best = snapCm;
-  for (const t of moving) {
-    for (const o of plan.tables) {
-      if (numbers.includes(o.number)) continue;
-      const spots = [[o.x, o.y - t.h], [o.x, o.y + o.h], [o.x - t.w, o.y], [o.x + o.w, o.y]];
-      for (const [x, y] of spots) {
-        const d = Math.hypot(t.x + dx - x, t.y + dy - y);
-        if (d < best) { best = d; mx = x - t.x; my = y - t.y; }
-      }
-    }
-  }
-  const tables = moving.map((t) => ({ ...t, x: t.x + mx, y: t.y + my }));
-  return { tables, ok: tables.every((t) => fits(plan, t, numbers)) };
+  const others = plan.tables.filter((o) => !numbers.includes(o.number));
+  const spots = moving.flatMap((t) => others.flatMap((o) => [[o.x, o.y - t.h], [o.x, o.y + o.h], [o.x - t.w, o.y], [o.x + o.w, o.y]]
+    .map(([x, y]) => ({ d: Math.hypot(t.x + dx - x, t.y + dy - y), mx: x - t.x, my: y - t.y })))).sort((a, b) => a.d - b.d);
+  const at = ({ mx, my }) => { const tables = moving.map((t) => ({ ...t, x: t.x + mx, y: t.y + my })); return { tables, ok: tables.every((t) => fits(plan, t, numbers)) }; };
+  const free = { mx: roundTo(lead.x + dx) - lead.x, my: roundTo(lead.y + dy) - lead.y };
+  const first = at(spots[0]?.d < snapCm ? spots[0] : free);
+  if (first.ok || !at(free).tables.some((t) => others.some((o) => overlaps(t, o)))) return first;
+  return spots.filter((x) => x.d <= REACH).map(at).find((r) => r.ok) || first;
 }
 
 const turned = (r) => ({ ...r, w: r.h, h: r.w, x: roundTo(r.x + r.w / 2 - r.h / 2), y: roundTo(r.y + r.h / 2 - r.w / 2) });
-/** Girato di 90° sul posto → { table, ok }. */
+/** Girato di 90° sul posto, o nel punto più vicino dove ci sta → { table, ok }. */
 export function rotateTable(plan, number) {
   const table = turned(tableByNumber(plan, number));
-  return { table, ok: fits(plan, table, [number]) };
+  const steps = [];
+  for (let x = -100; x <= 100; x += 10) for (let y = -100; y <= 100; y += 10) steps.push([x, y]);
+  steps.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+  const step = steps.find(([x, y]) => fits(plan, { ...table, x: table.x + x, y: table.y + y }, [number]));
+  return step ? { table: { ...table, x: table.x + step[0], y: table.y + step[1] }, ok: true } : { table, ok: false };
+}
+
+/**
+ * Accosta tavoli lontani in un blocco unico, muovendoli il meno possibile e, se
+ * si può, in fila (testa contro testa) e staccati dagli altri.
+ * → i tavoli mossi ([] se sono già accostati), o null se non c'è spazio.
+ */
+export function gatherTables(plan, numbers) {
+  if (numbers.length < 2 || isOneBlock(plan, numbers)) return [];
+  const all = numbers.map((n) => tableByNumber(plan, n)).filter(Boolean);
+  const others = plan.tables.filter((t) => !numbers.includes(t.number));
+  const away = (a, b) => Math.hypot(a.x + a.w / 2 - b.x - b.w / 2, a.y + a.h / 2 - b.y - b.h / 2);
+  const around = (anchor) => {
+    const placed = [anchor];
+    let cost = 0;
+    for (const t of all.filter((x) => x !== anchor).sort((a, b) => away(a, anchor) - away(b, anchor))) {
+      const shapes = t.w === t.h ? [t] : [t, turned(t)];
+      const options = placed.flatMap((o) => shapes.flatMap((r) => [[o.x, o.y - r.h], [o.x, o.y + o.h], [o.x - r.w, o.y], [o.x + o.w, o.y]].map(([x, y]) => {
+        const spot = { ...r, x, y };
+        const inLine = isHorizontal(o) ? y === o.y && r.h === o.h : x === o.x && r.w === o.w;
+        const flush = r.w === o.w && r.h === o.h; // almeno lati uguali: un rettangolo, non una L
+        return { spot, price: away(spot, t) + (inLine ? 0 : flush ? 200 : 450) + (others.some((q) => touching(q, spot)) ? 400 : 0) };
+      }))).filter(({ spot }) => fits(plan, spot, numbers) && !placed.some((q) => overlaps(q, spot))).sort((a, b) => a.price - b.price);
+      if (options.length === 0) return null;
+      placed.push(options[0].spot);
+      cost += options[0].price;
+    }
+    return { placed: placed.slice(1), cost };
+  };
+  return all.map(around).filter(Boolean).sort((a, b) => a.cost - b.cost)[0]?.placed || null;
 }
 
 export const withTables = (plan, changed) => ({ ...plan, tables: plan.tables.map((t) => changed.find((c) => c.number === t.number) || t) });

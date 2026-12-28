@@ -10,7 +10,7 @@ import { dayKey } from "../src/haccpPrintTimes.js";
 import { swipeLeft } from "./helpers/swipe";
 import { setTillLockRemotely, resetTillLockRemotely } from "./helpers/staffRoles";
 import { findReservationByName, seedReservation } from "./helpers/reservations";
-import { deleteOrdersByName, installRoom, ordersByName, removeRoom, savedDay, savedRoom, setMenuFields, today } from "./helpers/roomPlan";
+import { deleteOrder, openOrders, deleteOrdersByName, installRoom, ordersByName, removeRoom, savedDay, savedRoom, setMenuFields, today } from "./helpers/roomPlan";
 import { deleteStaffNotesByPrefix } from "./helpers/staffNotes";
 import { findNewsByTitle, deleteNewsByTitlePrefix } from "./helpers/siteNews";
 import { getMenu, findMenuItemByName, addMenuItemRemotely, updateMenuItemRemotely, removeMenuItemsByNamePrefix, addMenuCategoriesRemotely, removeMenuCategoriesByNamePrefix, findStaffByEmail, removeStaffByEmailRemotely, usernameEmail } from "./helpers/menuDoc";
@@ -1142,6 +1142,7 @@ test("piantina alla cassa: nuovo tavolo per 9, il tastierino guida a sceglierne 
     await openTill(page);
     const side = page.getByRole("region", { name: "Dettagli della sala" });
     await side.getByRole("button", { name: "Nuovo tavolo" }).click();
+    await side.getByRole("button", { name: /^Con nome o note/ }).click();
     const dialog = page.getByRole("dialog", { name: "Nuovo tavolo" });
     for (const k of ["2", "0", "2"]) await dialog.getByRole("button", { name: `Cifra ${k}` }).click();
     for (let i = 0; i < 9; i += 1) await dialog.getByRole("button", { name: "Aumenta adulti" }).click();
@@ -1160,6 +1161,34 @@ test("piantina alla cassa: nuovo tavolo per 9, il tastierino guida a sceglierne 
   }
 });
 
+test("piantina alla cassa: si trascina e si unisce senza chiedere, si annulla; tavolo e numero di persone aprono la comanda, che si può spostare", async ({ page }) => {
+  let id = null;
+  try {
+    await installRoom();
+    await openTill(page);
+    const side = page.getByRole("region", { name: "Dettagli della sala" });
+    const table = (n) => page.getByRole("button", { name: new RegExp(`^Tavolo ${n},`) });
+    const [from, to] = [await table(206).boundingBox(), await table(204).boundingBox()];
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width + 40, to.y + to.height / 2, { steps: 6 });
+    await page.mouse.up();
+    await expect(table(206)).toHaveAccessibleName(/unito: 204 \+ 206/);
+    await page.getByRole("button", { name: "Annulla l'ultimo spostamento" }).click();
+    await expect(table(206)).not.toHaveAccessibleName(/unito/);
+    await table(204).click();
+    await side.getByRole("button", { name: "4 adulti", exact: true }).click();
+    await expect(page.getByRole("tab", { name: "Antipasti" })).toBeVisible();
+    id = (await openOrders()).find((o) => o.tableNumber === 204).id;
+    await page.getByRole("button", { name: "Cambia tavolo" }).click();
+    await table(205).click();
+    await expect.poll(async () => (await openOrders()).find((o) => o.id === id).tables).toEqual([205]);
+  } finally {
+    if (id) await deleteOrder(id);
+    await removeRoom();
+  }
+});
+
 test("piantina alla cassa: un tavolo toccato si apre nella colonna di destra, si assegna una prenotazione e si stampa il prospetto", async ({ page }) => {
   const name = `Sala cassa ${Date.now()}`;
   const restore = await setMenuFields({ preparations: [{ id: "r", name: "Ricottina", adults: 1, children: 1, every: 1 }] });
@@ -1170,11 +1199,8 @@ test("piantina alla cassa: un tavolo toccato si apre nella colonna di destra, si
     const side = page.getByRole("region", { name: "Dettagli della sala" });
     await side.getByRole("button", { name: new RegExp(`^${name}`) }).click();
     await expect(page.getByRole("status", { name: "Tavoli scelti" })).toContainText("Tavolo 201"); // il più piccolo che basta
-    await page.getByRole("button", { name: /^Tavolo 201,/ }).click();
-    await page.getByRole("button", { name: /^Tavolo 205,/ }).click();
-    await side.getByRole("button", { name: "Conferma", exact: true }).click();
+    await page.getByRole("button", { name: /^Tavolo 205,/ }).click(); // un tocco ed è seduto
     await expect.poll(async () => (await findReservationByName(name)).tables).toEqual([205]);
-    await side.getByRole("button", { name: "Chiudi" }).click();
     await side.getByRole("button", { name: "Prospetto" }).click();
     const sheet = page.getByRole("region", { name: "Prospetto" });
     await sheet.getByRole("button", { name: "Togli tutti" }).click();

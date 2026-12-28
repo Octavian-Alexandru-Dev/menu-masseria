@@ -46,7 +46,7 @@ import { useFloorPlan } from "./useFloor";
 import FloorScreen from "./FloorScreen";
 import { canCloseTill, closeTill } from "./closeTill";
 import { orderableDish } from "./repeatOrder";
-import { LineEditor, CoversControl, DishTile, RepeatRow, TicketLine, ReservationCard } from "./OrderUi";
+import { ChangeTableButton, LineEditor, CoversControl, DishTile, RepeatRow, TicketLine, ReservationCard } from "./OrderUi";
 import { StaffNotesBoard, StaffNotesStrip, useStaffNotes } from "./StaffNotes";
 import { pendingDishes, pendingLabel } from "./orderDrafts";
 import { usePrintJob } from "./usePrintJob";
@@ -329,7 +329,7 @@ function NewTableDialog({ t, plan, openOrders, reservations = [], onCancel, onCr
 
 /* ------------------------------- order screen ------------------------------- */
 
-function OrderView({ t, menu, menuCosts, order, senderName, notes, onBack }) {
+function OrderView({ t, menu, menuCosts, order, senderName, notes, onBack, onChangeTable = null }) {
   const d = useOrderDraft({ menu, menuCosts, order, senderName });
   const [categoryId, setCategoryId] = useState(null);
   const menuScrollRef = useRef(null);
@@ -494,6 +494,7 @@ function OrderView({ t, menu, menuCosts, order, senderName, notes, onBack }) {
             </div>
             {order.notes && <div style={{ fontSize: 14, color: STATUS.waiting, marginTop: 2, fontWeight: 600 }}>{order.notes}</div>}
           </div>
+          {onChangeTable && <ChangeTableButton t={t} onClick={onChangeTable} />}
           <div style={{ marginLeft: "auto" }}><CoversControl t={t} order={order} /></div>
         </div>
 
@@ -534,13 +535,14 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
   const sala = useSalaData({ menu, session });
   const notes = useStaffNotes();
   const tillLock = useTillLock();
-  const { plan, view: floorView, setView: setFloorView } = useFloorPlan();
+  const { plan, view: floorView, setView: setFloorView, restoreView } = useFloorPlan();
   const withAdmin = Boolean(admin);
   const [tab, setTab] = useState(() => (!withAdmin && (initialTab === "menu" || initialTab === "stats") ? "floor" : initialTab)); // floor | reservations | history | menu | stats
   const [openOrderId, setOpenOrderId] = useState(null);
   const [dialog, setDialog] = useState(null); // { reservation?, initial? }
   // Someone to seat on the floor plan: { fields, reservation, party, start }.
   const [arriving, setArriving] = useState(null);
+  const [moving, setMoving] = useState(null); // comanda (id) a cui cambiare tavolo sulla piantina
   // A reservation of today tapped in Tavoli: Prenotazioni opens on it.
   const [reservationToOpen, setReservationToOpen] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -558,24 +560,34 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
     const newId = await openOrStart(fields, dialog?.reservation);
     if (newId) { setDialog(null); goToOrder(newId); }
   };
-  const pickOnMap = (fields) => {
+  const seatOnMap = (fields, reservation, fromForm) => {
     goTab("floor");
-    setArriving({ fields, reservation: dialog.reservation, party: arrivingParty(fields, dialog.reservation), start: fields.tableNumber });
+    setArriving({ fields, reservation, party: arrivingParty(fields, reservation), start: fields.tableNumber, fromForm });
     setFloorView("map", { remember: false });
     setDialog(null);
   };
-  const seatArriving = async (tables) => {
-    const newId = await openOrStart({ ...arriving.fields, tableNumber: tables[0], tables }, arriving.reservation);
+  const seatGuests = async ({ fields, reservation }, tables) => {
+    const newId = await openOrStart({ ...fields, tableNumber: tables[0], tables }, reservation);
     if (newId) setArriving(null);
-    return Boolean(newId);
+    return newId;
   };
-  const backToDialog = () => {
-    setDialog({ reservation: arriving.reservation, initial: arriving.fields });
+  const cancelArriving = () => {
+    restoreView();
+    if (arriving.fromForm) setDialog({ reservation: arriving.reservation, initial: arriving.fields });
     setArriving(null);
+  };
+  const changeTable = (orderId) => {
+    goTab("floor");
+    setMoving(orderId);
+    setFloorView("map", { remember: false });
   };
 
   const onAvvia = async (reservation) => {
-    if (needsTableChoice(reservation, sala.orders)) { setDialog({ reservation }); return; }
+    if (needsTableChoice(reservation, sala.orders)) {
+      if (plan) seatOnMap({ tables: [] }, reservation, false);
+      else setDialog({ reservation });
+      return;
+    }
     setBusy(true);
     const newId = await sala.startFromReservation(reservation);
     setBusy(false);
@@ -586,6 +598,7 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
     setTab(key);
     setOpenOrderId(null);
     setArriving(null);
+    setMoving(null);
     setReservationToOpen(null);
   };
   const openReservation = (reservation) => {
@@ -628,7 +641,7 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
       )}
 
       {tab === "floor" && sala.ordersReady && openOrderId && currentOrder && (
-        <OrderView key={currentOrder.id} t={t} menu={menu} menuCosts={sala.menuCosts} order={currentOrder} senderName={session.name} notes={notes} onBack={() => setOpenOrderId(null)} />
+        <OrderView key={currentOrder.id} t={t} menu={menu} menuCosts={sala.menuCosts} order={currentOrder} senderName={session.name} notes={notes} onBack={() => setOpenOrderId(null)} onChangeTable={plan ? () => changeTable(currentOrder.id) : null} />
       )}
 
       {tab === "floor" && sala.ordersReady && openOrderId && !currentOrder && (
@@ -640,8 +653,8 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
 
       {tab === "floor" && sala.ordersReady && !openOrderId && plan && floorView === "map" && (
         <FloorScreen t={t} menu={menu} session={session} sala={sala} plan={plan} notes={notes}
-          onList={() => setFloorView("list")} onNew={(tableNumber) => setDialog({ initial: { tableNumber } })}
-          arriving={arriving} onSeatArriving={seatArriving} onCancelArriving={backToDialog}
+          onList={() => setFloorView("list")} onNew={(fields) => setDialog({ initial: fields })}
+          arriving={arriving} onSeat={seatGuests} onCancelArriving={cancelArriving} moving={moving} onMoved={() => setMoving(null)}
           onOpenOrder={setOpenOrderId} onOpenReservation={openReservation} onAvvia={onAvvia} />
       )}
 
@@ -656,7 +669,7 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
       {dialog && (
         <NewTableDialog
           t={t} plan={plan} openOrders={sala.orders} reservations={sala.todaysReservations} reservation={dialog.reservation} initial={dialog.initial} busy={busy} error={sala.startError}
-          onCancel={() => setDialog(null)} onCreate={create} onPickOnMap={pickOnMap}
+          onCancel={() => setDialog(null)} onCreate={create} onPickOnMap={(fields) => seatOnMap(fields, dialog.reservation, true)}
           onGoTo={(orderId) => { setDialog(null); goToOrder(orderId); }}
         />
       )}

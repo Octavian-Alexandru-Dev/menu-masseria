@@ -17,15 +17,21 @@ const GONE = {
   reservation: "La prenotazione nel frattempo è stata avviata, annullata o eliminata.",
 };
 
-/** `party` com'era a video quando si è deciso (core/seating.js > partiesOf). */
-export function changeTables(party, tables) {
-  const ref = doc(db, COLLECTION[party.kind], party.id);
+/**
+ * changes: [{ party, tables }], tutti insieme o nessuno. `party` com'era a
+ * video quando si è deciso (core/seating.js > partiesOf).
+ */
+export function changeTables(changes) {
   return runTransaction(db, async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists() || !ACTIVE[party.kind](snap.data())) throw new SeatingError(GONE[party.kind]);
-    if (tablesOf(snap.data()).join() !== party.tables.join()) throw new SeatingError("Un altro dispositivo ha appena cambiato questi tavoli: controlla e riprova.");
-    if (party.kind === "order" && tables.length === 0) throw new SeatingError("Una comanda aperta deve avere almeno un tavolo.");
-    tx.update(ref, tableFields(tables));
+    const refs = changes.map(({ party }) => doc(db, COLLECTION[party.kind], party.id));
+    const snaps = await Promise.all(refs.map((ref) => tx.get(ref)));
+    changes.forEach(({ party, tables }, i) => {
+      const snap = snaps[i];
+      if (!snap.exists() || !ACTIVE[party.kind](snap.data())) throw new SeatingError(GONE[party.kind]);
+      if (tablesOf(snap.data()).join() !== party.tables.join()) throw new SeatingError("Un altro dispositivo ha appena cambiato questi tavoli: controlla e riprova.");
+      if (party.kind === "order" && tables.length === 0) throw new SeatingError("Una comanda aperta deve avere almeno un tavolo.");
+      tx.update(refs[i], tableFields(tables));
+    });
   });
 }
 

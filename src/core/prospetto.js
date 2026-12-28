@@ -4,7 +4,7 @@
 //   menu.preparations [{ id, name, adults, children, every }]
 //   = `adults` pezzi per adulto e `children` per bambino, ogni `every` persone.
 import { zoneOf, tableByNumber } from "./floorPlan.js";
-import { splitPeople, partyName, peopleOf } from "./seating.js";
+import { partyName } from "./seating.js";
 
 const qty = (v, fallback) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : fallback);
 
@@ -32,7 +32,8 @@ export const preparationFor = (prep, covers) => Math.ceil((((covers?.adults || 0
 /**
  * Le file nell'ordine della pianta, ciascuna con i suoi tavoli dal fondo in su
  * (o dall'alto, plan.readFrom); per ultimi i tavoli fuori pianta e chi non ha
- * ancora un tavolo. Righe: { party, table, people, children, note, joined }.
+ * ancora un tavolo. Tavoli uniti = un tavolo solo, nella fila del primo: un 4 e
+ * un 2 attaccati sono un tavolo da 6. Righe: { party, tables, people, children, note }.
  */
 export function prospettoRows(plan, parties) {
   const zones = plan ? (plan.zones.length > 0 ? plan.zones.map((z) => z.name) : ["Tavoli"]) : [];
@@ -40,21 +41,12 @@ export function prospettoRows(plan, parties) {
   const other = groups[groups.length - 2];
   const none = groups[groups.length - 1];
   for (const party of parties) {
-    const children = party.covers?.children || 0;
-    if (party.tables.length === 0) {
-      none.rows.push({ party, table: null, people: party.people, children, note: party.notes, joined: false, y: 0 });
-      continue;
-    }
-    const split = plan ? splitPeople(plan, party) : { [party.tables[0]]: party.people };
-    party.tables.forEach((n, i) => {
-      if (!plan && i > 0) return;
-      const t = plan && tableByNumber(plan, n);
-      const zone = t ? groups[Math.max(0, zoneOf(plan, t))] : other;
-      zone.rows.push({ party, table: n, people: split[n], children: i === party.tables.length - 1 || !plan ? children : 0, note: i === 0 ? party.notes : "", joined: party.tables.length > 1, y: t ? t.y : 0 });
-    });
+    const t = plan && party.tables.map((n) => tableByNumber(plan, n)).find(Boolean);
+    const zone = party.tables.length === 0 ? none : t ? groups[Math.max(0, zoneOf(plan, t))] : other;
+    zone.rows.push({ party, tables: party.tables, people: party.people, children: party.covers?.children || 0, note: party.notes, y: t ? t.y : 0 });
   }
   const dir = plan?.readFrom === "top" ? 1 : -1;
-  for (const g of groups) if (g !== none) g.rows.sort((a, b) => dir * (a.y - b.y) || (a.table || 0) - (b.table || 0));
+  for (const g of groups) if (g !== none) g.rows.sort((a, b) => dir * (a.y - b.y) || (a.tables[0] || 0) - (b.tables[0] || 0));
   return groups.filter((g) => g.rows.length > 0);
 }
 
@@ -68,8 +60,7 @@ export function buildProspettoPayload({ plan, parties, menu, serviceLabel, dayLa
     groups: prospettoRows(plan, parties).map((g) => ({
       name: g.name, people: g.rows.reduce((s, r) => s + r.people, 0),
       rows: g.rows.map((r) => ({
-        people: r.people, table: r.table, name: partyName(r.party), time: r.party.time, children: r.children, note: r.note,
-        joined: r.joined ? r.party.key : null, joinedPeople: r.joined ? peopleOf(r.party.covers) : null,
+        people: r.people, table: r.tables.length > 0 ? r.tables.join("+") : null, name: partyName(r.party), time: r.party.time, children: r.children, note: r.note,
       })),
     })),
     preparations: prospettoTotals(menu, parties),

@@ -55,6 +55,13 @@ export async function deleteOrdersByName(name) {
   await Promise.all((await ordersByName(name)).map((o) => deleteDoc(doc(db, "orders", o.id))));
 }
 
+/** Le comande aperte senza nome (aperte dalla piantina con un tocco) si cercano per tavolo. */
+export async function openOrders() {
+  const snap = await getDocs(query(collection(await waiterDb(), "orders"), where("status", "==", "open")));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+export const deleteOrder = async (id) => deleteDoc(doc(await waiterDb(), "orders", id));
+
 /** Cambia dei campi del menù; restituisce la funzione che li rimette com'erano. */
 export async function setMenuFields(fields) {
   const ref = doc(await adminDb(), "menu", "data");

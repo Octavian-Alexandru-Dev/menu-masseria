@@ -20,10 +20,7 @@ export default function ProspettoPanel({ t, menu, session, floor, dayLabel, shee
   const toggle = (key) => setExcluded((list) => (list.includes(key) ? list.filter((k) => k !== key) : [...list, key]));
   const totals = prospettoTotals(menu, included);
   const people = prospettoPeople(included);
-  // Ogni gruppo una volta sola, nella fila del suo primo tavolo.
-  const seen = new Set();
-  const groups = prospettoRows(plan, parties)
-    .map((g) => ({ name: g.name, parties: g.rows.map((r) => r.party).filter((p) => !seen.has(p.key) && seen.add(p.key)) })).filter((g) => g.parties.length > 0);
+  const groups = prospettoRows(plan, parties).map((g) => ({ name: g.name, parties: g.rows.map((r) => r.party) }));
 
   return (
     <SidePanel t={t} sheet={sheet} label="Prospetto"

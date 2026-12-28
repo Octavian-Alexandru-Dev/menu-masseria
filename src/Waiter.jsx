@@ -47,13 +47,14 @@ import { OrderDetail } from "./waiter/OrderDetail";
 export function WaiterPanel({ menu, session, setImmersive = () => {}, setBottomSpace = () => {}, request = null, onRequestHandled = () => {}, onOpenReservation = () => {} }) {
   const t = THEMES[menu?.theme] || THEMES.minimal;
   const sala = useSalaData({ menu, session });
-  const { plan, view: floorView, setView: setFloorView } = useFloorPlan();
+  const { plan, view: floorView, setView: setFloorView, restoreView } = useFloorPlan();
   const { orders, ordersReady, shiftClosedOrders, todaysReservations, menuCosts, kitchenProblemsByOrder, createTable: openTable, startFromReservation, startError } = sala;
   const notes = useStaffNotes();
   const [view, setView] = useState({ mode: "list" }); // list | new (reservation?) | detail
   const [creating, setCreating] = useState(false);
   // Someone to seat on the floor plan: { fields, reservation, party, start }.
   const [arriving, setArriving] = useState(null);
+  const [moving, setMoving] = useState(null); // comanda (id) a cui cambiare tavolo sulla piantina
 
   useEffect(() => {
     setImmersive(view.mode !== "list");
@@ -71,23 +72,33 @@ export function WaiterPanel({ menu, session, setImmersive = () => {}, setBottomS
     const id = await openOrStart(fields, view.reservation);
     if (id) setView({ mode: "detail", orderId: id });
   };
-  const pickOnMap = (fields) => {
-    setArriving({ fields, reservation: view.reservation, party: arrivingParty(fields, view.reservation), start: fields.tableNumber });
+  const seatOnMap = (fields, reservation, fromForm) => {
+    setArriving({ fields, reservation, party: arrivingParty(fields, reservation), start: fields.tableNumber, fromForm });
     setFloorView("map", { remember: false });
     setView({ mode: "list" });
   };
-  const seatArriving = async (tables) => {
-    const id = await openOrStart({ ...arriving.fields, tableNumber: tables[0], tables }, arriving.reservation);
+  const seatGuests = async ({ fields, reservation }, tables) => {
+    const id = await openOrStart({ ...fields, tableNumber: tables[0], tables }, reservation);
     if (id) setArriving(null);
-    return Boolean(id);
+    return id;
   };
-  const backToForm = () => {
-    setView({ mode: "new", reservation: arriving.reservation, initial: arriving.fields });
+  const cancelArriving = () => {
+    restoreView();
+    if (arriving.fromForm) setView({ mode: "new", reservation: arriving.reservation, initial: arriving.fields });
     setArriving(null);
+  };
+  const changeTable = (orderId) => {
+    setMoving(orderId);
+    setFloorView("map", { remember: false });
+    setView({ mode: "list" });
   };
 
   const handleAvviaReservation = async (reservation) => {
-    if (needsTableChoice(reservation, orders)) { setView({ mode: "new", reservation }); return; }
+    if (needsTableChoice(reservation, orders)) {
+      if (plan) seatOnMap({ tables: [] }, reservation, false);
+      else setView({ mode: "new", reservation });
+      return;
+    }
     setCreating(true);
     const id = await startFromReservation(reservation);
     setCreating(false);
@@ -109,12 +120,12 @@ export function WaiterPanel({ menu, session, setImmersive = () => {}, setBottomS
   if (view.mode === "new") {
     return (
       <NewTableForm t={t} plan={plan} openOrders={orders} reservations={todaysReservations} reservation={view.reservation} initial={view.initial} busy={creating} error={startError}
-        onCancel={() => setView({ mode: "list" })} onCreate={createTable} onPickOnMap={pickOnMap}
+        onCancel={() => setView({ mode: "list" })} onCreate={createTable} onPickOnMap={(fields) => seatOnMap(fields, view.reservation, true)}
         onGoTo={(orderId) => setView({ mode: "detail", orderId })} />
     );
   }
   if (view.mode === "detail" && currentOrder) {
-    return <OrderDetail key={currentOrder.id} t={t} menu={menu} menuCosts={menuCosts} order={currentOrder} senderName={session.name} notes={notes} onBack={() => setView({ mode: "list" })} />;
+    return <OrderDetail key={currentOrder.id} t={t} menu={menu} menuCosts={menuCosts} order={currentOrder} senderName={session.name} notes={notes} onBack={() => setView({ mode: "list" })} onChangeTable={plan ? () => changeTable(currentOrder.id) : null} />;
   }
   if (view.mode === "detail") {
     return (
@@ -131,8 +142,8 @@ export function WaiterPanel({ menu, session, setImmersive = () => {}, setBottomS
       // Alta quanto lo spazio tra le due barre, su telefono e tablet: la mappa riempie ciò che il pannello lascia.
       <div style={{ height: "calc(100dvh - var(--mdp-top-bar, 0px) - var(--mdp-bottom-nav, 0px))", display: "flex", flexDirection: "column" }}>
         <FloorScreen t={t} menu={menu} session={session} sala={sala} plan={plan} notes={notes} onBottomSpace={setBottomSpace}
-          onList={() => setFloorView("list")} onNew={(tableNumber) => setView({ mode: "new", initial: { tableNumber } })}
-          arriving={arriving} onSeatArriving={seatArriving} onCancelArriving={backToForm}
+          onList={() => setFloorView("list")} onNew={(fields) => setView({ mode: "new", initial: fields })}
+          arriving={arriving} onSeat={seatGuests} onCancelArriving={cancelArriving} moving={moving} onMoved={() => setMoving(null)}
           onOpenOrder={(id) => setView({ mode: "detail", orderId: id })} onOpenReservation={onOpenReservation} onAvvia={handleAvviaReservation} />
       </div>
     );

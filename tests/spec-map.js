@@ -56,6 +56,7 @@ export const SPECS_BY_FILE = {
   "src/orderDrafts.js": ["phone-app", "waiter-order", "till-sala"],
   "src/Waiter.jsx": [...SALA, "staff-notes", "floor-plan"],
   "src/waiter/": [...SALA, "staff-notes", "floor-plan"],
+  "src/floor/": ["floor-plan", "till-sala"],
   "src/TillSala.jsx": TILL,
   "src/OrderUi.jsx": SALA,
   "src/sala-shared.jsx": SALA,
