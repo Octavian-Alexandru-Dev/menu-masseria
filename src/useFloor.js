@@ -17,8 +17,10 @@ export function useFloorPlan() {
   const [plan, setPlan] = useState(undefined);
   const [view, setViewState] = useState(() => { try { return localStorage.getItem(VIEW_KEY) === "list" ? "list" : "map"; } catch { return "map"; } });
   useEffect(() => subscribeFloorPlan(setPlan, (err) => { console.error("[sala] Piantina non letta:", err); setPlan(null); }), []);
-  const setView = (next) => {
+  /** remember: false = solo per adesso, senza cambiare la scelta del dispositivo. */
+  const setView = (next, { remember = true } = {}) => {
     setViewState(next);
+    if (!remember) return;
     try { localStorage.setItem(VIEW_KEY, next); } catch { /* vale fino alla chiusura della pagina */ }
   };
   return { plan, view, setView };
@@ -104,5 +106,8 @@ export function useFloor({ plan: standard, sala }) {
     }
   };
 
-  return { plan, parties, info, groups, blockOf, day, service, today, live, look, moved: Object.keys(dayDoc?.tables || {}).length > 0, movedTable: (n) => Boolean(placeOf(n)), place, putFurniture, undo, canUndo: undoCount > 0, reset, seat };
+  // Prenotazioni e tavoli del giorno sono arrivati: prima non si può dire quali tavoli sono liberi.
+  const ready = booked.day === day && moves.day === day;
+
+  return { ready, plan, parties, info, groups, blockOf, day, service, today, live, look, moved: Object.keys(dayDoc?.tables || {}).length > 0, movedTable: (n) => Boolean(placeOf(n)), place, putFurniture, undo, canUndo: undoCount > 0, reset, seat };
 }

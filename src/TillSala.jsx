@@ -41,7 +41,7 @@ import { confirmAction } from "./confirmDialog";
 import { staffLogout, logoutHiddenAtTill } from "./staff-shared";
 import { formatTime, elapsedLabel, SyncBadge, useSalaData, useOrderDraft, tableStatus } from "./sala-shared";
 import { chosenTables, openOrderAt, tablesOf, tablesText } from "./core/tables";
-import { bookedAt, bookedText, needsTableChoice, occupiedText } from "./core/seating";
+import { arrivingParty, bookedAt, bookedText, needsTableChoice, newTableStep, occupiedText, peopleOf } from "./core/seating";
 import { useFloorPlan } from "./useFloor";
 import FloorScreen from "./FloorScreen";
 import { canCloseTill, closeTill } from "./closeTill";
@@ -234,16 +234,20 @@ function FloorView({ t, notes, session, orders, kitchenProblemsByOrder, todaysRe
 // Opening a table: table number from the on-screen keypad, covers with
 // steppers, optional name/notes. With `reservation`: starting a booked
 // table (only the number is asked).
-function NewTableDialog({ t, openOrders, reservations = [], onCancel, onCreate, onGoTo, busy, reservation, initialTable = null, error }) {
-  const [digits, setDigits] = useState(String(reservation?.tableNumber || initialTable || ""));
-  const [adults, setAdults] = useState(0);
-  const [children, setChildren] = useState(0);
-  const [tableName, setTableName] = useState("");
-  const [notes, setNotes] = useState("");
+// If the people don't fit there, the main button leads to the floor plan to
+// pick more tables (onPickOnMap); `initial`: the fields, coming back from it.
+function NewTableDialog({ t, plan, openOrders, reservations = [], onCancel, onCreate, onPickOnMap, onGoTo, busy, reservation, initial = {}, error }) {
+  const [digits, setDigits] = useState(String(initial.tableNumber || reservation?.tableNumber || ""));
+  const [adults, setAdults] = useState(initial.adults || 0);
+  const [children, setChildren] = useState(initial.children || 0);
+  const [tableName, setTableName] = useState(initial.tableName || "");
+  const [notes, setNotes] = useState(initial.notes || "");
   const number = parseInt(digits, 10) || 0;
   const tables = chosenTables(number, reservation);
   const alreadyOpen = openOrderAt(openOrders, tables);
   const booked = bookedAt(reservations, tables, reservation?.id);
+  const fields = { tableNumber: number, tables, tableName: tableName.trim(), adults, children, notes };
+  const step = newTableStep(plan, { number, tables, people: peopleOf(reservation?.covers || fields) });
 
   const press = (k) => {
     if (k === "C") setDigits("");
@@ -308,11 +312,14 @@ function NewTableDialog({ t, openOrders, reservations = [], onCancel, onCreate, 
         {!alreadyOpen && booked && <div role="status" style={{ marginTop: 16, fontSize: 16, fontWeight: 600, color: STATUS.waiting }}>{bookedText(booked)}</div>}
         {error && <div style={{ marginTop: 16 }}><Notice notice={{ tone: "error", text: error }} /></div>}
 
-        <div style={{ display: "flex", gap: 12, marginTop: 20 }}>
+        {step.map && step.text && <div style={{ marginTop: 16 }}><Notice notice={{ tone: "info", text: step.text }} /></div>}
+
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 20 }}>
           <TillButton t={t} size={60} onClick={onCancel} style={{ flex: 1 }}>Annulla</TillButton>
-          <TillButton t={t} variant="primary" size={60} disabled={!number || busy || Boolean(alreadyOpen)} style={{ flex: 2 }}
-            onClick={() => onCreate({ tableNumber: number, tables, tableName: tableName.trim(), adults, children, notes })}>
-            {busy ? "Apertura…" : reservation ? "Apri comanda" : number ? `Apri tavolo ${number}` : "Apri tavolo"}
+          {step.map && number > 0 && !alreadyOpen && <TillButton t={t} size={60} disabled={busy} style={{ flex: 1.5 }} onClick={() => onCreate(fields)}>Apri solo il {number} lo stesso</TillButton>}
+          <TillButton t={t} variant="primary" size={60} icon={step.map ? MapIcon : undefined} disabled={(!number && !step.map) || busy || Boolean(alreadyOpen)} style={{ flex: 2 }}
+            onClick={() => (step.map ? onPickOnMap : onCreate)(fields)}>
+            {busy ? "Apertura…" : step.map ? "Scegli i tavoli" : reservation ? "Apri comanda" : number ? `Apri tavolo ${number}` : "Apri tavolo"}
           </TillButton>
         </div>
       </div>
@@ -531,7 +538,9 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
   const withAdmin = Boolean(admin);
   const [tab, setTab] = useState(() => (!withAdmin && (initialTab === "menu" || initialTab === "stats") ? "floor" : initialTab)); // floor | reservations | history | menu | stats
   const [openOrderId, setOpenOrderId] = useState(null);
-  const [dialog, setDialog] = useState(null); // { reservation? }
+  const [dialog, setDialog] = useState(null); // { reservation?, initial? }
+  // Someone to seat on the floor plan: { fields, reservation, party, start }.
+  const [arriving, setArriving] = useState(null);
   // A reservation of today tapped in Tavoli: Prenotazioni opens on it.
   const [reservationToOpen, setReservationToOpen] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -539,13 +548,30 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
   const currentOrder = openOrderId ? sala.orders.find((o) => o.id === openOrderId) : null;
   const goToOrder = (orderId) => { setTab("floor"); setOpenOrderId(orderId); };
 
-  const create = async (fields) => {
+  const openOrStart = async (fields, reservation) => {
     setBusy(true);
-    const newId = dialog?.reservation
-      ? await sala.startFromReservation(dialog.reservation, fields.tables)
-      : await sala.createTable(fields);
+    const newId = reservation ? await sala.startFromReservation(reservation, fields.tables) : await sala.createTable(fields);
     setBusy(false);
+    return newId;
+  };
+  const create = async (fields) => {
+    const newId = await openOrStart(fields, dialog?.reservation);
     if (newId) { setDialog(null); goToOrder(newId); }
+  };
+  const pickOnMap = (fields) => {
+    goTab("floor");
+    setArriving({ fields, reservation: dialog.reservation, party: arrivingParty(fields, dialog.reservation), start: fields.tableNumber });
+    setFloorView("map", { remember: false });
+    setDialog(null);
+  };
+  const seatArriving = async (tables) => {
+    const newId = await openOrStart({ ...arriving.fields, tableNumber: tables[0], tables }, arriving.reservation);
+    if (newId) setArriving(null);
+    return Boolean(newId);
+  };
+  const backToDialog = () => {
+    setDialog({ reservation: arriving.reservation, initial: arriving.fields });
+    setArriving(null);
   };
 
   const onAvvia = async (reservation) => {
@@ -559,6 +585,7 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
   const goTab = (key) => {
     setTab(key);
     setOpenOrderId(null);
+    setArriving(null);
     setReservationToOpen(null);
   };
   const openReservation = (reservation) => {
@@ -613,7 +640,8 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
 
       {tab === "floor" && sala.ordersReady && !openOrderId && plan && floorView === "map" && (
         <FloorScreen t={t} menu={menu} session={session} sala={sala} plan={plan} notes={notes}
-          onList={() => setFloorView("list")} onNew={(tableNumber) => setDialog({ tableNumber })}
+          onList={() => setFloorView("list")} onNew={(tableNumber) => setDialog({ initial: { tableNumber } })}
+          arriving={arriving} onSeatArriving={seatArriving} onCancelArriving={backToDialog}
           onOpenOrder={setOpenOrderId} onOpenReservation={openReservation} onAvvia={onAvvia} />
       )}
 
@@ -627,8 +655,8 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
 
       {dialog && (
         <NewTableDialog
-          t={t} openOrders={sala.orders} reservations={sala.todaysReservations} reservation={dialog.reservation} initialTable={dialog.tableNumber} busy={busy} error={sala.startError}
-          onCancel={() => setDialog(null)} onCreate={create}
+          t={t} plan={plan} openOrders={sala.orders} reservations={sala.todaysReservations} reservation={dialog.reservation} initial={dialog.initial} busy={busy} error={sala.startError}
+          onCancel={() => setDialog(null)} onCreate={create} onPickOnMap={pickOnMap}
           onGoTo={(orderId) => { setDialog(null); goToOrder(orderId); }}
         />
       )}

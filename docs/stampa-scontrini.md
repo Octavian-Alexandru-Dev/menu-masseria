@@ -734,6 +734,7 @@ campi (niente zoom automatico su iOS); nessuno scorrimento laterale a
 | Cassa: stampa HACCP programmata una sola volta al giorno anche con due casse; senza ruolo "cassa" nell'HACCP esito spiegato, stampante "pronta"; "Stampa ora" con "Riprova stampa" | `tests/till-sala.spec.js` |
 | Regole: impostazioni della stampa HACCP le scrive solo l'amministratore, con i soli campi previsti; il giorno stampato solo con data e ora del server | `tests/firestore-rules.spec.js` |
 | Richiesta in coda da oltre 10 minuti → `expired`, non stampata | `tests/receipt-printing.spec.js` |
+| Nuovo tavolo per tante persone: si passa dalla piantina (consiglio, cambiare, spostare, indietro, conferma e poi comanda), da elenco e da «Avvia»; «lo stesso» per un tavolo solo | `tests/seating.spec.js`, `tests/floor-plan.spec.js`, `tests/till-sala.spec.js` |
 | Cassa: «Chiudi» sempre visibile (ogni sezione, dentro una comanda, 1024px), dalla cassa bloccata senza PIN (che resta bloccata alla riapertura) e dalla schermata di accesso; conferma, «No, resta aperto» non chiude | `tests/till-sala.spec.js`, `tests/till-client.spec.js` |
 | Cassa: programma troppo vecchio per aggiornarsi da solo — avviso chiaro con «Scarica», chiuso una volta non torna; gli errori lunghi si accorciano | `tests/till-client.spec.js` |
 | Client Electron vero: carica la web app, espone il bridge, i byte arrivano alla stampante TCP | `tests/desktop-client.spec.js` |

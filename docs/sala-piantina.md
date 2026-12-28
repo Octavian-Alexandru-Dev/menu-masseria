@@ -29,6 +29,7 @@ tavoli da solo.
 | «Annulla» | Solo spostamenti, su questo dispositivo; non se un collega ha mosso lo stesso tavolo dopo, né oltre un'unione o separazione |
 | «Sala standard» | Rimette i tavoli al loro posto; le assegnazioni restano. I gruppi uniti finiti lontani sono segnalati |
 | Assegnare | Tavolo consigliato già scelto (il più piccolo libero che basta, o tavoli accostati). Posti stretti, tavoli lontani o già prenotati nel turno: avviso, «Conferma lo stesso» |
+| «Nuovo tavolo» (o «Avvia») per più persone di quante ne tiene il tavolo scritto, o senza numero | Il pulsante diventa «Scegli i tavoli»: piantina con i tavoli consigliati già scelti (accostati; se no i liberi più vicini, partendo dal numero scritto), si toccano per aggiungerli o toglierli, «Sposta i tavoli» per accostarli. «Conferma» apre la comanda e resta sulla piantina con «Apri la comanda». «Indietro» torna al modulo com'era. «Apri solo il N lo stesso» salta tutto. Gli spostamenti fatti restano anche tornando indietro |
 | Spostare una comanda su un tavolo con un'altra comanda | Non si può |
 | Cambiare tavolo dopo aver inviato piatti | Si può, con l'avviso di dirlo alla cucina (sulla comanda stampata c'è il vecchio numero) |
 | «Avvia» con uno dei tavoli occupato | Si apre la scelta del tavolo, che dice quale è già aperto |

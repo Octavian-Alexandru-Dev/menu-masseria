@@ -10,7 +10,7 @@ import { dayKey } from "../src/haccpPrintTimes.js";
 import { swipeLeft } from "./helpers/swipe";
 import { setTillLockRemotely, resetTillLockRemotely } from "./helpers/staffRoles";
 import { findReservationByName, seedReservation } from "./helpers/reservations";
-import { installRoom, removeRoom, savedDay, savedRoom, setMenuFields, today } from "./helpers/roomPlan";
+import { deleteOrdersByName, installRoom, ordersByName, removeRoom, savedDay, savedRoom, setMenuFields, today } from "./helpers/roomPlan";
 import { deleteStaffNotesByPrefix } from "./helpers/staffNotes";
 import { findNewsByTitle, deleteNewsByTitlePrefix } from "./helpers/siteNews";
 import { getMenu, findMenuItemByName, addMenuItemRemotely, updateMenuItemRemotely, removeMenuItemsByNamePrefix, addMenuCategoriesRemotely, removeMenuCategoriesByNamePrefix, findStaffByEmail, removeStaffByEmailRemotely, usernameEmail } from "./helpers/menuDoc";
@@ -1133,6 +1133,31 @@ test("piantina alla cassa: panche o sedie, e gli arredi si toccano, si aggiungon
     await side.getByRole("group", { name: "Sedute", exact: true }).getByRole("button", { name: "Sedie" }).click();
     await expect.poll(async () => (await savedDay())?.tables?.["204"]?.sides).toBe("cc");
   } finally { await removeRoom(); }
+});
+
+test("piantina alla cassa: nuovo tavolo per 9, il tastierino guida a sceglierne due e confermando si salva", async ({ page }) => {
+  const name = `Sala nove ${Date.now()}`;
+  try {
+    await installRoom();
+    await openTill(page);
+    const side = page.getByRole("region", { name: "Dettagli della sala" });
+    await side.getByRole("button", { name: "Nuovo tavolo" }).click();
+    const dialog = page.getByRole("dialog", { name: "Nuovo tavolo" });
+    for (const k of ["2", "0", "2"]) await dialog.getByRole("button", { name: `Cifra ${k}` }).click();
+    for (let i = 0; i < 9; i += 1) await dialog.getByRole("button", { name: "Aumenta adulti" }).click();
+    await dialog.getByPlaceholder("es. Famiglia Rossi").fill(name);
+    await expect(dialog.getByText(/Sono 9 persone e al 202/)).toBeVisible();
+    await dialog.getByRole("button", { name: "Scegli i tavoli" }).click();
+    await expect(page.getByRole("status", { name: "Tavoli scelti" })).toContainText("Tavoli 201 + 202");
+    await page.screenshot({ path: test.info().outputPath("scelta-cassa.png") });
+    await side.getByRole("button", { name: "Conferma", exact: true }).click();
+    await expect(side.getByRole("heading")).toHaveText(`Tavoli 201 + 202 · ${name}`);
+    expect((await ordersByName(name)).map((o) => o.tables)).toEqual([[201, 202]]);
+    await expect(side.getByRole("button", { name: "Apri la comanda" })).toBeVisible();
+  } finally {
+    await deleteOrdersByName(name);
+    await removeRoom();
+  }
 });
 
 test("piantina alla cassa: un tavolo toccato si apre nella colonna di destra, si assegna una prenotazione e si stampa il prospetto", async ({ page }) => {

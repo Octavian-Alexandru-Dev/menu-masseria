@@ -254,6 +254,96 @@ test("«Avvia» premuto insieme su due telefoni apre una comanda sola; se il tav
   await expect.poll(async () => (await ordersByName("Sala Conti")).map((o) => o.tables)).toEqual([[205]]);
 });
 
+const addAdults = async (scope, n) => { for (let i = 0; i < n; i += 1) await scope.getByRole("button", { name: "Aumenta adulti" }).click(); };
+
+test("nuovo tavolo per 15: dal numero si passa alla piantina con i tavoli consigliati, si cambiano e si spostano, confermando si salva e poi si ordina", async ({ page }) => {
+  const name = party("Sala Quindici");
+  await open(page);
+  await page.getByRole("button", { name: "Nuovo tavolo" }).click();
+  const form = page.getByRole("dialog", { name: "Nuovo tavolo" });
+  await form.getByRole("spinbutton", { name: "Numero tavolo" }).fill("204");
+  await addAdults(form, 7);
+  await expect(form.getByRole("button", { name: "Apri tavolo 204" })).toBeVisible(); // in 7 ci stanno
+  await addAdults(form, 8);
+  await form.getByPlaceholder(/Famiglia Rossi/).fill(name);
+  await expect(form.getByText("Sono 15 persone e al 204 ce ne stanno al massimo 7: aggiungi altri tavoli.")).toBeVisible();
+  await form.getByRole("button", { name: "Scegli i tavoli" }).click();
+
+  await expect(panel(page).getByRole("heading")).toHaveText(`Dove siede ${name}?`);
+  const chosen = page.getByRole("status", { name: "Tavoli scelti" });
+  await expect(chosen).toContainText(/Tavoli 204 \+ 205/);
+  await page.screenshot({ path: test.info().outputPath("scelta.png") });
+  // «Indietro» non fa perdere quello che si è scritto.
+  await panel(page).getByRole("button", { name: "Indietro" }).click();
+  await expect(form.getByPlaceholder(/Famiglia Rossi/)).toHaveValue(name);
+  await expect(form.getByText(/Sono 15 persone/)).toBeVisible();
+  await form.getByRole("button", { name: "Scegli i tavoli" }).click();
+  await expect(chosen).toContainText(/204 \+ 205/);
+
+  // Come preferisce chi serve: via tutti, dentro i tre della fila di destra.
+  const [suggested] = [(await chosen.textContent()).match(/\d{3}/g).map(Number)];
+  for (const n of suggested) await tap(page, n);
+  await expect(chosen).toHaveText("Nessun tavolo scelto");
+  await expect(panel(page).getByRole("button", { name: /^Conferma/ })).toBeDisabled();
+  await tap(page, 201);
+  await tap(page, 202);
+  await expect(panel(page).getByRole("alert")).toContainText("al massimo 14");
+  await tap(page, 203);
+  // Spostare un tavolo e tornare: la scelta resta.
+  await panel(page).getByRole("button", { name: "Sposta i tavoli" }).click();
+  await tap(page, 206);
+  await panel(page).getByRole("button", { name: "Gira" }).click();
+  await panel(page).getByRole("button", { name: "Fine" }).click();
+  await expect(chosen).toContainText("Tavoli 201 + 202 + 203");
+  expect(await ordersByName(name)).toHaveLength(0); // niente salvato prima di confermare
+  await panel(page).getByRole("button", { name: "Conferma", exact: true }).click();
+
+  await expect(panel(page).getByRole("heading")).toHaveText(`Tavoli 201 + 202 + 203 · ${name}`);
+  await expect(panel(page)).toContainText("salvato");
+  const [order] = await ordersByName(name);
+  expect(order).toMatchObject({ tableNumber: 201, tables: [201, 202, 203], covers: { adults: 15, children: 0 }, status: "open" });
+  await panel(page).getByRole("button", { name: "Apri la comanda" }).click();
+  await expect(page.getByRole("tab", { name: "Antipasti" })).toBeVisible();
+});
+
+test("nuovo tavolo: chi preferisce l'elenco vede la piantina solo per scegliere; «lo stesso» apre un tavolo solo", async ({ page }) => {
+  const [big, tight] = [party("Sala Elenco"), party("Sala Stretta")];
+  await open(page);
+  await page.getByRole("button", { name: "Vedi l'elenco dei tavoli" }).click();
+  await page.getByRole("button", { name: "Nuovo tavolo" }).click();
+  const form = page.getByRole("dialog", { name: "Nuovo tavolo" });
+  await addAdults(form, 10); // senza numero
+  await form.getByPlaceholder(/Famiglia Rossi/).fill(big);
+  await expect(form.getByText(/serve più di un tavolo/)).toBeVisible();
+  await form.getByRole("button", { name: "Scegli i tavoli" }).click();
+  await expect(page.getByRole("status", { name: "Tavoli scelti" })).toContainText("201 + 202");
+  await panel(page).getByRole("button", { name: "Conferma", exact: true }).click();
+  await expect.poll(async () => (await ordersByName(big))[0]?.tables).toEqual([201, 202]);
+  await page.reload();
+  await expect(page.getByText(/^Tavoli aperti/)).toBeVisible({ timeout: 10_000 }); // la preferenza resta l'elenco
+
+  await page.getByRole("button", { name: "Nuovo tavolo" }).click();
+  await form.getByRole("spinbutton", { name: "Numero tavolo" }).fill("206");
+  await addAdults(form, 3);
+  await form.getByPlaceholder(/Famiglia Rossi/).fill(tight);
+  await form.getByRole("button", { name: "Apri solo il 206 lo stesso" }).click();
+  await expect.poll(async () => (await ordersByName(tight))[0]?.tables).toEqual([206]);
+});
+
+test("«Avvia» di una prenotazione grande senza tavolo: si sceglie sulla piantina e parte una comanda sola", async ({ page }) => {
+  await book("Sala Comunione", { adults: 12, tables: [] });
+  await open(page);
+  await page.getByRole("button", { name: "Vedi l'elenco dei tavoli" }).click();
+  await page.getByRole("button", { name: /^Avvia/ }).click();
+  await page.getByRole("dialog", { name: /Avvia Sala Comunione/ }).getByRole("button", { name: "Scegli i tavoli" }).click();
+  await expect(panel(page).getByRole("heading")).toHaveText("Dove siede Sala Comunione?");
+  await panel(page).getByRole("button", { name: "Conferma", exact: true }).click();
+  await expect(panel(page).getByRole("button", { name: "Apri la comanda" })).toBeVisible();
+  const orders = await ordersByName("Sala Comunione");
+  expect(orders.map((o) => o.tables)).toEqual([[201, 202]]);
+  expect((await findReservationByName("Sala Comunione")).status).toBe("started");
+});
+
 test("l'altro turno: si vedono solo i suoi clienti, e chi è seduto adesso non occupa il tavolo", async ({ page }) => {
   await seedOrder(party("Sala Russo"), { tables: [204], adults: 6 });
   await open(page);

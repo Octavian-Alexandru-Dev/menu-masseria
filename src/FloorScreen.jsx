@@ -7,6 +7,8 @@
 //   view       un tavolo toccato: chi c'è, cosa si può fare; o il riepilogo
 //   todo       chi è senza tavolo o ha qualcosa che non torna
 //   assign     scegliere i tavoli di un gruppo, toccandoli
+//   place      far sedere chi è appena arrivato (`arriving`): si scelgono i
+//              tavoli, si spostano se serve, e confermando si apre la comanda
 //   separate   come sciogliere dei tavoli uniti
 //   arrange    spostare tavoli e arredi (l'unica modalità in cui un dito li trascina)
 //   furniture  nome, tipo e misure di un arredo, nuovo o no (solo amministratori)
@@ -28,7 +30,7 @@ import {
 } from "./core/floorPlan";
 import {
   TABLE_STATES, checkAssignment, joinProposal, maxAt, offPlan, partiesAt, partyName, partyProblems, partyState, removeTable, seatsAt,
-  separationChoices, suggestTables, unassigned,
+  separationChoices, suggestGroup, suggestTables, unassigned,
 } from "./core/seating";
 import { FONT, SIDE_PANEL_WIDTH, STATUS, TOUCH, Notice, SectionTitle, Segmented, StatusPill, TillButton, useCompactLayout } from "./TillUi";
 import { isAdminRole } from "./staffData";
@@ -103,7 +105,7 @@ function ModeBar({ t, floor, text, everyDay }) {
     </div>
   );
 }
-const MODE_TEXT = { assign: "Scegli i tavoli", separate: "Separa i tavoli", arrange: "Sposta i tavoli", furniture: "Arredi" };
+const MODE_TEXT = { assign: "Scegli i tavoli", place: "Scegli i tavoli", separate: "Separa i tavoli", arrange: "Sposta i tavoli", furniture: "Arredi" };
 
 /* ------------------------------------ pannelli ------------------------------------ */
 
@@ -210,18 +212,20 @@ function TablePanel({ t, floor, number, go, onNew, onOpenOrder, onAvvia, onOpenR
   );
 }
 
-function AssignPanel({ t, floor, party, tables, busy, onConfirm, onCancel }) {
+// onArrange: anche spostare i tavoli, prima di confermare.
+function AssignPanel({ t, floor, party, tables, busy, onConfirm, onCancel, onArrange = null, title = `Dove siede ${partyName(party)}?`, hint = "", cancelLabel = "Annulla" }) {
   const { error, warnings } = checkAssignment(floor.plan, floor.parties, party, tables);
   const same = [...tables].sort().join() === [...party.tables].sort().join();
   return (
     <>
-      <PanelTitle t={t} title={`Dove siede ${partyName(party)}?`} subtitle={`${coversLabel(party.covers)}${party.time ? ` · ore ${party.time}` : ""}`} />
+      <PanelTitle t={t} title={title} subtitle={`${coversLabel(party.covers)}${party.time ? ` · ore ${party.time}` : ""}${hint ? `. ${hint}` : ""}`} />
       <div role="status" aria-label="Tavoli scelti" style={{ fontSize: 17, fontWeight: 700 }}>
         {tables.length === 0 ? "Nessun tavolo scelto" : `${tables.length > 1 ? "Tavoli" : "Tavolo"} ${tablesText(tables)} · ${seatsAt(floor.plan, tables)} posti${maxAt(floor.plan, tables) > seatsAt(floor.plan, tables) ? ` (massimo ${maxAt(floor.plan, tables)})` : ""}`}
       </div>
       {error ? <Notice notice={{ tone: "info", text: error }} /> : !same && warnings.map((w) => <Notice key={w} notice={{ tone: "error", text: w }} />)}
+      {onArrange && <TillButton t={t} size={52} icon={Move} disabled={busy} onClick={onArrange}>Sposta i tavoli</TillButton>}
       <div style={actions}>
-        <TillButton t={t} size={56} style={grow} onClick={onCancel}>Annulla</TillButton>
+        <TillButton t={t} size={56} style={grow} disabled={busy} onClick={onCancel}>{cancelLabel}</TillButton>
         <TillButton t={t} variant="primary" size={56} style={{ ...grow, flexGrow: 2 }} disabled={busy || Boolean(error) || same} onClick={onConfirm}>
           {busy ? "Salvataggio…" : tables.length === 0 && !error ? "Lascia senza tavolo" : warnings.length > 0 && !same ? "Conferma lo stesso" : "Conferma"}
         </TillButton>
@@ -324,19 +328,24 @@ function ArrangePanel({ t, floor, standard, number, onRotate, onSeating, onStand
  * sala: useSalaData · plan: la sala standard · onNew(numero|null) apre "Nuovo
  * tavolo" · onList: passa all'elenco · onBottomSpace(px|null): altezza del
  * pannello, per non coprirlo con il pulsante dell'assistente.
+ * arriving: { party, start } chi si sta facendo sedere (core/seating.js >
+ * arrivingParty) · onSeatArriving(tavoli) apre la comanda, → true se riesce ·
+ * onCancelArriving torna a "Nuovo tavolo".
  */
-export default function FloorScreen({ t, menu, session, sala, plan: standard, notes, onList, onNew, onOpenOrder, onOpenReservation, onAvvia, onBottomSpace }) {
+export default function FloorScreen({ t, menu, session, sala, plan: standard, notes, onList, onNew, onOpenOrder, onOpenReservation, onAvvia, onBottomSpace, arriving = null, onSeatArriving, onCancelArriving }) {
   const compact = useCompactLayout();
   const floor = useFloor({ plan: standard, sala });
   const { plan, parties, info } = floor;
   const canFurnish = isAdminRole(session.role); // gli arredi sono della sala di ogni giorno
-  const [mode, setMode] = useState({ type: "view" });
+  const home = { type: arriving ? "place" : "view" };
+  const [mode, setMode] = useState(home);
+  const [chosen, setChosen] = useState([]); // i tavoli per chi è appena arrivato
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(false);
   const go = (next, message = null) => {
     const party = next.type === "assign" ? parties.find((p) => p.key === next.key) : null;
     // Il tavolo consigliato è già scelto: di solito basta confermare.
-    setMode(party && !next.tables ? { ...next, tables: suggestTables(plan, parties, party) } : next);
+    setMode(party && !next.tables ? { ...next, tables: suggestTables(plan, parties, party) } : next.type === "view" && arriving ? home : next);
     setNotice(message);
   };
   const problem = (text) => text && setNotice({ tone: "error", text });
@@ -348,6 +357,21 @@ export default function FloorScreen({ t, menu, session, sala, plan: standard, no
   const table = mode.table && tableByNumber(plan, mode.table) ? mode.table : null;
   const item = mode.item ? furnitureById(plan, mode.item) : null;
   const { draft } = mode;
+
+  // Chi è appena arrivato siede adesso: si guarda il turno in corso, con i
+  // tavoli consigliati già scelti (di solito basta confermare).
+  useEffect(() => { if (arriving) { floor.look(sala.now); setMode({ type: "place" }); setChosen([]); setNotice(null); } }, [arriving]); // eslint-disable-line react-hooks/exhaustive-deps
+  const canSuggest = Boolean(arriving) && floor.ready && floor.live;
+  useEffect(() => { if (canSuggest) setChosen(suggestGroup(plan, parties, arriving.party, arriving.start)); }, [arriving, canSuggest]); // eslint-disable-line react-hooks/exhaustive-deps
+  const seatArriving = async () => {
+    setBusy(true);
+    const ok = await onSeatArriving(chosen);
+    setBusy(false);
+    // Avviando una prenotazione il motivo lo dà già sala.startError.
+    if (!ok) { setNotice(arriving.party.key === "new" ? { tone: "error", text: "Tavolo non aperto: controlla la connessione e riprova." } : null); return; }
+    setMode({ type: "view", table: chosen[0] });
+    setNotice({ tone: "ok", text: `${chosen.length > 1 ? "Tavoli" : "Tavolo"} ${tablesText(chosen)}: salvato. Quando vuoi, apri la comanda.` });
+  };
 
   const panelRef = useRef(null);
   useLayoutEffect(() => {
@@ -362,7 +386,7 @@ export default function FloorScreen({ t, menu, session, sala, plan: standard, no
     const res = await floor.seat(who, tables);
     setBusy(false);
     if (!res.ok) { problem(res.error); return; }
-    const next = mode.type === "arrange" ? { type: "arrange", table: mode.table } : { type: "view", table: tables[0] };
+    const next = mode.type === "arrange" ? { type: "arrange", table: mode.table } : arriving ? home : { type: "view", table: tables[0] };
     setMode(next);
     setNotice(res.tell ? { tone: "error", text: `${okText} ${res.tell}` } : { tone: "ok", text: okText });
   };
@@ -450,6 +474,10 @@ export default function FloorScreen({ t, menu, session, sala, plan: standard, no
   const onTap = (target) => {
     if (mode.type === "furniture") return;
     if (target?.furniture) { go({ type: "arrange", item: target.furniture }); return; }
+    if (mode.type === "place") {
+      if (target) { setNotice(null); setChosen((list) => (list.includes(target.table) ? list.filter((n) => n !== target.table) : [...list, target.table])); }
+      return;
+    }
     if (mode.type === "assign") {
       if (target) setMode((m) => ({ ...m, tables: m.tables.includes(target.table) ? m.tables.filter((n) => n !== target.table) : [...m.tables, target.table] }));
       return;
@@ -458,10 +486,12 @@ export default function FloorScreen({ t, menu, session, sala, plan: standard, no
     go({ type: "view", table: target?.table });
   };
 
-  const selected = mode.type === "assign" ? mode.tables : table ? floor.blockOf(table) : party ? party.tables : [];
+  const choosing = mode.type === "assign" || mode.type === "place";
+  const chooser = mode.type === "place" ? arriving?.party.key : mode.key;
+  const selected = mode.type === "assign" ? mode.tables : arriving && !table ? chosen : table ? floor.blockOf(table) : party ? party.tables : [];
   const infoOf = (n) => {
     const i = info.get(n) || { status: "free", label: `Tavolo ${n}` };
-    return { ...i, selected: selected.includes(n), dim: mode.type === "assign" && !selected.includes(n) && Boolean(i.party) && i.party.key !== mode.key };
+    return { ...i, selected: selected.includes(n), dim: choosing && !selected.includes(n) && Boolean(i.party) && i.party.key !== chooser };
   };
 
   const panels = {
@@ -470,6 +500,10 @@ export default function FloorScreen({ t, menu, session, sala, plan: standard, no
       : <Overview t={t} compact={compact} floor={floor} go={go} onNew={onNew} />),
     todo: () => <><PanelTitle t={t} title="Da sistemare" onClose={() => go({ type: "view" })} /><TodoList t={t} todo={todoOf(floor)} go={go} /></>,
     assign: () => party && <AssignPanel t={t} floor={floor} party={party} tables={mode.tables} busy={busy} onCancel={() => go({ type: "view" })} onConfirm={() => seat(party, mode.tables, seatedText(party, mode.tables))} />,
+    place: () => arriving && (
+      <AssignPanel t={t} floor={floor} party={arriving.party} tables={chosen} busy={busy} title={arriving.party.name ? `Dove siede ${arriving.party.name}?` : "Dove si siedono?"}
+        hint="Tocca i tavoli per aggiungerli o toglierli" onArrange={() => go({ type: "arrange" })} cancelLabel="Indietro" onCancel={onCancelArriving} onConfirm={seatArriving} />
+    ),
     separate: () => party && <SeparatePanel t={t} floor={floor} party={party} number={mode.table} busy={busy} onSeparate={separate} onCancel={() => go({ type: "view", table: mode.table })} />,
     furniture: () => (
       <FurnitureEditPanel t={t} compact={compact} draft={draft} isNew={mode.isNew} onChange={(next) => { setNotice(null); setMode((m) => ({ ...m, draft: next })); }}
@@ -489,7 +523,7 @@ export default function FloorScreen({ t, menu, session, sala, plan: standard, no
   };
 
   const map = (
-    <FloorMap plan={draft ? withFurniture(plan, draft.id, draft) : plan} infoOf={infoOf} groups={floor.groups} draggable={mode.type === "arrange" || mode.type === "furniture"}
+    <FloorMap plan={draft ? withFurniture(plan, draft.id, draft) : plan} infoOf={infoOf} groups={arriving && chosen.length > 1 ? [...floor.groups, chosen] : floor.groups} draggable={mode.type === "arrange" || mode.type === "furniture"}
       pickFurniture={canFurnish && ["view", "arrange", "furniture"].includes(mode.type)} pickOnly={draft?.id} selectedFurniture={draft?.id || item?.id} onMove={onMove} onDrop={onDrop} onTap={onTap} focus={selected[0]}
       insetLeft={compact ? 0 : 66} label={`Piantina, ${serviceLabel(floor.service).toLowerCase()} di ${dayText(floor.day, floor.today).toLowerCase()}`} />
   );

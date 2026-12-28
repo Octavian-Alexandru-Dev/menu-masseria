@@ -106,13 +106,71 @@ export function suggestTables(plan, parties, party) {
   return best?.tables || [];
 }
 
+const gap = (a, b) => Math.hypot(Math.max(0, a.x - (b.x + b.w), b.x - (a.x + a.w)), Math.max(0, a.y - (b.y + b.h), b.y - (a.y + a.h)));
+
+/**
+ * Come suggestTables, ma per chi va fatto sedere adesso: se non bastano i
+ * tavoli già accostati propone i liberi più vicini tra loro (da accostare poi).
+ * `start`: il tavolo già scelto a mano, da cui partire. [] se non c'è posto.
+ */
+export function suggestGroup(plan, parties, party, start = null) {
+  const free = plan.tables.filter((t) => partiesAt(parties, t.number).every((p) => p.key === party.key));
+  const first = free.find((t) => t.number === start);
+  if (!first) {
+    const ready = suggestTables(plan, parties, party);
+    if (ready.length > 0) return ready;
+  }
+  const total = (block, field) => block.reduce((s, t) => s + t[field], 0);
+  const grow = (seed, field) => {
+    const block = [seed];
+    let apart = 0;
+    while (total(block, field) < party.people && block.length < free.length) {
+      const [next] = free.filter((t) => !block.includes(t)).map((t) => ({ t, away: block.some((b) => touching(b, t)) ? 0 : 1 + Math.min(...block.map((b) => gap(b, t))) }))
+        .sort((a, b) => a.away - b.away || a.t.number - b.t.number);
+      block.push(next.t);
+      apart += next.away;
+    }
+    return { block, apart, tight: total(block, "seats") < party.people };
+  };
+  // Meno tavoli possibile; a parità, comodi prima che stretti, poi vicini.
+  const seeds = first ? [first] : free;
+  const [best] = [...seeds.map((t) => grow(t, "seats")), ...seeds.map((t) => grow(t, "max"))]
+    .filter(({ block }) => total(block, "max") >= party.people)
+    .sort((a, b) => a.block.length - b.block.length || a.tight - b.tight || a.apart - b.apart);
+  return best ? best.block.map((t) => t.number).sort((a, b) => a - b) : [];
+}
+
+/** Il gruppo che si sta per far sedere: una comanda non ancora aperta, o una prenotazione da avviare. */
+export function arrivingParty({ adults = 0, children = 0, tableName = "", notes = "" }, reservation = null) {
+  const covers = reservation?.covers || { adults, children };
+  return {
+    key: reservation ? `reservation:${reservation.id}` : "new", kind: "order", id: null, name: reservation?.name || tableName,
+    covers, people: peopleOf(covers), tables: [], notes: reservation?.notes || notes, time: "", doc: {},
+  };
+}
+
+/**
+ * «Nuovo tavolo»: basta il numero scritto, o servono la piantina e più tavoli?
+ * → { map: si passa dalla piantina, text: perché ("" se è solo comodo) }
+ */
+export function newTableStep(plan, { number, tables, people }) {
+  if (!plan || plan.tables.length === 0 || people === 0) return { map: false, text: "" };
+  if (!number) {
+    return { map: true, text: plan.tables.some((t) => t.max >= people) ? "" : `Per ${people} persone serve più di un tavolo: sceglili sulla piantina.` };
+  }
+  // Un numero che in pianta non c'è: non si sa quanti posti ha.
+  if (tables.some((n) => !tableByNumber(plan, n)) || maxAt(plan, tables) >= people) return { map: false, text: "" };
+  const max = maxAt(plan, tables);
+  return { map: true, text: `Sono ${people} persone e al ${tablesText(tables)} ce ne ${max === 1 ? "sta" : "stanno"} al massimo ${max}: aggiungi altri tavoli.` };
+}
+
 /**
  * Si può mettere questo gruppo a questi tavoli?
  * → { error } (non si può) | { warnings: [...] } (si può, da confermare se non vuoto)
  */
 export function checkAssignment(plan, parties, party, tables) {
   if (tables.length === 0) {
-    if (party.kind === "order") return { error: "Una comanda aperta deve avere almeno un tavolo.", warnings: [] };
+    if (party.kind === "order" && party.tables.length > 0) return { error: "Una comanda aperta deve avere almeno un tavolo.", warnings: [] };
     return party.tables.length > 0
       ? { error: null, warnings: [`${partyName(party)} torna tra le prenotazioni da assegnare.`] }
       : { error: "Tocca uno o più tavoli sulla piantina.", warnings: [] };

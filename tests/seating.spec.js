@@ -8,7 +8,7 @@ import {
   furnitureById, furnitureProblem, newFurniture, rotateFurniture, withFurniture, withFurnitureKind,
 } from "../src/core/floorPlan.js";
 import {
-  partiesOf, partyAt, unassigned, offPlan, splitPeople, partyProblems, suggestTables, checkAssignment, joinProposal, removeTable, separationChoices,
+  partiesOf, partyAt, unassigned, offPlan, splitPeople, partyProblems, suggestGroup, newTableStep, arrivingParty, suggestTables, checkAssignment, joinProposal, removeTable, separationChoices,
   bookedAt, needsTableChoice, occupiedText,
 } from "../src/core/seating.js";
 import { preparations, preparationFor, preparationText, prospettoRows, prospettoTotals, buildProspettoPayload } from "../src/core/prospetto.js";
@@ -105,6 +105,32 @@ test("il tavolo consigliato: il più piccolo che basta, altrimenti tavoli accost
   expect(suggestTables(plan, free, at(free, "trenta"))).toEqual([]);
   const busy = lunch([reservation("dodici", 12, []), reservation("x", 2, [202])]);
   expect(suggestTables(plan, busy, at(busy, "dodici"))).toEqual([]);
+});
+
+test("chi arriva in tanti: tavoli accostati, altrimenti i liberi più vicini partendo da quello scelto; mai uno occupato o prenotato", () => {
+  const group = (adults) => arrivingParty({ adults });
+  expect(suggestGroup(plan, [], group(18))).toEqual([201, 202, 203]);
+  expect(suggestGroup(plan, [], group(12), 204)).toEqual([204, 205]); // lontani, ma i più vicini tra loro
+  expect(suggestGroup(plan, [], group(5), 205)).toEqual([205]);
+  const busy = lunch([reservation("x", 2, [202])], [order("Russo", 6, [201])]);
+  expect(suggestGroup(plan, busy, group(12))).toEqual([204, 205]);
+  expect(suggestGroup(plan, busy, group(12), 201)).toEqual([204, 205]); // quello scritto è occupato
+  // A parità di tavoli, quelli dove si sta comodi: non quello da due posti, anche se è più vicino.
+  const row = { ...plan, tables: [[1, 0], [2, 300], [3, 600]].map(([number, y]) => ({ number, x: 0, y, w: 200, h: 100, seats: 6, max: 8, sides: "bb" })).concat({ number: 4, x: 250, y: 0, w: 100, h: 100, seats: 2, max: 2, sides: "cc" }) };
+  expect(suggestGroup(row, [], group(18))).toEqual([1, 2, 3]);
+  expect(suggestGroup(plan, [], group(300))).toEqual([]);
+  expect(checkAssignment(plan, [], group(4), []).error).toMatch(/Tocca uno o più tavoli/);
+});
+
+test("nuovo tavolo: si passa dalla piantina solo se serve", () => {
+  const step = (number, people, p = plan) => newTableStep(p, { number, tables: number ? [number] : [], people });
+  expect(step(204, 7)).toEqual({ map: false, text: "" });
+  expect(step(204, 18)).toEqual({ map: true, text: "Sono 18 persone e al 204 ce ne stanno al massimo 7: aggiungi altri tavoli." });
+  expect(step(0, 18).text).toMatch(/serve più di un tavolo/);
+  expect(step(0, 4)).toEqual({ map: true, text: "" }); // comodo, non obbligato
+  expect(step(0, 0).map).toBe(false);
+  expect(step(999, 18).map).toBe(false); // non è in pianta: non si sa
+  expect(step(204, 18, null).map).toBe(false); // sala non configurata: come prima
 });
 
 test("persone per tavolo in proporzione ai posti, e cosa non torna", () => {
