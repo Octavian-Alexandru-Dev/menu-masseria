@@ -40,8 +40,9 @@
     },
     "mac": {
       "target": "dir",
-      "icon": "build/icon.png",
+      "icon": "build/icon.icns",
       "identity": "-",
+      "hardenedRuntime": false,
       "category": "public.app-category.business"
     },
     "nsis": {
