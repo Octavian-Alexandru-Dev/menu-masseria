@@ -45,7 +45,8 @@ Le spec con una "cassa" accesa (una stazione di stampa, simulata o il vero
 client Electron) stampano tutte le richieste in coda, come la cassa vera.
 Per questo `tests/stages.js` le divide in fasi che girano una dopo l'altra:
 prima `chromium` (telefono e browser, in parallelo tra loro), poi
-`print-queue`, `till-client`, `till-sala`, `desktop-client`.
+`print-queue`, `till-client`, `till-sala`, `staff-notes`, `floor-plan`,
+`desktop-client`, `owner-claim`.
 
 In `playwright.config.js` ogni fase dipende dalla precedente. Playwright
 però esegue **sempre per intero** i progetti da cui ne dipende un altro,

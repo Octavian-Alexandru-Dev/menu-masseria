@@ -81,6 +81,21 @@ test("dopo l'accesso: pulsante con l'accesso dell'app, posizione per sezione, na
   expect(await page.evaluate(() => globalThis.__widget.unmounts)).toBe(1);
 });
 
+test("se il widget arriva quando si è già dentro un tavolo, il pulsante nasce nascosto (non copre i piatti)", async ({ page }) => {
+  let deliver;
+  const held = new Promise((resolve) => { deliver = resolve; });
+  await page.route("**/widget.js", async (route) => {
+    await held;
+    await route.fulfill({ contentType: "text/javascript", body: FAKE_WIDGET });
+  });
+  await page.goto("/?area=staff");
+  await staffLogin(page, TEST_WAITER);
+  await page.getByRole("button", { name: "Nuovo tavolo" }).click();
+  await expect(page.getByRole("banner").getByRole("link", { name: "Assistente" })).toHaveCount(0);
+  deliver();
+  await expect.poll(() => widgetState(page)).toMatchObject({ nascosto: true });
+});
+
 test("bot non raggiungibile: 'Assistente' apre l'assistente a schermo intero", async ({ page }) => {
   await page.route("**/widget.js", (route) => route.abort("connectionrefused"));
   await page.route(`${ASSISTANT_ORIGIN}/**`, (route) => route.fulfill({ contentType: "text/html", body: "<title>Assistente</title>" }));

@@ -35,18 +35,31 @@ if (WITHOUT_STORAGE) {
   } catch { /* not redefinable here: Firestore still uses its in-memory cache */ }
 }
 
-/** false only when IndexedDB gives no answer at all (an error is an answer). */
+const answerOf = (request) => new Promise((resolve, reject) => {
+  request.onsuccess = () => resolve(request.result);
+  request.onerror = () => reject(request.error);
+});
+
+// Firestore's own database has to be read, not just any database opened: a
+// transaction left hanging (another tab, the browser itself) blocks that one
+// while every other database keeps working.
+async function readFirestoreStorage() {
+  const existing = await indexedDB.databases?.() || [];
+  const name = existing.map((d) => d.name).find((n) => n?.startsWith("firestore/"));
+  const db = await answerOf(indexedDB.open(name || "mdp-probe"));
+  try {
+    const stores = [...db.objectStoreNames];
+    if (stores.length > 0) await answerOf(db.transaction(stores, "readonly").objectStore(stores[0]).count());
+  } finally {
+    db.close();
+  }
+}
+
+/** false only when the browser's storage gives no answer at all (an error is an answer). */
 export function storageResponds(timeoutMs = 2000) {
   return new Promise((resolve) => {
     const timer = setTimeout(() => resolve(false), timeoutMs);
-    const answered = () => { clearTimeout(timer); resolve(true); };
-    try {
-      const request = indexedDB.open("mdp-probe", 1);
-      request.onsuccess = () => { request.result.close(); answered(); };
-      request.onerror = answered;
-    } catch {
-      answered();
-    }
+    readFirestoreStorage().catch(() => {}).then(() => { clearTimeout(timer); resolve(true); });
   });
 }
 

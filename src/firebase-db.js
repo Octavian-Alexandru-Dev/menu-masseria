@@ -53,5 +53,8 @@ export const db = initializeFirestore(app, {
 });
 
 if (USE_EMULATOR) {
-  connectFirestoreEmulator(db, "localhost", 8080);
+  // 127.0.0.1, not localhost: Firestore's requests carry the cookies of the host
+  // they go to, and localhost collects those of every local project. Past 8 KB
+  // the emulator leaves the CORS header out and the browser discards its answers.
+  connectFirestoreEmulator(db, "127.0.0.1", 8080);
 }

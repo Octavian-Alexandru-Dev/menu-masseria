@@ -241,7 +241,7 @@ export function buildKitchenTicket(payload, { columns = RECEIPT_COLUMNS } = {}) 
 
   align(1);
   size(3, 3);
-  const tableTitle = payload.tableNumber != null ? `TAVOLO ${payload.tableNumber}` : payload.tableLabel;
+  const tableTitle = payload.tableTitle || (payload.tableNumber != null ? `TAVOLO ${payload.tableNumber}` : payload.tableLabel);
   for (const s of wrapText(tableTitle, tableColumns)) line(s);
   if (payload.tableName) {
     size(2, 2);
@@ -327,5 +327,71 @@ export function buildHaccpStatusTicket(lines, { cow = null } = {}) {
     if (l.bold || l.inverse) raw(ESC, 0x45, 0);
   }
   raw(0x0a, 0x0a, 0x0a, GS, 0x56, 0x42, 0x00); // feed + partial cut
+  return Uint8Array.from(out);
+}
+
+// Prospetto per la cucina (src/core/prospetto.js): persone, tavolo e nome a
+// doppia grandezza, fila per fila; bambini e note in negativo; i tavoli di uno
+// stesso gruppo legati da una barra, con il totale; in fondo le quantità da
+// preparare. Letto da lontano, come la comanda.
+export function buildProspettoTicket(payload, { columns = RECEIPT_COLUMNS } = {}) {
+  const out = [];
+  const raw = (...bytes) => out.push(...bytes);
+  const text = (s) => out.push(...encodeText(s));
+  const line = (s = "") => text(s + "\n");
+  const size = (w, h) => raw(GS, 0x21, ((w - 1) << 4) | (h - 1));
+  const reverse = (on) => raw(GS, 0x42, on ? 1 : 0);
+  const rule = () => { size(1, 1); line("-".repeat(columns)); };
+  const half = Math.floor(columns / 2);
+  const pair = (left, right, width) => {
+    const room = width - String(right).length - 1;
+    const lines = wrapText(left, room);
+    lines.forEach((s, i) => line(i === lines.length - 1 ? s.padEnd(room + 1) + right : s));
+  };
+
+  raw(ESC, 0x40, ESC, 0x74, CP858_ESC_T, ESC, 0x45, 1, ESC, 0x61, 1);
+  size(2, 2);
+  line(payload.title);
+  size(1, 2);
+  line([payload.serviceLabel, payload.dayLabel].filter(Boolean).join(" - "));
+  size(2, 2);
+  line(`${payload.people} PERSONE`);
+  raw(ESC, 0x61, 0);
+
+  for (const group of payload.groups || []) {
+    rule();
+    size(1, 2);
+    pair(group.name.toUpperCase(), group.people, columns);
+    group.rows.forEach((r, i) => {
+      const bar = r.joined ? "|" : "";
+      size(2, 2);
+      const head = `${bar}${String(r.people).padStart(2)} ${r.table ? `T${r.table}`.padEnd(4) : ""}`;
+      wrapText(r.name, half - head.length - 1).forEach((s, j) => line((j === 0 ? `${head} ` : `${bar.padEnd(head.length)} `) + s));
+      const marks = [r.children > 0 ? `${r.children} ${r.children === 1 ? "BAMBINO" : "BAMBINI"}` : "", r.note ? `! ${r.note}` : ""].filter(Boolean);
+      size(1, 2);
+      for (const m of marks) {
+        for (const s of wrapText(m, columns - 6)) {
+          text(`${bar.padEnd(3)}`);
+          reverse(true);
+          text(` ${s} `);
+          reverse(false);
+          line();
+        }
+      }
+      if (r.joined && group.rows[i + 1]?.joined !== r.joined) line(`${bar} = ${r.joinedPeople} INSIEME`);
+    });
+  }
+
+  if ((payload.preparations || []).length > 0) {
+    rule();
+    size(1, 2);
+    line("DA PREPARARE");
+    size(2, 2);
+    for (const p of payload.preparations) pair(p.name, p.total, half);
+  }
+  rule();
+  raw(ESC, 0x61, 1);
+  line(payload.printedLabel || "");
+  raw(ESC, 0x45, 0, 0x0a, GS, 0x56, 0x42, 0x00);
   return Uint8Array.from(out);
 }

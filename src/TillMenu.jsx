@@ -23,11 +23,13 @@
 // (onPatch → MenuApp.jsx > handlePatch), never this device's whole copy.
 import React, { useState, useEffect } from "react";
 import {
-  Plus, Settings2, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Trash2, Check, Keyboard, Upload, ImageOff, Ban, ChefHat, EyeOff, Utensils, FolderPlus,
+  Plus, Settings2, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Trash2, Check, Keyboard, Upload, ImageOff, Ban, ChefHat, Repeat, EyeOff, Utensils, FolderPlus,
 } from "lucide-react";
 import { uid, formatCentsAsPrice, parsePriceToCents, BackButton } from "./shared";
 import { menuEdits, combineEdits } from "./menuEdit";
 import MenuSettings, { useSaver } from "./MenuSettings";
+import { parseQuickNotes } from "./quickNotes";
+import { isRepeatable, defaultRepeatableForCategory } from "./core/orderingOptions";
 import { itemGoesToKitchen, defaultKitchenTicketForCategory } from "./kitchenTicket";
 import { subscribeMenuCosts, saveMenuCost } from "./menuCosts";
 import { uploadMenuImage, optimizedImageUrl } from "./cloudinary";
@@ -71,12 +73,25 @@ function DishAdminTile({ t, item, selected, onSelect }) {
 
 /* ------------------------------- dish editor ------------------------------- */
 
+// How the waiter will see the quick notes being written (quickNotes.js).
+function QuickNotesPreview({ t, text }) {
+  const notes = parseQuickNotes(text);
+  if (notes.length === 0) return null;
+  return (
+    <div role="group" aria-label="Anteprima note rapide" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: -8 }}>
+      {notes.map(({ label, alternatives }) => (
+        <span key={label} style={{ padding: "6px 12px", borderRadius: 10, border: `1.5px ${alternatives.length > 1 ? "dashed" : "solid"} ${t.line}`, fontSize: 14, fontWeight: 600, color: t.inkSoft }}>{label}</span>
+      ))}
+    </div>
+  );
+}
+
 // Values as the panel shows them, to tell what the user actually changed.
 function dishFormValues(item, cost, categoryId) {
   return {
-    name: (item.name || "").trim(), price: item.price || "0,00", kitchenTicket: itemGoesToKitchen(item),
+    name: (item.name || "").trim(), price: item.price || "0,00", kitchenTicket: itemGoesToKitchen(item), repeatable: isRepeatable(item),
     visible: item.visible !== false, staffOnly: item.staffOnly === true, description: (item.description || "").trim(),
-    tag: (item.tag || "").trim(), searchTags: (item.searchTags || "").trim(), image: item.image || "",
+    tag: (item.tag || "").trim(), searchTags: (item.searchTags || "").trim(), quickNotes: (item.quickNotes || "").trim(), image: item.image || "",
     cost: cost || "", categoryId,
   };
 }
@@ -90,11 +105,14 @@ function DishEditor({ t, menu, item, categoryId, isNew, cost, onPatch, onClose, 
   const [keypadOpen, setKeypadOpen] = useState(false);
   const [kitchenTicket, setKitchenTicket] = useState(opened.kitchenTicket);
   const [kitchenTouched, setKitchenTouched] = useState(false);
+  const [repeatable, setRepeatable] = useState(opened.repeatable);
+  const [repeatableTouched, setRepeatableTouched] = useState(false);
   const [visible, setVisible] = useState(opened.visible);
   const [staffOnly, setStaffOnly] = useState(opened.staffOnly);
   const [description, setDescription] = useState(opened.description);
   const [tag, setTag] = useState(opened.tag);
   const [searchTags, setSearchTags] = useState(opened.searchTags);
+  const [quickNotes, setQuickNotes] = useState(opened.quickNotes);
   const [costValue, setCostValue] = useState(opened.cost);
   // The costs arrive on their own (menuCosts.js): a panel opened before they
   // did shows the cost as soon as it arrives, unless it's been changed here.
@@ -115,13 +133,14 @@ function DishEditor({ t, menu, item, categoryId, isNew, cost, onPatch, onClose, 
   const chooseCategory = (cat) => {
     setTargetCatId(cat.id);
     if (isNew && !kitchenTouched) setKitchenTicket(defaultKitchenTicketForCategory(cat));
+    if (isNew && !repeatableTouched) setRepeatable(defaultRepeatableForCategory(cat));
   };
 
   const save = async () => {
     if (!name.trim()) { saver.setNotice({ tone: "error", text: "Scrivi il nome del piatto." }); return; }
     const current = {
-      name: name.trim(), price, kitchenTicket, visible, staffOnly,
-      description: description.trim(), tag: tag.trim(), searchTags: searchTags.trim(), image,
+      name: name.trim(), price, kitchenTicket, repeatable, visible, staffOnly,
+      description: description.trim(), tag: tag.trim(), searchTags: searchTags.trim(), quickNotes: quickNotes.trim(), image,
     };
     const costChanged = costValue !== opened.cost;
     let edit;
@@ -240,6 +259,8 @@ function DishEditor({ t, menu, item, categoryId, isNew, cost, onPatch, onClose, 
         <div style={{ display: "grid", gap: 10 }}>
           <SwitchRow t={t} label="In comanda" checked={kitchenTicket} onChange={(v) => { setKitchenTicket(v); setKitchenTouched(true); }}
             description="Stampato per la cucina quando si invia la comanda. Spegnilo per bibite e piatti che non passano dalla cucina." />
+          <SwitchRow t={t} label="Ripetibile" checked={repeatable} onChange={(v) => { setRepeatable(v); setRepeatableTouched(true); }}
+            description="Dopo il primo invio compare in «Ripeti» in cima alla comanda, per riordinarlo con un tocco (es. bibite, vino)." />
           <SwitchRow t={t} label="Disponibile" checked={visible} onChange={setVisible}
             description="Spento: non compare nel menù dei clienti né tra i piatti da ordinare (es. piatto finito)." />
           <SwitchRow t={t} label="Fuori menù" checked={staffOnly} onChange={setStaffOnly}
@@ -250,6 +271,10 @@ function DishEditor({ t, menu, item, categoryId, isNew, cost, onPatch, onClose, 
           <textarea aria-label="Descrizione" rows={3} value={description} onChange={(e) => setDescription(e.target.value)}
             style={{ ...input, minHeight: 96, padding: "12px 14px", resize: "vertical", lineHeight: 1.4 }} />
         </Field>
+        <Field t={t} label="Note rapide del piatto" hint="Pulsanti che il cameriere tocca nella comanda. Separa con una virgola; con / tra due note se ne sceglie una sola. Si aggiungono a quelle della categoria.">
+          <input aria-label="Note rapide del piatto" value={quickNotes} onChange={(e) => setQuickNotes(e.target.value)} style={input} placeholder="es. Al sangue / Media cottura / Ben cotta" />
+        </Field>
+        <QuickNotesPreview t={t} text={quickNotes} />
         <Field t={t} label="Etichetta">
           <input aria-label="Etichetta" value={tag} onChange={(e) => setTag(e.target.value)} style={input} placeholder="es. ROSSO" />
         </Field>
@@ -331,10 +356,11 @@ function DishEditor({ t, menu, item, categoryId, isNew, cost, onPatch, onClose, 
 function CategoryPanel({ t, menu, category, isNew, onPatch, onCreated, onDeleted, sheet = false, onClose }) {
   // As in DishEditor: "Salva" writes only what changed since the panel opened.
   const [opened, setOpened] = useState(() => ({
-    name: category?.name || "", subtitle: category?.subtitle || "", visible: category ? category.visible !== false : true,
+    name: category?.name || "", subtitle: category?.subtitle || "", quickNotes: category?.quickNotes || "", visible: category ? category.visible !== false : true,
   }));
   const [name, setName] = useState(opened.name);
   const [subtitle, setSubtitle] = useState(opened.subtitle);
+  const [quickNotes, setQuickNotes] = useState(opened.quickNotes);
   const [visible, setVisible] = useState(opened.visible);
   const [newId] = useState(() => `cat-${uid()}`); // one id per new category: a retry can't make two
   const saver = useSaver(onPatch);
@@ -348,7 +374,7 @@ function CategoryPanel({ t, menu, category, isNew, onPatch, onCreated, onDeleted
     );
   }
 
-  const fields = { name: name.trim(), subtitle: subtitle.trim(), visible };
+  const fields = { name: name.trim(), subtitle: subtitle.trim(), quickNotes: quickNotes.trim(), visible };
   const changed = Object.fromEntries(Object.entries(fields).filter(([key, value]) => value !== opened[key]));
   const dirty = isNew || Object.keys(changed).length > 0;
   const save = async () => {
@@ -362,6 +388,7 @@ function CategoryPanel({ t, menu, category, isNew, onPatch, onCreated, onDeleted
 
   const items = category?.items || [];
   const inKitchen = items.filter(itemGoesToKitchen).length;
+  const repeatableCount = items.filter(isRepeatable).length;
   const catIndex = category ? menu.categories.findIndex((c) => c.id === category.id) : -1;
 
   const remove = async () => {
@@ -410,6 +437,10 @@ function CategoryPanel({ t, menu, category, isNew, onPatch, onCreated, onDeleted
         <Field t={t} label="Sottotitolo (facoltativo)">
           <input aria-label="Sottotitolo" value={subtitle} onChange={(e) => setSubtitle(e.target.value)} style={input} />
         </Field>
+        <Field t={t} label="Note rapide" hint="Per tutti i piatti della categoria: pulsanti che il cameriere tocca nella comanda. Separa con una virgola; con / tra due note se ne sceglie una sola.">
+          <input aria-label="Note rapide della categoria" value={quickNotes} onChange={(e) => setQuickNotes(e.target.value)} style={input} placeholder="es. Senza glutine, Da dividere" />
+        </Field>
+        <QuickNotesPreview t={t} text={quickNotes} />
         <SwitchRow t={t} label="Visibile ai clienti" checked={visible} onChange={setVisible}
           description="Spenta: tutta la categoria sparisce dal menù dei clienti." />
 
@@ -427,6 +458,25 @@ function CategoryPanel({ t, menu, category, isNew, onPatch, onCreated, onDeleted
               <TillButton t={t} size={TOUCH} icon={Ban} disabled={saver.busy || inKitchen === 0}
                 onClick={() => saver.run(menuEdits.setCategoryKitchenTicket(category.id, false), "Nessun piatto va in comanda.")}>
                 Nessuno in comanda
+              </TillButton>
+            </div>
+          </div>
+        )}
+
+        {!isNew && items.length > 0 && (
+          <div>
+            <SectionTitle t={t} style={{ marginBottom: 4 }}>Ripeti</SectionTitle>
+            <div style={{ fontSize: 14, color: t.inkSoft, marginBottom: 8, lineHeight: 1.4 }}>
+              I piatti ripetibili, dopo il primo invio, si riordinano con un tocco. Per tutta la categoria, subito ({repeatableCount} su {items.length} ora).
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+              <TillButton t={t} size={TOUCH} icon={Repeat} disabled={saver.busy || repeatableCount === items.length}
+                onClick={() => saver.run(menuEdits.setCategoryRepeatable(category.id, true), "Tutti i piatti sono ripetibili.")}>
+                Tutti ripetibili
+              </TillButton>
+              <TillButton t={t} size={TOUCH} icon={Ban} disabled={saver.busy || repeatableCount === 0}
+                onClick={() => saver.run(menuEdits.setCategoryRepeatable(category.id, false), "Nessun piatto è ripetibile.")}>
+                Nessuno ripetibile
               </TillButton>
             </div>
           </div>
@@ -480,7 +530,7 @@ export default function TillMenu({ t, menu, admin }) {
     if (!activeCat) return;
     setSelection({
       type: "newDish",
-      item: { id: uid(), name: "", price: "0,00", visible: true, staffOnly: false, kitchenTicket: defaultKitchenTicketForCategory(activeCat) },
+      item: { id: uid(), name: "", price: "0,00", visible: true, staffOnly: false, kitchenTicket: defaultKitchenTicketForCategory(activeCat), repeatable: defaultRepeatableForCategory(activeCat) },
     });
   };
   const close = () => setSelection(null);

@@ -9,6 +9,8 @@
 // Pure functions (no Firestore, no DOM), testable from Node; the ESC/POS
 // layout is in escpos.js > buildKitchenTicket, the queue in printJobs.js.
 
+import { tablesOf, tablesLabel } from "./tables.js";
+
 // Menu item flag `kitchenTicket`: missing = true. Every dish already in the
 // menu keeps being printed until someone turns it off — better a drink
 // printed by mistake than a dish the kitchen never hears about.
@@ -80,8 +82,10 @@ export function buildKitchenTicketPayload(order, lines, menu, { now = new Date()
   return {
     // Same field as the receipt's, so tools that look up a table's print
     // jobs (and the tests' cleanup) treat both kinds alike.
-    tableLabel: order.tableName ? `${order.tableName} (Tavolo ${order.tableNumber})` : `Tavolo ${order.tableNumber}`,
+    tableLabel: order.tableName ? `${order.tableName} (${tablesLabel(order)})` : tablesLabel(order),
     tableNumber: order.tableNumber ?? null,
+    // Tavoli uniti: "10+11" al posto del numero (escpos.js).
+    ...(tablesOf(order).length > 1 ? { tableTitle: `TAVOLI ${tablesOf(order).join("+")}` } : {}),
     tableName: order.tableName || "",
     covers: coversText(order),
     timeLabel: now.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", ...(timeZone ? { timeZone } : {}) }),

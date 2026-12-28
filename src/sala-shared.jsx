@@ -11,12 +11,15 @@ import {
   subscribeOpenOrders, subscribeShiftClosedOrders, openOrder, buildOrderLine, closeOrder,
   autoCloseStaleOrders, orderTotalCents, updateOrderLine, removeOrderLine,
 } from "./orders";
-import { subscribeReservationsForDate, dateKey, isBooked, startReservation, runDailyExpiredReservationsCleanup } from "./reservationsData";
+import { subscribeReservationsForDate, isBooked, startReservation, runDailyExpiredReservationsCleanup } from "./reservationsData";
+import { seatingErrorText } from "./seatingData";
+import { serviceNow } from "./core/service";
 import { subscribeMenuCosts } from "./menuCosts";
 import { sendOrderLinesWithKitchenTicket, subscribeUnfinishedKitchenJobs, kitchenJobProblem } from "./printJobs";
 import { useOrderKitchenTickets } from "./usePrintJob";
 import { STATUS } from "./TillUi";
 import { loadOrderDraft, saveOrderDraft, withoutSent, pruneOrderDrafts } from "./orderDrafts";
+import { isSameOrder, repeatableDishes } from "./repeatOrder";
 
 export function formatTime(ts) {
   return ts?.toDate ? ts.toDate().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) : null;
@@ -85,6 +88,20 @@ export function distinctSearchTags(menu) {
   return [...seen.values()].sort((a, b) => a.localeCompare(b, "it"));
 }
 
+// The working day and service (core/service.js), kept current: a till left on
+// overnight must not keep showing yesterday's bookings.
+export function useServiceNow() {
+  const [now, setNow] = useState(() => serviceNow());
+  useEffect(() => {
+    const id = setInterval(() => setNow((prev) => {
+      const next = serviceNow();
+      return next.day === prev.day && next.service === prev.service ? prev : next;
+    }), 30_000);
+    return () => clearInterval(id);
+  }, []);
+  return now;
+}
+
 // Everything the Sala screen listens to: open tables, tables closed during
 // the shift, today's booked reservations, dish costs — plus opening a
 // table (directly or from a reservation).
@@ -94,6 +111,7 @@ export function useSalaData({ menu, session }) {
   const [shiftClosedOrders, setShiftClosedOrders] = useState([]);
   const [todaysReservations, setTodaysReservations] = useState([]);
   const [menuCosts, setMenuCosts] = useState({});
+  const now = useServiceNow();
   const closingRef = useRef(new Set());
 
   // Dish costs (src/menuCosts.js), to snapshot them onto the order lines at
@@ -111,16 +129,13 @@ export function useSalaData({ menu, session }) {
     return unsubscribe;
   }, []);
 
-  // Orders closed during the current shift (§9): the shift start is
-  // computed once when the screen opens — if the app stays open across a
-  // shift change (lunch→dinner), just reloading the page refreshes it,
-  // consistent with the other "lazy" checks already in the app.
+  // Orders closed during the current shift (§9).
   useEffect(() => {
     const unsubscribe = subscribeShiftClosedOrders(currentShiftStart(), (list) => {
       setShiftClosedOrders(list);
     }, (err) => console.error("[waiter] Errore lettura comande chiuse nel turno:", err));
     return unsubscribe;
-  }, []);
+  }, [now]);
 
   useEffect(() => {
     runDailyExpiredReservationsCleanup();
@@ -150,11 +165,11 @@ export function useSalaData({ menu, session }) {
   // Today's booked reservations, by time: they show up as soon as the shift
   // starts, so the waiter can "start" them without retyping table/covers.
   useEffect(() => {
-    const unsubscribe = subscribeReservationsForDate(dateKey(), (list) => {
+    const unsubscribe = subscribeReservationsForDate(now.day, (list) => {
       setTodaysReservations(list.filter(isBooked).sort((a, b) => (a.time || "99").localeCompare(b.time || "99")));
     }, (err) => console.error("[waiter] Errore lettura prenotazioni:", err));
     return unsubscribe;
-  }, []);
+  }, [now.day]);
 
   // Lazy automatic closing after 24h (§6.2): on every list update, closes
   // orders that have been open too long.
@@ -176,19 +191,22 @@ export function useSalaData({ menu, session }) {
     }
   };
 
-  const startFromReservation = async (reservation, tableNumber) => {
+  // tables: only when they differ from the ones on the reservation.
+  const [startError, setStartError] = useState("");
+  const startFromReservation = async (reservation, tables) => {
+    setStartError("");
     try {
       const ref = await startReservation(reservation, {
-        waiterUid: session.user.uid, waiterName: session.name, coperto: menu?.coperto, tableNumber,
+        waiterUid: session.user.uid, waiterName: session.name, coperto: menu?.coperto, tables,
       });
       return ref.id;
     } catch (err) {
-      console.error("[waiter] Avvio prenotazione fallito:", err);
+      setStartError(seatingErrorText(err));
       return null;
     }
   };
 
-  return { orders, ordersReady, shiftClosedOrders, todaysReservations, menuCosts, kitchenProblemsByOrder, createTable, startFromReservation };
+  return { now, startError, orders, ordersReady, shiftClosedOrders, todaysReservations, menuCosts, kitchenProblemsByOrder, createTable, startFromReservation };
 }
 
 // One table's order screen: the menu to pick from (with search and tag
@@ -241,9 +259,10 @@ export function useOrderDraft({ menu, menuCosts, order, senderName }) {
 
   // A line's "course" is always the real menu category the dish belongs to,
   // never a manual choice.
-  const addToDraft = (item, categoryId, categoryName) => {
+  // Never onto a line with its own price: the next one after an "Offerto" is paid.
+  const addToDraft = (item, categoryId, categoryName, notes = "") => {
     setDraft((d) => {
-      const idx = d.findIndex((l) => l.menuItemId === item.id && !l.notes);
+      const idx = d.findIndex((l) => isSameOrder(l, item.id, notes));
       if (idx >= 0) {
         const next = [...d];
         next[idx] = { ...next[idx], quantity: next[idx].quantity + 1 };
@@ -251,7 +270,7 @@ export function useOrderDraft({ menu, menuCosts, order, senderName }) {
       }
       return [...d, {
         lineId: uid(), menuItemId: item.id, name: item.name, price: item.price,
-        cost: menuCosts?.[item.id] || null, categoryId, categoryName, quantity: 1, notes: "",
+        cost: menuCosts?.[item.id] || null, categoryId, categoryName, quantity: 1, notes,
       }];
     });
   };
@@ -272,6 +291,12 @@ export function useOrderDraft({ menu, menuCosts, order, senderName }) {
         : d.filter((l) => l !== line);
     });
   };
+  // "Ripeti" (repeatOrder.js): the repeatable dishes already sent, and any line of the ticket.
+  const repeatRow = repeatableDishes(order.items, menu);
+  const repeat = ({ item, category, notes }) => addToDraft(item, category.id, category.name, notes || "");
+  const takeBackOne = (line) => setDraft((d) => d
+    .map((l) => (l.lineId === line.lineId ? { ...l, quantity: l.quantity - 1 } : l))
+    .filter((l) => l.quantity > 0));
   const removeDraftLine = (lineId) => setDraft((d) => d.filter((l) => l.lineId !== lineId));
   const setDraftNote = (lineId, notes) => setDraft((d) => d.map((l) => (l.lineId === lineId ? { ...l, notes } : l)));
   // Whole-line edit from the till's line editor (quantity, price, note).
@@ -362,7 +387,7 @@ export function useOrderDraft({ menu, menuCosts, order, senderName }) {
   const totalCents = orderTotalCents(order) + draft.reduce((s, l) => s + parsePriceToCents(l.price) * l.quantity, 0);
 
   return {
-    draft, draftCount, addToDraft, removeOneFromDraft, changeQty, removeDraftLine, setDraftNote, updateDraftLine, saveLine, removeLine,
+    draft, draftCount, addToDraft, repeatRow, repeat, takeBackOne, removeOneFromDraft, changeQty, removeDraftLine, setDraftNote, updateDraftLine, saveLine, removeLine,
     send, sending, sendError, closeTable, closing,
     kitchenTicket,
     normalItems, offMenuItems, searchEnabled, itemSearch, setItemSearch, isItemSearching,

@@ -1,0 +1,36 @@
+// Chi siede dove, su Firestore: cambia i tavoli di una prenotazione o di una
+// comanda aperta. Le decisioni (cosa succede separando, unendo, assegnando)
+// sono in core/seating.js; qui si scrive solo se nel frattempo nessun altro
+// dispositivo ha cambiato la stessa cosa.
+import { doc, runTransaction } from "firebase/firestore";
+import { db } from "./firebase-db";
+import { isBooked } from "./core/reservations.js";
+import { tablesOf, tableFields } from "./core/tables.js";
+
+/** Errore con un messaggio già pronto per il personale. */
+export class SeatingError extends Error {}
+
+const COLLECTION = { order: "orders", reservation: "reservations" };
+const ACTIVE = { order: (d) => d.status === "open", reservation: isBooked };
+const GONE = {
+  order: "Il conto di questo tavolo nel frattempo è stato chiuso.",
+  reservation: "La prenotazione nel frattempo è stata avviata, annullata o eliminata.",
+};
+
+/** `party` com'era a video quando si è deciso (core/seating.js > partiesOf). */
+export function changeTables(party, tables) {
+  const ref = doc(db, COLLECTION[party.kind], party.id);
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists() || !ACTIVE[party.kind](snap.data())) throw new SeatingError(GONE[party.kind]);
+    if (tablesOf(snap.data()).join() !== party.tables.join()) throw new SeatingError("Un altro dispositivo ha appena cambiato questi tavoli: controlla e riprova.");
+    if (party.kind === "order" && tables.length === 0) throw new SeatingError("Una comanda aperta deve avere almeno un tavolo.");
+    tx.update(ref, tableFields(tables));
+  });
+}
+
+export function seatingErrorText(err) {
+  if (err instanceof SeatingError) return err.message;
+  console.error("[sala] Cambio tavoli non riuscito:", err);
+  return "Non salvato: controlla la connessione e riprova.";
+}

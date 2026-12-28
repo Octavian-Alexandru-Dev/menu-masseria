@@ -110,6 +110,25 @@ export async function enqueueHaccpStatusPrint({ auto = false } = {}) {
   return ref.id;
 }
 
+// Prospetto per la cucina (src/core/prospetto.js): il payload è la fotografia
+// di quello che si vedeva premendo "Stampa".
+export async function enqueueProspettoPrint(payload) {
+  const user = auth.currentUser;
+  const ref = await addDoc(printJobsRef(), {
+    type: "prospetto",
+    orderId: null,
+    payload,
+    status: "pending",
+    createdAt: serverTimestamp(),
+    requestedBy: { uid: user?.uid || null, email: user?.email || null },
+    claimedBy: null,
+    claimedAt: null,
+    finishedAt: null,
+    error: null,
+  });
+  return ref.id;
+}
+
 // "Invia comanda": the lines are added to the order and their kitchen ticket
 // (see kitchenTicket.js — only dishes flagged "In comanda") is queued in ONE
 // batch, so they can't come apart: with the persistent offline cache a send

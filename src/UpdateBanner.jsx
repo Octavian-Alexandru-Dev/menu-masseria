@@ -11,6 +11,7 @@
 // clients only fire onUpdateAvailable, which is still handled).
 import React, { useEffect, useState } from "react";
 import { RefreshCw, Download, CheckCircle2, AlertTriangle, X } from "lucide-react";
+import { updateFailure } from "./clientUpdate";
 
 const CLIENT_VERSION_KEY = "mdp.clientVersion";
 const WEB_RELOADED_KEY = "mdp.webUpdateReloaded";
@@ -72,6 +73,7 @@ export default function UpdateBanner({ bridge }) {
   }, [done]);
 
   const clientReady = client.status === "downloaded";
+  const failure = client.status === "error" ? updateFailure(bridge.version, client.error) : null;
 
   useEffect(() => {
     if (countdown == null) return;
@@ -110,8 +112,8 @@ export default function UpdateBanner({ bridge }) {
   } else if (client.status === "downloading") {
     const pct = client.progress != null ? ` — ${client.progress}%` : "";
     banner = { tone: "info", icon: Download, text: `Download dell'aggiornamento del programma${client.version ? ` (versione ${client.version})` : ""} in corso${pct}. Puoi continuare a lavorare.` };
-  } else if (client.status === "error" && dismissedError !== client.error) {
-    banner = { tone: "error", icon: AlertTriangle, text: "Aggiornamento del programma non riuscito: riproverà da solo più tardi.", detail: client.error, dismiss: () => setDismissedError(client.error) };
+  } else if (failure && dismissedError !== failure.key) {
+    banner = { tone: "error", icon: AlertTriangle, ...failure, dismiss: () => setDismissedError(failure.key) };
   } else if (done) {
     banner = { tone: "done", icon: CheckCircle2, text: done, dismiss: () => setDone(null) };
   }
@@ -140,9 +142,18 @@ export default function UpdateBanner({ bridge }) {
           <RefreshCw size={16} /> Aggiorna ora
         </button>
       )}
+      {banner.download && (
+        // Il client apre gli altri siti nel browser di Windows.
+        <a href={banner.download} target="_blank" rel="noreferrer" style={{
+          flex: "none", display: "flex", alignItems: "center", gap: 6, minHeight: 48, padding: "0 16px", borderRadius: 8,
+          background: "#fff", color: "#2b2b2b", fontSize: 15, fontWeight: 600, textDecoration: "none",
+        }}>
+          <Download size={16} /> Scarica
+        </a>
+      )}
       {banner.dismiss && (
         <button type="button" aria-label="Chiudi avviso" onClick={banner.dismiss} style={{
-          flex: "none", width: 44, height: 44, border: "none", background: "none", color: "#fff", cursor: "pointer",
+          flex: "none", width: 48, height: 48, border: "none", background: "none", color: "#fff", cursor: "pointer",
           display: "flex", alignItems: "center", justifyContent: "center",
         }}>
           <X size={18} />

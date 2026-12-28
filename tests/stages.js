@@ -18,6 +18,8 @@ export const STAGES = [
   // A staff note shows up on every device: alone, so it never moves things
   // around on another test's page.
   { name: "staff-notes", spec: /staff-notes\.spec\.js$/ },
+  // The floor plan replaces the table list on every device while it exists.
+  { name: "floor-plan", spec: /floor-plan\.spec\.js$/ },
   { name: "desktop-client", spec: /desktop-client\.spec\.js$/ },
   // Changes who the (only) owner is: alone, after everything else, so no
   // other test sees a project without an owner.

@@ -27,7 +27,7 @@
 // left, the ticket always in view on the right (with the line editor and
 // the receipt opening there, in its place), no bar at the bottom.
 import React, { useState, useEffect, useRef } from "react";
-import { Plus, Minus, X, Utensils, Search, Send, Receipt, Lock, Trash2, Printer, ChevronUp, ChevronDown, Users, Clock, LayoutGrid } from "lucide-react";
+import { Plus, Minus, X, Utensils, Search, Send, Receipt, Lock, Trash2, Printer, ChevronUp, ChevronDown, Users, Clock, LayoutGrid, Map as MapIcon } from "lucide-react";
 import { THEMES, formatCentsAsPrice, parsePriceToCents, tableIdentity, currentShiftLabel, BackButton, scrollBehavior } from "./shared";
 import { orderTotalCents, copertoTotalCents } from "./orders";
 import { coversLabel } from "./reservationsData";
@@ -35,13 +35,18 @@ import { confirmAction } from "./confirmDialog";
 import {
   formatTime, elapsedLabel, SyncBadge, useSalaData, useOrderDraft, tableStatus,
 } from "./sala-shared";
-import { LineEditor, CoversControl, DishTile, TicketLine, ReceiptPanel, ReservationCard } from "./OrderUi";
+import { LineEditor, CoversControl, DishTile, RepeatRow, TicketLine, ReceiptPanel, ReservationCard } from "./OrderUi";
 import { ClosedOrderRow } from "./TillHistory";
 import { StaffNotesBoard, StaffNotesStrip, useStaffNotes } from "./StaffNotes";
+import { chosenTables, openOrderAt } from "./core/tables";
+import { bookedAt, bookedText, needsTableChoice, occupiedText } from "./core/seating";
+import { useFloorPlan } from "./useFloor";
+import FloorScreen from "./FloorScreen";
+import { orderableDish } from "./repeatOrder";
 import { pendingDishes, pendingLabel } from "./orderDrafts";
 import {
   TOUCH, FONT, STATUS, SIDE_PANEL_WIDTH, TillButton, Stepper, SidePanel, SectionTitle, StatusPill, Field, tillInputStyle, CategoryGrid,
-  useCompactLayout,
+  useCompactLayout, Notice,
 } from "./TillUi";
 
 // Widest the tables screen gets on a large tablet (beyond, it's centred).
@@ -98,12 +103,14 @@ function TableCard({ t, order, kitchenProblems, onOpen }) {
   );
 }
 
-function TableList({ t, menu, session, notes, orders, kitchenProblemsByOrder = {}, shiftClosedOrders, onOpenNew, onOpenOrder, todaysReservations, onOpenReservation, onAvviaReservation }) {
+function TableList({ t, menu, session, notes, orders, kitchenProblemsByOrder = {}, shiftClosedOrders, onOpenNew, onOpenOrder, todaysReservations, onOpenReservation, onAvviaReservation, onMap = null, startError = "" }) {
   const [closedOrderId, setClosedOrderId] = useState(null);
   const closedOrder = shiftClosedOrders.find((o) => o.id === closedOrderId);
   const sorted = [...orders].sort((a, b) => (a.tableNumber || 0) - (b.tableNumber || 0));
   return (
     <div style={{ maxWidth: WIDE_MAX, margin: "0 auto", padding: "16px 16px 104px", fontFamily: FONT, color: t.ink }}>
+      {onMap && <TillButton t={t} icon={MapIcon} onClick={onMap} style={{ width: "100%", marginBottom: 14 }}>Vedi la piantina</TillButton>}
+      {startError && <div style={{ marginBottom: 14 }}><Notice notice={{ tone: "error", text: startError }} /></div>}
       <StaffNotesBoard t={t} notes={notes} session={session} />
       <TodaysReservations t={t} reservations={todaysReservations} onOpen={onOpenReservation} onAvvia={onAvviaReservation} />
 
@@ -155,19 +162,21 @@ function TableList({ t, menu, session, notes, orders, kitchenProblemsByOrder = {
 // Opening a table (or starting a booked one, `reservation`): a full-screen
 // page. The phone has its own keyboard, so the number is typed; covers with
 // +/−; it warns when that table is already open.
-function NewTableForm({ t, openOrders, reservation, onCancel, onCreate, onGoTo, busy }) {
-  const [tableNumber, setTableNumber] = useState(reservation?.tableNumber ? String(reservation.tableNumber) : "");
+function NewTableForm({ t, openOrders, reservations = [], reservation, initialTable = null, onCancel, onCreate, onGoTo, busy, error }) {
+  const [tableNumber, setTableNumber] = useState(String(reservation?.tableNumber || initialTable || ""));
   const [tableName, setTableName] = useState("");
   const [adults, setAdults] = useState(0);
   const [children, setChildren] = useState(0);
   const [notes, setNotes] = useState("");
   const number = parseInt(tableNumber, 10) || 0;
-  const alreadyOpen = number ? openOrders.find((o) => o.tableNumber === number) : null;
+  const tables = chosenTables(number, reservation);
+  const alreadyOpen = openOrderAt(openOrders, tables);
+  const booked = bookedAt(reservations, tables, reservation?.id);
   const input = tillInputStyle(t);
 
   const submit = () => {
-    if (!number || busy) return;
-    onCreate({ tableNumber: number, tableName: tableName.trim(), adults, children, notes });
+    if (!number || busy || alreadyOpen) return;
+    onCreate({ tableNumber: number, tables, tableName: tableName.trim(), adults, children, notes });
   };
 
   return (
@@ -185,7 +194,7 @@ function NewTableForm({ t, openOrders, reservation, onCancel, onCreate, onGoTo, 
         </div>
       )}
       footer={(
-        <TillButton t={t} variant="primary" size={60} disabled={!number || busy} onClick={submit}>
+        <TillButton t={t} variant="primary" size={60} disabled={!number || busy || Boolean(alreadyOpen)} onClick={submit}>
           {busy ? "Apertura…" : reservation ? "Apri comanda" : number ? `Apri tavolo ${number}` : "Apri tavolo"}
         </TillButton>
       )}
@@ -193,19 +202,21 @@ function NewTableForm({ t, openOrders, reservation, onCancel, onCreate, onGoTo, 
       <form onSubmit={(e) => { e.preventDefault(); submit(); }} style={{ display: "grid", gap: 20, paddingTop: 4, maxWidth: 560, margin: "0 auto" }}>
         <Field t={t} label="Numero tavolo">
           <input
-            type="number" min="1" inputMode="numeric" enterKeyHint="done" value={tableNumber} autoFocus
+            type="number" min="1" inputMode="numeric" enterKeyHint="done" value={tableNumber} autoFocus={!initialTable}
             onChange={(e) => setTableNumber(e.target.value)} aria-label="Numero tavolo"
             style={{ ...input, minHeight: 64, fontSize: 30, fontWeight: 700, textAlign: "center", border: `2px solid ${t.primary}` }}
           />
         </Field>
         {alreadyOpen && (
           <div role="alert" style={{ padding: "10px 12px", borderRadius: 12, background: "#fff4e0", color: "#7a4a00", fontSize: 16, display: "grid", gap: 8 }}>
-            Il tavolo {number} è già aperto.
+            {occupiedText(alreadyOpen, tables)}
             <button type="button" onClick={() => onGoTo(alreadyOpen.id)} className="mdp-btn" style={{
               minHeight: TOUCH, borderRadius: 10, border: "none", background: "#7a4a00", color: "#fff", fontSize: 16, fontWeight: 700, cursor: "pointer", fontFamily: FONT,
-            }}>Vai al tavolo {number}</button>
+            }}>Vai al tavolo {alreadyOpen.tableNumber}</button>
           </div>
         )}
+        {!alreadyOpen && booked && <div role="status" style={{ fontSize: 16, fontWeight: 600, color: STATUS.waiting, lineHeight: 1.4 }}>{bookedText(booked)}</div>}
+        {error && <Notice notice={{ tone: "error", text: error }} />}
         {!reservation && (
           <>
             <div style={{ display: "grid", gap: 12 }}>
@@ -439,8 +450,10 @@ function OrderDetail({ t, menu, menuCosts, order, senderName, notes, onBack }) {
   const sidePanel = (sheet) => {
     if (panel?.type === "line" && editingLine) {
       return (
-        <LineEditor key={editingLine.lineId} t={t} sheet={sheet} line={editingLine} sent={panel.sent} locked={panel.sent && locked}
-          onSave={(patch) => d.saveLine(panel, patch)} onRemove={removeEditingLine} onClose={() => setPanel({ type: "ticket" })} />
+        <LineEditor key={editingLine.lineId} t={t} menu={menu} sheet={sheet} line={editingLine} sent={panel.sent} locked={panel.sent && locked}
+          onSave={(patch) => d.saveLine(panel, patch)} onRemove={removeEditingLine}
+          onRepeat={panel.sent && orderableDish(editingLine, menu) ? () => { d.repeat({ ...orderableDish(editingLine, menu), notes: editingLine.notes }); setPanel({ type: "ticket" }); } : null}
+          onClose={() => setPanel({ type: "ticket" })} />
       );
     }
     if (panel?.type === "receipt") {
@@ -608,6 +621,9 @@ function OrderDetail({ t, menu, menuCosts, order, senderName, notes, onBack }) {
           </div>
 
           <div style={{ maxWidth: colMax, margin: "0 auto", padding: wide ? "12px 16px 24px" : "12px 16px calc(150px + env(safe-area-inset-bottom))" }}>
+            {!d.isItemSearching && (
+              <RepeatRow t={t} dishes={d.repeatRow} draft={d.draft} onAdd={d.repeat} onRemoveOne={d.takeBackOne} style={{ marginBottom: 18 }} />
+            )}
             {showGrid && (
               <div ref={gridRef} style={{ marginBottom: 18 }}>
                 <CategoryGrid t={t} label="Categorie del menù" categories={categoryCards} activeId={currentId} onSelect={jumpTo} />
@@ -708,9 +724,11 @@ function OrderDetail({ t, menu, menuCosts, order, senderName, notes, onBack }) {
 // booked table, { type: "open", orderId } opens one already started.
 // onOpenReservation: the other way, a reservation of today opened in
 // Prenotazioni.
-export function WaiterPanel({ menu, session, setImmersive = () => {}, request = null, onRequestHandled = () => {}, onOpenReservation = () => {} }) {
+export function WaiterPanel({ menu, session, setImmersive = () => {}, setBottomSpace = () => {}, request = null, onRequestHandled = () => {}, onOpenReservation = () => {} }) {
   const t = THEMES[menu?.theme] || THEMES.minimal;
-  const { orders, ordersReady, shiftClosedOrders, todaysReservations, menuCosts, kitchenProblemsByOrder, createTable: openTable, startFromReservation } = useSalaData({ menu, session });
+  const sala = useSalaData({ menu, session });
+  const { plan, view: floorView, setView: setFloorView } = useFloorPlan();
+  const { orders, ordersReady, shiftClosedOrders, todaysReservations, menuCosts, kitchenProblemsByOrder, createTable: openTable, startFromReservation, startError } = sala;
   const notes = useStaffNotes();
   const [view, setView] = useState({ mode: "list" }); // list | new (reservation?) | detail
   const [creating, setCreating] = useState(false);
@@ -724,16 +742,16 @@ export function WaiterPanel({ menu, session, setImmersive = () => {}, request = 
   const createTable = async (fields) => {
     setCreating(true);
     const id = view.reservation
-      ? await startFromReservation(view.reservation, fields.tableNumber)
+      ? await startFromReservation(view.reservation, fields.tables)
       : await openTable(fields);
     setCreating(false);
     if (id) setView({ mode: "detail", orderId: id });
   };
 
   const handleAvviaReservation = async (reservation) => {
-    if (!reservation.tableNumber) { setView({ mode: "new", reservation }); return; }
+    if (needsTableChoice(reservation, orders)) { setView({ mode: "new", reservation }); return; }
     setCreating(true);
-    const id = await startFromReservation(reservation, reservation.tableNumber);
+    const id = await startFromReservation(reservation);
     setCreating(false);
     if (id) setView({ mode: "detail", orderId: id });
   };
@@ -747,12 +765,12 @@ export function WaiterPanel({ menu, session, setImmersive = () => {}, request = 
 
   const currentOrder = view.mode === "detail" ? orders.find((o) => o.id === view.orderId) : null;
 
-  if (!ordersReady) {
+  if (!ordersReady || plan === undefined) {
     return <div style={{ textAlign: "center", padding: 40, color: t.inkSoft, fontFamily: FONT }}>Caricamento tavoli…</div>;
   }
   if (view.mode === "new") {
     return (
-      <NewTableForm t={t} openOrders={orders} reservation={view.reservation} busy={creating}
+      <NewTableForm t={t} openOrders={orders} reservations={todaysReservations} reservation={view.reservation} initialTable={view.tableNumber} busy={creating} error={startError}
         onCancel={() => setView({ mode: "list" })} onCreate={createTable}
         onGoTo={(orderId) => setView({ mode: "detail", orderId })} />
     );
@@ -770,8 +788,20 @@ export function WaiterPanel({ menu, session, setImmersive = () => {}, request = 
       </div>
     );
   }
+  if (plan && floorView === "map") {
+    return (
+      // Alta quanto lo spazio tra le due barre, su telefono e tablet: la mappa riempie ciò che il pannello lascia.
+      <div style={{ height: "calc(100dvh - var(--mdp-top-bar, 0px) - var(--mdp-bottom-nav, 0px))", display: "flex", flexDirection: "column" }}>
+        <FloorScreen t={t} menu={menu} session={session} sala={sala} plan={plan} notes={notes} onBottomSpace={setBottomSpace}
+          onList={() => setFloorView("list")} onNew={(tableNumber) => setView({ mode: "new", tableNumber })}
+          onOpenOrder={(id) => setView({ mode: "detail", orderId: id })} onOpenReservation={onOpenReservation} onAvvia={handleAvviaReservation} />
+      </div>
+    );
+  }
   return (
     <TableList
+      onMap={plan ? () => setFloorView("map") : null}
+      startError={startError}
       t={t}
       menu={menu}
       session={session}

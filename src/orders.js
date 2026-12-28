@@ -61,8 +61,8 @@ export function subscribeShiftClosedOrders(sinceDate, onChange, onError) {
 // snapshot from the menu — if the price changes later in Gestione menù,
 // orders already open or in the history stay consistent with what was
 // actually charged that day.
-export async function openOrder({ tableNumber, tableName, adults, children, notes, waiterUid, waiterName, coperto }) {
-  return addDoc(ordersRef(), buildOpenOrder({ tableNumber, tableName, adults, children, notes, waiterUid, waiterName, coperto }, serverTimestamp()));
+export async function openOrder({ tableNumber, tables, tableName, adults, children, notes, waiterUid, waiterName, coperto }) {
+  return addDoc(ordersRef(), buildOpenOrder({ tableNumber, tables, tableName, adults, children, notes, waiterUid, waiterName, coperto }, serverTimestamp()));
 }
 
 // Adds lines to an already-open order. Each line arrives already complete

@@ -133,6 +133,7 @@ a un'unica data di scadenza.
 
 ```
 orders/{orderId}
+  tables: number[]             // tutti i tavoli se uniti, tableNumber compreso (docs/sala-piantina.md)
   tableNumber: number          // scalare, es. 4 — nessun limite massimo configurato
   tableName: string            // facoltativo, es. "Famiglia Rossi", "Compleanno" — aggiunto dopo il primo giro di test
   covers: { adults: number, children: number }

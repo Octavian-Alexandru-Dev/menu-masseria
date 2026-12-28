@@ -9,7 +9,8 @@ import {
 import { dayKey } from "../src/haccpPrintTimes.js";
 import { swipeLeft } from "./helpers/swipe";
 import { setTillLockRemotely, resetTillLockRemotely } from "./helpers/staffRoles";
-import { findReservationByName } from "./helpers/reservations";
+import { findReservationByName, seedReservation } from "./helpers/reservations";
+import { installRoom, removeRoom, savedDay, savedRoom, setMenuFields, today } from "./helpers/roomPlan";
 import { deleteStaffNotesByPrefix } from "./helpers/staffNotes";
 import { findNewsByTitle, deleteNewsByTitlePrefix } from "./helpers/siteNews";
 import { getMenu, findMenuItemByName, addMenuItemRemotely, updateMenuItemRemotely, removeMenuItemsByNamePrefix, addMenuCategoriesRemotely, removeMenuCategoriesByNamePrefix, findStaffByEmail, removeStaffByEmailRemotely, usernameEmail } from "./helpers/menuDoc";
@@ -110,14 +111,23 @@ test("dalla cassa si apre un tavolo con il tastierino, si prende la comanda e si
   await draft.getByRole("button", { name: /^Modifica Bruschetta/ }).click();
   const editor = page.getByRole("region", { name: "Modifica riga" });
   await editor.getByRole("textbox", { name: "Nota di Bruschetta" }).fill("senza aglio");
+  // Una nota rapida si aggiunge a quella scritta a mano.
+  await editor.getByRole("group", { name: "Note rapide" }).getByRole("button", { name: "Senza glutine" }).click();
   await editor.getByRole("button", { name: "Salva" }).click();
-  await expect(draft).toContainText("senza aglio");
+  await expect(draft).toContainText("senza aglio, senza glutine");
 
   await page.getByRole("button", { name: "Invia comanda (3)" }).click();
   await expect(draft).toHaveCount(0, { timeout: 15_000 });
   const sent = ticket.getByRole("group", { name: "Già inviato" });
   await expect(sent).toContainText("senza aglio");
   await expect(sent).toContainText(/inviato \d{2}:\d{2}/);
+  // "Ripeti": solo la bevanda inviata, non la Bruschetta; un tocco la rimette tra i piatti da inviare, «−» la toglie.
+  const again = page.getByRole("region", { name: "Ripeti" });
+  await expect(again.getByRole("button")).toHaveCount(1);
+  await again.getByRole("button", { name: "Ripeti Acqua naturale" }).click();
+  await expect(draft.getByRole("button", { name: /^Modifica Acqua naturale: 1 ×/ })).toBeVisible();
+  await again.getByRole("button", { name: "Togli uno da Ripeti: Acqua naturale" }).click();
+  await expect(draft).toHaveCount(0);
   // Nessuno stato "uscita" della cucina: non c'è un tablet in cucina.
   await expect(ticket).not.toContainText(/uscit/i);
 
@@ -1057,4 +1067,53 @@ test("alla cassa «−» sul riquadro toglie un piatto e quelli da inviare resta
   await page.getByRole("tab", { name: "Antipasti" }).click();
   await remove.click();
   await expect(page.getByRole("button", { name: "Invia comanda (0)" })).toBeDisabled();
+});
+
+test("piantina alla cassa: panche o sedie, e gli arredi si toccano, si aggiungono e si tolgono (admin)", async ({ page }) => {
+  try {
+    await installRoom();
+    await openTill(page, { savedLogin: TEST_ADMIN });
+    const side = page.getByRole("region", { name: "Dettagli della sala" });
+    await page.getByRole("button", { name: "Albero, arredo" }).click();
+    await side.getByRole("button", { name: "Togli" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Togli" }).click();
+    await expect.poll(async () => (await savedRoom()).furniture.map((f) => f.name)).toEqual(["Bancone"]);
+    await side.getByRole("button", { name: "Aggiungi un arredo" }).click();
+    await side.getByRole("textbox", { name: "Nome dell'arredo" }).fill("Credenza");
+    await side.getByRole("button", { name: "Aggiungi", exact: true }).click();
+    await expect.poll(async () => (await savedRoom()).furniture.map((f) => f.name)).toEqual(["Bancone", "Credenza"]);
+    await page.getByRole("button", { name: /^Tavolo 204,/ }).click();
+    await side.getByRole("group", { name: "Sedute", exact: true }).getByRole("button", { name: "Sedie" }).click();
+    await expect.poll(async () => (await savedDay())?.tables?.["204"]?.sides).toBe("cc");
+  } finally { await removeRoom(); }
+});
+
+test("piantina alla cassa: un tavolo toccato si apre nella colonna di destra, si assegna una prenotazione e si stampa il prospetto", async ({ page }) => {
+  const name = `Sala cassa ${Date.now()}`;
+  const restore = await setMenuFields({ preparations: [{ id: "r", name: "Ricottina", adults: 1, children: 1, every: 1 }] });
+  try {
+    await installRoom();
+    await seedReservation(name, { time: "", date: today(), adults: 5 });
+    await openTill(page);
+    const side = page.getByRole("region", { name: "Dettagli della sala" });
+    await side.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+    await expect(page.getByRole("status", { name: "Tavoli scelti" })).toContainText("Tavolo 201"); // il più piccolo che basta
+    await page.getByRole("button", { name: /^Tavolo 201,/ }).click();
+    await page.getByRole("button", { name: /^Tavolo 205,/ }).click();
+    await side.getByRole("button", { name: "Conferma", exact: true }).click();
+    await expect.poll(async () => (await findReservationByName(name)).tables).toEqual([205]);
+    await side.getByRole("button", { name: "Chiudi" }).click();
+    await side.getByRole("button", { name: "Prospetto" }).click();
+    const sheet = page.getByRole("region", { name: "Prospetto" });
+    await sheet.getByRole("button", { name: "Togli tutti" }).click();
+    await sheet.getByRole("checkbox", { name: new RegExp(name) }).click();
+    await sheet.getByRole("button", { name: "Stampa alla cassa" }).click();
+    await expect(sheet.getByText("Stampato alla cassa")).toBeVisible();
+    const ticket = (await printedTexts(page)).at(-1);
+    for (const text of ["PROSPETTO", "5 PERSONE", "FILA FINESTRE", "T205", "DA PREPARARE", "Ricottina"]) expect(ticket).toContain(text);
+  } finally {
+    await deleteTestReservationByName(name);
+    await removeRoom();
+    await restore();
+  }
 });

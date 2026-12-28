@@ -9,7 +9,7 @@
 // dell'area staff), niente secondo login. Se il bot non risponde (offline) il
 // pulsante semplicemente non c'è: "Assistente" nella barra in alto resta un
 // collegamento all'assistente a schermo intero.
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { ASSISTANT_URL } from "./assistantLink";
 
 // VITE_ASSISTANT_WIDGET_URL lo cambia (i test E2E lo puntano a un indirizzo
@@ -56,13 +56,16 @@ function isDark(hex) {
 export function useAssistantWidget({ user, t, bottom, hidden = false }) {
   const look = { accento: t.primary, accentoTesto: t.bg, tema: isDark(t.bg) ? "dark" : "light" };
   const uid = user?.uid;
+  // Com'è lo schermo adesso: widget.js può arrivare quando si è già dentro un tavolo.
+  const current = useRef(null);
+  current.current = { basso: bottom, nascosto: hidden, ...look };
 
   useEffect(() => {
     if (!user) return undefined;
     let cancelled = false;
     loadAssistantWidget().then((widget) => {
       if (cancelled || !widget) return;
-      widget.mount({ app: "menu", getIdToken: () => user.getIdToken(), basso: bottom, nascosto: hidden, ...look });
+      widget.mount({ app: "menu", getIdToken: () => user.getIdToken(), ...current.current });
     });
     return () => {
       cancelled = true;

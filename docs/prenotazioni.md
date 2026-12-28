@@ -58,6 +58,7 @@ reservations/{id}
   phone: string
   covers: { adults: number, children: number }
   notes: string
+  tables: number[]             // tutti i tavoli se uniti; [] = da assegnare (docs/sala-piantina.md)
   tableNumber: number | null   // assegnazione facoltativa in anticipo
 
   status: "confirmed" | "started" | "no_show" | "cancelled"

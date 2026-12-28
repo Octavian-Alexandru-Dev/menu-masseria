@@ -27,12 +27,18 @@ export const FULL_SUITE = [
 ];
 
 const PHONE_STAFF = ["haccp-link", "assistant-link", "assistant-widget", "phone-app", "staff-home", "waiter-order", "reservations", "order-history", "stats-dashboard", "menu-settings", "admin-menu-costs"];
-const SALA = ["waiter-order", "phone-app", "reservations", "receipt-printing", "till-sala"];
-const MENU_ADMIN = ["menu-edit", "menu-settings", "admin-menu-costs", "phone-app", "till-sala"];
+const FLOOR = ["seating", "floor-plan", "till-sala"];
+const SALA = ["quick-notes", "repeat-order", "waiter-order", "phone-app", "reservations", "receipt-printing", "till-sala"];
+const MENU_ADMIN = ["quick-notes", "ordering-options", "menu-edit", "menu-settings", "admin-menu-costs", "phone-app", "till-sala"];
 const PRINTING = ["receipt-printing", "escpos", "haccp-print", "waiter-order", "till-sala", "desktop-client"];
 const TILL = ["till-client", "till-sala", "desktop-client"];
 
 export const SPECS_BY_FILE = {
+  // Piantina, tavoli uniti, prospetto.
+  "src/FloorMap.jsx": FLOOR, "src/FloorScreen.jsx": FLOOR, "src/ProspettoPanel.jsx": FLOOR, "src/RoomEditor.jsx": FLOOR, "src/FurnitureForm.jsx": FLOOR,
+  "src/useFloor.js": FLOOR, "src/floorPlanData.js": [...FLOOR, "firestore-rules"], "src/seatingData.js": [...FLOOR, "reservations"],
+  "src/core/floorPlan.js": FLOOR, "src/core/seating.js": [...FLOOR, ...SALA], "src/core/prospetto.js": FLOOR,
+  "src/core/tables.js": [...FLOOR, ...SALA, "bot-contract"], "src/core/service.js": [...FLOOR, ...SALA],
   "src/ClientView.jsx": ["client-view"],
   "src/menuViews.js": ["client-view", "stats-dashboard"],
   "src/PrintMenu.jsx": ["print-menu", "menu-settings"],
@@ -45,14 +51,16 @@ export const SPECS_BY_FILE = {
   "src/StaffNotes.jsx": ["staff-notes", "till-sala"],
   "src/staffNotesData.js": ["staff-notes", "till-sala", "firestore-rules"],
   "src/core/staffNotes.js": ["staff-notes", "till-sala"],
+  "src/quickNotes.js": ["quick-notes", "till-sala"],
+  "src/repeatOrder.js": ["repeat-order", "phone-app", "till-sala"],
   "src/orderDrafts.js": ["phone-app", "waiter-order", "till-sala"],
-  "src/Waiter.jsx": [...SALA, "staff-notes"],
+  "src/Waiter.jsx": [...SALA, "staff-notes", "floor-plan"],
   "src/TillSala.jsx": TILL,
   "src/OrderUi.jsx": SALA,
   "src/sala-shared.jsx": SALA,
   "src/orders.js": [...SALA, "order-history", "stats-dashboard", "bot-contract"],
-  "src/TillReservations.jsx": ["reservations", "till-sala"],
-  "src/reservationsData.js": ["reservations", "till-sala", "bot-contract"],
+  "src/TillReservations.jsx": ["reservations", "till-sala", "floor-plan"],
+  "src/reservationsData.js": ["reservations", "till-sala", "bot-contract", "floor-plan"],
   // Logica pura condivisa con il bot (Automation-BOT): app + contratto.
   "src/core/money.js": [...SALA, "order-history", "stats-dashboard", "menu-settings", "bot-contract"],
   "src/core/orderTotals.js": [...SALA, "order-history", "stats-dashboard", "bot-contract"],
@@ -61,6 +69,7 @@ export const SPECS_BY_FILE = {
   "src/core/kitchenTicket.js": [...PRINTING, "bot-contract"],
   "src/core/salesStats.js": ["stats-dashboard", "till-sala", "bot-contract"],
   "src/core/openOrder.js": [...SALA, "bot-contract"],
+  "src/core/orderingOptions.js": ["repeat-order", "ordering-options", "reservations", "till-sala", "bot-contract"],
   "src/core/upsell.js": ["bot-contract"],
   "src/core/siteNews.js": ["site-news", "till-sala", "bot-contract"],
   "src/siteNewsData.js": ["site-news", "till-sala", "firestore-rules"],
@@ -69,7 +78,7 @@ export const SPECS_BY_FILE = {
   "src/TillStats.jsx": ["stats-dashboard", "till-sala"],
   "src/statsData.js": ["stats-dashboard", "till-sala"],
   "src/TillMenu.jsx": MENU_ADMIN,
-  "src/MenuSettings.jsx": [...MENU_ADMIN, "owner-claim", "site-news"],
+  "src/MenuSettings.jsx": [...MENU_ADMIN, "owner-claim", "site-news", "floor-plan"],
   "src/menuEdit.js": MENU_ADMIN,
   "src/core/menuEdit.js": [...MENU_ADMIN, "bot-contract"],
   "src/menuBackup.js": ["menu-settings"],
@@ -90,7 +99,7 @@ export const SPECS_BY_FILE = {
   "src/haccpStatus.js": ["haccp-print", "till-sala"],
   "src/haccp/": ["haccp-print", "till-sala"],
   "src/desktop.js": [...TILL, "receipt-printing"],
-  "src/UpdateBanner.jsx": ["till-client", "desktop-client"],
+  "src/UpdateBanner.jsx": ["till-client", "desktop-client"], "src/clientUpdate.js": ["till-client"],
   "desktop-client/": ["desktop-client", "till-client"],
   "public/staff.webmanifest": ["phone-app"],
   "src/displayZoom.js": ["phone-app"],

@@ -4,7 +4,8 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "npm run dev:local",
+    "dev:prod": "vite",
     "dev:local": "npm run emulators:up && npm run seed:emulator && VITE_USE_FIREBASE_EMULATOR=true VITE_FIREBASE_API_KEY=demo-key VITE_FIREBASE_PROJECT_ID=demo-masseria-test vite",
     "build": "vite build",
     "preview": "vite preview",

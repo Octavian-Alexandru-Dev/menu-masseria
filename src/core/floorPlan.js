@@ -1,0 +1,282 @@
+// Pianta della sala: geometria e forma dei dati, in centimetri veri. Puro.
+// Niente di specifico di un locale: muri, tavoli, arredi e file stanno in
+// config/floorPlan (la sala standard, Impostazioni > Sala e tavoli); gli
+// spostamenti di un giorno in floorDays/{AAAA-MM-GG}, solo per i tavoli mossi.
+//
+// Tavolo: { number, x, y, w, h, seats, max, sides }
+//   sides  due lettere, i due lati lunghi (sopra/sotto, o sinistra/destra se
+//          è in verticale): "b" panca, "c" sedie, "-" niente
+// Arredo: { id, kind, name, x, y, w, h } — i tipi sono in FURNITURE_KINDS.
+
+export const FURNITURE_KINDS = {
+  furniture: { label: "Mobile", w: 100, h: 60, solid: true },
+  counter: { label: "Bancone", w: 300, h: 80, solid: true },
+  tree: { label: "Albero", w: 140, h: 140, solid: true },
+  plant: { label: "Pianta", w: 60, h: 60, solid: true },
+  column: { label: "Colonna", w: 40, h: 40, solid: true },
+  door: { label: "Porta", w: 100, h: 20, solid: false, outside: true },
+  area: { label: "Zona (es. Cucina)", w: 200, h: 100, solid: false, outside: true },
+};
+export const SIDE_KINDS = { b: "panca", c: "sedie", "-": "niente" };
+export const SEATINGS = { b: "Panche", c: "Sedie" };
+export const NEW_TABLE = { w: 200, h: 100, seats: 6, max: 8, sides: "bb" };
+export const GRID_CM = 5;
+const TOUCH_GAP = 8; // cm: più vicini di così, due tavoli sono accostati
+
+const num = (v, fallback) => (Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : fallback);
+const rectWalls = (w, h) => [[0, 0], [w, 0], [w, h], [0, h]];
+// Firestore non accetta liste dentro liste: i muri si salvano come { x, y }.
+const point = (p) => (Array.isArray(p) ? [num(p[0], 0), num(p[1], 0)] : [num(p?.x, 0), num(p?.y, 0)]);
+
+/** Pianta pronta all'uso, o null se non è configurata (allora c'è solo l'elenco). */
+export function normalizePlan(raw) {
+  if (!raw || !Array.isArray(raw.tables)) return null;
+  const width = num(raw.width, 0);
+  const height = num(raw.height, 0);
+  if (!(width > 0 && height > 0)) return null;
+  const seen = new Set();
+  const tables = raw.tables.map((t) => {
+    const seats = Math.max(1, num(t.seats, NEW_TABLE.seats));
+    return {
+      number: num(t.number, 0), x: num(t.x, 0), y: num(t.y, 0), w: Math.max(30, num(t.w, NEW_TABLE.w)), h: Math.max(30, num(t.h, NEW_TABLE.h)),
+      seats, max: Math.max(seats, num(t.max, seats)), sides: /^[bc-]{2}$/.test(t.sides) ? t.sides : "cc",
+    };
+  }).filter((t) => Number.isInteger(t.number) && t.number > 0 && !seen.has(t.number) && seen.add(t.number));
+  const walls = Array.isArray(raw.walls) && raw.walls.length >= 3 ? raw.walls.map(point) : rectWalls(width, height);
+  const zones = (Array.isArray(raw.zones) ? raw.zones : []).filter((z) => z?.name)
+    .map((z) => ({ name: String(z.name), to: num(z.to, width) })).sort((a, b) => a.to - b.to);
+  const furniture = (Array.isArray(raw.furniture) ? raw.furniture : []).map((f, i) => {
+    const kind = FURNITURE_KINDS[f.kind] ? f.kind : "furniture";
+    return { id: String(f.id || `arredo-${i + 1}`), kind, name: String(f.name || ""), x: num(f.x, 0), y: num(f.y, 0), w: Math.max(10, num(f.w, FURNITURE_KINDS[kind].w)), h: Math.max(10, num(f.h, FURNITURE_KINDS[kind].h)) };
+  });
+  return { width, height, walls, zones, readFrom: raw.readFrom === "top" ? "top" : "bottom", tables, furniture };
+}
+
+/** La pianta com'è salvata su Firestore e nel file da esportare. */
+export function serializePlan(plan) {
+  const p = normalizePlan(plan);
+  return { ...p, walls: p.walls.map(([x, y]) => ({ x, y })) };
+}
+
+export const emptyPlan = () => normalizePlan({ width: 800, height: 800, tables: [], furniture: [], zones: [] });
+export const isRectangular = (plan) => plan.walls.length === 4;
+export const resizeRoom = (plan, width, height) => (isRectangular(plan) ? { ...plan, width, height, walls: rectWalls(width, height) } : plan);
+
+/* ----------------------------- spostamenti del giorno ----------------------------- */
+
+const DAY_FIELDS = ["x", "y", "w", "h", "sides"];
+/** Quello che si salva di un tavolo mosso (posti e numero restano quelli della sala standard). */
+export const dayEntry = (table) => Object.fromEntries(DAY_FIELDS.filter((k) => table[k] !== undefined).map((k) => [k, table[k]]));
+
+/** Sala standard + spostamenti del giorno. Un tavolo tolto dalla standard non ricompare. */
+export function planForDay(plan, day) {
+  if (!plan) return null;
+  const moved = day?.tables || {};
+  return normalizePlan({ ...plan, tables: plan.tables.map((t) => (moved[t.number] ? { ...t, ...moved[t.number], number: t.number } : t)) });
+}
+
+/* -------------------------------- geometria -------------------------------- */
+
+export const isHorizontal = (t) => t.w >= t.h;
+export const overlaps = (a, b) => a.x < b.x + b.w - 1 && a.x + a.w > b.x + 1 && a.y < b.y + b.h - 1 && a.y + a.h > b.y + 1;
+const contains = (r, x, y) => x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h;
+
+export function pointInRoom(plan, x, y) {
+  let inside = false;
+  const w = plan.walls;
+  for (let i = 0, j = w.length - 1; i < w.length; j = i, i += 1) {
+    const [xi, yi] = w[i];
+    const [xj, yj] = w[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+export function insideRoom(plan, r) {
+  const e = 1; // chi tocca il muro è dentro
+  const xs = [r.x + e, r.x + r.w / 2, r.x + r.w - e];
+  const ys = [r.y + e, r.y + r.h / 2, r.y + r.h - e];
+  return xs.every((x) => ys.every((y) => pointInRoom(plan, x, y)));
+}
+
+/** Accostati: lati a contatto per almeno 30 cm (non solo lo spigolo). */
+export function touching(a, b) {
+  const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  return (ox >= -TOUCH_GAP && oy >= 30) || (oy >= -TOUCH_GAP && ox >= 30);
+}
+
+export const tableByNumber = (plan, n) => plan.tables.find((t) => t.number === n) || null;
+
+/** Tutti accostati in un unico blocco? (un tavolo che non è in pianta non lo è) */
+export function isOneBlock(plan, numbers) {
+  const list = numbers.map((n) => tableByNumber(plan, n));
+  if (list.some((t) => !t)) return false;
+  const reached = new Set(list.slice(0, 1));
+  for (const t of reached) list.forEach((o) => { if (!reached.has(o) && touching(t, o)) reached.add(o); });
+  return reached.size === list.length;
+}
+
+export const neighborsOf = (plan, numbers) => plan.tables
+  .filter((t) => !numbers.includes(t.number) && numbers.some((n) => { const a = tableByNumber(plan, n); return a && touching(a, t); }))
+  .map((t) => t.number);
+
+/** Il posto è valido? `ignore`: tavoli che si stanno muovendo insieme. */
+export function fits(plan, rect, ignore = []) {
+  return insideRoom(plan, rect)
+    && !plan.furniture.some((f) => FURNITURE_KINDS[f.kind].solid && overlaps(rect, f))
+    && !plan.tables.some((t) => !ignore.includes(t.number) && overlaps(rect, t));
+}
+
+const roundTo = (v) => Math.round(v / GRID_CM) * GRID_CM;
+
+/**
+ * Trascinamento di uno o più tavoli insieme di (dx, dy): si attaccano da soli
+ * al lato di un tavolo entro `snapCm`, altrimenti alla griglia.
+ * → { tables: [tavoli nella nuova posizione], ok }
+ */
+export function moveTables(plan, numbers, dx, dy, snapCm = 30) {
+  const moving = numbers.map((n) => tableByNumber(plan, n)).filter(Boolean);
+  const lead = moving[0];
+  if (!lead) return { tables: [], ok: false };
+  let mx = roundTo(lead.x + dx) - lead.x;
+  let my = roundTo(lead.y + dy) - lead.y;
+  let best = snapCm;
+  for (const t of moving) {
+    for (const o of plan.tables) {
+      if (numbers.includes(o.number)) continue;
+      const spots = [[o.x, o.y - t.h], [o.x, o.y + o.h], [o.x - t.w, o.y], [o.x + o.w, o.y]];
+      for (const [x, y] of spots) {
+        const d = Math.hypot(t.x + dx - x, t.y + dy - y);
+        if (d < best) { best = d; mx = x - t.x; my = y - t.y; }
+      }
+    }
+  }
+  const tables = moving.map((t) => ({ ...t, x: t.x + mx, y: t.y + my }));
+  return { tables, ok: tables.every((t) => fits(plan, t, numbers)) };
+}
+
+const turned = (r) => ({ ...r, w: r.h, h: r.w, x: roundTo(r.x + r.w / 2 - r.h / 2), y: roundTo(r.y + r.h / 2 - r.w / 2) });
+/** Girato di 90° sul posto → { table, ok }. */
+export function rotateTable(plan, number) {
+  const table = turned(tableByNumber(plan, number));
+  return { table, ok: fits(plan, table, [number]) };
+}
+
+export const withTables = (plan, changed) => ({ ...plan, tables: plan.tables.map((t) => changed.find((c) => c.number === t.number) || t) });
+
+
+export const nextTableNumber = (plan) => { let n = 1; while (tableByNumber(plan, n)) n += 1; return n; };
+
+/** Primo punto libero per un rettangolo, dall'alto a sinistra; null se non ci sta. */
+export function freeSpot(plan, w, h) {
+  for (let y = 0; y + h <= plan.height; y += 20) for (let x = 0; x + w <= plan.width; x += 20) if (fits(plan, { x, y, w, h })) return { x, y };
+  return null;
+}
+
+/* ---------------------------------- arredi ---------------------------------- */
+
+export const furnitureById = (plan, id) => plan.furniture.find((f) => f.id === id) || null;
+export const furnitureName = (f) => f.name || FURNITURE_KINDS[f.kind].label;
+/** Mette, cambia o (con item null) toglie un arredo. */
+export const withFurniture = (plan, id, item) => ({
+  ...plan,
+  furniture: !item ? plan.furniture.filter((f) => f.id !== id)
+    : furnitureById(plan, id) ? plan.furniture.map((f) => (f.id === id ? item : f)) : [...plan.furniture, item],
+});
+export const movedFurniture = (f, dx, dy) => ({ ...f, x: roundTo(f.x + dx), y: roundTo(f.y + dy) });
+export const rotateFurniture = turned;
+export const sameFurniture = (a, b) => Boolean(a) === Boolean(b) && (!a || ["kind", "name", "x", "y", "w", "h"].every((k) => a[k] === b[k]));
+
+const SEAT_SPACE = 50; // cm: panche e sedie accanto a un tavolo
+/** Un arredo nuovo in un punto libero, se si può lontano dalle sedute. */
+export function newFurniture(plan, id, kind = "furniture") {
+  const { w, h } = FURNITURE_KINDS[kind];
+  const roomy = freeSpot(plan, w + 2 * SEAT_SPACE, h + 2 * SEAT_SPACE);
+  const spot = roomy ? { x: roomy.x + SEAT_SPACE, y: roomy.y + SEAT_SPACE } : freeSpot(plan, w, h) || { x: 0, y: 0 };
+  return { id, kind, name: "", ...spot, w, h };
+}
+/** Un altro tipo: le misure lo seguono solo se nessuno le ha ancora scritte. */
+export function withFurnitureKind(f, kind) {
+  const old = FURNITURE_KINDS[f.kind];
+  const next = FURNITURE_KINDS[kind];
+  return { ...f, kind, ...(f.w === old.w && f.h === old.h ? { w: next.w, h: next.h } : {}) };
+}
+
+/** Perché un arredo non può stare lì, o null. `standard`: i tavoli mossi oggi domani tornano al loro posto. */
+export function furnitureProblem(f, plan, standard = plan) {
+  const kind = FURNITURE_KINDS[f.kind];
+  if (!kind.outside && !insideRoom(plan, f)) return "Qui non ci sta: esce dalla sala.";
+  if (!kind.solid) return null;
+  const under = (p) => p.tables.find((t) => overlaps(f, t));
+  if (under(plan)) return `Qui non ci sta: c'è il tavolo ${under(plan).number}.`;
+  if (under(standard)) return `Qui non ci sta: di solito c'è il tavolo ${under(standard).number}.`;
+  return null;
+}
+
+/** Cosa non va in una sala da salvare; [] = tutto a posto. */
+export function planProblems(plan) {
+  const out = [];
+  const seen = new Set();
+  for (const t of plan.tables) {
+    if (seen.has(t.number)) out.push(`Il numero ${t.number} è usato da due tavoli.`);
+    seen.add(t.number);
+    if (!insideRoom(plan, t)) out.push(`Il tavolo ${t.number} esce dalla sala.`);
+    else if (!fits(plan, t, [t.number])) out.push(`Il tavolo ${t.number} è sopra a un altro tavolo o a un arredo.`);
+  }
+  return out;
+}
+
+/* ---------------------------- panche, sedie e persone ---------------------------- */
+
+/** Le sedute di uno o più tavoli: "b" tutte panche, "c" tutte sedie, "mixed" un po' e un po'. */
+export function seatingOf(tables) {
+  const kinds = new Set(tables.flatMap((t) => [...t.sides]).filter((s) => SEATINGS[s]));
+  return kinds.size === 1 ? [...kinds][0] : "mixed";
+}
+/** Panche o sedie sui lati dove ci si siede; "mixed" rimette quelle della sala standard. */
+export function withSeating(table, seating, standard) {
+  if (!SEATINGS[seating]) return { ...table, sides: standard.sides };
+  return { ...table, sides: table.sides === "--" ? seating + seating : table.sides.replace(/[bc]/g, seating) };
+}
+
+const SEAT_OFFSET = 24;
+/**
+ * Panche e posti di un tavolo, da disegnare. Quelli contro un muro o coperti da
+ * un altro tavolo (tavoli uniti) non ci sono. Chi non trova posto sui lati
+ * lunghi finisce a capotavola.
+ * → { benches: [rettangoli], seats: [{ x, y, chair, taken }] }
+ */
+export function furnitureOf(plan, t, people = 0) {
+  const hor = isHorizontal(t);
+  const long = hor ? t.w : t.h;
+  const short = hor ? t.h : t.w;
+  const blocked = (x, y) => !pointInRoom(plan, x, y) || plan.tables.some((o) => contains(o, x, y));
+  const at = (along, across) => (hor ? [t.x + along, t.y + across] : [t.x + across, t.y + along]);
+  const used = [0, 1].filter((i) => t.sides[i] !== "-");
+  const perSide = Math.ceil(t.seats / Math.max(1, used.length));
+  const benches = [];
+  const spots = [];
+  used.forEach((i, idx) => {
+    const across = i ? short + SEAT_OFFSET : -SEAT_OFFSET;
+    if (blocked(...at(long / 2, across))) return;
+    const bench = t.sides[i] === "b";
+    if (bench) {
+      const [x, y] = at(5, across - 18);
+      benches.push(hor ? { x, y, w: long - 10, h: 36 } : { x, y, w: 36, h: long - 10 });
+    }
+    const count = idx === 0 ? perSide : Math.max(0, t.seats - perSide);
+    for (let j = 0; j < count; j += 1) spots.push({ at: at((long * (j + 0.5)) / count, across), chair: !bench });
+  });
+  for (const along of [-SEAT_OFFSET, long + SEAT_OFFSET]) if (people > spots.length) spots.push({ at: at(along, short / 2), chair: true });
+  let left = people;
+  const seats = spots.filter((s) => !blocked(...s.at)).map((s) => { left -= 1; return { x: s.at[0], y: s.at[1], chair: s.chair, taken: left >= 0 }; });
+  return { benches, seats };
+}
+
+/** Fila di un tavolo (indice in plan.zones), dal suo centro; -1 senza file. */
+export function zoneOf(plan, t) {
+  if (plan.zones.length === 0) return -1;
+  const i = plan.zones.findIndex((z) => t.x + t.w / 2 < z.to);
+  return i === -1 ? plan.zones.length - 1 : i;
+}

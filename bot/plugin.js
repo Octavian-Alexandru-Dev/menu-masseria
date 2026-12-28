@@ -14,7 +14,9 @@ import { buildOrderLine } from "../src/core/orderLine.js";
 import { buildKitchenTicketPayload, itemGoesToKitchen, defaultKitchenTicketForCategory } from "../src/core/kitchenTicket.js";
 import { menuEdits, combineEdits, MenuEditError, ON_REQUEST_PRICE, isOnRequestPrice } from "../src/core/menuEdit.js";
 import { buildOpenOrder, firstFreeTable } from "../src/core/openOrder.js";
+import { chosenTables, openOrderAt, tablesLabel, tablesOf } from "../src/core/tables.js";
 import { analyzeSales, compareAggregates, aggregateOrders, dayRangeIn, SALES_GROUPS, SALES_SORTS } from "../src/core/salesStats.js";
+import { defaultRepeatableForCategory } from "../src/core/orderingOptions.js";
 import { tableSuggestions, drinkPairings, menuEntries, kindOf } from "../src/core/upsell.js";
 import { normalizeNews, buildNewsDoc, newsStatus, newsOnSite, newsForStaff, newsKindLabel, NEWS_STATUS_LABEL } from "../src/core/siteNews.js";
 
@@ -192,7 +194,7 @@ const handlers = {
       .map((o) => {
         const opened = tsDate(o.openedAt);
         return {
-          tavolo: o.tableNumber, nome: o.tableName || "", coperti: coversLabel(o.covers), cameriere: o.waiterName || "",
+          tavolo: o.tableNumber, ...(tablesOf(o).length > 1 ? { tavoliUniti: tablesOf(o) } : {}), nome: o.tableName || "", coperti: coversLabel(o.covers), cameriere: o.waiterName || "",
           apertoAlle: opened ? ctx.clock.formatTime(opened) : null,
           righe: (o.items || []).reduce((s, l) => s + (l.quantity || 0), 0),
           totaleProvvisorio: euro(orderTotalCents(o)),
@@ -211,7 +213,7 @@ const handlers = {
     const rows = list
       .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
       .map((r) => ({
-        id: r.id, data: r.date, ora: r.time || "", nome: r.name, coperti: coversLabel(r.covers), tavolo: r.tableNumber || null,
+        id: r.id, data: r.date, ora: r.time || "", nome: r.name, coperti: coversLabel(r.covers), tavolo: r.tableNumber || null, ...(tablesOf(r).length > 1 ? { tavoliUniti: tablesOf(r) } : {}),
         note: r.notes || "", stato: STATUS[r.status] || r.status,
       }));
     const booked = list.filter(isBooked);
@@ -229,7 +231,7 @@ const handlers = {
     const sameDay = await ctx.db.query("reservations", { where: [["date", ">=", data], ["date", "<=", data]], orderBy: [["date", "asc"]] });
     const dup = sameDay.find((r) => isBooked(r) && normalize(r.name) === normalize(nome));
     if (dup) warnings.push(`C'è già una prenotazione a nome ${dup.name} lo stesso giorno alle ${dup.time}.`);
-    if (tavolo && sameDay.some((r) => isBooked(r) && r.tableNumber === tavolo && r.time === time)) warnings.push(`Il tavolo ${tavolo} è già prenotato alle ${time}.`);
+    if (tavolo && sameDay.some((r) => isBooked(r) && tablesOf(r).includes(tavolo) && r.time === time)) warnings.push(`Il tavolo ${tavolo} è già prenotato alle ${time}.`);
     const covers = { adults: adulti, children: bambini || 0 };
     const doc = buildReservation({
       date: data, time, name: nome.trim(), phone: telefono.trim(), covers, notes: note.trim(), tableNumber: tavolo || null,
@@ -291,7 +293,7 @@ const handlers = {
     if (tavolo != null && !(Number.isInteger(tavolo) && tavolo >= 1)) throw new ctx.ToolError("INVALID_INPUT", "Numero del tavolo non valido.");
     const openOrders = await ctx.db.query("orders", { where: [["status", "==", "open"]] });
     if (tavolo != null) {
-      const busy = openOrders.find((o) => o.tableNumber === tavolo);
+      const busy = openOrderAt(openOrders, [tavolo]);
       if (busy) throw new ctx.ToolError("CONFLICT", `Il tavolo ${tavolo} è già aperto${busy.tableName ? ` (${busy.tableName})` : ""}: per aggiungere piatti manda una comanda a quel tavolo, oppure scegli un altro numero.`, { tavoloLibero: firstFreeTable(openOrders) });
     }
     const warnings = [];
@@ -305,14 +307,14 @@ const handlers = {
     let bookingMeta = null;
     if (booking) bookingMeta = await ctx.db.get(`reservations/${booking.id}`, { meta: true });
     const number = tavolo ?? booking?.tableNumber ?? firstFreeTable(openOrders);
-    if (tavolo == null && booking?.tableNumber && openOrders.some((o) => o.tableNumber === booking.tableNumber)) {
-      throw new ctx.ToolError("CONFLICT", `La prenotazione di ${booking.name} è al tavolo ${booking.tableNumber}, che però è già aperto: a che tavolo li metto?`, { tavoloLibero: firstFreeTable(openOrders) });
+    if (booking && [null, undefined, booking.tableNumber].includes(tavolo) && openOrderAt(openOrders, tablesOf(booking))) {
+      throw new ctx.ToolError("CONFLICT", `La prenotazione di ${booking.name} è ${tablesOf(booking).length > 1 ? `ai ${tablesLabel(booking).toLowerCase()}, che però sono occupati` : `al ${tablesLabel(booking).toLowerCase()}, che però è già aperto`}: a che tavolo li metto?`, { tavoloLibero: firstFreeTable(openOrders) });
     }
 
     const { menu, lines } = Array.isArray(righe) && righe.length ? await prepareLines(ctx, righe) : { menu: await ctx.db.get("menu/data"), lines: [] };
     const id = ctx.db.newId();
     const data = buildOpenOrder({
-      tableNumber: number, tableName: name, adults: adulti, children: bambini, notes: String(note || "").trim(),
+      tableNumber: number, tables: chosenTables(number, booking), tableName: name, adults: adulti, children: bambini, notes: String(note || "").trim(),
       waiterUid: ctx.user.uid, waiterName: ctx.user.name, coperto: menu?.coperto, items: lines, via: ctx.via, conversationId: ctx.conversationId,
     }, ctx.db.SERVER_TIME);
     const writes = [{ op: "create", path: `orders/${id}`, data }];
@@ -463,7 +465,7 @@ function money(r) {
   return out;
 }
 
-const tableText = (o) => (o.tableName ? `${o.tableName} (tavolo ${o.tableNumber})` : `Tavolo ${o.tableNumber}`);
+const tableText = (o) => (o.tableName ? `${o.tableName} (${tablesLabel(o).toLowerCase()})` : tablesLabel(o));
 const linesCents = (lines) => lines.reduce((s, l) => s + parsePriceToCents(l.price) * l.quantity, 0);
 const previewLines = (lines) => lines.map((l) => ({
   piatto: l.name, quantita: l.quantity, note: l.notes, prezzo: l.price,
@@ -475,7 +477,7 @@ const linesText = (lines) => lines.map((l) => `${l.quantity}× ${l.name}${l.menu
 // Tavolo aperto per numero o per nome (contiene, senza accenti).
 function findOpenTable(ctx, openOrders, { tavolo, nome }) {
   let list = [];
-  if (Number.isInteger(tavolo) && tavolo >= 1) list = openOrders.filter((o) => o.tableNumber === tavolo);
+  if (Number.isInteger(tavolo) && tavolo >= 1) list = openOrders.filter((o) => tablesOf(o).includes(tavolo));
   else {
     const n = normalize(nome).replace(/^(tavolo|tav\.?)\s+/, "");
     list = openOrders.filter((o) => normalize(o.tableName) === n);
@@ -694,7 +696,7 @@ function planMenuChanges(ctx, menu, { piatti, categorie, impostazioni }) {
       const kitchen = bool(p.inComanda, "inComanda");
       const item = {
         id, name, price: menuPrice(ctx, p.prezzo, name),
-        kitchenTicket: kitchen ?? defaultKitchenTicketForCategory(cat),
+        kitchenTicket: kitchen ?? defaultKitchenTicketForCategory(cat), repeatable: defaultRepeatableForCategory(cat),
         visible: bool(p.visibile, "visibile") ?? true, staffOnly: bool(p.fuoriMenu, "fuoriMenu") ?? false,
         description: String(p.descrizione || "").trim(), tag: String(p.etichetta || "").trim(),
         searchTags: String(p.paroleChiave || "").trim(), image: "",

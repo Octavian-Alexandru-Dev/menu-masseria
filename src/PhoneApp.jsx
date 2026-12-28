@@ -38,6 +38,7 @@ const TillStats = lazy(() => import("./TillStats"));
 
 export const TOP_BAR_HEIGHT = 60;
 export const BOTTOM_NAV_HEIGHT = 68;
+const FAB_SPACE = 72;
 
 // Installable from the browser ("Aggiungi a schermata Home"): only the staff
 // area links the manifest, so the public menu never offers to install it.
@@ -219,6 +220,8 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
   const [reservationToOpen, setReservationToOpen] = useState(null);
   const [openTables, setOpenTables] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
+  // Height taken at the bottom of Tavoli: "Nuovo tavolo", or the floor plan's panel.
+  const [bottomSpace, setBottomSpace] = useState(FAB_SPACE);
   const compact = useCompactLayout();
   useStaffAppMeta(t);
 
@@ -238,7 +241,7 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
   // Pulsante fisso dell'assistente (assistantWidget.js): sopra la barra in
   // basso e, in Tavoli, sopra "Nuovo tavolo"; nascosto dentro un tavolo, dove
   // la barra d'azione in basso occupa tutta la larghezza.
-  useAssistantWidget({ user: session.user, t, bottom: BOTTOM_NAV_HEIGHT + 16 + (current.key === "waiter" ? 72 : 0), hidden: immersive });
+  useAssistantWidget({ user: session.user, t, bottom: BOTTOM_NAV_HEIGHT + 16 + (current.key === "waiter" ? bottomSpace : 0), hidden: immersive });
 
   const choose = (key) => {
     if (key === current.key) { window.scrollTo({ top: 0, behavior: scrollBehavior() }); return; }
@@ -263,7 +266,7 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
 
   let content;
   if (current.key === "reservations") {
-    content = <TillReservations t={t} session={session} initialReservation={reservationToOpen} onAvvia={(reservation) => goToTables({ type: "avvia", reservation })} onGoToTable={(orderId) => goToTables({ type: "open", orderId })} />;
+    content = <TillReservations t={t} menu={menu} session={session} initialReservation={reservationToOpen} onAvvia={(reservation) => goToTables({ type: "avvia", reservation })} onGoToTable={(orderId) => goToTables({ type: "open", orderId })} />;
   } else if (current.key === "history") {
     content = <TillHistory t={t} menu={menu} isAdmin={isAdmin} />;
   } else if (current.key === "admin") {
@@ -271,7 +274,7 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
   } else if (current.key === "stats") {
     content = <TillStats t={t} />;
   } else {
-    content = <WaiterPanel menu={menu} session={session} setImmersive={setImmersive} request={tableRequest} onRequestHandled={() => setTableRequest(null)} onOpenReservation={openReservation} />;
+    content = <WaiterPanel menu={menu} session={session} setImmersive={setImmersive} setBottomSpace={(px) => setBottomSpace(px ?? FAB_SPACE)} request={tableRequest} onRequestHandled={() => setTableRequest(null)} onOpenReservation={openReservation} />;
   }
   // Wider screens (a tablet, a computer) get the till's layout of these
   // sections (list + side panel), which needs a fixed height between the

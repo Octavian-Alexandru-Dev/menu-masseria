@@ -101,10 +101,14 @@ export default function App() {
 
       timeoutId = setTimeout(() => {
         if (gotAnyData || cancelled) return;
-        unsubscribe();
         if (attempt < MAX_LOAD_ATTEMPTS) {
+          unsubscribe();
           subscribe(attempt + 1);
+        } else if (!anyAnswer && restartWithoutStorage()) {
+          // Without a connection Firestore still answers from its cache: total
+          // silence means its storage is stuck, whatever the check above said.
         } else {
+          // The last subscription stays open: the menu appears by itself if the connection returns.
           setLoadNotice("Connessione lenta: il menù non è ancora arrivato dopo diversi tentativi. Verifica la connessione, oppure ricarica la pagina.");
         }
       }, LOAD_ATTEMPT_TIMEOUT_MS);
@@ -112,8 +116,10 @@ export default function App() {
       unsubscribe = onSnapshot(
         menuDocRef,
         (snap) => {
-          gotAnyData = true;
           anyAnswer = true;
+          // Offline with nothing saved on this device: not an answer from the server.
+          if (!snap.exists() && snap.metadata.fromCache) return;
+          gotAnyData = true;
           clearTimeout(timeoutId);
           if (snap.exists()) {
             const loaded = snap.data();
@@ -123,7 +129,7 @@ export default function App() {
             setMenuState(loaded);
             setMenuMissing(false);
             setLoadNotice(null);
-          } else if (!snap.metadata.fromCache) {
+          } else {
             // The document doesn't exist yet on Firestore (first-time setup,
             // or a restored database): there's no longer a local sample menu
             // to show in its place. An admin creates it from a JSON backup

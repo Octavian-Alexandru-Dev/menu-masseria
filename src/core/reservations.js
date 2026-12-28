@@ -2,6 +2,8 @@
 // (reservationsData.js la riesporta) e il bot (bot/plugin.js), così una
 // prenotazione presa dall'assistente è identica a una presa a mano.
 
+import { tableFields } from "./tables.js";
+
 // Local "YYYY-MM-DD" (not UTC): the calendar reasons in days, not instants,
 // so we store the date as a string instead of a Timestamp — this avoids
 // timezone bugs and makes querying a range of days a simple where/orderBy on
@@ -37,7 +39,7 @@ export function isBooked(reservation) {
 // bot nel bot). Salvata già "confirmed": il personale scrive solo
 // prenotazioni già concordate con il cliente. `via`: "assistente" se
 // arriva dal bot.
-export function buildReservation({ date, time, name, phone, covers, notes, tableNumber, createdByUid, createdByName, via = null, conversationId = null }, serverTime) {
+export function buildReservation({ date, time, name, phone, covers, notes, tableNumber, tables, createdByUid, createdByName, via = null, conversationId = null }, serverTime) {
   const by = { uid: createdByUid, name: createdByName };
   return {
     date,
@@ -46,7 +48,7 @@ export function buildReservation({ date, time, name, phone, covers, notes, table
     phone: phone || "",
     covers: { adults: covers?.adults || 0, children: covers?.children || 0 },
     notes: notes || "",
-    tableNumber: tableNumber || null,
+    ...tableFields(tables?.length ? tables : [tableNumber]),
     status: "confirmed",
     createdBy: by,
     createdAt: serverTime,

@@ -160,7 +160,8 @@ test("i piatti non ancora inviati restano sul telefono: tornando ai Tavoli, rica
   await tile.click();
   await expect(add).toContainText("2");
   await page.getByRole("button", { name: "Invia comanda (2)" }).click();
-  await expect(page.getByText(/sincronizzata/i)).toBeVisible({ timeout: 15_000 });
+  // La bozza si svuota solo quando il server ha confermato l'invio («Sincronizzata» c'è anche prima di inviare).
+  await expect.poll(() => page.evaluate(() => Object.keys(globalThis.localStorage).filter((k) => k.startsWith("mdp.draft.")).length), { timeout: 15_000 }).toBe(0);
 
   // Inviati: dopo un altro ricaricamento non tornano (niente doppioni in cucina).
   await page.reload();

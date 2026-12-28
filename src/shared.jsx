@@ -4,6 +4,8 @@
 // stay out of the public bundle.
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { ArrowLeft } from "lucide-react";
+import { serviceNow, serviceLabel, SHIFT_BOUNDARY_HOUR } from "./core/service.js";
+import { tablesLabel } from "./core/tables.js";
 
 /* ============================== THEME PRESETS ============================== */
 export const THEMES = {
@@ -218,27 +220,16 @@ export function useUrlState(paramName, defaultValue) {
 // stored in the menu (never as a number).
 export { parsePriceToCents, formatCentsAsPrice } from "./core/money.js";
 
-// Current service shift (lunch/dinner), determined automatically from the
-// time of day — no configuration needed. Threshold fixed at 17:00: before
-// that it's lunch, from then on it's dinner. If the restaurant's actual
-// hours differ, this is the only constant to change.
-const SHIFT_BOUNDARY_HOUR = 17;
+// Current service shift (lunch/dinner), from the time of day: the boundaries
+// are in core/service.js.
+export const currentShiftLabel = () => serviceLabel(serviceNow().service);
 
-export function currentShiftLabel() {
-  return new Date().getHours() < SHIFT_BOUNDARY_HOUR ? "Pranzo" : "Cena";
-}
-
-// Start of the current shift (today): midnight for lunch, 17:00 for dinner
-// — used to figure out which closed orders belong to the current shift (vs.
-// previous shifts/days, already in the History).
+// Start of the current shift: midnight for lunch, 17:00 for dinner (the
+// evening before, after midnight) — used to figure out which closed orders
+// belong to it (vs. previous shifts/days, already in the History).
 export function currentShiftStart() {
-  const start = new Date();
-  if (start.getHours() < SHIFT_BOUNDARY_HOUR) {
-    start.setHours(0, 0, 0, 0);
-  } else {
-    start.setHours(SHIFT_BOUNDARY_HOUR, 0, 0, 0);
-  }
-  return start;
+  const { day, service } = serviceNow();
+  return new Date(`${day}T${service === "lunch" ? "00" : SHIFT_BOUNDARY_HOUR}:00:00`);
 }
 
 // A table/order's identity wherever it appears in the UI (table list,
@@ -246,7 +237,7 @@ export function currentShiftStart() {
 // it's what staff look for — and the name, when one was given (a
 // reservation's, "Compleanno"…), second and smaller.
 export function tableIdentity(order) {
-  return { primary: `Tavolo ${order.tableNumber}`, secondary: order.tableName || null };
+  return { primary: tablesLabel(order) || "Tavolo —", secondary: order.tableName || null };
 }
 
 /* ============================== LANGUAGES (customer side) ============================== */

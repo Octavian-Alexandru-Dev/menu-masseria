@@ -172,6 +172,31 @@ test("stampa stato HACCP: la legge tutto il personale, la imposta solo un ammini
   await denied(setDoc(doc(waiterDb, "config", "haccpPrintRun"), { day: "1999-01-01", at: serverTimestamp(), by: "x" }));
 });
 
+test("piantina: la sala standard la cambia solo un amministratore; gli spostamenti del giorno tutto il personale, con ora e autore veri", async () => {
+  const { db, uid } = await as(TEST_WAITER);
+  const { db: strangerDb } = await as(TEST_NO_ROLE);
+  const { db: admin } = await as(TEST_ADMIN);
+  const plan = { width: 500, height: 500, walls: [], zones: [], readFrom: "bottom", tables: [], furniture: [] };
+  await getDoc(doc(db, "config", "floorPlan"));
+  await denied(getDoc(doc(strangerDb, "config", "floorPlan")));
+  await denied(setDoc(doc(db, "config", "floorPlan"), plan));
+  await denied(deleteDoc(doc(db, "config", "floorPlan")));
+  await denied(setDoc(doc(admin, "config", "floorPlan"), { ...plan, extra: 1 }));
+  await denied(setDoc(doc(admin, "config", "floorPlan"), { ...plan, width: 0 }));
+  // (La scrittura valida dell'admin la copre tests/floor-plan.spec.js: qui accenderebbe la piantina negli altri test.)
+  const day = doc(db, "floorDays", "1999-01-01"); // lontano da ogni giorno usato dall'app
+  const move = { tables: { 5: { x: 10, y: 20 } }, updatedAt: serverTimestamp(), updatedBy: { uid } };
+  await setDoc(day, move, { merge: true });
+  expect((await getDoc(day)).data().tables["5"]).toEqual({ x: 10, y: 20 });
+  await denied(setDoc(day, { ...move, updatedBy: { uid: "un-altro" } }));
+  await denied(setDoc(day, { ...move, updatedAt: Timestamp.now() }));
+  await denied(setDoc(day, { ...move, note: "x" }));
+  await denied(setDoc(doc(db, "floorDays", "domani"), move));
+  await denied(getDoc(doc(strangerDb, "floorDays", "1999-01-01")));
+  await denied(setDoc(doc(strangerDb, "floorDays", "1999-01-02"), move));
+  await deleteDoc(day);
+});
+
 test("visite al menù: chiunque può solo aggiungere 1 al giorno, e solo il personale le legge", async () => {
   const db = anonymousDb();
   // Un giorno tutto per questo test (anno passato a caso), lontano da quelli dell'app.

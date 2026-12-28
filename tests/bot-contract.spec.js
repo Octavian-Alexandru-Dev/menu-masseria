@@ -190,6 +190,23 @@ test.describe("Assistente: tavoli, comande composte, incassi", () => {
     expect((await plugin.handlers.menu_comanda_prepara({ nome: "Neri", righe: [{ piatto: "margherita" }] }, ctx).catch((e) => e)).code).toBe("NOT_FOUND");
   });
 
+  test("tavoli uniti: occupati tutti, trovati da ogni numero; la prenotazione avviata porta i suoi tavoli", async () => {
+    const ctx = fakeCtx({
+      "menu/data": menu,
+      orders: [{ id: "o1", status: "open", tableNumber: 10, tables: [10, 11], tableName: "Bianchi", items: [] }],
+      reservations: [
+        { id: "r1", date: "2026-11-27", time: "20:00", name: "Verdi", status: "confirmed", tableNumber: 5, tables: [5, 6], covers: { adults: 9 } },
+        { id: "r2", date: "2026-11-27", time: "20:00", name: "Neri", status: "confirmed", tableNumber: 9, tables: [9, 11], covers: { adults: 9 } },
+      ],
+    });
+    expect((await plugin.handlers.menu_tavolo_prepara({ nome: "X", adulti: 2, tavolo: 11 }, ctx).catch((e) => e)).code).toBe("CONFLICT");
+    expect((await plugin.handlers.menu_tavolo_prepara({ nome: "neri", adulti: 9 }, ctx).catch((e) => e)).code).toBe("CONFLICT");
+    const opened = await plugin.handlers.menu_tavolo_prepara({ nome: "verdi", adulti: 9 }, ctx);
+    expect(opened.draft.writes[0].data).toMatchObject({ tableNumber: 5, tables: [5, 6] });
+    const added = await plugin.handlers.menu_comanda_prepara({ tavolo: 11, righe: [{ piatto: "margherita" }] }, ctx);
+    expect(added.draft.summary).toContain("Bianchi (tavoli 10 + 11)");
+  });
+
   test("incassi: numeri da src/core/salesStats.js, uguali alla Dashboard; per cameriere, piatto, giorni di Roma", async () => {
     const line = (id, name, price, quantity, categoryName) => ({ menuItemId: id, name, price, quantity, categoryName });
     const at = (iso) => ({ toDate: () => new Date(iso) });
@@ -386,7 +403,7 @@ test.describe("Gestione menù dall'assistente", () => {
     const app = combineEdits(
       menuEdits.updateItem("item-carbonara", { price: "13,00" }),
       menuEdits.updateItem("item-paccheri", { visible: false }),
-      menuEdits.addItem("cat-bevande", { id: spritzId, name: "Spritz", price: "6,50", kitchenTicket: false, visible: true, staffOnly: false, description: "", tag: "", searchTags: "", image: "" }),
+      menuEdits.addItem("cat-bevande", { id: spritzId, name: "Spritz", price: "6,50", kitchenTicket: false, repeatable: false, visible: true, staffOnly: false, description: "", tag: "", searchTags: "", image: "" }),
     )(baseMenu());
     expect(w.data.categories).toEqual(app.categories);
     expect(res.draft.summary).toMatch(/Carbonara.*€ 12,00 → € 13,00/);

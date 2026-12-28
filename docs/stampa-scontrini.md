@@ -239,6 +239,9 @@ quindi **si ripresenterebbe a ogni nuova versione**. Per questo:
     minuto: una notifica di Windows lo ricorda (dalla 1.3.0). Infine il
     programma si riapre da solo. Se ignori il banner, l'aggiornamento si
     installa alla prossima chiusura;
+  - "Questa cassa ha una versione vecchia del programma…" con **Scarica**:
+    solo sulle versioni prima della 1.5.1, che non si aggiornano più da sole
+    (`src/clientUpdate.js`);
   - "Aggiornamento del programma non riuscito: riproverà da solo più tardi"
     (chiudibile), per esempio senza internet;
   - dopo il riavvio: "Programma aggiornato alla versione X." per qualche
@@ -386,6 +389,22 @@ comande, preconto, chiusura.
   tavolo o ricaricare la pagina non li perde, e il riquadro del tavolo dice
   "N piatti da inviare". Solo su quel dispositivo: gli altri li vedono dopo
   l'invio.
+- **Note rapide** (`quickNotes.js`, uguali sul telefono): nella modifica
+  riga, sotto "Nota per la cucina", pulsanti con le note più usate. Le
+  scrive il ristoratore in **Gestione menù**: nella categoria (valgono per
+  tutti i suoi piatti) e nel singolo piatto (in più, mostrate per prime),
+  separate da virgola; con `/` se ne sceglie una sola ("Al sangue / Media
+  cottura / Ben cotta"). Stanno nel menù, quindi anche nel backup JSON.
+  Scrivono nella nota della riga, che resta libera; un secondo tocco le
+  toglie. Su una riga già inviata la nota cambiata non si ristampa: lo
+  schermo dice di avvisare la cucina a voce.
+- **Ripeti** (`repeatOrder.js`, uguale sul telefono): sopra le categorie, i
+  piatti già inviati al tavolo che in Gestione menù sono **Ripetibili** (sul
+  piatto o su tutta la categoria; di solito le bevande), al massimo 5,
+  dall'ultimo. Un tocco ne
+  mette un'altra tra i piatti da inviare, con la stessa nota e il prezzo del
+  menù (mai lo sconto o "Offerto"); **−** la toglie. Gli altri piatti si
+  ripetono dalla modifica della riga inviata.
 - **Nuovo tavolo:** tastierino numerico a schermo (la cassa non ha
   tastiera), coperti con +/−, nome e note facoltativi. Se il tavolo è già
   aperto lo segnala e offre "Vai al tavolo".
@@ -708,6 +727,7 @@ campi (niente zoom automatico su iOS); nessuno scorrimento laterale a
 | Cassa: stampa HACCP programmata una sola volta al giorno anche con due casse; senza ruolo "cassa" nell'HACCP esito spiegato, stampante "pronta"; "Stampa ora" con "Riprova stampa" | `tests/till-sala.spec.js` |
 | Regole: impostazioni della stampa HACCP le scrive solo l'amministratore, con i soli campi previsti; il giorno stampato solo con data e ora del server | `tests/firestore-rules.spec.js` |
 | Richiesta in coda da oltre 10 minuti → `expired`, non stampata | `tests/receipt-printing.spec.js` |
+| Cassa: programma troppo vecchio per aggiornarsi da solo — avviso chiaro con «Scarica», chiuso una volta non torna; gli errori lunghi si accorciano | `tests/till-client.spec.js` |
 | Client Electron vero: carica la web app, espone il bridge, i byte arrivano alla stampante TCP | `tests/desktop-client.spec.js` |
 | Impostazioni native: verifica stato, stampa di prova, errore comprensibile su porta sbagliata | `tests/desktop-client.spec.js` |
 | Menu Cassa: tastiera, entra/esci da schermo intero, impostazioni, chiudi con conferma (annulla/conferma) | `tests/till-client.spec.js` |
@@ -756,7 +776,11 @@ campi (niente zoom automatico su iOS); nessuno scorrimento laterale a
 | Telefono: piatti da inviare conservati uscendo dal tavolo e dopo un ricaricamento, segnalati sul riquadro del tavolo; dopo l'invio non si ripropongono, neanche se la pagina si ricarica durante l'invio | `tests/phone-app.spec.js` |
 | Note per la sala (telefono): nuova (vuota non si salva), in cima ai Tavoli, vista e corretta da un collega, richiamo nella comanda, eliminazione con conferma, "Solo per oggi" scaduta nascosta, abbandono senza salvare; regole (logica) | `tests/staff-notes.spec.js` (fase propria) |
 | Cassa: nota per la sala scritta, vista nella comanda ed eliminata; "−" sul riquadro e piatti da inviare dopo un ricaricamento | `tests/till-sala.spec.js` |
+| Note rapide: di categoria e di piatto, alternative con "/", testo scritto a mano conservato (logica); scritte in Gestione menù dal telefono e viste nella comanda; si toccano, si tolgono, avviso sulle righe già inviate; cassa: dalla barra laterale | `tests/quick-notes.spec.js`, `tests/till-sala.spec.js` |
+| Ordini e prenotazioni (impostazioni): sconti rapidi e orari prenotabili propri del locale, valori errati rifiutati, effetto in prenotazione; «Ripetibile» per categoria | `tests/ordering-options.spec.js` |
+| Ripeti: solo piatti segnati «Ripetibile» e ancora ordinabili, dall'ultimo, stessa nota e prezzo pieno (logica); telefono: riga Ripeti con «−», piatto ripetuto dalla riga inviata, un piatto dopo un "Offerto" si paga; cassa | `tests/repeat-order.spec.js`, `tests/till-sala.spec.js` |
 | Archivio del browser (IndexedDB) che non risponde: menù pubblico e area staff si caricano lo stesso (ricarica automatica senza cache), accesso compreso e mantenuto dopo un ricaricamento; in un browser sano nessun ricaricamento | `tests/browser-storage.spec.js` |
+| Solo in locale: molti cookie di altri progetti su `localhost` (oltre 8 KB) non impediscono di caricare menù e tavoli dall'emulatore, chiamato su `127.0.0.1` | `tests/browser-storage.spec.js` |
 | Regole Firestore: note per la sala — solo il personale legge e scrive, con i campi previsti; chi le ha create non cambia | `tests/firestore-rules.spec.js` |
 | Telefono: tutte le categorie in una griglia in cima, già tutta visibile all'apertura senza toccare nulla (con piatti e "da inviare", ≥ 48px, niente scorrimento laterale), che porta alla sezione; passata la griglia compare il pulsante "Categorie: …" che segue la sezione in vista e riapre la griglia (Esc la chiude), e sparisce tornando in cima; l'ultima resta evidenziata anche se non può salire in cima (bug corretto) | `tests/phone-app.spec.js` |
 | Telefono: foto in miniatura sui piatti della comanda e della gestione menù (nessun riquadro vuoto senza foto); categorie del menù in griglia | `tests/phone-app.spec.js` |
@@ -800,4 +824,12 @@ campi (niente zoom automatico su iOS); nessuno scorrimento laterale a
 | Cassa: Menù — "Tutti/Nessuno in comanda" per categoria | `tests/till-sala.spec.js` |
 | Cassa: Statistiche — periodo a tocco (≥ 48px), numeri, classifica, confronto con il periodo precedente | `tests/till-sala.spec.js` |
 | Vecchio ruolo "cucina": nessuna area, messaggio che spiega perché (telefono con "Esci", cassa senza); admin senza area Cucina nella barra delle sezioni | `tests/staff-home.spec.js`, `tests/till-client.spec.js` |
+| Regole della sala (logica): tavoli uniti e documenti vecchi, turno e giorno, separare/unire/assegnare, tavolo consigliato, persone per tavolo, spostamenti e panche, sala rovinata, prospetto e comanda «TAVOLI 10+11» | `tests/seating.spec.js` |
+| Piantina (telefono): mappa in scala e comandi ≥ 48px senza scorrimento laterale; separare rimanda da assegnare, riassegnare con il consiglio; chi è seduto non resta senza tavolo; unione trascinando e comanda unica; «Solo vicini» e gruppi diversi; posto non valido, annulla, sala standard; prenotazione annullata da un collega; «Avvia» insieme su due telefoni; tavolo occupato; altro turno; prospetto; modifica della prenotazione con tavoli uniti; tablet: mappa a tutta altezza e dettagli a destra | `tests/floor-plan.spec.js` |
+| Piantina: panche o sedie per un tavolo o per tutti (solo quel giorno, si annulla); arredi toccati, spostati, girati, tolti con conferma e aggiunti con misure vere, non sopra un tavolo né fuori dalla sala; un cameriere non li cambia | `tests/floor-plan.spec.js`, `tests/till-sala.spec.js`, `tests/seating.spec.js` |
+| Impostazioni: Sala e tavoli (aggiungere, numero doppio, uscire senza salvare), Preparazioni | `tests/floor-plan.spec.js` |
+| Piantina alla cassa: assegnare dalla colonna di destra e stampare il prospetto | `tests/till-sala.spec.js` |
+| Regole di accesso alla sala standard e agli spostamenti del giorno | `tests/firestore-rules.spec.js` |
+| Assistente: tavoli uniti occupati, trovati da ogni numero, copiati dalla prenotazione | `tests/bot-contract.spec.js` |
+| Archivio del browser bloccato (tutto, o solo quello di Firestore) e server irraggiungibile: il menù si carica senza cache, o un messaggio spiega e la pagina riparte da sola | `tests/browser-storage.spec.js` |
 | Non coperto automaticamente: stampa fisica su POSBANK (anche la leggibilità reale della comanda a doppia/tripla dimensione), ricerca in rete reale, installer NSIS e aggiornamento automatico su Windows, apertura durante l'installer (notifica + uscita), notifiche di Windows, tastiera touch/osk reale, cifratura DPAPI | Verifica manuale (§3) |

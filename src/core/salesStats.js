@@ -4,6 +4,7 @@
 // i numeri del bot sono quelli dell'app.
 import { orderTotalCents } from "./orderTotals.js";
 import { parsePriceToCents } from "./money.js";
+import { tablesLabel } from "./tables.js";
 
 /* ============================== AGGREGATION ============================== */
 
@@ -262,7 +263,7 @@ function groupOf(order, group, timeZone) {
     case "giorno": return parts ? [parts.day, parts.day] : ["?", "senza data"];
     case "giorno_settimana": return parts ? [String(parts.weekday), WEEKDAY_NAMES[parts.weekday]] : ["?", "senza data"];
     case "ora": return parts ? [String(parts.hour).padStart(2, "0"), `${String(parts.hour).padStart(2, "0")}:00`] : ["?", "senza ora"];
-    case "tavolo": return [String(order.tableNumber ?? "?"), order.tableName ? `${order.tableName} (tavolo ${order.tableNumber})` : `Tavolo ${order.tableNumber ?? "?"}`];
+    case "tavolo": return [String(order.tableNumber ?? "?"), order.tableName ? `${order.tableName} (${(tablesLabel(order) || "tavolo ?").toLowerCase()})` : tablesLabel(order) || "Tavolo ?"];
     default: return ["tutto", "Totale"];
   }
 }

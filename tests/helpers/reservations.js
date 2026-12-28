@@ -3,6 +3,7 @@
 // (tests/firestore-cleanup.js).
 import { collection, addDoc, getDocs, query, where, serverTimestamp } from "firebase/firestore";
 import { waiterDb } from "./emulatorApp.js";
+import { tableFields } from "../../src/core/tables.js";
 
 // Data locale "YYYY-MM-DD" di oggi, come dateKey() in src/reservationsData.js.
 function todayKey() {
@@ -14,11 +15,11 @@ function todayKey() {
 // quelle salvate prima che le prenotazioni nascessero già confermate:
 // l'interfaccia non può più crearle, ma nel progetto reale ne restano, e
 // devono comparire come tutte le altre.
-export async function seedReservation(name, { time = "21:00", adults = 2, status = "confirmed", tableNumber = null } = {}) {
+export async function seedReservation(name, { time = "21:00", adults = 2, children = 0, status = "confirmed", tableNumber = null, tables = null, notes = "", date = todayKey() } = {}) {
   const db = await waiterDb();
   await addDoc(collection(db, "reservations"), {
-    date: todayKey(), time, name, phone: "", notes: "", tableNumber,
-    covers: { adults, children: 0 },
+    date, time, name, phone: "", notes, ...(tables ? tableFields(tables) : { tableNumber }), // solo il numero: come i documenti di prima dei tavoli uniti
+    covers: { adults, children },
     status,
     createdBy: { uid: "test", name: "Prova" }, createdAt: serverTimestamp(),
     confirmedBy: null, confirmedAt: null, rejectedBy: null, rejectedAt: null,

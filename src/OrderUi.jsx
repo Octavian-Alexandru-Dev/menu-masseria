@@ -5,7 +5,7 @@
 // used one can use the other; the phone just shows the editor as a
 // full-screen page (`sheet`) instead of in the till's side panel.
 import React, { useState } from "react";
-import { Minus, Users, Gift, Percent, RotateCcw, Trash2, Check, Keyboard, Printer, Play, ChevronRight } from "lucide-react";
+import { Minus, Users, Gift, Percent, RotateCcw, Repeat, Trash2, Check, Keyboard, Printer, Play, ChevronRight } from "lucide-react";
 import { formatCentsAsPrice, parsePriceToCents, BackButton, tableIdentity } from "./shared";
 import { updateCovers, orderTotalCents, copertoTotalCents, markReceiptPrinted, confirmFinalReceipt } from "./orders";
 import { formatTime } from "./sala-shared";
@@ -14,9 +14,11 @@ import { usePrintJob } from "./usePrintJob";
 import { confirmAction } from "./confirmDialog";
 import { getDesktopBridge } from "./desktop";
 import { optimizedImageUrl } from "./cloudinary";
+import { quickDiscounts } from "./core/orderingOptions";
+import { tablesLabel } from "./core/tables";
+import { isSameOrder } from "./repeatOrder";
+import { quickNotesFor, hasQuickNote, toggleQuickNote } from "./quickNotes";
 import { TOUCH, FONT, STATUS, TillButton, Stepper, Keypad, SidePanel, SectionTitle, StatusPill, PrintStatusLine, DishThumb } from "./TillUi";
-
-const DISCOUNTS = [10, 20, 50];
 
 // One of today's reservations in Tavoli: tapping the card opens it in
 // Prenotazioni (details, edit, start); "Avvia" stays as the shortcut that
@@ -26,9 +28,10 @@ const DISCOUNTS = [10, 20, 50];
 // the name second — as on the tables (tableIdentity).
 export function ReservationCard({ t, reservation: r, onOpen, onAvvia, stacked = false }) {
   const name = r.name || "Senza nome";
-  const details = `${coversLabel(r.covers)}${r.tableNumber ? ` · Tavolo ${r.tableNumber}` : ""}`;
-  const title = r.tableNumber ? `Tavolo ${r.tableNumber}` : name;
-  const subtitle = r.tableNumber ? `${name} · ${coversLabel(r.covers)}` : coversLabel(r.covers);
+  const table = tablesLabel(r);
+  const details = `${coversLabel(r.covers)}${table ? ` · ${table}` : ""}`;
+  const title = table || name;
+  const subtitle = table ? `${name} · ${coversLabel(r.covers)}` : coversLabel(r.covers);
   return (
     <div style={{
       display: "flex", flexDirection: stacked ? "column" : "row", alignItems: stacked ? "stretch" : "center", gap: stacked ? 8 : 10,
@@ -60,7 +63,7 @@ export function ReservationCard({ t, reservation: r, onOpen, onAvvia, stacked = 
 // "Salva" (a stray tap costs nothing). Price options follow what POS systems
 // offer: back to the menu price, offered (0 €), quick percentage discounts,
 // or any price from the keypad.
-export function LineEditor({ t, line, sent, locked, onSave, onRemove, onClose, sheet = false, backLabel = "Comanda" }) {
+export function LineEditor({ t, menu, line, sent, locked, onSave, onRemove, onRepeat = null, onClose, sheet = false, backLabel = "Comanda" }) {
   const menuPrice = line.originalPrice || line.price;
   const [quantity, setQuantity] = useState(line.quantity);
   const [price, setPrice] = useState(line.price);
@@ -68,6 +71,7 @@ export function LineEditor({ t, line, sent, locked, onSave, onRemove, onClose, s
   const [notes, setNotes] = useState(line.notes || "");
   const [customDigits, setCustomDigits] = useState(null); // null = keypad closed
   const [saving, setSaving] = useState(false);
+  const quickNotes = quickNotesFor(line, menu);
 
   const menuCents = parsePriceToCents(menuPrice);
   const unitCents = parsePriceToCents(price);
@@ -131,11 +135,32 @@ export function LineEditor({ t, line, sent, locked, onSave, onRemove, onClose, s
           <Stepper t={t} label="Quantità" value={quantity} min={1} onChange={setQuantity} />
         </div>
 
-        <label style={{ fontSize: 15, fontWeight: 600, color: t.inkSoft }}>
-          Nota per la cucina
-          <input disabled={locked} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="es. senza glutine" aria-label={`Nota di ${line.name}`}
-            style={{ width: "100%", minHeight: 52, marginTop: 6, padding: "0 14px", borderRadius: 12, border: `1.5px solid ${t.line}`, background: t.card, color: t.ink, fontSize: 17, fontFamily: FONT, boxSizing: "border-box" }} />
-        </label>
+        <div style={{ display: "grid", gap: 10 }}>
+          <label style={{ fontSize: 15, fontWeight: 600, color: t.inkSoft }}>
+            Nota per la cucina
+            <input disabled={locked} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="es. senza glutine" aria-label={`Nota di ${line.name}`}
+              style={{ width: "100%", minHeight: 52, marginTop: 6, padding: "0 14px", borderRadius: 12, border: `1.5px solid ${t.line}`, background: t.card, color: t.ink, fontSize: 17, fontFamily: FONT, boxSizing: "border-box" }} />
+          </label>
+          {quickNotes.length > 0 && (
+            <div role="group" aria-label="Note rapide" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {quickNotes.map((note) => {
+                const active = hasQuickNote(notes, note);
+                return (
+                  <button key={note.label} type="button" disabled={locked} aria-pressed={active} onClick={() => setNotes((n) => toggleQuickNote(n, note))}
+                    className="mdp-btn" style={{ ...option(active), padding: "0 14px" }}>
+                    {active && <Check size={16} />}{note.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {/* The ticket is already on the kitchen's board: saving doesn't print another. */}
+          {sent && !locked && notes.trim() !== (line.notes || "") && (
+            <div role="status" style={{ fontSize: 15, fontWeight: 600, color: STATUS.danger, lineHeight: 1.35 }}>
+              La comanda è già partita: questa nota non viene ristampata. Avvisa la cucina a voce.
+            </div>
+          )}
+        </div>
 
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 }}>
@@ -153,7 +178,7 @@ export function LineEditor({ t, line, sent, locked, onSave, onRemove, onClose, s
             <button type="button" disabled={locked} aria-pressed={unitCents === 0} onClick={() => setPriceCents(0, "Offerto")} className="mdp-btn" style={option(unitCents === 0)}>
               <Gift size={16} /> Offerto
             </button>
-            {DISCOUNTS.map((p) => {
+            {quickDiscounts(menu).map((p) => {
               const cents = Math.round((menuCents * (100 - p)) / 100);
               const active = priceNote === `Sconto ${p}%`;
               return (
@@ -181,6 +206,9 @@ export function LineEditor({ t, line, sent, locked, onSave, onRemove, onClose, s
           )}
         </div>
 
+        {onRepeat && (
+          <TillButton t={t} icon={Repeat} onClick={onRepeat} aria-label={`Ripeti ${line.name}`}>Ripeti: aggiungine un altro</TillButton>
+        )}
         {!locked && (
           <TillButton t={t} variant="danger" icon={Trash2} onClick={onRemove}>Rimuovi dalla comanda</TillButton>
         )}
@@ -285,6 +313,50 @@ export function DishTile({ t, item, quantityInDraft, offMenu, onAdd, onRemove, c
         </button>
       )}
     </div>
+  );
+}
+
+// "Ripeti": the repeatable dishes (drinks, usually) already sent to this table, one tap = one more among
+// the dishes to send (same note, menu price), "−" to take it back. Rows never
+// change place while tapping, like the dish tiles.
+export function RepeatRow({ t, dishes, draft, onAdd, onRemoveOne, style }) {
+  if (dishes.length === 0) return null;
+  return (
+    <section aria-label="Ripeti" style={style}>
+      <SectionTitle t={t} style={{ marginBottom: 8, display: "flex", alignItems: "center", gap: 6 }}>
+        <Repeat size={15} aria-hidden="true" /> Ripeti
+      </SectionTitle>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 260px), 1fr))", gap: 8 }}>
+        {dishes.map((d) => {
+          const line = draft.find((l) => isSameOrder(l, d.item.id, d.notes));
+          const what = `${d.item.name}${d.notes ? `, ${d.notes}` : ""}`;
+          return (
+            <div key={d.key} style={{
+              display: "flex", alignItems: "stretch", minWidth: 0, minHeight: 54, borderRadius: 14, overflow: "hidden",
+              border: `1.5px solid ${line ? t.primary : t.line}`, background: line ? `${t.primary}14` : t.card,
+            }}>
+              <button type="button" onClick={() => onAdd(d)} aria-label={`Ripeti ${what}`} className="mdp-btn" style={{
+                flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", border: "none", background: "none",
+                color: t.ink, textAlign: "left", cursor: "pointer", fontFamily: FONT, WebkitTapHighlightColor: "transparent",
+              }}>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  {/* Never cut: the size (0,5L, media/piccola) is at the end of the name. */}
+                  <span style={{ display: "block", fontSize: 16, fontWeight: 600, lineHeight: 1.2, overflowWrap: "anywhere" }}>{d.item.name}</span>
+                  {d.notes && <span style={{ display: "block", fontSize: 13, color: STATUS.waiting, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{d.notes}</span>}
+                </span>
+                {line && <span style={{ fontSize: 16, fontWeight: 800, color: t.primary, whiteSpace: "nowrap" }}>+{line.quantity}</span>}
+              </button>
+              {line && (
+                <button type="button" onClick={() => onRemoveOne(line)} aria-label={`Togli uno da Ripeti: ${what}`} className="mdp-btn" style={{
+                  width: TOUCH, flexShrink: 0, border: "none", borderLeft: `1px solid ${t.line}`, background: "none", color: t.primary, cursor: "pointer",
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                }}><Minus size={20} strokeWidth={2.6} /></button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 

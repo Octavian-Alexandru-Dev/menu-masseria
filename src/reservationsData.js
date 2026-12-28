@@ -5,10 +5,13 @@
 // screens — all lazy-loaded), never by the public site.
 import {
   collection, doc, addDoc, updateDoc, deleteDoc, getDocs, onSnapshot, query, where,
-  orderBy, serverTimestamp, Timestamp,
+  orderBy, runTransaction, serverTimestamp, Timestamp,
 } from "firebase/firestore";
 import { db } from "./firebase-db";
-import { openOrder } from "./orders";
+import { ORDERS_COLLECTION } from "./orders";
+import { buildOpenOrder } from "./core/openOrder.js";
+import { tableFields, tablesOf } from "./core/tables.js";
+import { SeatingError } from "./seatingData";
 import { buildReservation, dateKey, isBooked } from "./core/reservations.js";
 
 // Logica pura (date, coperti, stato, forma del documento): in
@@ -62,24 +65,29 @@ export async function deleteReservation(id) {
   return deleteDoc(reservationRef(id));
 }
 
-// "Start": reuses orders.js's openOrder() with the data already on the
-// reservation (table/covers/notes), so the waiter doesn't have to retype
-// anything, then links the newly opened order to the reservation.
-export async function startReservation(reservation, { waiterUid, waiterName, coperto, tableNumber }) {
-  const orderDocRef = await openOrder({
-    tableNumber: tableNumber ?? reservation.tableNumber,
-    tableName: reservation.name,
-    adults: reservation.covers?.adults,
-    children: reservation.covers?.children,
-    notes: reservation.notes,
-    waiterUid,
-    waiterName,
-    coperto,
+// "Avvia": opens the table's order with the data already on the reservation
+// (tables, covers, notes) and links the two, in one transaction: pressed on two
+// devices at once, the second gets the order the first one opened instead of a
+// duplicate. tables: only when they differ from the reservation's.
+export async function startReservation(reservation, { waiterUid, waiterName, coperto, tables }) {
+  const orderDocRef = doc(collection(db, ORDERS_COLLECTION));
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(reservationRef(reservation.id));
+    const current = snap.exists() ? snap.data() : null;
+    if (current?.status === "started" && current.orderId) return { id: current.orderId };
+    if (!isBooked(current)) throw new SeatingError("La prenotazione nel frattempo è stata annullata o eliminata.");
+    const seated = tables?.length ? tables : tablesOf(current);
+    tx.set(orderDocRef, buildOpenOrder({
+      tables: seated,
+      tableName: current.name,
+      adults: current.covers?.adults,
+      children: current.covers?.children,
+      notes: current.notes,
+      waiterUid, waiterName, coperto,
+    }, serverTimestamp()));
+    tx.update(snap.ref, { ...tableFields(seated), status: "started", orderId: orderDocRef.id, startedAt: serverTimestamp() });
+    return { id: orderDocRef.id };
   });
-  await updateDoc(reservationRef(reservation.id), {
-    status: "started", orderId: orderDocRef.id, startedAt: serverTimestamp(),
-  });
-  return orderDocRef;
 }
 
 /* ============================== READS ============================== */

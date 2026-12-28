@@ -159,6 +159,12 @@ export const menuEdits = {
     return mapCategory(menu, catId, (c) => ({ ...c, items: c.items.map((it) => ({ ...it, kitchenTicket: value })) }));
   },
 
+  // "Ripetibile" for every dish of a category at once (orderingOptions.js).
+  setCategoryRepeatable: (catId, value) => (menu) => {
+    requireCategory(menu, catId);
+    return mapCategory(menu, catId, (c) => ({ ...c, items: c.items.map((it) => ({ ...it, repeatable: value })) }));
+  },
+
   removeCategory: (catId) => (menu) => {
     requireCategory(menu, catId);
     return withTranslations(

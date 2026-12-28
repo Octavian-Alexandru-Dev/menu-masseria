@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { TEST_WAITER, TEST_ADMIN, TEST_KITCHEN } from "./test-env";
 import { staffLogin } from "./helpers/staffLogin";
 import { installDesktopBridgeMock } from "./helpers/desktopBridge";
+import { updateFailure, updatesItself } from "../src/clientUpdate.js";
 
 // Comodità della cassa nel client Windows (docs/stampa-scontrini.md): menu
 // "Cassa" (rotella delle impostazioni con lo stato della stampante: tastiera
@@ -138,6 +139,32 @@ test("errore di aggiornamento del programma: avviso chiudibile, riprova da solo"
   await expect(banner).toContainText("ERR_INTERNET_DISCONNECTED");
   await banner.getByRole("button", { name: "Chiudi avviso" }).click();
   await expect(banner).toHaveCount(0);
+});
+
+test("programma troppo vecchio per aggiornarsi da solo: si dice cosa fare, con il download, senza la risposta del server", async ({ page }) => {
+  await installDesktopBridgeMock(page, { version: "1.4.0" });
+  await page.goto("/cameriere");
+  await staffLogin(page, TEST_ADMIN);
+  await expect(page.getByRole("button", { name: /apri menu cassa/i })).toBeVisible({ timeout: 10_000 });
+  const banner = page.getByRole("status", { name: "Aggiornamenti" });
+  const fail = (cookie) => page.evaluate((c) => globalThis.__fireClientUpdate({ status: "error", error: `404 "method: GET url: https://github.com/x/releases.atom\\n\\r _gh_sess=${c}` }), cookie);
+  await fail("uno");
+  await expect(banner).toContainText("versione vecchia del programma (1.4.0)");
+  await expect(banner).not.toContainText("404");
+  const link = banner.getByRole("link", { name: "Scarica" });
+  await expect(link).toHaveAttribute("href", /^https:.*\/download\/cassa\/$/);
+  expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(48);
+  await banner.getByRole("button", { name: "Chiudi avviso" }).click();
+  await expect(banner).toHaveCount(0);
+  await fail("due"); // il controllo dopo, stesso problema: non torna a disturbare
+  await expect(banner).toHaveCount(0);
+});
+
+test("da quale versione il programma si aggiorna da solo; un errore lungo si accorcia", () => {
+  expect(["1.0.0", "1.4.0", "1.5.0", "1.5.1", "1.10.0", "2.0.0", "test"].map(updatesItself)).toEqual([false, false, false, true, true, true, true]);
+  const f = updateFailure("1.5.1", `504 ${"x".repeat(500)}`);
+  expect(f.detail.length).toBeLessThan(100);
+  expect(f.download).toBeUndefined();
 });
 
 test("dopo il riavvio con una nuova versione del programma il banner conferma l'aggiornamento", async ({ page }) => {

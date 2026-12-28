@@ -77,6 +77,7 @@ const DEMO_MENU = {
       id: "cat-antipasti",
       name: "Antipasti",
       subtitle: "",
+      quickNotes: "Senza glutine, Senza lattosio, Da dividere",
       visible: true,
       items: [
         { id: "item-bruschetta", name: "Bruschetta", price: "6,00", tag: "", description: "Pomodoro e basilico", visible: true, staffOnly: false },
@@ -116,8 +117,8 @@ const DEMO_MENU = {
       // (kitchenTicket: false, vedi src/kitchenTicket.js). Le altre voci non
       // hanno il campo = stampate, come i menù salvati prima del flag.
       items: [
-        { id: "item-acqua", name: "Acqua naturale", price: "2,00", tag: "", description: "0,75L", searchTags: "Bibita", visible: true, staffOnly: false, kitchenTicket: false },
-        { id: "item-vino-casa", name: "Vino della casa", price: "12,00", tag: "", description: "Rosso o bianco, la caraffa", searchTags: "Bibita, Alcolico", visible: true, staffOnly: false, kitchenTicket: false },
+        { id: "item-acqua", name: "Acqua naturale", price: "2,00", tag: "", description: "0,75L", searchTags: "Bibita", repeatable: true, visible: true, staffOnly: false, kitchenTicket: false },
+        { id: "item-vino-casa", name: "Vino della casa", price: "12,00", tag: "", description: "Rosso o bianco, la caraffa", searchTags: "Bibita, Alcolico", quickNotes: "Rosso / Bianco", repeatable: true, visible: true, staffOnly: false, kitchenTicket: false },
       ],
     },
   ],

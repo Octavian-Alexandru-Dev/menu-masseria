@@ -30,7 +30,7 @@
 import React, { useState, useEffect, useRef, Suspense, lazy } from "react";
 import {
   Plus, Users, Clock, Utensils, CalendarDays, History, LayoutGrid, BookOpen, BarChart3,
-  Send, Lock, Printer, LogOut,
+  Send, Lock, Printer, LogOut, Map as MapIcon,
 } from "lucide-react";
 import {
   THEMES, GlobalStyle, Logo, formatCentsAsPrice, tableIdentity, currentShiftLabel, BackButton,
@@ -40,12 +40,17 @@ import { coversLabel } from "./reservationsData";
 import { confirmAction } from "./confirmDialog";
 import { staffLogout, logoutHiddenAtTill } from "./staff-shared";
 import { formatTime, elapsedLabel, SyncBadge, useSalaData, useOrderDraft, tableStatus } from "./sala-shared";
-import { LineEditor, CoversControl, DishTile, TicketLine, ReservationCard } from "./OrderUi";
+import { chosenTables, openOrderAt, tablesOf, tablesText } from "./core/tables";
+import { bookedAt, bookedText, needsTableChoice, occupiedText } from "./core/seating";
+import { useFloorPlan } from "./useFloor";
+import FloorScreen from "./FloorScreen";
+import { orderableDish } from "./repeatOrder";
+import { LineEditor, CoversControl, DishTile, RepeatRow, TicketLine, ReservationCard } from "./OrderUi";
 import { StaffNotesBoard, StaffNotesStrip, useStaffNotes } from "./StaffNotes";
 import { pendingDishes, pendingLabel } from "./orderDrafts";
 import { usePrintJob } from "./usePrintJob";
 import {
-  TOUCH, FONT, STATUS, SIDE_PANEL_WIDTH, TillButton, Stepper, Keypad, SidePanel, SectionTitle, StatusPill, PrintStatusLine, CategoryGrid,
+  TOUCH, FONT, STATUS, SIDE_PANEL_WIDTH, TillButton, Stepper, Keypad, SidePanel, SectionTitle, StatusPill, PrintStatusLine, CategoryGrid, Notice,
 } from "./TillUi";
 import { isAdminRole } from "./staffData";
 import { useTillLock, TillLockScreen } from "./TillLock";
@@ -156,10 +161,10 @@ function TableTile({ t, order, kitchenProblems, onOpen }) {
     >
       <span aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 8, background: status.color }} />
       <span style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
-        <span style={{ fontSize: 15, color: t.inkSoft, fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.6 }}>Tavolo</span>
+        <span style={{ fontSize: 15, color: t.inkSoft, fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.6 }}>{tablesOf(order).length > 1 ? "Tavoli" : "Tavolo"}</span>
         {order._hasPendingWrites && <SyncBadge t={t} hasPendingWrites />}
       </span>
-      <span style={{ fontSize: 44, fontWeight: 700, lineHeight: 1.05 }}>{order.tableNumber}</span>
+      <span style={{ fontSize: tablesOf(order).length > 1 ? 30 : 44, fontWeight: 700, lineHeight: 1.05 }}>{tablesText(tablesOf(order))}</span>
       {order.tableName && (
         <span style={{ fontSize: 16, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{order.tableName}</span>
       )}
@@ -174,11 +179,13 @@ function TableTile({ t, order, kitchenProblems, onOpen }) {
   );
 }
 
-function FloorView({ t, notes, session, orders, kitchenProblemsByOrder, todaysReservations, onNew, onOpen, onOpenReservation, onAvvia }) {
+function FloorView({ t, notes, session, orders, kitchenProblemsByOrder, todaysReservations, onNew, onOpen, onOpenReservation, onAvvia, onMap = null, startError = "" }) {
   const sorted = [...orders].sort((a, b) => (a.tableNumber || 0) - (b.tableNumber || 0));
   return (
     <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
       <div style={{ flex: 1, minWidth: 0, overflowY: "auto", padding: "18px 20px 96px" }}>
+        {onMap && <TillButton t={t} icon={MapIcon} onClick={onMap} style={{ marginBottom: 14 }}>Vedi la piantina</TillButton>}
+        {startError && <div style={{ marginBottom: 14 }}><Notice notice={{ tone: "error", text: startError }} /></div>}
         <StaffNotesBoard t={t} notes={notes} session={session} />
         <div data-testid="till-floor-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: 14 }}>
           <button type="button" onClick={onNew} className="mdp-btn" style={{
@@ -211,14 +218,16 @@ function FloorView({ t, notes, session, orders, kitchenProblemsByOrder, todaysRe
 // Opening a table: table number from the on-screen keypad, covers with
 // steppers, optional name/notes. With `reservation`: starting a booked
 // table (only the number is asked).
-function NewTableDialog({ t, openOrders, onCancel, onCreate, onGoTo, busy, reservation }) {
-  const [digits, setDigits] = useState(reservation?.tableNumber ? String(reservation.tableNumber) : "");
+function NewTableDialog({ t, openOrders, reservations = [], onCancel, onCreate, onGoTo, busy, reservation, initialTable = null, error }) {
+  const [digits, setDigits] = useState(String(reservation?.tableNumber || initialTable || ""));
   const [adults, setAdults] = useState(0);
   const [children, setChildren] = useState(0);
   const [tableName, setTableName] = useState("");
   const [notes, setNotes] = useState("");
   const number = parseInt(digits, 10) || 0;
-  const alreadyOpen = number ? openOrders.find((o) => o.tableNumber === number) : null;
+  const tables = chosenTables(number, reservation);
+  const alreadyOpen = openOrderAt(openOrders, tables);
+  const booked = bookedAt(reservations, tables, reservation?.id);
 
   const press = (k) => {
     if (k === "C") setDigits("");
@@ -274,17 +283,19 @@ function NewTableDialog({ t, openOrders, onCancel, onCreate, onGoTo, busy, reser
 
         {alreadyOpen && (
           <div role="alert" style={{ marginTop: 16, padding: "10px 14px", borderRadius: 12, background: "#fff4e0", color: "#7a4a00", fontSize: 16, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-            <span>Il tavolo {number} è già aperto.</span>
+            <span>{occupiedText(alreadyOpen, tables)}</span>
             <button type="button" onClick={() => onGoTo(alreadyOpen.id)} className="mdp-btn" style={{
               minHeight: TOUCH, padding: "0 16px", borderRadius: 10, border: "none", background: "#7a4a00", color: "#fff", fontSize: 15, fontWeight: 700, cursor: "pointer",
-            }}>Vai al tavolo {number}</button>
+            }}>Vai al tavolo {alreadyOpen.tableNumber}</button>
           </div>
         )}
+        {!alreadyOpen && booked && <div role="status" style={{ marginTop: 16, fontSize: 16, fontWeight: 600, color: STATUS.waiting }}>{bookedText(booked)}</div>}
+        {error && <div style={{ marginTop: 16 }}><Notice notice={{ tone: "error", text: error }} /></div>}
 
         <div style={{ display: "flex", gap: 12, marginTop: 20 }}>
           <TillButton t={t} size={60} onClick={onCancel} style={{ flex: 1 }}>Annulla</TillButton>
-          <TillButton t={t} variant="primary" size={60} disabled={!number || busy} style={{ flex: 2 }}
-            onClick={() => onCreate({ tableNumber: number, tableName: tableName.trim(), adults, children, notes })}>
+          <TillButton t={t} variant="primary" size={60} disabled={!number || busy || Boolean(alreadyOpen)} style={{ flex: 2 }}
+            onClick={() => onCreate({ tableNumber: number, tables, tableName: tableName.trim(), adults, children, notes })}>
             {busy ? "Apertura…" : reservation ? "Apri comanda" : number ? `Apri tavolo ${number}` : "Apri tavolo"}
           </TillButton>
         </div>
@@ -468,6 +479,7 @@ function OrderView({ t, menu, menuCosts, order, senderName, notes, onBack }) {
             and the dishes must stay reachable at any size and zoom. */}
         <div ref={menuScrollRef} data-testid="till-menu-scroll" style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "12px 20px 96px" }}>
           <StaffNotesStrip notes={notes} style={{ marginBottom: 12 }} />
+          <RepeatRow t={t} dishes={d.repeatRow} draft={d.draft} onAdd={d.repeat} onRemoveOne={d.takeBackOne} style={{ marginBottom: 14 }} />
           <CategoryGrid t={t} label="Categorie del menù" minWidth={150} categories={categoryCards}
             activeId={activeTab} onSelect={setCategoryId} />
           <div ref={dishGridRef} aria-label="Piatti" role="group" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 12, marginTop: 14 }}>
@@ -480,8 +492,10 @@ function OrderView({ t, menu, menuCosts, order, senderName, notes, onBack }) {
       </section>
 
       {editingLine
-        ? <LineEditor key={editingLine.lineId} t={t} line={editingLine} sent={editing.sent} locked={editing.sent && locked}
-            onSave={saveLine} onRemove={removeLine} onClose={() => setEditing(null)} />
+        ? <LineEditor key={editingLine.lineId} t={t} menu={menu} line={editingLine} sent={editing.sent} locked={editing.sent && locked}
+            onSave={saveLine} onRemove={removeLine}
+            onRepeat={editing.sent && orderableDish(editingLine, menu) ? () => { d.repeat({ ...orderableDish(editingLine, menu), notes: editingLine.notes }); setEditing(null); } : null}
+            onClose={() => setEditing(null)} />
         : ticket}
     </div>
   );
@@ -497,6 +511,7 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
   const sala = useSalaData({ menu, session });
   const notes = useStaffNotes();
   const tillLock = useTillLock();
+  const { plan, view: floorView, setView: setFloorView } = useFloorPlan();
   const withAdmin = Boolean(admin);
   const [tab, setTab] = useState(() => (!withAdmin && (initialTab === "menu" || initialTab === "stats") ? "floor" : initialTab)); // floor | reservations | history | menu | stats
   const [openOrderId, setOpenOrderId] = useState(null);
@@ -511,16 +526,16 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
   const create = async (fields) => {
     setBusy(true);
     const newId = dialog?.reservation
-      ? await sala.startFromReservation(dialog.reservation, fields.tableNumber)
+      ? await sala.startFromReservation(dialog.reservation, fields.tables)
       : await sala.createTable(fields);
     setBusy(false);
     if (newId) { setDialog(null); goToOrder(newId); }
   };
 
   const onAvvia = async (reservation) => {
-    if (!reservation.tableNumber) { setDialog({ reservation }); return; }
+    if (needsTableChoice(reservation, sala.orders)) { setDialog({ reservation }); return; }
     setBusy(true);
-    const newId = await sala.startFromReservation(reservation, reservation.tableNumber);
+    const newId = await sala.startFromReservation(reservation);
     setBusy(false);
     if (newId) goToOrder(newId);
   };
@@ -561,11 +576,11 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
 
       {tab === "reservations" && (
         <Suspense fallback={loading}>
-          <TillReservations t={t} session={session} initialReservation={reservationToOpen} onAvvia={onAvvia} onGoToTable={goToOrder} />
+          <TillReservations t={t} menu={menu} session={session} initialReservation={reservationToOpen} onAvvia={onAvvia} onGoToTable={goToOrder} />
         </Suspense>
       )}
 
-      {tab === "floor" && !sala.ordersReady && (
+      {tab === "floor" && (!sala.ordersReady || plan === undefined) && (
         <div style={{ padding: 40, color: t.inkSoft, fontSize: 18, fontFamily: FONT }}>Caricamento tavoli…</div>
       )}
 
@@ -580,8 +595,15 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
         </div>
       )}
 
-      {tab === "floor" && sala.ordersReady && !openOrderId && (
+      {tab === "floor" && sala.ordersReady && !openOrderId && plan && floorView === "map" && (
+        <FloorScreen t={t} menu={menu} session={session} sala={sala} plan={plan} notes={notes}
+          onList={() => setFloorView("list")} onNew={(tableNumber) => setDialog({ tableNumber })}
+          onOpenOrder={setOpenOrderId} onOpenReservation={openReservation} onAvvia={onAvvia} />
+      )}
+
+      {tab === "floor" && sala.ordersReady && !openOrderId && (plan === null || (plan && floorView === "list")) && (
         <FloorView
+          onMap={plan ? () => setFloorView("map") : null} startError={sala.startError}
           t={t} notes={notes} session={session} orders={sala.orders} kitchenProblemsByOrder={sala.kitchenProblemsByOrder} todaysReservations={sala.todaysReservations}
           onNew={() => setDialog({})} onOpen={setOpenOrderId} onOpenReservation={openReservation} onAvvia={onAvvia}
         />
@@ -589,7 +611,7 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
 
       {dialog && (
         <NewTableDialog
-          t={t} openOrders={sala.orders} reservation={dialog.reservation} busy={busy}
+          t={t} openOrders={sala.orders} reservations={sala.todaysReservations} reservation={dialog.reservation} initialTable={dialog.tableNumber} busy={busy} error={sala.startError}
           onCancel={() => setDialog(null)} onCreate={create}
           onGoTo={(orderId) => { setDialog(null); goToOrder(orderId); }}
         />

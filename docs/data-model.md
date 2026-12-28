@@ -20,15 +20,22 @@ by `MenuApp.jsx`.
 | `theme` | string | One of the keys in `THEMES` (`src/shared.jsx`): `rustica`, `ciro`, `uliveto`, `minimal`, `bianco_terracotta`, `bianco_oliva`, `bianco_vino` (the last three: pure white background, card and photo frame, for dish photos without transparency). |
 | `searchEnabled` | boolean | Missing/`true` = the dish search bar is shown; introduced after launch, so absence means "on". |
 | `coperto` | `{ adults: string, children: string }` | Per-person cover charge, Italian-format price strings (e.g. `"2,50"`). |
+| `quickDiscounts` | number[] | Percentages offered in the line editor; missing = `[10, 20, 50]` (`src/core/orderingOptions.js`). |
+| `reservationSlots` | `{ lunch: { from, to }, dinner: { from, to }, stepMinutes }` | Times offered when booking (`"12:30"`; empty = no service); missing = defaults in `orderingOptions.js`. |
+| `preparations` | `{ id, name, adults, children, every }[]` | What the kitchen prepares per guest, totalled in the prospetto: `adults`/`children` pieces every `every` people, rounded up per party (`src/core/prospetto.js`). Missing = none. |
 | `categories` | array of Category (below) | Order in the array is display order. |
 | `translations` | `{ [langCode]: Translation }` | `langCode` ∈ `en, es, de, fr` (see `LANGUAGES` in `shared.jsx`); no `it` key, Italian is the source data above. |
 | `reviewLinks` | `{ google?: LinkEntry, tripadvisor?: LinkEntry }` | |
 | `socialLinks` | `{ instagram?: LinkEntry, facebook?: LinkEntry, shop?: LinkEntry }` | |
 
-**Category**: `{ id: string, name: string, subtitle: string, visible: boolean, items: Item[] }`
+**Category**: `{ id: string, name: string, subtitle: string, visible: boolean, quickNotes?: string, items: Item[] }`
 
-**Item**: `{ id: string, name: string, price: string, description: string, tag?: string, image?: string, searchTags?: string, visible: boolean, staffOnly: boolean, kitchenTicket?: boolean }`
-— `price` is an Italian-format string (`"12,50"`) or a free-text value like
+**Item**: `{ id: string, name: string, price: string, description: string, tag?: string, image?: string, searchTags?: string, quickNotes?: string, visible: boolean, staffOnly: boolean, kitchenTicket?: boolean, repeatable?: boolean }`
+— `repeatable`: shown in "Ripeti" once sent; missing = `false`.
+— `quickNotes` (category and item): the waiter's quick notes for the line
+editor, comma-separated, `/` between alternatives (`"Al sangue / Ben cotta,
+Senza glutine"`, see `src/quickNotes.js`).
+`price` is an Italian-format string (`"12,50"`) or a free-text value like
 `"SU RICHIESTA"` (rendered specially, see `renderPrice` in `ClientView.jsx`).
 `staffOnly` items are never shown on the public menu but are orderable from
 Waiter's "Fuori menù" section. `kitchenTicket` ("In comanda"): whether the
@@ -206,11 +213,31 @@ them; nobody else can read them.
 Notes expired for more than 7 days are deleted by the first device that
 opens the staff area.
 
+## `config/floorPlan` and `floorDays/{YYYY-MM-DD}`
+
+The dining room, in centimetres (`src/core/floorPlan.js`, rules of behaviour in
+`docs/sala-piantina.md`). They only say **where tables are**, never who sits
+there.
+
+- `config/floorPlan` (staff read, admin write): `{ width, height, walls: [{x,y}],
+  zones: [{name, to}], readFrom: "bottom"|"top", tables, furniture }`. Table:
+  `{ number, x, y, w, h, seats, max, sides }`,
+  `sides` = two letters for the two long sides (`b` bench, `c` chairs, `-`
+  none). Furniture: `{ id, kind, name, x, y, w, h }`, `kind` in
+  `FURNITURE_KINDS`. Missing document = no floor plan, only the table list.
+- `floorDays/{day}` (all staff): `{ tables: { [number]: { x, y, w, h, sides } },
+  updatedAt, updatedBy }`, only the tables
+  moved that day, merged one by one. No document = standard room.
+
 ## `orders/{orderId}`
 
 One document per table order. See `docs/comande-camerieri.md` §4.2 for the
 full field list and lifecycle (open → closed/auto_closed, the receipt
 sub-object, the 24h auto-close). Key points not to duplicate here:
+- `tables`: every table of a joined group, `tableNumber` = the first one. Missing
+  or not containing `tableNumber` (older documents and app versions) = just
+  `tableNumber` (`tablesOf` in `src/core/tables.js`). Same on reservations,
+  where both are empty until a table is assigned.
 - `items[]` lines are a point-in-time snapshot of name/price/category/cost
   at send time — renaming a dish or changing its price later never changes
   historical orders or stats.
@@ -254,7 +281,10 @@ Print queue for the thermal printer at the till — see
   order lines it prints (`sendOrderLinesWithKitchenTicket`), so the two
   can't come apart.
 
-Both carry `orderId`. `status`: `pending` →
+- `"prospetto"`: the kitchen summary of a service; `payload` from
+  `buildProspettoPayload` (`src/core/prospetto.js`), `orderId: null`.
+
+They all carry `orderId`. `status`: `pending` →
 `printing` (claimed by a till client in a transaction, `claimedBy`) →
 `printed` | `error` (`error` holds a readable message); `pending` jobs older
 than 10 minutes become `expired` instead of printing. A retry puts the same

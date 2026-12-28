@@ -18,6 +18,37 @@ test("menù pubblico: con l'archivio del browser bloccato si carica lo stesso", 
   expect(await flag(page)).not.toBeNull();
 });
 
+test("menù pubblico: con il solo archivio di Firestore bloccato da un'altra scheda si carica lo stesso", async ({ page, context }) => {
+  // Una transazione che non finisce mai: gli altri archivi rispondono, quello di Firestore no.
+  await page.goto("/");
+  await expect(page.getByRole("navigation")).toBeVisible();
+  await page.goto("/logo.jpg");
+  await page.evaluate(async () => {
+    const { indexedDB } = globalThis;
+    const name = (await indexedDB.databases()).map((d) => d.name).find((n) => n.startsWith("firestore/"));
+    const db = await new Promise((resolve) => { const q = indexedDB.open(name); q.onsuccess = () => resolve(q.result); });
+    const stores = [...db.objectStoreNames];
+    const store = db.transaction(stores, "readwrite").objectStore(stores[0]);
+    const keepBusy = () => { store.count().onsuccess = keepBusy; };
+    keepBusy();
+  });
+  const other = await context.newPage();
+  await other.goto("/");
+  await expect(other.getByRole("navigation")).toBeVisible({ timeout: 15_000 });
+  expect(await flag(other)).not.toBeNull();
+});
+
+test("menù pubblico: server irraggiungibile e niente in memoria → messaggio con «Ricarica pagina»; se torna, il menù compare da solo", async ({ page }) => {
+  test.setTimeout(90_000);
+  const server = /google\.firestore/;
+  await page.route(server, (route) => route.abort());
+  await page.goto("/");
+  await expect(page.getByRole("status")).toContainText("Connessione lenta", { timeout: 25_000 });
+  await expect(page.getByRole("button", { name: "Ricarica pagina" })).toBeVisible();
+  await page.unroute(server);
+  await expect(page.getByRole("navigation")).toBeVisible({ timeout: 45_000 });
+});
+
 test("in un browser sano l'archivio si usa e la pagina non si ricarica", async ({ page }) => {
   let loads = 0;
   page.on("load", () => { loads += 1; });
@@ -30,6 +61,16 @@ test("in un browser sano l'archivio si usa e la pagina non si ricarica", async (
 
 test.describe("area staff dal telefono", () => {
   test.use(PHONE);
+  test("con molti cookie di altri progetti su localhost si accede e si vedono i tavoli", async ({ page, context }) => {
+    // Oltre gli 8 KB l'emulatore risponde senza l'intestazione CORS (src/firebase-db.js).
+    await context.addCookies([1, 2, 3, 4].map((n) => (
+      { name: `altro-progetto-${n}`, value: "a".repeat(3000), domain: "localhost", path: "/" })));
+    await page.goto("/?area=staff");
+    await staffLogin(page, TEST_WAITER);
+    await expect(page.getByRole("button", { name: /nuovo tavolo/i })).toBeVisible({ timeout: 15_000 });
+    expect(await flag(page)).toBeNull();
+  });
+
   test("con l'archivio bloccato si accede, si vedono i tavoli e l'accesso resta dopo un ricaricamento", async ({ page }) => {
     test.setTimeout(60_000);
     await hangIndexedDB(page);

@@ -22,7 +22,7 @@ import { confirmAction } from "./confirmDialog";
 import UpdateBanner from "./UpdateBanner";
 import { useStaffSession, tillLogout } from "./staff-shared";
 import { getDesktopBridge } from "./desktop";
-import { buildReceipt, buildKitchenTicket, buildHaccpStatusTicket, grayToMonoBitmap, LOGO_WIDTH_DOTS } from "./escpos";
+import { buildReceipt, buildKitchenTicket, buildHaccpStatusTicket, buildProspettoTicket, grayToMonoBitmap, LOGO_WIDTH_DOTS } from "./escpos";
 import {
   subscribePendingPrintJobs, claimPrintJob, finishPrintJob, expirePrintJob,
   isPrintJobExpired, purgeOldPrintJobs, enqueueHaccpStatusPrint,
@@ -114,6 +114,13 @@ export function loadReceiptLogo() {
   return logoPromise;
 }
 
+// Payload → bytes, per tipo di stampa (l'HACCP non ha payload: haccpTicketBytes).
+const BYTES_BY_TYPE = {
+  receipt: async (payload) => buildReceipt(payload, { logo: await loadReceiptLogo() }),
+  kitchen: buildKitchenTicket,
+  prospetto: buildProspettoTicket,
+};
+
 function usePrintStation(bridge, active) {
   const [state, setState] = useState({ phase: "idle", lastError: null, printedCount: 0 });
   const inFlight = useRef(new Set());
@@ -153,11 +160,7 @@ function usePrintStation(bridge, active) {
         }
       }
       try {
-        const bytes = job.type === "kitchen"
-          ? buildKitchenTicket(job.payload)
-          : job.type === "haccp"
-            ? haccpBytes
-            : buildReceipt(job.payload, { logo: await loadReceiptLogo() });
+        const bytes = haccpBytes || await (BYTES_BY_TYPE[job.type] || BYTES_BY_TYPE.receipt)(job.payload);
         await bridge.printRaw(bytes);
         await finishPrintJob(job.id, null);
         setState((s) => ({ phase: "idle", lastError: null, printedCount: s.printedCount + 1 }));

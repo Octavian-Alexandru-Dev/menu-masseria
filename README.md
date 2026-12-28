@@ -258,7 +258,7 @@ project required:
 ```bash
 npm install
 docker compose -f docker-compose.emulator.yml up -d --wait   # Firestore + Auth emulator, pre-seeded
-npm run dev:local
+npm run dev
 ```
 
 Open the URL printed in the console. Staff accounts available in the
@@ -274,7 +274,7 @@ emulator (fixed, non-sensitive credentials — valid only locally, seeded by
 
 ## Developing against the real Firebase project
 
-To run `npm run dev` (not the emulator) you need a `.env` file with the
+To run `npm run dev:prod` (the real project, not the emulator) you need a `.env` file with the
 Firebase and Cloudinary config — see `GUIDA.md` for how to get these
 values from the Firebase console. If you have access to the
 `Menu-masseria` Bitwarden Secrets Manager project (see
@@ -285,8 +285,8 @@ instead of copying `.env.example` by hand.
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Start the dev server against the Firebase project configured in `.env`. |
-| `npm run dev:local` | Start the local Firebase emulator (Docker) + dev server, no `.env` needed. |
+| `npm run dev:prod` | Start the dev server against the **real** Firebase project configured in `.env`: everything saved is real (a red banner says so). |
+| `npm run dev` (= `dev:local`) | Start the local Firebase emulator (Docker) + dev server, no `.env` needed. |
 | `npm run build` | Production build (`vite build`) into `dist/`. |
 | `npm run lint` | ESLint (see `eslint.config.js`). |
 | `npm run test:e2e` | Full Playwright suite — self-contained, starts/seeds/tears down the emulator automatically. Requires Docker. |

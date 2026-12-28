@@ -16,6 +16,8 @@
 // good, to keep the calendar tidy: swipe its row to the left, or "Elimina"
 // in its detail (enforced by firestore.rules too).
 import React, { useState, useEffect } from "react";
+import { reservationSlots } from "./core/orderingOptions";
+import { tableFields, tablesLabel, tablesOf, tablesText } from "./core/tables";
 import { ChevronLeft, ChevronRight, Plus, Check, X, Play, Pencil, Phone, Users, CalendarDays, Trash2 } from "lucide-react";
 import {
   subscribeReservationsForRange, subscribeReservationsForDate, dateKey, coversLabel, autoFlagNoShows, isBooked,
@@ -26,15 +28,12 @@ import { confirmAction } from "./confirmDialog";
 import { BackButton } from "./shared";
 import { FONT, STATUS, TOUCH, SIDE_PANEL_WIDTH, TillButton, Stepper, SidePanel, SectionTitle, StatusPill, SwipeAction, useCompactLayout } from "./TillUi";
 import { isAdminRole } from "./staffData";
+import { shiftDay } from "./core/service";
 
 const MONTH_LABEL = new Intl.DateTimeFormat("it-IT", { month: "long", year: "numeric" });
 const WEEKDAY_LABEL = new Intl.DateTimeFormat("it-IT", { weekday: "short" });
 const DAY_LABEL = new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long" });
 const CELL_DATE_LABEL = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "long", year: "numeric" });
-
-// Same slots as the public booking form (landing_page/index.html).
-const LUNCH_SLOTS = ["12:30", "12:45", "13:00", "13:15", "13:30", "13:45", "14:00", "14:15", "14:30"];
-const DINNER_SLOTS = ["20:00", "20:15", "20:30", "20:45", "21:00", "21:15", "21:30", "21:45", "22:00", "22:15", "22:30"];
 
 const BOOKED = { label: "Prenotata", color: STATUS.ok };
 const STATUS_INFO = {
@@ -50,11 +49,6 @@ const isActive = isBooked;
 
 function parseKey(key) {
   return new Date(`${key}T00:00:00`);
-}
-function shiftDay(key, delta) {
-  const d = parseKey(key);
-  d.setDate(d.getDate() + delta);
-  return dateKey(d);
 }
 function monthStart(d) {
   return new Date(d.getFullYear(), d.getMonth(), 1);
@@ -117,6 +111,7 @@ function Calendar({ t, month, onMonth, selected, onSelect, counts, compact = fal
 /* ---------------------------------- form ---------------------------------- */
 
 function SlotGrid({ t, title, slots, value, onPick }) {
+  if (slots.length === 0) return null;
   return (
     <div>
       <SectionTitle t={t} style={{ margin: "4px 0 6px" }}>{title}</SectionTitle>
@@ -135,7 +130,7 @@ function SlotGrid({ t, title, slots, value, onPick }) {
   );
 }
 
-function ReservationForm({ t, initial, defaultDate, busy, onCancel, onSave, sheet = false }) {
+function ReservationForm({ t, menu, initial, defaultDate, busy, onCancel, onSave, sheet = false }) {
   const isEdit = Boolean(initial);
   const [date, setDate] = useState(initial?.date || defaultDate);
   const [time, setTime] = useState(initial?.time || "");
@@ -148,9 +143,12 @@ function ReservationForm({ t, initial, defaultDate, busy, onCancel, onSave, shee
   const valid = name.trim() && date;
   const fields = () => ({
     date, time, name: name.trim(), phone: phone.trim(), notes,
-    covers: { adults, children }, tableNumber: tableNumber || null,
+    covers: { adults, children },
+    // I tavoli si riscrivono solo se il numero è cambiato: quelli uniti dalla piantina restano.
+    ...(!isEdit || (initial.tableNumber || 0) !== tableNumber ? tableFields([tableNumber]) : null),
   });
-  const extraSlot = time && !LUNCH_SLOTS.includes(time) && !DINNER_SLOTS.includes(time) ? [time] : [];
+  const slots = reservationSlots(menu); // Impostazioni > Ordini e prenotazioni
+  const extraSlot = time && !slots.lunch.includes(time) && !slots.dinner.includes(time) ? [time] : [];
   const input = {
     width: "100%", minHeight: 52, padding: "0 14px", borderRadius: 12, border: `1.5px solid ${t.line}`,
     background: t.bg, color: t.ink, fontSize: 17, fontFamily: FONT, boxSizing: "border-box", marginTop: 6,
@@ -193,8 +191,8 @@ function ReservationForm({ t, initial, defaultDate, busy, onCancel, onSave, shee
         </div>
         <div>
           <span style={label}>Orario</span>
-          <SlotGrid t={t} title="Pranzo" slots={[...LUNCH_SLOTS, ...extraSlot]} value={time} onPick={setTime} />
-          <SlotGrid t={t} title="Cena" slots={DINNER_SLOTS} value={time} onPick={setTime} />
+          <SlotGrid t={t} title="Pranzo" slots={[...slots.lunch, ...extraSlot]} value={time} onPick={setTime} />
+          <SlotGrid t={t} title="Cena" slots={slots.dinner} value={time} onPick={setTime} />
           <label style={{ ...label, marginTop: 10, fontWeight: 500, fontSize: 14 }}>
             Altro orario
             <input type="time" aria-label="Altro orario" style={input} value={time} onChange={(e) => setTime(e.target.value)} />
@@ -218,6 +216,13 @@ function ReservationForm({ t, initial, defaultDate, busy, onCancel, onSave, shee
             <button type="button" aria-label="Aumenta tavolo" onClick={() => setTableNumber((n) => n + 1)} className="mdp-btn" style={{ ...smallNav, width: 56, height: 56 }}>+</button>
           </span>
         </div>
+        {isEdit && tablesOf(initial).length > 1 && (
+          <div role="note" style={{ fontSize: 15, color: t.inkSoft, lineHeight: 1.4 }}>
+            {tableNumber === initial.tableNumber
+              ? `Tavoli uniti: ${tablesText(tablesOf(initial))}. Si cambiano dalla piantina, in Tavoli.`
+              : `Era ai tavoli uniti ${tablesText(tablesOf(initial))}: salvando resta solo ${tableNumber ? `al tavolo ${tableNumber}` : "da assegnare"}.`}
+          </div>
+        )}
         <label style={label}>
           Note (allergie, richieste…)
           <input style={input} value={notes} onChange={(e) => setNotes(e.target.value)} />
@@ -274,7 +279,7 @@ function ReservationDetail({ t, r, busy, onCancelReservation, onDelete, onEdit, 
       footer={footer}
     >
       {row("Coperti", coversLabel(r.covers))}
-      {row("Tavolo", r.tableNumber ? `Tavolo ${r.tableNumber}` : "da assegnare")}
+      {row("Tavolo", tablesLabel(r) || "da assegnare")}
       {row("Telefono", r.phone)}
       {row("Note", r.notes)}
       {row("Inserita da", r.createdBy?.name)}
@@ -287,7 +292,7 @@ function ReservationDetail({ t, r, busy, onCancelReservation, onDelete, onEdit, 
 
 /* --------------------------------- screen --------------------------------- */
 
-export default function TillReservations({ t, session, initialReservation = null, onAvvia, onGoToTable }) {
+export default function TillReservations({ t, menu, session, initialReservation = null, onAvvia, onGoToTable }) {
   const compact = useCompactLayout();
   const startDate = initialReservation?.date || dateKey();
   const [month, setMonth] = useState(() => monthStart(parseKey(startDate)));
@@ -390,7 +395,7 @@ export default function TillReservations({ t, session, initialReservation = null
           <span style={{ display: "block", fontSize: 18, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.name || "Senza nome"}</span>
           <span style={{ fontSize: 14, color: t.inkSoft, display: "flex", gap: 10, flexWrap: "wrap" }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Users size={14} /> {coversLabel(r.covers)}</span>
-            {r.tableNumber && <span>Tavolo {r.tableNumber}</span>}
+            {tablesLabel(r) && <span>{tablesLabel(r)}</span>}
             {r.phone && <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Phone size={13} /> {r.phone}</span>}
           </span>
         </span>
@@ -407,7 +412,7 @@ export default function TillReservations({ t, session, initialReservation = null
 
   let side;
   if (panel.mode === "new" || panel.mode === "edit") {
-    side = <ReservationForm key={panel.mode === "edit" ? panel.r.id : `new-${selectedDate}`} t={t} sheet={compact} initial={panel.mode === "edit" ? panel.r : null}
+    side = <ReservationForm menu={menu} key={panel.mode === "edit" ? panel.r.id : `new-${selectedDate}`} t={t} sheet={compact} initial={panel.mode === "edit" ? panel.r : null}
       defaultDate={selectedDate} busy={busy} onCancel={() => setPanel(panel.mode === "edit" ? { mode: "detail", id: panel.r.id } : { mode: "none" })} onSave={save} />;
   } else if (selected) {
     side = <ReservationDetail t={t} r={selected} busy={busy} sheet={compact} onClose={() => setPanel({ mode: "none" })}
