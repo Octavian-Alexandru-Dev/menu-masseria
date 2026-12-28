@@ -11,7 +11,7 @@
 // firestore.rules; the functions below only shape the UI after it.
 import { collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch } from "firebase/firestore";
 import { db } from "./firebase-db";
-import { createAuthAccount } from "./firebase-auth";
+import { auth, createAuthAccount } from "./firebase-auth";
 import { loginEmail, normalizeUsername } from "./staffUsername";
 
 // The roles that can be assigned from Personale ("owner" can't: it is
@@ -117,3 +117,9 @@ export function staffAccountErrorMessage(err) {
     default: return "Salvataggio non riuscito. Verifica la connessione e riprova.";
   }
 }
+
+/** One member's document, or null: the role of who is signed in. */
+export function subscribeStaffMember(uid, onChange) {
+  return onSnapshot(doc(db, "staff", uid), (snap) => onChange(snap.exists() ? snap.data() : null));
+}
+export const currentStaffUid = () => auth.currentUser?.uid;

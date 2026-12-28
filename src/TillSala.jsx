@@ -38,7 +38,7 @@ import {
 import { orderTotalCents, copertoTotalCents, markReceiptPrinted } from "./orders";
 import { coversLabel } from "./reservationsData";
 import { confirmAction } from "./confirmDialog";
-import { staffLogout, logoutHiddenAtTill } from "./staff-shared";
+import { staffLogout, logoutHiddenAtTill } from "./staffSession";
 import { formatTime, elapsedLabel, SyncBadge, useSalaData, useOrderDraft, tableStatus } from "./sala-shared";
 import { chosenTables, openOrderAt, tablesOf, tablesText } from "./core/tables";
 import { arrivingParty, bookedAt, bookedText, needsTableChoice, newTableStep, occupiedText, peopleOf } from "./core/seating";

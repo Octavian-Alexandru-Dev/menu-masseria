@@ -98,8 +98,13 @@ structure exists purely to keep its bundle small:
   every section is its own chunk). There's no charts library: statistics
   are plain lists with bars.
 - `shared.jsx` (themes, translation utilities, small components — no
-  Firebase import) is shared by both halves; `staff-shared.jsx` (login,
-  role check — imports `firebase-auth.js`) is only used by the staff areas.
+  Firebase import) is shared by both halves; `staffSession.js` (who
+  is signed in, sign in/out — imports `firebase-auth.js`) and
+  `staff-shared.jsx` (its screens) are only used by the staff areas.
+- The menu document: `menuData.js` (reads and saves it), `useMenu.js` (state,
+  retries, edits), used by `MenuApp.jsx`.
+- `MenuSettings.jsx` is only the list of the settings pages; each page is a
+  file in `settings/`.
 
 ## Routing
 

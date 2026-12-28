@@ -18,11 +18,10 @@
 // "kitchen" role get an explanation instead of an area.
 import React, { Suspense, lazy } from "react";
 import { useUrlState } from "./shared";
-import {
-  useStaffSession, StaffLoginScreen, StaffMessageScreen, StaffLoadingScreen, staffLogout,
-} from "./staff-shared";
+import { StaffLoginScreen, StaffMessageScreen, StaffLoadingScreen } from "./staff-shared";
+import { staffLogout, useStaffSession } from "./staffSession";
 import { getDesktopBridge } from "./desktop";
-import { MenuBootstrap } from "./MenuSettings";
+import { MenuBootstrap } from "./settings/BackupPanel";
 import { isAdminRole, isStaffRole } from "./staffData";
 
 // Each interface is loaded only when needed: a phone never downloads the

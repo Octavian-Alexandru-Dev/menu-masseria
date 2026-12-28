@@ -20,7 +20,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Keyboard, Maximize, Minimize, Settings, Power } from "lucide-react";
 import { canCloseTill, closeTill } from "./closeTill";
 import UpdateBanner from "./UpdateBanner";
-import { useStaffSession, tillLogout } from "./staff-shared";
+import { useStaffSession, tillLogout } from "./staffSession";
 import { getDesktopBridge } from "./desktop";
 import { buildReceipt, buildKitchenTicket, buildHaccpStatusTicket, buildProspettoTicket, grayToMonoBitmap, LOGO_WIDTH_DOTS } from "./escpos";
 import {

@@ -21,7 +21,7 @@
 import React, { useState, useEffect, Suspense, lazy } from "react";
 import { LayoutGrid, CalendarDays, History, BookOpen, BarChart3, LogOut, ZoomIn, ClipboardCheck, Sparkles } from "lucide-react";
 import { THEMES, GlobalStyle, currentShiftLabel, useUrlState, scrollBehavior, BackButton } from "./shared";
-import { staffLogout, logoutHiddenAtTill } from "./staff-shared";
+import { staffLogout, logoutHiddenAtTill } from "./staffSession";
 import { subscribeOpenOrders } from "./orders";
 import { ZOOM_LEVELS, zoomLabel, getSavedZoom, saveZoom, applyZoom, zoomSupported } from "./displayZoom";
 import { FONT, TOUCH, TillButton, SidePanel, Segmented, SectionTitle, useCompactLayout } from "./TillUi";

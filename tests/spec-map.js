@@ -22,8 +22,8 @@ export const FULL_SUITE = [
   "scripts/seed-emulator.js",
   "tests/stages.js", "tests/spec-map.js", "tests/global-setup.js", "tests/global-teardown.js", "tests/test-env.js",
   "tests/helpers/emulatorApp.js", "tests/helpers/appUrl.js",
-  "src/main.jsx", "src/MenuApp.jsx", "src/shared.jsx", "src/TillUi.jsx", "src/confirmDialog.jsx",
-  "src/firebase-db.js", "src/firebase-auth.js", "src/browserStorage.js", "src/staff-shared.jsx", "src/staffUsername.js", "src/StaffHome.jsx",
+  "src/main.jsx", "src/MenuApp.jsx", "src/useMenu.js", "src/menuData.js", "src/shared.jsx", "src/TillUi.jsx", "src/confirmDialog.jsx",
+  "src/firebase-db.js", "src/firebase-auth.js", "src/browserStorage.js", "src/staff-shared.jsx", "src/staffSession.js", "src/staffUsername.js", "src/StaffHome.jsx",
 ];
 
 const PHONE_STAFF = ["haccp-link", "assistant-link", "assistant-widget", "phone-app", "staff-home", "waiter-order", "reservations", "order-history", "stats-dashboard", "menu-settings", "admin-menu-costs"];
@@ -79,6 +79,8 @@ export const SPECS_BY_FILE = {
   "src/statsData.js": ["stats-dashboard", "till-sala"],
   "src/TillMenu.jsx": MENU_ADMIN,
   "src/MenuSettings.jsx": [...MENU_ADMIN, "owner-claim", "site-news", "floor-plan"],
+  "src/settings/": [...MENU_ADMIN, "owner-claim", "site-news", "floor-plan", "haccp-print", "print-menu"],
+  "src/core/menuTranslations.js": ["menu-settings"],
   "src/menuEdit.js": MENU_ADMIN,
   "src/core/menuEdit.js": [...MENU_ADMIN, "bot-contract"],
   "src/menuBackup.js": ["menu-settings"],

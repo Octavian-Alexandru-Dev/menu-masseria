@@ -27,7 +27,8 @@ import {
 } from "lucide-react";
 import { uid, formatCentsAsPrice, parsePriceToCents, BackButton } from "./shared";
 import { menuEdits, combineEdits } from "./menuEdit";
-import MenuSettings, { useSaver } from "./MenuSettings";
+import MenuSettings from "./MenuSettings";
+import { useSaver } from "./settings/SettingsUi";
 import { parseQuickNotes } from "./quickNotes";
 import { isRepeatable, defaultRepeatableForCategory } from "./core/orderingOptions";
 import { DISH_KINDS, guessKind, kindLabel } from "./core/dishKinds";

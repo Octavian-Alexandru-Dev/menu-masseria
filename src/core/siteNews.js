@@ -122,3 +122,17 @@ export function newsForStaff(items, today) {
   const rank = { live: 0, scheduled: 1, draft: 2, expired: 3 };
   return [...(items || [])].sort((a, b) => rank[newsStatus(a, today)] - rank[newsStatus(b, today)] || siteOrder(a, b));
 }
+
+const dayLabel = (day) => (day ? day.split("-").reverse().join("/") : "");
+/** "Serata del 31/12/2026, sul sito dal 20/12/2026": quando si vede, in parole. */
+export function newsWhen(item) {
+  const parts = [];
+  if (item.kind === "event" && item.eventDate) parts.push(`Serata del ${dayLabel(item.eventDate)}`);
+  if (item.showFrom && item.showUntil) parts.push(`sul sito dal ${dayLabel(item.showFrom)} al ${dayLabel(item.showUntil)}`);
+  else if (item.showFrom) parts.push(`sul sito dal ${dayLabel(item.showFrom)}`);
+  else if (item.showUntil) parts.push(`sul sito fino al ${dayLabel(item.showUntil)}`);
+  return parts.join(", ");
+}
+
+/** Il modulo vuoto di una novità nuova. */
+export const emptyNews = (today) => ({ kind: "event", title: "", text: "", eventDate: "", price: "", showFrom: today, showUntil: "", published: true });
