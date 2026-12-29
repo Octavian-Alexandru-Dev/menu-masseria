@@ -4,6 +4,9 @@ import { initializeApp } from "firebase/app";
 import { getAuth, connectAuthEmulator, signInWithEmailAndPassword, createUserWithEmailAndPassword } from "firebase/auth";
 import { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, increment, Timestamp, writeBatch, serverTimestamp } from "firebase/firestore";
 import { serviceDay } from "../src/core/staffNotes.js";
+import { assistantDb, deleteRequestsByName } from "./helpers/customerRequests";
+import { buildCustomerRequest } from "../src/core/customerRequests.js";
+import { normalizeCustomerAssistant } from "../src/core/customerAssistant.js";
 import { TEST_OWNER, TEST_ADMIN, TEST_WAITER, TEST_KITCHEN, TEST_NO_ROLE } from "./test-env";
 
 // Regole di firestore.rules sull'emulatore, senza browser. Da quando gli
@@ -361,4 +364,50 @@ test("video visti: li scrive solo la persona; li legge lei e chi amministra, non
   await denied(getDocs(collection(waiter.db, "onboarding")));
   await denied(deleteDoc(mine));
   await denied(setDoc(doc(admin.db, "onboarding", waiter.uid), { welcomed: false }));
+});
+
+test("assistente dei clienti: legge solo prenotazioni e le sue impostazioni, lascia solo richieste nuove, non decide", async () => {
+  const bot = await assistantDb();
+  const { db: waiter, uid } = await as(TEST_WAITER);
+  const { db: admin } = await as(TEST_ADMIN);
+  const { db: stranger } = await as(TEST_NO_ROLE);
+  const name = `Regole assistente ${Date.now()}`;
+  const request = (more) => ({
+    ...buildCustomerRequest({ kind: "booking", channel: "whatsapp", name, phone: "3331234567", date: "2027-01-02", time: "20:30", covers: { adults: 2, children: 0 } }, { serverTime: serverTimestamp(), expireAt: Timestamp.fromMillis(Date.now() + 86400_000) }),
+    ...more,
+  });
+  const newRef = (db) => doc(collection(db, "customerRequests"));
+  try {
+    const mine = newRef(bot);
+    await setDoc(mine, request());
+    await getDocs(collection(bot, "reservations"));
+    await getDoc(doc(bot, "config", "customerAssistant"));
+    for (const c of ["orders", "staff", "customerRequests", "printJobs", "staffNotes"]) await denied(getDocs(collection(bot, c)));
+    await denied(getDoc(doc(bot, "menuCosts", "data")));
+    await denied(setDoc(doc(bot, "menu", "data"), { categories: [] }));
+    await denied(setDoc(doc(collection(bot, "reservations")), { name, date: "2027-01-02", status: "confirmed" }));
+    await denied(updateDoc(doc(bot, "customerRequests", mine.id), { status: "accepted" }));
+    // Niente già accettato, niente senza scadenza, niente campi in più, niente testi enormi.
+    for (const wrong of [{ status: "accepted" }, { expireAt: null }, { extra: 1 }, { notes: "x".repeat(501) }, { test: true }, { kind: "altro" }]) await denied(setDoc(newRef(bot), request(wrong)));
+
+    // Il personale: solo richieste di prova; decide, ma non riscrive ciò che ha chiesto il cliente.
+    await denied(setDoc(newRef(waiter), request()));
+    await setDoc(newRef(waiter), request({ test: true }));
+    const by = { uid, name: "Cameriere" };
+    await denied(updateDoc(doc(waiter, "customerRequests", mine.id), { status: "accepted", handledBy: by, name: "Altro" }));
+    await denied(updateDoc(doc(waiter, "customerRequests", mine.id), { status: "accepted", handledBy: { uid: "un-altro", name: "X" } }));
+    await updateDoc(doc(waiter, "customerRequests", mine.id), { status: "refused", handledBy: by, handledAt: serverTimestamp() });
+    await denied(deleteDoc(doc(waiter, "customerRequests", mine.id)));
+
+    await denied(getDocs(collection(stranger, "customerRequests")));
+    await denied(setDoc(newRef(stranger), request()));
+    await denied(setDoc(newRef(anonymousDb()), request()));
+
+    const config = normalizeCustomerAssistant(null);
+    await denied(setDoc(doc(waiter, "config", "customerAssistant"), config));
+    await denied(setDoc(doc(bot, "config", "customerAssistant"), config));
+    await denied(setDoc(doc(admin, "config", "customerAssistant"), { ...config, altro: 1 }));
+  } finally {
+    await deleteRequestsByName(name);
+  }
 });

@@ -1,22 +1,12 @@
 // Dal nome detto da una persona al piatto, alla categoria o al tavolo aperto.
 // Più risultati o nessuno: un errore con i candidati, mai una scelta a caso.
 import { tablesOf } from "../src/core/tables.js";
+import { hasWords, nameWords as words, sameWords } from "../src/core/dishSearch.js";
 import { normalize, tableText } from "./text.js";
 
-// Un piatto per nome, come lo dice un cameriere: senza accenti né trattini,
-// singolare o plurale ("margherite" → Margherita, "acque frizzanti" →
-// Acqua frizzante, "coca-cola" → Coca Cola), qualche sinonimo (gassata =
-// frizzante). Prima il nome esatto, poi le stesse parole, poi "contiene".
-const SYNONYMS = { gassata: "frizzante", gasata: "frizzante", gassate: "frizzante", liscia: "naturale", lisce: "naturale", cocacola: "coca cola", coke: "coca cola" };
-
-const words = (t) => normalize(t).replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean)
-  .flatMap((w) => (SYNONYMS[w] || w).split(" "))
-  .map((w) => (w.length > 3 ? w.replace(/[aeiou]$/, "") : w));
-
-const sameWords = (a, b) => a.length === b.length && a.every((w) => b.includes(w));
-
-const hasWords = (q, d) => q.every((w) => d.some((x) => x === w || (w.length >= 3 && x.startsWith(w))));
-
+// Un piatto per nome, come lo dice un cameriere (regole in
+// src/core/dishSearch.js, le stesse dei comandi a voce). Prima il nome esatto,
+// poi le stesse parole, poi "contiene".
 export function findDish(ctx, dishes, text, where = "nel menù") {
   const n = normalize(text);
   if (!n) throw new ctx.ToolError("INVALID_INPUT", "Manca il nome di un piatto.");

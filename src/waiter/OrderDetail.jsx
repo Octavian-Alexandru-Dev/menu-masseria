@@ -8,6 +8,10 @@ import { formatTime, SyncBadge, useOrderDraft } from "../sala-shared";
 import { ChangeTableButton, LineEditor, CoversControl, DishTile, RepeatRow, TicketLine, ReceiptPanel } from "../OrderUi";
 import { StaffNotesStrip } from "../StaffNotes";
 import { GuideButton } from "../TutorialGuide";
+import { VoiceCommand } from "../VoiceCommand";
+import { orderableDishes } from "../core/dishSearch";
+import { voiceCommandsOn } from "../core/orderingOptions";
+import { dishesCard, notUnderstood } from "./voiceCards";
 import { orderableDish } from "../repeatOrder";
 import { TOUCH, FONT, STATUS, SIDE_PANEL_WIDTH, TillButton, SidePanel, SectionTitle, CategoryGrid, useCompactLayout } from "../TillUi";
 
@@ -80,7 +84,9 @@ const HEADER_HEIGHT = 64;
 // The "Categorie" button floating under the sticky bar (48px + 8px below, tucked under the search).
 const PICKER_HEIGHT = 48;
 
-export function OrderDetail({ t, menu, menuCosts, order, senderName, notes, onBack, onChangeTable = null, onGuide = null }) {
+// openOrders, onVoice: the other tables, and a spoken command that isn't about
+// this one; spoken: dishes said before getting here ("due margherite al 5").
+export function OrderDetail({ t, menu, menuCosts, order, senderName, notes, onBack, onChangeTable = null, openOrders = [], onVoice = null, spoken = null, onGuide = null }) {
   const d = useOrderDraft({ menu, menuCosts, order, senderName });
   // Tablet: dishes and ticket side by side (no full-screen pages, no bottom bar).
   const wide = !useCompactLayout();
@@ -215,6 +221,32 @@ export function OrderDetail({ t, menu, menuCosts, order, senderName, notes, onBa
   const send = async () => {
     await d.send();
   };
+
+  const [voiceCard, setVoiceCard] = useState(null);
+  const spokenDone = useRef(false);
+  useEffect(() => {
+    if (!spoken || spokenDone.current) return;
+    spokenDone.current = true;
+    setVoiceCard(dishesCard(spoken, d));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const onVoiceCommand = (command, heard) => {
+    if (command.type === "dishes" && (command.orderId === order.id || !command.tableNumber)) return dishesCard(command, d);
+    if (command.type === "send") {
+      return d.draftCount > 0
+        ? { text: `${d.draftCount} ${d.draftCount === 1 ? "piatto" : "piatti"} da inviare.`, tone: "info", actions: [{ label: "Invia comanda", primary: true, onClick: () => { send(); } }] }
+        : { text: "Non c'è niente da inviare.", tone: "info" };
+    }
+    if (command.type === "receipt") { setPanel({ type: "receipt", from: null }); return null; }
+    if (command.type === "undo") {
+      const last = d.draft[d.draft.length - 1];
+      return last ? { text: `Tolgo ${last.quantity} ${last.name}?`, tone: "info", actions: [{ label: "Togli", primary: true, onClick: () => { d.removeDraftLine(last.lineId); } }] } : { text: "Non c'è niente da annullare.", tone: "info" };
+    }
+    return command.type === "unknown" ? notUnderstood(heard, orderableDishes(menu)) : onVoice?.(command, heard) || null;
+  };
+  const voice = onVoice && voiceCommandsOn(menu) && (
+    <VoiceCommand t={t} context={{ dishes: orderableDishes(menu), openOrders, inTable: true }} onCommand={onVoiceCommand} card={voiceCard} onCard={setVoiceCard}
+      style={wide ? { position: "fixed", left: 16, bottom: "calc(16px + env(safe-area-inset-bottom))", zIndex: 31, justifyItems: "start" } : { position: "absolute", right: 16, bottom: "calc(100% + 12px)" }} />
+  );
 
   // The ticket and what opens from it: full-screen pages on a phone
   // (`sheet`), the right-hand column on a tablet (where, with nothing else
@@ -458,6 +490,7 @@ export function OrderDetail({ t, menu, menuCosts, order, senderName, notes, onBa
           position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 30, background: t.card, borderTop: `1px solid ${t.line}`,
           padding: "10px 16px calc(10px + env(safe-area-inset-bottom))", boxShadow: "0 -6px 18px rgba(0,0,0,0.08)",
         }}>
+          {voice}
           <div style={{ maxWidth: 640, margin: "0 auto", display: "grid", gap: 8 }}>
             {d.sendError && <div role="alert" style={{ color: STATUS.danger, fontSize: 15, fontWeight: 600 }}>{d.sendError}</div>}
             <KitchenTicketStatus t={t} kitchenTicket={d.kitchenTicket} />
@@ -486,6 +519,7 @@ export function OrderDetail({ t, menu, menuCosts, order, senderName, notes, onBa
       )}
 
       {!wide && sidePanel(true)}
+      {wide && voice}
     </div>
   );
 }

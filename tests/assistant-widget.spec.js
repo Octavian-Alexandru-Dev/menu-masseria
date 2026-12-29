@@ -106,3 +106,16 @@ test("bot non raggiungibile: 'Assistente' apre l'assistente a schermo intero", a
   await link.click();
   await expect(page).toHaveURL(new RegExp(`^${ASSISTANT_ORIGIN}/\\?utente=`));
 });
+
+test("in una pagina intera il pulsante sparisce (coprirebbe «Salva» in fondo) e poi torna", async ({ page }) => {
+  await page.route("**/widget.js", (route) => route.fulfill({ contentType: "text/javascript", body: FAKE_WIDGET }));
+  await page.goto("/?area=staff");
+  await staffLogin(page, TEST_WAITER);
+  await expect.poll(() => widgetState(page)).toMatchObject({ nascosto: false });
+  await navTo(page, "Prenotazioni");
+  await page.getByRole("button", { name: "Nuova prenotazione" }).click();
+  await expect(page.getByRole("dialog", { name: "Nuova prenotazione" })).toBeVisible();
+  await expect.poll(() => widgetState(page)).toMatchObject({ nascosto: true });
+  await page.getByRole("dialog", { name: "Nuova prenotazione" }).getByRole("button", { name: /Prenotazioni|Annulla|Indietro|Calendario/ }).first().click();
+  await expect.poll(() => widgetState(page)).toMatchObject({ nascosto: false });
+});

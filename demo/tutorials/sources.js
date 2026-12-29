@@ -18,13 +18,14 @@ export const VIDEOS_BY_FILE = {
   "src/Waiter.jsx": ["giro", "comanda", "modifiche", "conto"], "src/waiter/OrderDetail.jsx": ["giro", "comanda", "modifiche", "conto"],
   "src/waiter/NewTableForm.jsx": NONE, "src/waiter/TableList.jsx": ["note-sala"],
   "src/OrderUi.jsx": ["comanda", "modifiche", "conto"], "src/sala-shared.jsx": ["comanda", "modifiche", "conto"],
+  "src/VoiceCommand.jsx": FLOOR,
   "src/StaffNotes.jsx": ["note-sala"],
   "src/TillReservations.jsx": ["prenotazioni"],
   "src/TillHistory.jsx": ["giro"],
   "src/TillMenu.jsx": ["menu", "personale"], "src/MenuSettings.jsx": ["personale"], "src/settings/StaffPanel.jsx": ["personale"], "src/settings/": NONE,
   "demo/tutorials/scripts.js": NONE,
   // Schermate che oggi nessun video mostra.
-  "src/AppErrorBoundary.jsx": NONE, "src/ClientView.jsx": NONE, "src/FurnitureForm.jsx": NONE, "src/LegalScreens.jsx": NONE, "src/MenuApp.jsx": NONE, "src/PrintMenu.jsx": NONE,
+  "src/AppErrorBoundary.jsx": NONE, "src/ClientView.jsx": NONE, "src/CustomerRequests.jsx": NONE, "src/FurnitureForm.jsx": NONE, "src/LegalScreens.jsx": NONE, "src/MenuApp.jsx": NONE, "src/PrintMenu.jsx": NONE,
   "src/PrintStation.jsx": NONE, "src/ProspettoPanel.jsx": NONE, "src/RoomEditor.jsx": NONE, "src/StaffHome.jsx": NONE, "src/TillLock.jsx": NONE,
   "src/TillStats.jsx": NONE, "src/UpdateBanner.jsx": NONE, "src/confirmDialog.jsx": NONE, "src/main.jsx": NONE, "src/shared.jsx": NONE, "src/staff-shared.jsx": NONE,
 };

@@ -21,9 +21,12 @@ export const STAFF_ROLES = [
   { value: "admin", label: "Amministratore" },
 ];
 export const OWNER_ROLE = "owner";
+// The account of the assistant that talks to customers (docs/canali-clienti.md):
+// not a person, it can't enter the app; created in Impostazioni > Assistente clienti.
+export const ASSISTANT_ROLE = "assistant";
 
 const ROLE_RANK = { owner: 3, admin: 2, waiter: 1 };
-// Old or unknown roles rank like a waiter: any admin can remove them.
+// Old, unknown and non-person roles rank like a waiter: any admin can remove them.
 export function roleRank(role) {
   return ROLE_RANK[role] || 1;
 }
@@ -54,6 +57,7 @@ export const MIN_PASSWORD_LENGTH = 6;
 // "kitchen": old role, the kitchen area was removed (printed tickets now).
 export function staffRoleLabel(role) {
   if (role === OWNER_ROLE) return "Proprietario";
+  if (role === ASSISTANT_ROLE) return "Assistente per i clienti";
   return STAFF_ROLES.find((r) => r.value === role)?.label || (role === "kitchen" ? "Cucina (ruolo non più usato)" : role || "nessun ruolo");
 }
 

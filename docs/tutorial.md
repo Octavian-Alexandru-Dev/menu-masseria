@@ -53,7 +53,7 @@ doverlo rivedere, si aumenta la sua `version`.
 ## Accendere e spegnere
 
 I video sono dietro due interruttori in `site.config.js > features`:
-`guidePhone` e `guideTill`, **per ora spenti**. Spenti: niente «Guida», niente
+`guidePhone` (acceso) e `guideTill` (spento: i video della cassa sono da rigirare e non stanno in git). Spenti: niente «Guida», niente
 benvenuto, niente Formazione, e i file video non finiscono nella versione
 pubblicata. Per provarli senza accenderli a tutti: `VITE_FEATURES=guidePhone npm run
 dev` (o `all`). Un'altra funzione da accendere più avanti si fa allo stesso modo:

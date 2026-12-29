@@ -51,10 +51,13 @@ export async function updateReservation(id, fields) {
   return updateDoc(reservationRef(id), fields);
 }
 
+/** What cancelling writes (also from a customer's request, customerRequestsData.js). */
+export const cancelledFields = (by) => ({
+  status: "cancelled", cancelledBy: by, cancelledAt: serverTimestamp(), expireAt: expireAtFromNow(),
+});
+
 export async function cancelReservation(id, by) {
-  return updateDoc(reservationRef(id), {
-    status: "cancelled", cancelledBy: by, cancelledAt: serverTimestamp(), expireAt: expireAtFromNow(),
-  });
+  return updateDoc(reservationRef(id), cancelledFields(by));
 }
 
 // Removes a reservation for good (swipe on its row, or "Elimina" in its

@@ -8,7 +8,7 @@ import { freshTableNumber } from "./helpers/tableNumber";
 import { deleteTestOrderByTableNumber } from "./firestore-cleanup";
 import { installDesktopBridgeMock } from "./helpers/desktopBridge";
 import { acceptancesOf, createNewStaff, markWelcomedRemotely, progressOf, removeNewStaff, writeAcceptances } from "./helpers/newStaff";
-import { featureOn } from "../src/core/features.js";
+import { GUIDE_FEATURE, featureOn } from "../src/core/features.js";
 import { LEGAL_DOCUMENTS } from "../src/core/legalTexts.js";
 import { legalReady, missingLegalData, pendingDocuments } from "../src/core/legal.js";
 import { VIDEOS_BY_FILE, videosOf, videosTouchedBy } from "../demo/tutorials/sources.js";
@@ -361,7 +361,8 @@ test("una funzione è accesa solo se è scritto nella configurazione, o se la si
 
 test("ogni video ha file, copertina e sottotitoli, e pesa poco per la rete del telefono", () => {
   expect(new Set(TUTORIALS.map((v) => v.id)).size).toBe(TUTORIALS.length);
-  for (const v of DEVICES.flatMap((device) => TUTORIALS.map((video) => ({ video, device })))) {
+  // Solo i dispositivi con la guida accesa: gli altri video possono mancare.
+  for (const v of DEVICES.filter((d) => featureOn(site.features, GUIDE_FEATURE[d])).flatMap((device) => TUTORIALS.map((video) => ({ video, device })))) {
     const files = Object.values(tutorialFiles(v.video, v.device)).map((f) => `public${f}`);
     for (const file of files) expect(existsSync(file), file).toBe(true);
     expect(statSync(files[0]).size, files[0]).toBeLessThan(6 * 1024 * 1024);

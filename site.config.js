@@ -33,7 +33,7 @@ export default {
   // Per provarne una senza accenderla: VITE_FEATURES=guidePhone npm run dev
   // (più nomi separati da virgole, o "all").
   features: {
-    guidePhone: false, // video della guida sul telefono: «Guida» e benvenuto al primo accesso
+    guidePhone: true, // video della guida sul telefono: «Guida» e benvenuto al primo accesso
     guideTill: false, // video della guida alla cassa: «Guida» nella barra in alto
   },
 

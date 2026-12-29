@@ -125,6 +125,11 @@ export function useCompactLayout() {
 // everything (like a native app's pushed screen): header at the top, the
 // footer with the primary action at the bottom, in reach of the thumb.
 let openSheets = 0;
+const sheetWatchers = new Set();
+const countSheets = (n) => { openSheets += n; sheetWatchers.forEach((tell) => tell()); };
+const watchSheets = (tell) => { sheetWatchers.add(tell); return () => sheetWatchers.delete(tell); };
+/** C'è una pagina intera aperta? (i pulsanti fissi ne coprirebbero la barra in basso) */
+export const useSheetOpen = () => React.useSyncExternalStore(watchSheets, () => openSheets > 0);
 
 export function SidePanel({ t, label, header, footer, children, sheet = false }) {
   // While a sheet is open the app underneath neither scrolls nor can be
@@ -134,11 +139,11 @@ export function SidePanel({ t, label, header, footer, children, sheet = false })
   React.useEffect(() => {
     if (!sheet) return undefined;
     const root = document.getElementById("root");
-    openSheets += 1;
+    countSheets(1);
     document.body.style.overflow = "hidden";
     if (root) root.inert = true;
     return () => {
-      openSheets -= 1;
+      countSheets(-1);
       if (openSheets === 0) {
         document.body.style.overflow = "";
         if (root) root.inert = false;

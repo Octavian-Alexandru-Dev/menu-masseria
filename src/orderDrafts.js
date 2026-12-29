@@ -2,6 +2,8 @@
 // localStorage di questo dispositivo: tornando ai Tavoli, ricaricando la
 // pagina o se il telefono chiude il browser, si ritrovano dov'erano. Solo su
 // questo dispositivo: gli altri vedono i piatti quando vengono inviati.
+import { isSameOrder } from "./repeatOrder.js";
+
 const PREFIX = "mdp.draft.";
 // Un tavolo si chiude da solo dopo 24 ore (orders.js): la sua bozza non serve più.
 const MAX_AGE_MS = 24 * 3600_000;
@@ -30,6 +32,33 @@ export function saveOrderDraft(orderId, lines) {
 export function withoutSent(lines, sentItems = []) {
   const sent = new Set((sentItems || []).map((l) => l.lineId));
   return lines.some((l) => sent.has(l.lineId)) ? lines.filter((l) => !sent.has(l.lineId)) : lines;
+}
+
+/**
+ * La bozza con questi piatti in più: [{ item, category: { id, name }, quantity, notes }].
+ * Vanno sulla riga uguale se c'è (mai su una con un prezzo suo: dopo un
+ * «Offerto» il prossimo si paga). newId/costs: chi chiama li sa.
+ */
+export function withDishes(draft, dishes, { newId, costs = {} }) {
+  const next = [...draft];
+  for (const { item, category, quantity = 1, notes = "" } of dishes) {
+    const i = next.findIndex((l) => isSameOrder(l, item.id, notes));
+    if (i >= 0) next[i] = { ...next[i], quantity: next[i].quantity + quantity };
+    else next.push({
+      lineId: newId(), menuItemId: item.id, name: item.name, price: item.price, cost: costs?.[item.id] || null,
+      categoryId: category.id, categoryName: category.name, quantity, notes,
+    });
+  }
+  return next;
+}
+
+/** Il contrario («Annulla» dopo un comando a voce): toglie quei piatti, se non sono già stati inviati. */
+export function withoutDishes(draft, dishes) {
+  let next = draft;
+  for (const { item, quantity = 1, notes = "" } of dishes) {
+    next = next.map((l) => (isSameOrder(l, item.id, notes) ? { ...l, quantity: l.quantity - quantity } : l)).filter((l) => l.quantity > 0);
+  }
+  return next;
 }
 
 /** Quanti piatti di questo tavolo aspettano di essere inviati (riquadri dei Tavoli). */

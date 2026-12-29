@@ -2,7 +2,7 @@
 import { parsePriceToCents, formatCentsAsPrice } from "../src/core/money.js";
 import { tablesLabel } from "../src/core/tables.js";
 
-export const normalize = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+export { fold as normalize } from "../src/core/text.js";
 
 export const euro = (cents) => `€ ${formatCentsAsPrice(cents)}`;
 

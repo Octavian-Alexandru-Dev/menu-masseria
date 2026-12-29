@@ -27,11 +27,12 @@ import { THEMES, GlobalStyle, currentShiftLabel, useUrlState, scrollBehavior, Ba
 import { staffLogout, logoutHiddenAtTill } from "./staffSession";
 import { subscribeOpenOrders } from "./orders";
 import { ZOOM_LEVELS, zoomLabel, getSavedZoom, saveZoom, applyZoom, zoomSupported } from "./displayZoom";
-import { FONT, TOUCH, TillButton, SidePanel, Segmented, SectionTitle, useCompactLayout } from "./TillUi";
+import { FONT, TOUCH, TillButton, SidePanel, Segmented, SectionTitle, useCompactLayout, useSheetOpen } from "./TillUi";
 import { isAdminRole } from "./staffData";
+import { subscribeWaitingRequests } from "./customerRequestsData";
 import { haccpLink } from "./haccpLink";
 import { assistantLink } from "./assistantLink";
-import { useAssistantWidget, openAssistant } from "./assistantWidget";
+import { askAssistant, useAssistantWidget, openAssistant } from "./assistantWidget";
 import { HubRow, PanelHeader } from "./settings/SettingsUi";
 import { TutorialGuide } from "./TutorialGuide";
 import { LegalPanel } from "./LegalScreens";
@@ -243,6 +244,7 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
   // The other way: a reservation of today tapped in Tavoli, opened in Prenotazioni.
   const [reservationToOpen, setReservationToOpen] = useState(null);
   const [openTables, setOpenTables] = useState(0);
+  const [waitingRequests, setWaitingRequests] = useState(0); // clienti che aspettano una risposta
   const [page, setPage] = useState(null); // null | "more" | "welcome" | "guide" | "zoom" | "legal"
   const guide = useTutorials({ uid: session.user.uid, isAdmin, device: "phone" });
   const openGuide = guide.enabled ? () => setPage("guide") : null;
@@ -250,6 +252,7 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
   useEffect(() => { if (shouldWelcome(guide.progress)) setPage((p) => p ?? "welcome"); }, [guide.progress]);
   // Height taken at the bottom of Tavoli: "Nuovo tavolo", or the floor plan's panel.
   const [bottomSpace, setBottomSpace] = useState(FAB_SPACE);
+  const sheetOpen = useSheetOpen(); // «Salva» in fondo: il pulsante lo coprirebbe
   const [covered, setCovered] = useState(false); // una tendina aperta sulla piantina: il pulsante ne coprirebbe le voci
   const compact = useCompactLayout();
   useStaffAppMeta(t);
@@ -259,9 +262,11 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
     (err) => console.error("[app] Errore lettura tavoli aperti:", err),
   ), []);
 
+  useEffect(() => subscribeWaitingRequests(setWaitingRequests, (err) => console.error("[app] Errore lettura richieste:", err)), []);
+
   const sections = [
     { key: "waiter", label: "Tavoli", title: "Tavoli", icon: LayoutGrid, badge: openTables },
-    { key: "reservations", label: "Prenotazioni", title: "Prenotazioni", icon: CalendarDays },
+    { key: "reservations", label: "Prenotazioni", title: "Prenotazioni", icon: CalendarDays, badge: waitingRequests },
     { key: "history", label: "Storico", title: "Storico", icon: History },
     ...(admin ? [{ key: "admin", label: "Menù", title: "Menù", icon: BookOpen }] : []),
     ...(isAdmin ? [{ key: "stats", label: "Statistiche", title: "Statistiche", icon: BarChart3 }] : []),
@@ -270,7 +275,7 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
   // Pulsante fisso dell'assistente (assistantWidget.js): sopra la barra in
   // basso e, in Tavoli, sopra "Nuovo tavolo"; nascosto dentro un tavolo, dove
   // la barra d'azione in basso occupa tutta la larghezza.
-  useAssistantWidget({ user: session.user, t, bottom: BOTTOM_NAV_HEIGHT + 16 + (current.key === "waiter" ? bottomSpace : 0), hidden: immersive || covered || page !== null });
+  useAssistantWidget({ user: session.user, t, bottom: BOTTOM_NAV_HEIGHT + 16 + (current.key === "waiter" ? bottomSpace : 0), hidden: immersive || covered || sheetOpen || page !== null });
 
   const choose = (key) => {
     if (key === current.key) { window.scrollTo({ top: 0, behavior: scrollBehavior() }); return; }
@@ -278,6 +283,11 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
     setReservationToOpen(null);
     setSection(key);
     window.scrollTo(0, 0);
+  };
+  const chooseByVoice = (key) => {
+    if (!sections.some((s) => s.key === key)) return false;
+    choose(key);
+    return true;
   };
   const openReservation = (reservation) => {
     setImmersive(false);
@@ -303,7 +313,8 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
   } else if (current.key === "stats") {
     content = <TillStats t={t} />;
   } else {
-    content = <WaiterPanel menu={menu} session={session} setImmersive={setImmersive} setBottomSpace={(px) => setBottomSpace(px ?? FAB_SPACE)} setCovered={setCovered} request={tableRequest} onRequestHandled={() => setTableRequest(null)} onOpenReservation={openReservation} onGuide={openGuide} />;
+    content = <WaiterPanel menu={menu} session={session} setImmersive={setImmersive} setBottomSpace={(px) => setBottomSpace(px ?? FAB_SPACE)} setCovered={setCovered} request={tableRequest} onRequestHandled={() => setTableRequest(null)} onOpenReservation={openReservation}
+      onSection={chooseByVoice} askAssistant={() => { askAssistant(session.user?.email); }} onGuide={openGuide} />;
   }
   // Wider screens (a tablet, a computer) get the till's layout of these
   // sections (list + side panel), which needs a fixed height between the

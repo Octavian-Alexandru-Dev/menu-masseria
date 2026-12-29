@@ -272,6 +272,24 @@ there.
   moved that day, merged one by one. `removed`: not in the room that day. `from`: which standard
   table carries this number that day (itself, unless renumbered; `null` = nobody, its table got another number). No document = standard room.
 
+## `config/customerAssistant` and `customerRequests/{id}`
+
+The assistant that answers customers (`docs/canali-clienti.md`).
+
+- `config/customerAssistant` (`src/core/customerAssistant.js`): `enabled`,
+  `channels { whatsapp, phone }`, `answer { when, from, to }`, `info` (what it
+  may tell customers), `rules` (booking rules, `src/core/availability.js`),
+  `limits`. Read by staff and by the assistant, written by admins.
+- `customerRequests/{id}` (`src/core/customerRequests.js`): `kind`
+  (`booking`/`cancel`/`message`), `channel`, `test`, `name`, `phone`, `date`,
+  `time`, `covers`, `notes`, `large`, `status`
+  (`new`/`accepted`/`refused`/`done`), `createdAt`, `expireAt` (30 days),
+  `handledBy`, `handledAt`, `reservationId`, `notified`. Created only by the
+  assistant (`staff/{uid}.role == "assistant"`), or by staff with `test: true`;
+  staff decide, but can't change what the customer asked.
+
+`menu/data.voiceCommands` (boolean, missing = on): the "speak" button on phones.
+
 ## `orders/{orderId}`
 
 One document per table order. See `docs/comande-camerieri.md` §4.2 for the
