@@ -20,7 +20,8 @@ export function NewTableForm({ t, plan, openOrders, reservations = [], reservati
   const [notes, setNotes] = useState(initial.notes || "");
   const number = parseInt(tableNumber, 10) || 0;
   const tables = chosenTables(number, reservation, initial.joined);
-  const alreadyOpen = openOrderAt(openOrders, tables);
+  // Mentre si apre, la comanda appena creata arriva già nell'elenco: è la nostra, non un doppione.
+  const alreadyOpen = busy ? null : openOrderAt(openOrders, tables);
   const booked = bookedAt(reservations, tables, reservation?.id);
   const input = tillInputStyle(t);
 

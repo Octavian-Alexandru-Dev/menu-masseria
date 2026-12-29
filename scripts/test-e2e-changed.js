@@ -16,6 +16,7 @@ import { readdirSync, readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { STAGES, stageOf } from "../tests/stages.js";
 import { emulatorEnv } from "../tests/helpers/emulatorPorts.js";
+import { videosTouchedBy } from "../demo/tutorials/sources.js";
 import { FULL_SUITE, SPECS_BY_FILE, IGNORED, matchPath } from "../tests/spec-map.js";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -114,6 +115,9 @@ if (named.length) {
   console.log(`\nFile cambiati rispetto a ${base ? `${base} (merge-base)` : "HEAD"}: ${files.length}`);
 }
 for (const [file, why] of plan.reasons) console.log(`  ${file}  →  ${why}`);
+// Un promemoria, non un test: la regola "Video guida" in CLAUDE.md dice cosa farne.
+const videos = videosTouchedBy(changedFiles());
+if (videos.length) console.log(`\n🎬 Video della guida che mostrano queste schermate: ${videos.map((v) => v.id).join(", ")}\n   Se una scena è cambiata, proponi all'utente di rigirarli (CLAUDE.md, "Video guida").`);
 
 if (plan.full) {
   console.log("\n▶ Suite completa (npm run test:e2e).\n");

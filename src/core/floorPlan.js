@@ -461,3 +461,16 @@ export function zoneOf(plan, t) {
   const i = plan.zones.findIndex((z) => t.x + t.w / 2 < z.to);
   return i === -1 ? plan.zones.length - 1 : i;
 }
+
+/** I raccordi tra rettangoli attaccati: coperti questi, il contorno (spesso
+ *  2 × inset) resta uno solo intorno a tutti, senza linee in mezzo. */
+export function joints(rects, inset) {
+  const span = (a, b, at, size) => [Math.max(a[at], b[at]), Math.min(a[at] + a[size], b[at] + b[size])];
+  return rects.flatMap((a, i) => rects.slice(i + 1).flatMap((b) => {
+    const [x0, x1] = span(a, b, "x", "w");
+    const [y0, y1] = span(a, b, "y", "h");
+    if (Math.abs(x1 - x0) <= TOUCH_GAP && y1 - y0 > 2 * inset) return [{ x: Math.min(x0, x1) - inset, y: y0 + inset, w: Math.abs(x1 - x0) + 2 * inset, h: y1 - y0 - 2 * inset }];
+    if (Math.abs(y1 - y0) <= TOUCH_GAP && x1 - x0 > 2 * inset) return [{ x: x0 + inset, y: Math.min(y0, y1) - inset, w: x1 - x0 - 2 * inset, h: Math.abs(y1 - y0) + 2 * inset }];
+    return [];
+  }));
+}

@@ -70,6 +70,14 @@
               "tag": "",
               "searchTags": "Pasta, Quesos",
               "description": "Entrante completo + primer plato del día (normalmente pasta)"
+            },
+            "f3nwuvax": {
+              "name": "Menú del domingo",
+              "description": "Entrante de la casa\nPaccheri con ragú de salchicha\nRisotto con radicchio y speck\nParrillada mixta con guarnición de patatas al horno y ensalada."
+            },
+            "fysp21oz": {
+              "name": "Menú del trabajador",
+              "description": "Nuestro menú del trabajador incluye un entrante frío, según disponibilidad, y un plato único entre primero y segundo que no se puede cambiar. Agua incluida."
             }
           },
           "subtitle": "Nuestras combinaciones"
@@ -226,6 +234,15 @@
               "description": "En Italia el «primo» es el plato que sigue al entrante, normalmente pasta. El nuestro cambia cada día: pregunte al camarero cuál es el de hoy.",
               "searchTags": "Pasta",
               "name": "Primer plato del día"
+            },
+            "5q4rc32k": {
+              "name": "Penne con verduras de la huerta"
+            },
+            "owpxzojy": {
+              "name": "Mezze maniche con crema de calabaza, speck y queso provola ahumado"
+            },
+            "7161mf4e": {
+              "name": "Scialatielli con pimientos y salchicha"
             }
           },
           "name": "Primeros Platos",
@@ -407,7 +424,7 @@
               "description": "Chuletón de bovinos criados directamente en nuestra finca, sometido a una cuidadosa maduración para realzar su ternura, jugosidad y profundidad aromática. Cocinado a la parrilla para un sabor intenso y auténtico."
             },
             "i12": {
-              "tag": "",
+              "tag": "EL MÁS PEDIDO",
               "description": "Filete de vacuno a la parrilla servido en lonchas, al estilo clásico italiano. Díganos el punto de cocción que prefiere.",
               "name": "Tagliata – Vacuno en lonchas (aprox. 280 g)",
               "searchTags": "Ternera, A la parrilla"
@@ -417,6 +434,15 @@
               "description": "T-bone de bovinos criados directamente en nuestra finca, sometido a una cuidadosa maduración para realzar su ternura, jugosidad y profundidad aromática. Cocinado a la parrilla para un sabor intenso y auténtico.",
               "name": "T-Bone (1100g o más)",
               "searchTags": "Ternera, A la parrilla, Para compartir, De nuestra granja"
+            },
+            "m9wnxuqb": {
+              "name": "Hamburguesa de Angus al plato (180 g)",
+              "description": "Hamburguesa de carne Angus de nuestras propias ganaderías, seleccionada para ofrecerle un sabor auténtico y genuino, expresión de la calidad de nuestra cadena de producción.",
+              "tag": "Novedad"
+            },
+            "cizbn5ez": {
+              "name": "Picaña de Angus",
+              "description": "Precio por 100 g."
             }
           },
           "subtitle": "Nuestras carnes",
@@ -669,10 +695,19 @@
               "searchTags": "Rind, Gegrillt, Zum Teilen, Vom eigenen Hof"
             },
             "i12": {
-              "tag": "",
+              "tag": "BESONDERS BELIEBT",
               "searchTags": "Rind, Gegrillt",
               "description": "Gegrilltes Rindersteak, in Scheiben geschnitten serviert, ganz klassisch italienisch. Sagen Sie uns, wie Sie es gegart möchten.",
               "name": "Tagliata – Aufgeschnittenes Rinder-Steak (ca. 280 g)"
+            },
+            "m9wnxuqb": {
+              "name": "Angus-Burger vom Teller (180 g)",
+              "description": "Burger aus Angus-Rindfleisch von unseren eigenen Höfen, ausgewählt für einen authentischen, unverfälschten Geschmack, der für die Qualität unserer Erzeugung steht.",
+              "tag": "Neu"
+            },
+            "cizbn5ez": {
+              "name": "Picanha vom Angus-Rind",
+              "description": "Preis pro 100 g."
             }
           },
           "subtitle": "Unsere Fleischgerichte"
@@ -813,6 +848,14 @@
               "searchTags": "Gegrillt",
               "name": "Grill-Menü",
               "tag": ""
+            },
+            "f3nwuvax": {
+              "name": "Sonntagsmenü",
+              "description": "Vorspeise des Hauses\nPaccheri mit Salsiccia-Ragù\nRisotto mit Radicchio und Speck\nGemischte Grillplatte mit Ofenkartoffeln und Salat als Beilage."
+            },
+            "fysp21oz": {
+              "name": "Arbeitermenü",
+              "description": "Unser Arbeitermenü umfasst eine kalte Vorspeise je nach Verfügbarkeit und ein Tellergericht aus erstem und zweitem Gang, das nicht geändert werden kann. Wasser inklusive."
             }
           }
         },
@@ -930,6 +973,15 @@
               "description": "Ein sizilianischer Klassiker: Paccheri (große Röhren aus frischer Pasta) in Tomatensauce mit gebratenen Auberginenwürfeln und geräuchertem, gesalzenem Ricotta.",
               "searchTags": "Pasta, Vegetarisch",
               "name": "Paccheri alla Norma – Pasta mit Aubergine und Ricotta"
+            },
+            "5q4rc32k": {
+              "name": "Penne mit Gartengemüse"
+            },
+            "owpxzojy": {
+              "name": "Mezze Maniche mit Kürbiscreme, Speck und geräuchertem Provola-Käse"
+            },
+            "7161mf4e": {
+              "name": "Scialatielli mit Paprika und Salsiccia"
             }
           },
           "subtitle": "Aus unserer Küche",
@@ -1094,6 +1146,15 @@
               "name": "Paccheri – Pâtes fraîches au ragù de saucisse",
               "searchTags": "Pâtes, Porc",
               "description": "Les paccheri sont de gros tubes de pâtes fraîches typiques du sud de l'Italie, servis ici avec un ragù (sauce à la viande) de saucisse italienne de porc mijoté longuement."
+            },
+            "5q4rc32k": {
+              "name": "Penne aux légumes du potager"
+            },
+            "owpxzojy": {
+              "name": "Mezze maniche à la crème de potiron, speck et provola fumée"
+            },
+            "7161mf4e": {
+              "name": "Scialatielli aux poivrons et à la saucisse"
             }
           },
           "name": "Premiers Plats"
@@ -1343,7 +1404,7 @@
         "cat-secondi": {
           "items": {
             "i12": {
-              "tag": "",
+              "tag": "LE PLUS DEMANDÉ",
               "searchTags": "Bœuf, Grillé",
               "name": "Tagliata – Steak de bœuf tranché (env. 280 g)",
               "description": "Steak de bœuf grillé servi tranché, à l'italienne. Dites-nous la cuisson que vous préférez."
@@ -1376,6 +1437,15 @@
               "description": "Une fine tranche de jeune bœuf tendre (génisse italienne), grillée.",
               "name": "Fine tranche de bœuf Scottona grillée",
               "tag": ""
+            },
+            "m9wnxuqb": {
+              "name": "Hamburger d'Angus à l'assiette (180 g)",
+              "description": "Hamburger de bœuf Angus issu de nos propres élevages, sélectionné pour vous offrir un goût authentique et sincère, reflet de la qualité de notre filière.",
+              "tag": "Nouveauté"
+            },
+            "cizbn5ez": {
+              "name": "Picanha d'Angus",
+              "description": "Prix pour 100 g."
             }
           },
           "name": "Plats principaux",
@@ -1401,6 +1471,14 @@
               "description": "Entrée complète + premier plat du jour (généralement des pâtes)",
               "name": "Menu Premier Plat",
               "searchTags": "Pâtes, Fromages"
+            },
+            "f3nwuvax": {
+              "name": "Menu du dimanche",
+              "description": "Entrée de la maison\nPaccheri au ragoût de saucisse\nRisotto au radicchio et au speck\nGrillade mixte accompagnée de pommes de terre au four et de salade."
+            },
+            "fysp21oz": {
+              "name": "Menu ouvrier",
+              "description": "Notre menu ouvrier comprend une entrée froide selon disponibilité et un plat unique réunissant premier et second plat, non modifiable. Eau comprise."
             }
           },
           "name": "Nos Menus"
@@ -1482,6 +1560,14 @@
               "tag": "MOST POPULAR",
               "searchTags": "Pasta, Cheese, Grilled",
               "description": "Mixed starter + first course of the day (usually pasta) + mixed grill"
+            },
+            "f3nwuvax": {
+              "name": "Sunday Menu",
+              "description": "House starter\nPaccheri with sausage ragù\nRisotto with radicchio and speck\nMixed grill with roast potatoes and salad on the side."
+            },
+            "fysp21oz": {
+              "name": "Workers' Lunch Menu",
+              "description": "Our workers' lunch menu includes a cold starter, depending on availability, and a single dish combining first and main course, which cannot be changed. Water included."
             }
           },
           "subtitle": "Our set menus",
@@ -1665,7 +1751,7 @@
             "i12": {
               "name": "Tagliata – Sliced Beef Steak (approx. 280 g)",
               "searchTags": "Beef, Grilled",
-              "tag": "",
+              "tag": "MOST POPULAR",
               "description": "Grilled beef steak served sliced, the classic Italian way. Let us know how you like it cooked."
             },
             "0wmenmkj": {
@@ -1696,6 +1782,15 @@
               "searchTags": "Pork, Grilled",
               "name": "Grilled Pork Chop",
               "tag": ""
+            },
+            "m9wnxuqb": {
+              "name": "Angus burger, served on the plate (180 g)",
+              "description": "Burger made with Angus beef from our own farms, selected to offer you an authentic, genuine flavour that reflects the quality of our supply chain.",
+              "tag": "New"
+            },
+            "cizbn5ez": {
+              "name": "Angus picanha",
+              "description": "Price per 100 g."
             }
           }
         },
@@ -1770,6 +1865,15 @@
               "name": "Scialatielli with Cream of",
               "searchTags": "Pasta",
               "description": "Scialatielli are thick, short ribbons of fresh pasta from the Amalfi Coast, with a pleasantly chewy bite."
+            },
+            "5q4rc32k": {
+              "name": "Penne with garden vegetables"
+            },
+            "owpxzojy": {
+              "name": "Mezze maniche with pumpkin cream, speck and smoked provola cheese"
+            },
+            "7161mf4e": {
+              "name": "Scialatielli with peppers and sausage"
             }
           },
           "subtitle": "From our kitchen",
@@ -1975,7 +2079,8 @@
       ],
       "id": "cat-menu",
       "subtitle": "Le nostre combinazioni",
-      "quickNotes": "Senza glutine, Senza lattosio, Vegetariano"
+      "quickNotes": "Senza glutine, Senza lattosio, Vegetariano",
+      "kind": "menu"
     },
     {
       "name": "Menù Baby",
@@ -2016,7 +2121,8 @@
         }
       ],
       "subtitle": "Per i più piccoli",
-      "quickNotes": "Senza glutine, Senza lattosio"
+      "quickNotes": "Senza glutine, Senza lattosio",
+      "kind": "bambini"
     },
     {
       "name": "Antipasti",
@@ -2054,7 +2160,8 @@
       ],
       "subtitle": "Piatti di apertura",
       "visible": true,
-      "quickNotes": "Senza glutine, Senza lattosio, Vegetariano, Da dividere"
+      "quickNotes": "Senza glutine, Senza lattosio, Vegetariano, Da dividere",
+      "kind": "antipasto"
     },
     {
       "subtitle": "Dalla nostra cucina",
@@ -2156,7 +2263,8 @@
       "id": "cat-primi",
       "visible": true,
       "name": "Primi",
-      "quickNotes": "Senza glutine, Senza lattosio, Senza formaggio, Da dividere"
+      "quickNotes": "Senza glutine, Senza lattosio, Senza formaggio, Da dividere",
+      "kind": "primo"
     },
     {
       "id": "cat-secondi",
@@ -2262,7 +2370,8 @@
       "name": "Secondi",
       "subtitle": "Le nostre carni",
       "visible": true,
-      "quickNotes": "Senza glutine, Senza sale, Da dividere"
+      "quickNotes": "Senza glutine, Senza sale, Da dividere",
+      "kind": "secondo"
     },
     {
       "id": "cat-prenotazione",
@@ -2326,7 +2435,8 @@
       "visible": true,
       "subtitle": "Preparati con anticipo, per garantire freschezza e cura nella lavorazione, nel rispetto della tradizione.",
       "name": "Su Prenotazione",
-      "quickNotes": "Senza glutine, Da dividere"
+      "quickNotes": "Senza glutine, Da dividere",
+      "kind": "secondo"
     },
     {
       "items": [
@@ -2367,7 +2477,8 @@
       "id": "cat-contorni",
       "name": "Contorni",
       "subtitle": "Accompagnamenti",
-      "quickNotes": "Senza sale, Da dividere"
+      "quickNotes": "Senza sale, Da dividere",
+      "kind": "contorno"
     },
     {
       "visible": true,
@@ -2382,7 +2493,8 @@
           "id": "i23",
           "name": "Acqua Minerale 75cl",
           "quickNotes": "Naturale / Frizzante, Fredda / Temperatura ambiente",
-          "repeatable": true
+          "repeatable": true,
+          "kind": "acqua"
         },
         {
           "price": "2,00",
@@ -2457,7 +2569,8 @@
           "description": "Bionda bavarese, gusto pieno e aromatico con equilibrio tra malto e luppolo. Gustala in boccale ghiacciato, come piace a noi!",
           "visible": true,
           "image": "https://res.cloudinary.com/u1id4ukz/image/upload/v1788637304/menu/wmwwxpdhmnwr5zlzasc4.jpg",
-          "repeatable": true
+          "repeatable": true,
+          "kind": "birra"
         },
         {
           "name": "Birra Paulaner alla spina piccola (30cl)",
@@ -2467,7 +2580,8 @@
           "id": "i31",
           "price": "3,00",
           "visible": true,
-          "repeatable": true
+          "repeatable": true,
+          "kind": "birra"
         },
         {
           "id": "i22",
@@ -2482,7 +2596,8 @@
         }
       ],
       "id": "cat-bibite",
-      "subtitle": "Selezione di bevande"
+      "subtitle": "Selezione di bevande",
+      "kind": "bibita"
     },
     {
       "visible": true,
@@ -2600,7 +2715,8 @@
           "repeatable": true
         }
       ],
-      "subtitle": "I Rossi, Rosati e Bianchi"
+      "subtitle": "I Rossi, Rosati e Bianchi",
+      "kind": "vino"
     },
     {
       "visible": true,
@@ -2640,7 +2756,8 @@
         }
       ],
       "name": "Bollicine",
-      "subtitle": "Spumanti"
+      "subtitle": "Spumanti",
+      "kind": "vino"
     },
     {
       "visible": true,
@@ -2730,7 +2847,8 @@
       "name": "Digestivi",
       "subtitle": "Per la digestione",
       "id": "cat-digestivi",
-      "quickNotes": "Con ghiaccio"
+      "quickNotes": "Con ghiaccio",
+      "kind": "digestivo"
     },
     {
       "items": [
@@ -2841,7 +2959,8 @@
       "visible": true,
       "id": "cat-dolci",
       "name": "Dolci & Gelati",
-      "quickNotes": "Da dividere"
+      "quickNotes": "Da dividere",
+      "kind": "dolce"
     }
   ],
   "restaurantName": "Masseria della Piana",

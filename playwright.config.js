@@ -59,6 +59,9 @@ export default defineConfig({
       VITE_CLOUDINARY_UPLOAD_PRESET: "",
       // Widget dell'assistente (src/assistantWidget.js): indirizzo spento,
       // così i test non caricano il bot vero; assistant-widget.spec.js lo simula.
+      // Funzioni accese nei test anche se sul sito sono spente (site.config.js
+      // > features); com'è da spente lo prova onboarding.spec.js.
+      VITE_FEATURES: "all",
       VITE_ASSISTANT_WIDGET_URL: "http://127.0.0.1:9/widget.js",
     },
   },

@@ -235,6 +235,25 @@ them; nobody else can read them.
 Notes expired for more than 7 days are deleted by the first device that
 opens the staff area.
 
+## `legalAcceptances/{uid}_{document}_{version}` — conferme dei documenti legali
+
+Una prova: si aggiunge e basta (`src/core/legal.js`, `docs/legale.md`).
+
+| Campo | Tipo | Significato |
+|---|---|---|
+| `uid`, `name` | string | Chi ha confermato |
+| `document` | string | `terms` o `privacy` |
+| `version` | string | Versione del testo |
+| `textHash` | string | SHA-256 del testo letto |
+| `acceptedAt` | timestamp | Ora del server |
+
+## `onboarding/{uid}` — video della guida già visti
+
+Lo scrive solo la persona (`src/tutorialsData.js`); lo legge anche chi amministra
+(Impostazioni › Formazione). `welcomed` (bool, benvenuto già chiuso) e `seen`
+(mappa id del video → versione vista): niente orari. Si cancella togliendo
+l'accesso (`removeStaffMember`).
+
 ## `config/floorPlan` and `floorDays/{YYYY-MM-DD}`
 
 The dining room, in centimetres (`src/core/floorPlan.js`, rules of behaviour in

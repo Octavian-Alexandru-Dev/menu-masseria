@@ -3,6 +3,10 @@
 Questa guida presuppone che tu non abbia esperienza tecnica: segui i passaggi
 nell'ordine. Serve un account Google (puoi usarne uno che hai già, tipo Gmail).
 
+Questa è la parte tecnica. L'elenco completo per attivare un nuovo locale (dati da
+chiedere, menù, sala, personale, cassa, prova finale) è in
+[`docs/attivazione.md`](docs/attivazione.md).
+
 ---
 
 ## 1. Installa Node.js (una sola volta)

@@ -21,6 +21,6 @@ for (const [who, account] of [["cameriere", TEST_WAITER], ["admin", TEST_ADMIN]]
     const user = account.email.includes("@staff.masseria.local") ? account.email.split("@")[0] : account.email;
     expect(href.searchParams.get("utente")).toBe(user.toLowerCase());
     // Gli altri pulsanti della barra restano.
-    await expect(page.getByRole("banner").getByRole("button", { name: "Zoom" })).toBeVisible();
+    await expect(page.getByRole("banner").getByRole("button", { name: "Profilo" })).toBeVisible();
   });
 }

@@ -21,7 +21,7 @@ export const FULL_SUITE = [
   "firestore.rules", "firebase.json", "docker-compose.emulator.yml", "Dockerfile.emulator", "seed-data/",
   "scripts/seed-emulator.js",
   "tests/stages.js", "tests/spec-map.js", "tests/global-setup.js", "tests/global-teardown.js", "tests/test-env.js",
-  "tests/helpers/emulatorApp.js", "tests/helpers/appUrl.js",
+  "tests/helpers/emulatorApp.js", "tests/helpers/emulatorPorts.js", "tests/helpers/appUrl.js",
   "src/main.jsx", "src/MenuApp.jsx", "src/useMenu.js", "src/menuData.js", "src/shared.jsx", "src/TillUi.jsx", "src/confirmDialog.jsx",
   "src/firebase-db.js", "src/firebase-auth.js", "src/browserStorage.js", "src/staff-shared.jsx", "src/staffSession.js", "src/staffUsername.js", "src/StaffHome.jsx",
 ];
@@ -49,6 +49,13 @@ export const SPECS_BY_FILE = {
   "src/assistantWidget.js": ["assistant-widget", "assistant-link"],
   "src/haccpLink.js": ["haccp-link"],
   "src/assistantLink.js": ["assistant-link"],
+  // Primo accesso: documenti da confermare e video guida.
+  "src/core/legal.js": ["onboarding"], "src/core/legalTexts.js": ["onboarding"], "src/legalData.js": ["onboarding", "firestore-rules"],
+  "src/useLegal.js": ["onboarding", "staff-home"], "src/LegalScreens.jsx": ["onboarding", "menu-settings"],
+  "src/core/features.js": ["onboarding"], "src/features.js": ["onboarding"],
+  "src/core/tutorials.js": ["onboarding"], "src/tutorialsData.js": ["onboarding", "firestore-rules"],
+  "src/useTutorials.js": ["onboarding", "phone-app"], "src/settings/TrainingPanel.jsx": ["onboarding", "menu-settings"], "src/TutorialGuide.jsx": ["onboarding", "phone-app", "till-sala"],
+  "tests/helpers/newStaff.js": ["onboarding", "menu-settings"], "tests/fixtures/tutorial.webm": ["onboarding"],
   "src/lastStaffAccount.js": ["staff-home", "admin-login", "till-client", "client-view"],
   "src/StaffNotes.jsx": ["staff-notes", "till-sala"],
   "src/staffNotesData.js": ["staff-notes", "till-sala", "firestore-rules"],
@@ -121,7 +128,7 @@ export const SPECS_BY_FILE = {
 export const IGNORED = [
   "docs/", ".gitignore", ".github/", ".githooks/", ".vscode/", ".claude/", "landing/", "demo/", "menu.json",
   ".env.example", ".bws-token.example", ".ftp-credentials.example", ".firebaserc", "playwright.demo.config.js",
-  "scripts/make-demo-gifs.js", "scripts/export-seed-data.sh", "scripts/ftp-deploy-landing.sh", "scripts/bws-env.sh",
+  "scripts/make-demo-gifs.js", "scripts/make-tutorials.js", "scripts/tutorial-voice.py", "scripts/tutorial-music.py", "scripts/tutorials-stale.js", "playwright.tutorials.config.js", "scripts/export-seed-data.sh", "scripts/ftp-deploy-landing.sh", "scripts/bws-env.sh",
   "scripts/test-e2e-changed.js", "public/", "eslint.config.js",
 ];
 

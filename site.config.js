@@ -28,4 +28,28 @@ export default {
   // Dominio finto dietro ai nomi utente del personale (src/staffUsername.js).
   // MAI cambiarlo con account già creati: non riuscirebbero più a entrare.
   usernameDomain: "staff.masseria.local",
+
+  // Interruttori delle funzioni (src/core/features.js): true = accesa per tutti.
+  // Per provarne una senza accenderla: VITE_FEATURES=guidePhone npm run dev
+  // (più nomi separati da virgole, o "all").
+  features: {
+    guidePhone: false, // video della guida sul telefono: «Guida» e benvenuto al primo accesso
+    guideTill: false, // video della guida alla cassa: «Guida» nella barra in alto
+  },
+
+  // Condizioni d'uso e informativa privacy del personale (src/core/legal.js,
+  // decisioni ancora aperte in docs/legale.md). Finché `approvedOn` è null o
+  // manca un dato, sul sito vero non viene chiesto niente a nessuno: si vedono
+  // solo in locale (emulatore), segnate come bozza.
+  legal: {
+    approvedOn: null, // "AAAA-MM-GG": il giorno in cui i testi sono stati approvati
+    controller: { // titolare del trattamento: chi gestisce il ristorante
+      name: "Cooperativa Fattoria della Piana Società Agricola",
+      vatID: "01425780804",
+      address: null, // sede legale
+      email: null, // a chi scrivere per la privacy
+    },
+    provider: { name: null, email: null }, // chi fornisce l'app
+    dataRegion: null, // dove sta il database (Firebase Console > Firestore > Località)
+  },
 };

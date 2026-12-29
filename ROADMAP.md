@@ -130,6 +130,32 @@ decisioni sopra cambiano parecchio la complessità finale.
 
 ---
 
+## 3. 🔲 Guida di attivazione e app pronta per altri locali
+
+**File coinvolti:** `docs/attivazione.md` (prima versione già scritta),
+`GUIDA.md`, `site.config.js`, `menu.json`, `demo/tutorials/room.json`.
+
+**Obiettivo:** installare l'app per un nuovo cliente seguendo un'unica guida, che
+la segua una persona o un'AI, senza dimenticare nessun dato (note rapide,
+ripetibili, preparazioni, stampe automatiche…). Serve per vendere l'app a più locali.
+
+**Cosa manca:**
+
+- provare la guida da zero su un progetto Firebase vuoto, con un locale inventato,
+  e correggere i passi che non tornano;
+- un modello di partenza neutro (`menu.json` e sala di un locale inventato): oggi
+  gli esempi sono quelli veri di questo ristorante;
+- togliere gli ultimi nomi del locale fuori da `site.config.js`:
+  `public/staff.webmanifest`, `src/staffUsername.js`, `src/escpos.js`,
+  `desktop-client/`, `bot/menu.manifest.json`, `landing/`, i workflow;
+- uno schermo «Primi passi» nell'app per il proprietario, che mostra cosa è ancora
+  vuoto e apre la pagina giusta (telefono e cassa, con i test E2E);
+- decidere come si servono più clienti: un progetto Firebase per ciascuno (com'è
+  oggi) o uno condiviso, che vuole regole e dati separati per locale;
+- `GUIDA.md` §8 parla ancora di `landing_page/`: la landing ora è in `landing/`.
+
+---
+
 ## Altri punti emersi dall'analisi (backlog secondario, priorità minore)
 
 - **Concorrenza in scrittura**: alla cassa ogni modifica al menù è già una

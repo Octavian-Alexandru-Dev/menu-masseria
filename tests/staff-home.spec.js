@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { TEST_ADMIN, TEST_WAITER, TEST_KITCHEN, TEST_NO_ROLE, TEST_INVALID_ROLE } from "./test-env";
 import { staffLogin } from "./helpers/staffLogin";
+import { logout } from "./helpers/phone";
 
 test.describe("Area riservata (StaffHome)", () => {
   test.beforeEach(async ({ page }) => {
@@ -54,7 +55,7 @@ test.describe("Area riservata (StaffHome)", () => {
     await expect(signedIn).toBeVisible({ timeout: 10_000 });
 
     // Uscita (anche per sbaglio): sopra i campi c'è l'account appena usato.
-    await page.getByRole("button", { name: /^esci$/i }).click();
+    await logout(page);
     const again = page.getByRole("button", { name: `Rientra come Cameriere di test (${TEST_WAITER.email})` });
     await expect(again).toBeVisible({ timeout: 10_000 });
     // La password non è mai in chiaro nella memoria del browser.
@@ -65,7 +66,7 @@ test.describe("Area riservata (StaffHome)", () => {
     await expect(signedIn).toBeVisible({ timeout: 10_000 });
 
     // Password cambiata nel frattempo: si chiede di riscriverla, email già compilata.
-    await page.getByRole("button", { name: /^esci$/i }).click();
+    await logout(page);
     await expect(again).toBeVisible({ timeout: 10_000 });
     await page.evaluate(() => new Promise((resolve, reject) => {
       const open = globalThis.indexedDB.open("mdp-login", 1);
@@ -94,12 +95,12 @@ test.describe("Area riservata (StaffHome)", () => {
     await expect(signedIn).toBeVisible({ timeout: 10_000 });
 
     // Riscritta la password, il tocco torna a bastare.
-    await page.getByRole("button", { name: /^esci$/i }).click();
+    await logout(page);
     await again.click();
     await expect(signedIn).toBeVisible({ timeout: 10_000 });
 
     // "Non sei tu?" toglie il suggerimento (e la password), anche dopo un ricaricamento.
-    await page.getByRole("button", { name: /^esci$/i }).click();
+    await logout(page);
     await expect(again).toBeVisible({ timeout: 10_000 });
     await page.getByRole("button", { name: "Non sei tu?" }).click();
     await expect(again).toHaveCount(0);

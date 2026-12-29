@@ -89,9 +89,9 @@ export function useLastStaffAccount({ signIn, setEmail, setError, passRef }) {
     passRef.current?.focus();
   };
   const forget = async () => {
+    setEmail(""); // subito: dopo l'attesa cancellerebbe il nome che si sta già scrivendo
     await forgetLastStaffAccount();
     setAccount(null);
-    setEmail("");
   };
   return { account, use, forget };
 }

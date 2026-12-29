@@ -17,7 +17,9 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:changed": "node scripts/test-e2e-changed.js",
     "lint": "eslint .",
-    "demo:gifs": "node scripts/make-demo-gifs.js"
+    "demo:gifs": "node scripts/make-demo-gifs.js",
+    "tutorials": "node scripts/make-tutorials.js",
+    "tutorials:stale": "node scripts/tutorials-stale.js"
   },
   "dependencies": {
     "firebase": "^10.13.0",

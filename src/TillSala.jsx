@@ -56,6 +56,8 @@ import {
 } from "./TillUi";
 import { isAdminRole } from "./staffData";
 import { useTillLock, TillLockScreen } from "./TillLock";
+import { GuideButton, TutorialGuide } from "./TutorialGuide";
+import { useTutorials } from "./useTutorials";
 
 const TillHistory = lazyScreen(() => import("./TillHistory"));
 const TillReservations = lazyScreen(() => import("./TillReservations"));
@@ -88,7 +90,7 @@ function CloseButton({ openTables }) {
   );
 }
 
-function TopBar({ t, session, tab, onTab, openCount, withAdmin, onLock }) {
+function TopBar({ t, session, tab, onTab, openCount, withAdmin, onLock, onGuide }) {
   const now = useClock();
   const tabs = [
     { key: "floor", label: "Tavoli", icon: LayoutGrid, badge: openCount },
@@ -133,6 +135,7 @@ function TopBar({ t, session, tab, onTab, openCount, withAdmin, onLock }) {
           );
         })}
       </nav>
+      {onGuide && <GuideButton t={t} height={56} onClick={onGuide} />}
       {/* PIN lock on (Menù › Impostazioni › Blocco cassa): lock it now. */}
       {onLock && (
         <TillButton t={t} icon={Lock} size={TOUCH} onClick={onLock} style={{ fontSize: 15, flexShrink: 0 }}>Blocca</TillButton>
@@ -245,7 +248,8 @@ function NewTableDialog({ t, plan, openOrders, reservations = [], onCancel, onCr
   const [notes, setNotes] = useState(initial.notes || "");
   const number = parseInt(digits, 10) || 0;
   const tables = chosenTables(number, reservation, initial.joined);
-  const alreadyOpen = openOrderAt(openOrders, tables);
+  // Mentre si apre, la comanda appena creata arriva già nell'elenco: è la nostra, non un doppione.
+  const alreadyOpen = busy ? null : openOrderAt(openOrders, tables);
   const booked = bookedAt(reservations, tables, reservation?.id);
   const fields = { tableNumber: number, tables, tableName: tableName.trim(), adults, children, notes, joined: initial.joined };
   const step = newTableStep(plan, { number, tables, people: peopleOf(reservation?.covers || fields) });
@@ -536,8 +540,10 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
   const sala = useSalaData({ menu, session });
   const notes = useStaffNotes();
   const tillLock = useTillLock();
+  const [guideOpen, setGuideOpen] = useState(false);
   const { plan, view: floorView, setView: setFloorView, restoreView } = useFloorPlan();
   const withAdmin = Boolean(admin);
+  const guide = useTutorials({ uid: session.user.uid, isAdmin: withAdmin, device: "till" });
   const [tab, setTab] = useState(() => (!withAdmin && (initialTab === "menu" || initialTab === "stats") ? "floor" : initialTab)); // floor | reservations | history | menu | stats
   const [openOrderId, setOpenOrderId] = useState(null);
   const [dialog, setDialog] = useState(null); // { reservation?, initial? }
@@ -611,7 +617,8 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
   return (
     <div className="mdp-root" style={{ height: "100vh", display: "flex", flexDirection: "column", background: t.bg, overflow: "hidden" }}>
       <GlobalStyle t={t} />
-      <TopBar t={t} session={session} tab={tab} onTab={goTab} openCount={sala.orders.length} withAdmin={withAdmin} onLock={tillLock.active ? tillLock.lock : null} />
+      <TopBar t={t} session={session} tab={tab} onTab={goTab} openCount={sala.orders.length} withAdmin={withAdmin} onLock={tillLock.active ? tillLock.lock : null} onGuide={guide.enabled ? () => setGuideOpen(true) : null} />
+      {guideOpen && !tillLock.locked && <TutorialGuide t={t} device="till" guide={guide} screen={tab === "floor" && currentOrder ? "order" : tab} onBack={() => setGuideOpen(false)} />}
 
       {tab === "menu" && withAdmin && (
         <Suspense fallback={loading}>

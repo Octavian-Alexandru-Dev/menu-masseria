@@ -44,7 +44,7 @@ import { OrderDetail } from "./waiter/OrderDetail";
 // booked table, { type: "open", orderId } opens one already started.
 // onOpenReservation: the other way, a reservation of today opened in
 // Prenotazioni.
-export function WaiterPanel({ menu, session, setImmersive = () => {}, setBottomSpace = () => {}, setCovered = () => {}, request = null, onRequestHandled = () => {}, onOpenReservation = () => {} }) {
+export function WaiterPanel({ menu, session, setImmersive = () => {}, setBottomSpace = () => {}, setCovered = () => {}, request = null, onRequestHandled = () => {}, onOpenReservation = () => {}, onGuide = null }) {
   const t = THEMES[menu?.theme] || THEMES.minimal;
   const sala = useSalaData({ menu, session });
   const { plan, view: floorView, setView: setFloorView, restoreView } = useFloorPlan();
@@ -125,7 +125,7 @@ export function WaiterPanel({ menu, session, setImmersive = () => {}, setBottomS
     );
   }
   if (view.mode === "detail" && currentOrder) {
-    return <OrderDetail key={currentOrder.id} t={t} menu={menu} menuCosts={menuCosts} order={currentOrder} senderName={session.name} notes={notes} onBack={() => setView({ mode: "list" })} onChangeTable={plan ? () => changeTable(currentOrder.id) : null} />;
+    return <OrderDetail key={currentOrder.id} t={t} menu={menu} menuCosts={menuCosts} order={currentOrder} senderName={session.name} notes={notes} onBack={() => setView({ mode: "list" })} onChangeTable={plan ? () => changeTable(currentOrder.id) : null} onGuide={onGuide} />;
   }
   if (view.mode === "detail") {
     return (

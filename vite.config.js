@@ -1,6 +1,10 @@
+import fs from "node:fs";
+import path from "node:path";
+import process from "node:process";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import site from "./site.config.js";
+import { GUIDE_FEATURE, featureOn } from "./src/core/features.js";
 
 const escape = (text) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
@@ -15,6 +19,21 @@ function siteHtml() {
   return { name: "site-html", transformIndexHtml: (html) => html.replace(/\{\{(\w+)\}\}/g, (_, key) => values[key]) };
 }
 
+// I video della guida di un dispositivo spento (site.config.js > features) non
+// si pubblicano: chiunque li aprirebbe dal loro indirizzo.
+function withoutHiddenVideos() {
+  let outDir;
+  return {
+    name: "without-hidden-videos", apply: "build",
+    configResolved: (config) => { outDir = path.resolve(config.root, config.build.outDir); },
+    closeBundle: () => {
+      for (const [device, key] of Object.entries(GUIDE_FEATURE)) {
+        if (!featureOn(site.features, key, process.env.VITE_FEATURES)) fs.rmSync(path.join(outDir, "tutorial", device), { recursive: true, force: true });
+      }
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), siteHtml()],
+  plugins: [react(), siteHtml(), withoutHiddenVideos()],
 });

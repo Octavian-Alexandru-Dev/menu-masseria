@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { TEST_WAITER, TEST_ADMIN, TEST_KITCHEN } from "./test-env";
 import { staffLogin } from "./helpers/staffLogin";
+import { logout } from "./helpers/phone";
 import { installDesktopBridgeMock } from "./helpers/desktopBridge";
 import { updateFailure, updatesItself } from "../src/clientUpdate.js";
 
@@ -304,7 +305,7 @@ test("nel browser normale 'Esci' esce subito, senza conferma", async ({ page }) 
   await page.goto("/cameriere");
   await staffLogin(page, TEST_WAITER);
   await expectSignedInAsWaiter(page);
-  await page.getByRole("button", { name: /^esci$/i }).click();
+  await logout(page);
   await expect(page.getByRole("textbox", { name: "Nome utente", exact: true })).toBeVisible({ timeout: 10_000 });
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
 });

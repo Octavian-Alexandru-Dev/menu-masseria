@@ -14,7 +14,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Clock, Maximize2, Minus, NotebookPen, Plus, Receipt, Utensils } from "lucide-react";
 import { FONT, STATUS, TOUCH } from "./TillUi";
-import { boxOf, furnitureName, planBounds, seatsAround, unitsOf } from "./core/floorPlan";
+import { boxOf, furnitureName, joints, planBounds, seatsAround, unitsOf } from "./core/floorPlan";
 
 const HIT = 22;
 const RING_MS = 250; // da qui si vede il cerchio
@@ -92,7 +92,8 @@ function Furniture({ f, text, selected, wrong, px, onPick }) {
 // Uno o più rettangoli attaccati con un contorno solo, senza linee in mezzo.
 function Outline({ rects, fill, stroke, width }) {
   const at = (r, grow) => ({ x: r.x - grow, y: r.y - grow, width: r.w + 2 * grow, height: r.h + 2 * grow, rx: 9 });
-  return <>{rects.map((r, i) => <rect key={i} {...at(r, width / 2)} fill={stroke} />)}{rects.map((r, i) => <rect key={i} {...at(r, -width / 2)} fill={fill} />)}{rects.length > 1 && rects.map((r, i) => <rect key={i} {...at(r, -width / 2)} rx={0} fill={fill} />)}</>;
+  return <>{rects.map((r, i) => <rect key={i} {...at(r, width / 2)} fill={stroke} />)}{rects.map((r, i) => <rect key={i} {...at(r, -width / 2)} fill={fill} />)}{rects.length > 1 && rects.map((r, i) => <rect key={i} {...at(r, -width / 2)} rx={0} fill={fill} />)}
+    {joints(rects, width / 2).map((r, i) => <rect key={i} x={r.x - 1} y={r.y} width={r.w + 2} height={r.h} fill={fill} />)}</>;
 }
 
 // Il cerchio che si riempie attorno al dito mentre si tiene premuto.

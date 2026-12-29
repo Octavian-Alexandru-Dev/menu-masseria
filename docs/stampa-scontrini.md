@@ -635,6 +635,15 @@ impostazioni c'è anche sul telefono, così un PIN dimenticato si cambia da
 lì. Il menu Cassa nativo del client (rotella in basso a sinistra) resta
 raggiungibile anche a cassa bloccata.
 
+**Solo sul telefono e nel browser**, non alla cassa: la richiesta di confermare
+condizioni d'uso e informativa privacy, e il benvenuto della video guida.
+L'account della cassa è condiviso, quindi nessuno può confermare per gli altri.
+I testi si aprono comunque da Impostazioni (`docs/legale.md`).
+
+**Guida**, nella barra in alto, apre i video girati sulla schermata della
+cassa, sopra quello che si sta facendo: chiudendola la comanda è ancora lì. È
+per tutti, non solo per chi amministra (`docs/tutorial.md`).
+
 ### 4.2 App del telefono (area staff)
 
 Sul telefono (e in qualunque browser fuori dalla cassa) l'area staff è
@@ -646,7 +655,7 @@ l'uso a una mano su uno schermo da 6":
   stanno nella **barra in basso** (Tavoli · Prenotazioni · Storico e, per
   gli admin, Menù · Statistiche), con icona ed etichetta sempre visibili; i
   tavoli aperti sono il badge su Tavoli. In alto: nome della sezione, chi è
-  collegato, il turno, **Zoom** ed "Esci". La sezione resta nell'URL (`?sezione=…`):
+  collegato, il turno, **Guida** (i video: anche dentro un tavolo) e **Profilo** (zoom, condizioni e privacy, "Esci"). La sezione resta nell'URL (`?sezione=…`):
   il tasto Indietro e un ricaricamento restano lì.
 - **Tavoli:** riquadri a due colonne (numero, nome, coperti, tempo, totale,
   stato scritto su colore fisso come alla cassa); **Nuovo tavolo** è il
@@ -701,7 +710,7 @@ l'uso a una mano su uno schermo da 6":
 - **Accesso e messaggi** (`staff-shared.jsx`): la schermata di accesso,
   "Rientra come …" e i messaggi (account senza ruolo, ecc.) usano gli
   stessi pezzi e lo stesso aspetto dell'app.
-- **Zoom** (solo telefono e tablet, `src/displayZoom.js`): dalla barra in
+- **Zoom** (solo telefono e tablet, `src/displayZoom.js`): da «Profilo» nella barra in
   alto, pagina intera con i livelli 80–150%. L'anteprima è immediata (la
   pagina si ridispone davvero: il livello cambia la larghezza del meta
   viewport, quindi anche la disposizione telefono/tablet di
@@ -839,7 +848,7 @@ campi (niente zoom automatico su iOS); nessuno scorrimento laterale a
 | Prenotazioni (telefono): avviata fuori dall'elenco del giorno e tra le avviate, cameriere senza "Elimina" né swipe; admin elimina un'annullata dalla scheda (≥ 48px, "Indietro" la lascia, sparisce anche dopo il ricaricamento); swipe corto scopre "Elimina" senza aprire la scheda, lungo chiede subito conferma | `tests/reservations.spec.js` |
 | Regole Firestore: le prenotazioni le elimina solo un admin; quelle scadute anche un cameriere (pulizia automatica) | `tests/firestore-rules.spec.js` |
 | Numero prima del nome: scheda di una prenotazione di oggi con tavolo assegnato ("Tavolo N · ora", nome sotto), intestazione della comanda "Tavolo N · nome", riquadro del tavolo "Tavolo N (nome)"; alla cassa "Comanda — Tavolo N" | `tests/reservations.spec.js`, `tests/till-sala.spec.js` |
-| Zoom (telefono): dalla barra in alto (≥ 48px), anteprima immediata, "Indietro" senza salvare la annulla, "Salva" in fondo la tiene dopo il ricaricamento (`localStorage`), al 150% nessuno scorrimento laterale e comandi ≥ 48px, ritorno al 100%; dal computer rimanda allo zoom del browser | `tests/phone-app.spec.js` |
+| Zoom (telefono): da «Profilo» nella barra in alto (≥ 48px), anteprima immediata, "Indietro" senza salvare la annulla, "Salva" in fondo la tiene dopo il ricaricamento (`localStorage`), al 150% nessuno scorrimento laterale e comandi ≥ 48px, ritorno al 100%; dal computer rimanda allo zoom del browser | `tests/phone-app.spec.js` |
 | Tablet 10" (800×1280): tavoli a tutta larghezza; comanda in una colonna sempre visibile accanto ai piatti (nessuna pagina intera né barra in basso), aggiunta e invio da lì, preconto nella stessa colonna e ritorno; con lo zoom al 125% passa alla disposizione del telefono | `tests/phone-app.spec.js` |
 | Comanda per la cucina: solo piatti "In comanda", ordine del menù, piatti tolti dal menù stampati, AGGIUNTA solo se c'erano già piatti per la cucina, niente da stampare con sole bevande | `tests/escpos.spec.js` |
 | Comanda stampata: tavolo a dimensione tripla, piatti a doppia (≤ 21 colonne), note e AGGIUNTA in negativo, grassetto, niente prezzi/logo, taglio subito | `tests/escpos.spec.js` |
@@ -910,9 +919,17 @@ campi (niente zoom automatico su iOS); nessuno scorrimento laterale a
 | Tendina di un tavolo (tenendo premuto, tasto destro alla cassa): cerchio che si riempie, lasciare prima non fa niente, tutta dentro lo schermo, voci ≥ 48px, toccando fuori o con Esc si chiude; «Cancella il tavolo» (vuoto subito, con piatti conferma, comanda cambiata da un collega, prenotazione che torna in attesa, «Annulla»); «Togli dalla sala» e rimetterlo; «Cambia numero» (nuovo, già usato = scambio, stesso numero, avviso per la cucina, «Annulla», «Sala standard») | `tests/floor-plan.spec.js`, `tests/till-sala.spec.js`, `tests/seating.spec.js` |
 | Piantina con il dito e su iPhone: il dito che trema non annulla il cerchio, un tocco di cui si perde il rilascio non blocca il successivo; su Safari la sala è pronta subito (dati non trattenuti) e il tocco lungo non seleziona testo. Serve `npx playwright install webkit`, se no la prova di Safari si salta | `tests/floor-plan.spec.js` |
 | Una schermata che non si scarica (rete che salta): l'app si ricarica da sola una volta; se non basta, messaggio con «Ricarica» (≥ 48px) invece della pagina bianca | `tests/app-crash.spec.js` |
+| Piantina: aprendo un tavolo la scheda non cambia pulsanti sotto il dito; con la rete lenta o assente dopo poco c'è «Apri la comanda», e al ritorno della rete la comanda è una sola | `tests/floor-plan.spec.js` |
+| Tavoli uniti: un contorno solo, che non copre il numero | `tests/seating.spec.js` |
+| Ogni schermata dice in quali video della guida si vede | `tests/onboarding.spec.js` |
 | Impostazioni: Sala e tavoli (aggiungere, numero doppio, uscire senza salvare), Preparazioni | `tests/floor-plan.spec.js` |
 | Piantina alla cassa: trascinare e unire, doppio clic che gira, chi aspetta trascinato dall'elenco e poi a un altro tavolo, annullare, aprire e spostare una comanda, far sedere una prenotazione, stampare il prospetto e la sala (errore e nuova prova) | `tests/till-sala.spec.js` |
 | Regole di accesso alla sala standard e agli spostamenti del giorno | `tests/firestore-rules.spec.js` |
 | Assistente: tavoli uniti occupati, trovati da ogni numero, copiati dalla prenotazione | `tests/bot-contract.spec.js` |
+| Primo accesso: due conferme separate e mai già spuntate, testo intero, prova salvata, uscita senza confermare, testo cambiato riproposto; da Profilo si riaprono; chi amministra vede chi ha confermato | `tests/onboarding.spec.js` |
+| Video guida: benvenuto una volta sola, video per ruolo e per dispositivo, «Visto» che resta, rivedi e prossimo, video non disponibile; «Guida» da ogni sezione e da dentro un tavolo senza perdere i piatti scelti, con il video di quella schermata; alla cassa nella barra in alto, e nessuna richiesta all'account condiviso | `tests/onboarding.spec.js` |
+| Video guida spenti (`features` in `site.config.js`): niente «Guida», benvenuto e Formazione, su telefono e cassa; accesi da una parte sola | `onboarding.spec.js` |
+| Formazione: chi amministra vede quanti video ha visto ognuno e quali mancano (secondo il ruolo, anche «da rivedere»), aggiornato da solo; niente su chi non ha confermato l'informativa; tolto l'accesso l'elenco si cancella | `tests/onboarding.spec.js` |
+| Regole: conferme solo proprie, con l'ora del server, mai cambiate o tolte; video visti scritti solo dalla persona, letti da lei e da chi amministra, non da un collega | `tests/firestore-rules.spec.js` |
 | Archivio del browser bloccato (tutto, o solo quello di Firestore) e server irraggiungibile: il menù si carica senza cache, o un messaggio spiega e la pagina riparte da sola | `tests/browser-storage.spec.js` |
 | Non coperto automaticamente: stampa fisica su POSBANK (anche la leggibilità reale della comanda a doppia/tripla dimensione), ricerca in rete reale, installer NSIS e aggiornamento automatico su Windows, apertura durante l'installer (notifica + uscita), notifiche di Windows, tastiera touch/osk reale, cifratura DPAPI | Verifica manuale (§3) |

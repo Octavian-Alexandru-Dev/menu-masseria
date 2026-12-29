@@ -24,6 +24,8 @@ import { staffLogout, useStaffSession } from "./staffSession";
 import { getDesktopBridge } from "./desktop";
 import { MenuBootstrap } from "./settings/BackupPanel";
 import { isAdminRole, isStaffRole } from "./staffData";
+import { useLegalStatus } from "./useLegal";
+import { LegalGate } from "./LegalScreens";
 
 // Each interface is loaded only when needed: a phone never downloads the
 // till's screens, and the phone app loads each section on first use.
@@ -46,6 +48,10 @@ export default function StaffHome({ menu, menuMissing = false, entrySection = "w
   const canAdmin = session.status === "ready" && isAdminRole(session.role);
   const canWaiter = session.status === "ready" && isStaffRole(session.role);
   const atTill = Boolean(getDesktopBridge()) && canWaiter;
+  // Condizioni d'uso e informativa privacy, da confermare prima di entrare.
+  // Non alla cassa: il suo account è condiviso, nessuno può confermare per gli
+  // altri (ognuno lo fa dal proprio telefono).
+  const legal = useLegalStatus(session.user?.uid, canWaiter && !atTill);
 
   if (session.status === "loading") return <StaffLoadingScreen theme={theme} />;
   if (session.status === "signed-out") {
@@ -83,6 +89,9 @@ export default function StaffHome({ menu, menuMissing = false, entrySection = "w
       />
     );
   }
+
+  if (legal.status === "loading") return <StaffLoadingScreen theme={theme} />;
+  if (legal.status === "pending") return <LegalGate key={session.user.uid} theme={theme} session={session} acceptances={legal.acceptances} />;
 
   // Menu editing (Menù section, admins only): every change is saved at once.
   const admin = canAdmin ? { onPatch, onRestore, onExit } : null;

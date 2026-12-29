@@ -12,4 +12,9 @@ menu-????-??-??.json
 .bws-token
 scratch/
 demo/.recordings
+demo/.voice
+demo/social
 .e2e-dist
+
+# Dati raccolti per attivare un locale (docs/attivazione.md)
+cliente/

@@ -53,6 +53,7 @@ import { useFloor } from "./useFloor";
 const VIEW = { type: "view" };
 const MODE_TEXT = { assign: "Tocca il tavolo", place: "Tocca il tavolo", people: "Trascina le persone", item: "Arredi", furniture: "Arredi" };
 const NOTICE_MS = 6000;
+const OPENING_MS = 1500; // quanto si aspetta la pagina della comanda prima di offrire «Apri la comanda»
 const ZOOM_BUTTONS = 184; // px: alla cassa + e − stanno a sinistra
 
 /**
@@ -113,6 +114,17 @@ export default function FloorScreen({
     return () => { ro.disconnect(); onBottomSpace(null); };
   }, [compact]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Aprendo un tavolo la comanda arriva nell'elenco prima della sua pagina: il
+  // pannello resta com'era, se no sotto il dito cambierebbe tutto per un attimo.
+  // Ma con la rete lenta (o senza) la pagina non si apre da sola: dopo poco si offre.
+  const opening = useRef(null);
+  const appeared = busy && mode.type === "card" && partyAt(parties, mode.table)?.kind === "order" ? partyAt(parties, mode.table).id : null;
+  useEffect(() => {
+    if (!appeared) return undefined;
+    const timer = setTimeout(() => { opening.current.late = true; setBusy(false); go({ ...VIEW, fresh: appeared }); }, OPENING_MS);
+    return () => clearTimeout(timer);
+  }, [appeared]);
+
   /* ---- far sedere ---- */
   const change = async (action, okText = "") => {
     const { error, tell } = await floor.apply(action);
@@ -129,6 +141,8 @@ export default function FloorScreen({
   /** Chi arriva: si apre la comanda. Un tavolo solo (anche già unito), si va a ordinare; se se ne sono scelti di più, si resta a guardare la sala. */
   const seatNew = async (them, tables) => {
     const single = tables.join() === floor.unitOf(tables[0]).join();
+    const mine = { late: false };
+    opening.current = mine;
     setBusy(true);
     const close = gatherTables(plan, tables) || [];
     const id = await onSeat(them, tables);
@@ -137,6 +151,7 @@ export default function FloorScreen({
     if (!id) { say("error", them.reservation ? "" : "Tavolo non aperto: controlla la connessione e riprova."); return; }
     if (close.length > 0) change({ tables: close });
     setGuests(null);
+    if (mine.late) return; // intanto si è già andati avanti con «Apri la comanda»
     if (single) { onOpenOrder(id); return; }
     go({ ...VIEW, fresh: id });
     say("ok", `Tavolo ${Math.min(...tables)}: salvato. Quando vuoi, apri la comanda.`);
@@ -390,7 +405,7 @@ export default function FloorScreen({
   const panels = {
     view: compact ? null : overview,
     menu: overview,
-    card: table && !partyAt(parties, table) && (() => (
+    card: table && (busy || !partyAt(parties, table)) && (() => (
       <FreeTablePanel t={t} floor={floor} number={table} busy={busy} onClose={() => go(VIEW)} onGuests={onGuests(table)} onDetails={(children) => onNew({ tableNumber: table, children, joined: floor.loose })} onSeatHere={(them) => seatAt(them, table)} />
     )),
     people: peopleAt && (() => <PeoplePanel t={t} party={partyAt(parties, peopleAt)} number={peopleAt} onUsual={handPlaced.length > 0 ? usualPlaces : null} onUndo={floor.canUndo ? undo : null} onDone={() => go(VIEW)} />),

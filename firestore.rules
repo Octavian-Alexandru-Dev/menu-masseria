@@ -269,6 +269,36 @@ service cloud.firestore {
         && request.resource.data.createdBy == resource.data.createdBy;
     }
 
+    // Conferme di condizioni d'uso e informativa privacy (src/core/legal.js):
+    // una prova, quindi si aggiunge e basta. Ognuno scrive solo la propria,
+    // con l'ora del server; la rilegge chi l'ha data e chi amministra; dall'app
+    // nessuno la cambia o la toglie.
+    match /legalAcceptances/{acceptanceId} {
+      allow read: if isAdmin() || (isStaff() && resource.data.uid == request.auth.uid);
+      allow create: if isStaff()
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'document', 'version', 'textHash', 'acceptedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 200
+        && request.resource.data.document in ['terms', 'privacy']
+        && request.resource.data.version is string && request.resource.data.version.size() <= 20
+        && request.resource.data.textHash is string && request.resource.data.textHash.size() == 64
+        && request.resource.data.acceptedAt == request.time
+        && acceptanceId == request.auth.uid + '_' + request.resource.data.document + '_' + request.resource.data.version;
+      allow update, delete: if false;
+    }
+
+    // Video della guida già visti (src/tutorialsData.js): li scrive solo la
+    // persona; li legge lei e chi amministra, per seguire la formazione
+    // (docs/legale.md). Si cancellano quando si toglie l'accesso.
+    match /onboarding/{uid} {
+      allow read: if isAdmin() || (isStaff() && request.auth.uid == uid);
+      allow create, update: if isStaff() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['welcomed', 'seen'])
+        && request.resource.data.get('welcomed', false) is bool
+        && request.resource.data.get('seen', {}) is map && request.resource.data.get('seen', {}).size() <= 100;
+      allow delete: if isAdmin();
+    }
+
     // Coda di stampa dei preconti verso la stampante termica della cassa
     // (vedi docs/stampa-scontrini.md): qualunque dispositivo dello staff
     // accoda una stampa, il client Windows della cassa la prende in carico e

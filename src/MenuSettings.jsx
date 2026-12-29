@@ -24,7 +24,10 @@
 //  - Stampa stato HACCP: days and time of the till's HACCP status ticket
 //    (haccpPrint.js), plus "Stampa ora";
 //  - Stampa del menù: printable version (PDF from the browser's print);
-//  - Backup: download the whole menu as JSON, restore it.
+//  - Backup: download the whole menu as JSON, restore it;
+//  - Formazione (settings/TrainingPanel.jsx): who has watched the guide's videos;
+//  - Condizioni e privacy (LegalScreens.jsx): here too, so the till
+//    reaches them.
 //
 // As everywhere in the editor: form edits apply only on "Salva" and write
 // only what changed since the page opened (menuEdit.js, one transaction on
@@ -46,11 +49,16 @@ import PrintersPanel from "./settings/PrintersPanel";
 import PrintPanel from "./settings/PrintPanel";
 import BackupPanel from "./settings/BackupPanel";
 import {
-  Store, Coins, Link2, Languages, Users, Printer, DatabaseBackup, Eye, KeyRound, ClipboardCheck, Megaphone, CalendarClock, ChefHat, Map as MapIcon, AlarmClock, Network,
+  Store, Coins, Link2, Languages, Users, Printer, DatabaseBackup, Eye, KeyRound, ClipboardCheck, Megaphone, CalendarClock, ChefHat, Map as MapIcon, AlarmClock, Network, FileText, GraduationCap,
 } from "lucide-react";
 import { LANGUAGES, countMissingTranslations } from "./shared";
 import { SidePanel } from "./TillUi";
 import { HubRow, PanelHeader } from "./settings/SettingsUi";
+import { LegalPanel } from "./LegalScreens";
+import TrainingPanel from "./settings/TrainingPanel";
+import { DOCUMENTS } from "./legalData";
+import { GUIDE_FEATURE } from "./core/features";
+import { isOn } from "./features";
 
 // Una pagina nuova è una voce qui, con il suo file in settings/.
 const PAGES = [
@@ -69,6 +77,10 @@ const PAGES = [
   { key: "haccpPrint", label: "Stampa stato HACCP", description: "Scontrino dei registri HACCP alla cassa: giorni e ora", icon: ClipboardCheck, Panel: HaccpPrintPanel },
   { key: "print", label: "Stampa del menù", description: "Versione da stampare o salvare in PDF", icon: Printer, Panel: PrintPanel },
   { key: "backup", label: "Backup", description: "Scarica o ripristina tutto il menù", icon: DatabaseBackup, Panel: BackupPanel },
+  // Solo quando i testi ci sono (legalData.js): la formazione si controlla
+  // soltanto dopo averlo spiegato nell'informativa, e se i video sono accesi.
+  ...(DOCUMENTS.length > 0 && Object.values(GUIDE_FEATURE).some(isOn) ? [{ key: "training", label: "Formazione", description: "Chi ha visto i video della guida", icon: GraduationCap, Panel: TrainingPanel }] : []),
+  ...(DOCUMENTS.length > 0 ? [{ key: "legal", label: "Condizioni e privacy", description: "I testi per il personale e chi li ha confermati", icon: FileText, Panel: LegalPanel }] : []),
 ];
 
 function SettingsHub({ t, menu, sheet, onOpen, onClose, onPreview }) {

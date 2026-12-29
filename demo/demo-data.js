@@ -2,10 +2,9 @@
 // mostrano una sala vuota. Scritti direttamente sull'emulatore (stessa
 // forma dei documenti creati dall'app: orders.js, reservationsData.js);
 // l'emulatore viene buttato a fine registrazione insieme a questi dati.
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { getAuth } from "firebase/auth";
 import { doc, setDoc, Timestamp } from "firebase/firestore";
-import { TEST_WAITER } from "../tests/test-env.js";
-import { auth, db } from "../tests/helpers/emulatorApp.js";
+import { waiterDb } from "../tests/helpers/emulatorApp.js";
 
 const minutesAgo = (m) => Timestamp.fromMillis(Date.now() - m * 60_000);
 
@@ -37,9 +36,10 @@ const RESERVATIONS = [
   { id: "demo-r3", time: "21:15", name: "Giulia Romano", adults: 6, children: 0, status: "confirmed" },
 ];
 
-export async function seedDemoData() {
-  const { user } = await signInWithEmailAndPassword(auth, TEST_WAITER.email, TEST_WAITER.password);
-  const waiter = { waiterUid: user.uid, waiterName: "Cameriere di test" };
+export async function seedDemoData(waiterName = "Cameriere di test") {
+  const db = await waiterDb();
+  const user = getAuth(db.app).currentUser;
+  const waiter = { waiterUid: user.uid, waiterName: typeof waiterName === "string" ? waiterName : "Cameriere di test" };
   await Promise.all(TABLES.map((t) => setDoc(doc(db, "orders", t.id), {
     tableNumber: t.tableNumber, tableName: "", covers: { adults: t.adults, children: 0 },
     coperto: { adults: "2,00", children: "1,00" }, notes: "", ...waiter, status: "open",

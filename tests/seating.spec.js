@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { ROOM } from "./helpers/roomPlan.js";
 import { chosenTables, tablesOf, tableFields, tablesLabel, openOrderAt } from "../src/core/tables.js";
 import { serviceNow, serviceOfTime, shiftDay } from "../src/core/service.js";
+import { joints } from "../src/core/floorPlan.js";
 import {
   normalizePlan, serializePlan, planForDay, putBack, removedTables, standardForDay, dayEntry, moveTables, attachedTo, rotateTables, withTables, touching, isOneBlock, tableByNumber,
   movePerson, sameEntry, seatsAround, planProblems, gatherTables, freeSpot, insideRoom,
@@ -460,4 +461,17 @@ test("la sala sullo scontrino: disegno in scala largo quanto la carta, occupati 
   expect([wide.width, wide.height > 900]).toEqual([512, true]); // una sala larga si stampa per il lungo
   const text = Array.from(buildRoomTicket(payload), (b) => String.fromCharCode(b)).join("");
   for (const s of ["SALA", "13 PERSONE", "T204", "Greco - 9 pers. - 13:00", "unito: 204 + 205", "1 celiaco", "SENZA TAVOLO", "Ferrari - 4 pers.", "\x1dv0"]) expect(text).toContain(s);
+});
+
+test("tavoli uniti: il contorno è uno solo, il punto in mezzo (dove sta il numero) è coperto; separati o solo di spigolo no", () => {
+  const a = { x: 0, y: 0, w: 100, h: 100 };
+  const inside = (r, x, y) => x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h;
+  const [side] = joints([a, { ...a, x: 100 }], 3);
+  expect([inside(side, 98, 50), inside(side, 102, 50), inside(side, 100, 1)]).toEqual([true, true, false]); // il bordo in alto resta
+  const [below] = joints([a, { ...a, y: 104 }], 3); // accostati con qualche centimetro in mezzo
+  expect([inside(below, 50, 98), inside(below, 50, 106)]).toEqual([true, true]);
+  expect(joints([a, { ...a, x: 100 }, { ...a, x: 200 }], 3)).toHaveLength(2);
+  expect(joints([a], 3)).toEqual([]);
+  expect(joints([a, { ...a, x: 150 }], 3)).toEqual([]);
+  expect(joints([a, { ...a, x: 100, y: 100 }], 3)).toEqual([]);
 });

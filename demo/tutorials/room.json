@@ -1,0 +1,258 @@
+{
+ "width": 1000,
+ "height": 1500,
+ "walls": [
+  {
+   "x": 0,
+   "y": 0
+  },
+  {
+   "x": 1000,
+   "y": 0
+  },
+  {
+   "x": 1000,
+   "y": 1200
+  },
+  {
+   "x": 620,
+   "y": 1200
+  },
+  {
+   "x": 620,
+   "y": 1500
+  },
+  {
+   "x": 380,
+   "y": 1500
+  },
+  {
+   "x": 380,
+   "y": 1200
+  },
+  {
+   "x": 0,
+   "y": 1200
+  }
+ ],
+ "zones": [
+  {
+   "name": "Lato bancone",
+   "to": 360
+  },
+  {
+   "name": "Centro",
+   "to": 780
+  },
+  {
+   "name": "Lato cucina",
+   "to": 1000
+  }
+ ],
+ "readFrom": "bottom",
+ "tables": [
+  {
+   "number": 1,
+   "x": 450,
+   "y": 850,
+   "w": 100,
+   "h": 200,
+   "seats": 6,
+   "max": 8,
+   "sides": "bb",
+   "benchesFollow": true
+  },
+  {
+   "number": 2,
+   "x": 400,
+   "y": 655,
+   "w": 200,
+   "h": 100,
+   "seats": 6,
+   "max": 8,
+   "sides": "bc",
+   "benchesFollow": true
+  },
+  {
+   "number": 3,
+   "x": 400,
+   "y": 400,
+   "w": 200,
+   "h": 100,
+   "seats": 6,
+   "max": 8,
+   "sides": "bb",
+   "benchesFollow": true
+  },
+  {
+   "number": 4,
+   "x": 65,
+   "y": 745,
+   "w": 100,
+   "h": 200,
+   "seats": 6,
+   "max": 8,
+   "sides": "bb",
+   "benchesFollow": true
+  },
+  {
+   "number": 5,
+   "x": 20,
+   "y": 550,
+   "w": 200,
+   "h": 100,
+   "seats": 6,
+   "max": 8,
+   "sides": "bc",
+   "benchesFollow": true
+  },
+  {
+   "number": 6,
+   "x": 20,
+   "y": 300,
+   "w": 200,
+   "h": 100,
+   "seats": 6,
+   "max": 8,
+   "sides": "bb",
+   "benchesFollow": true
+  },
+  {
+   "number": 7,
+   "x": 20,
+   "y": 60,
+   "w": 200,
+   "h": 100,
+   "seats": 6,
+   "max": 8,
+   "sides": "cb",
+   "benchesFollow": true
+  },
+  {
+   "number": 8,
+   "x": 795,
+   "y": 5,
+   "w": 200,
+   "h": 100,
+   "seats": 6,
+   "max": 8,
+   "sides": "-b",
+   "benchesFollow": true
+  },
+  {
+   "number": 9,
+   "x": 795,
+   "y": 105,
+   "w": 200,
+   "h": 100,
+   "seats": 6,
+   "max": 8,
+   "sides": "-b",
+   "benchesFollow": true
+  },
+  {
+   "number": 10,
+   "x": 815,
+   "y": 370,
+   "w": 100,
+   "h": 200,
+   "seats": 6,
+   "max": 8,
+   "sides": "bb",
+   "benchesFollow": true
+  },
+  {
+   "number": 11,
+   "x": 815,
+   "y": 570,
+   "w": 100,
+   "h": 200,
+   "seats": 6,
+   "max": 8,
+   "sides": "cb",
+   "benchesFollow": true
+  },
+  {
+   "number": 12,
+   "x": 815,
+   "y": 770,
+   "w": 100,
+   "h": 200,
+   "seats": 6,
+   "max": 8,
+   "sides": "bc",
+   "benchesFollow": true
+  },
+  {
+   "number": 13,
+   "x": 610,
+   "y": 190,
+   "w": 140,
+   "h": 100,
+   "seats": 3,
+   "max": 4,
+   "sides": "cc",
+   "benchesFollow": true
+  },
+  {
+   "number": 14,
+   "x": 290,
+   "y": 170,
+   "w": 100,
+   "h": 100,
+   "seats": 2,
+   "max": 2,
+   "sides": "cc",
+   "benchesFollow": true
+  },
+  {
+   "number": 15,
+   "x": 500,
+   "y": 1235,
+   "w": 100,
+   "h": 140,
+   "seats": 3,
+   "max": 4,
+   "sides": "cc",
+   "benchesFollow": true
+  }
+ ],
+ "furniture": [
+  {
+   "id": "bancone",
+   "kind": "counter",
+   "name": "Bancone",
+   "x": 0,
+   "y": 1055,
+   "w": 320,
+   "h": 145
+  },
+  {
+   "id": "albero",
+   "kind": "tree",
+   "name": "Albero di Natale",
+   "x": 430,
+   "y": 14,
+   "w": 140,
+   "h": 140
+  },
+  {
+   "id": "servizio",
+   "kind": "furniture",
+   "name": "Servizio",
+   "x": 905,
+   "y": 1105,
+   "w": 90,
+   "h": 90
+  },
+  {
+   "id": "cucina",
+   "kind": "area",
+   "name": "Cucina",
+   "x": 650,
+   "y": 1230,
+   "w": 330,
+   "h": 96
+  }
+ ]
+}

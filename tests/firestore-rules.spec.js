@@ -1,5 +1,5 @@
-import { test, expect } from "@playwright/test";
 import { AUTH_URL, FIRESTORE_PORT } from "./helpers/emulatorPorts.js";
+import { test, expect } from "@playwright/test";
 import { initializeApp } from "firebase/app";
 import { getAuth, connectAuthEmulator, signInWithEmailAndPassword, createUserWithEmailAndPassword } from "firebase/auth";
 import { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, increment, Timestamp, writeBatch, serverTimestamp } from "firebase/firestore";
@@ -37,6 +37,9 @@ function anonymousDb() {
   connectFirestoreEmulator(db, "localhost", FIRESTORE_PORT);
   return db;
 }
+
+// Un minuto fa: "adesso" può coincidere al millesimo con l'ora del server.
+const notServerTime = () => Timestamp.fromMillis(Date.now() - 60_000);
 
 async function denied(promise) {
   await expect(promise).rejects.toMatchObject({ code: "permission-denied" });
@@ -169,7 +172,7 @@ test("stampa stato HACCP: la legge tutto il personale, la imposta solo un ammini
   await denied(setDoc(doc(db, "config", "haccpPrint"), { ...valid, extra: 1 }));
   // (La scrittura valida dell'admin la copre tests/haccp-print.spec.js.)
   // Il giorno stampato: solo data e ora del server, da chiunque del personale.
-  await denied(setDoc(doc(waiterDb, "config", "haccpPrintRun"), { day: "1999-01-01", at: Timestamp.now() }));
+  await denied(setDoc(doc(waiterDb, "config", "haccpPrintRun"), { day: "1999-01-01", at: notServerTime() }));
   await denied(setDoc(doc(waiterDb, "config", "haccpPrintRun"), { day: "1999-01-01", at: serverTimestamp(), by: "x" }));
 });
 
@@ -188,7 +191,7 @@ test("stampanti e stampe automatiche: le legge il personale, le cambia un ammini
   // (La scrittura valida dell'admin la copre tests/auto-print.spec.js.)
   const run = (who, data) => setDoc(doc(who, "printRuns", "regole"), data);
   await run(waiterDb, { day: "1999-01-01", at: serverTimestamp() });
-  await denied(run(waiterDb, { day: "1999-01-01", at: Timestamp.now() }));
+  await denied(run(waiterDb, { day: "1999-01-01", at: notServerTime() }));
   await denied(run(waiterDb, { day: "ieri", at: serverTimestamp() }));
   await denied(run(waiterDb, { day: "1999-01-01", at: serverTimestamp(), by: "x" }));
   await denied(run(strangerDb, { day: "1999-01-01", at: serverTimestamp() }));
@@ -211,7 +214,7 @@ test("piantina: la sala standard la cambia solo un amministratore; gli spostamen
   await setDoc(day, move, { merge: true });
   expect((await getDoc(day)).data().tables["5"]).toEqual({ x: 10, y: 20 });
   await denied(setDoc(day, { ...move, updatedBy: { uid: "un-altro" } }));
-  await denied(setDoc(day, { ...move, updatedAt: Timestamp.fromMillis(Date.now() - 60_000) })); // «adesso» può coincidere al millesimo con l'ora del server
+  await denied(setDoc(day, { ...move, updatedAt: notServerTime() }));
   await denied(setDoc(day, { ...move, note: "x" }));
   await denied(setDoc(doc(db, "floorDays", "domani"), move));
   await denied(getDoc(doc(strangerDb, "floorDays", "1999-01-01")));
@@ -321,4 +324,41 @@ test("note per la sala: le legge, scrive, corregge ed elimina tutto il personale
   } finally {
     await deleteDoc(ref).catch(() => {});
   }
+});
+
+test("conferme dei documenti legali: ognuno scrive solo la propria, con l'ora del server; nessuno le cambia o le toglie", async () => {
+  const waiter = await as(TEST_WAITER);
+  const admin = await as(TEST_ADMIN);
+  const version = `t${Date.now()}`.slice(0, 20);
+  const valid = { uid: waiter.uid, name: "Cameriere di test", document: "terms", version, textHash: "a".repeat(64), acceptedAt: serverTimestamp() };
+  const ref = doc(waiter.db, "legalAcceptances", `${waiter.uid}_terms_${version}`);
+
+  await denied(setDoc(ref, { ...valid, acceptedAt: Timestamp.fromMillis(Date.now() - 86_400_000) })); // retrodatata
+  await denied(setDoc(ref, { ...valid, ip: "127.0.0.1" })); // niente dati in più
+  await denied(setDoc(doc(waiter.db, "legalAcceptances", `altro-${version}`), valid)); // id libero
+  // Nemmeno un amministratore conferma al posto di un altro.
+  await denied(setDoc(doc(admin.db, "legalAcceptances", ref.id), valid));
+
+  await setDoc(ref, valid);
+  await denied(updateDoc(ref, { version: "2" }));
+  await denied(deleteDoc(ref));
+  await denied(deleteDoc(doc(admin.db, "legalAcceptances", ref.id)));
+  // L'elenco completo lo legge solo chi amministra.
+  await denied(getDocs(collection(waiter.db, "legalAcceptances")));
+  expect((await getDocs(collection(admin.db, "legalAcceptances"))).size).toBeGreaterThan(0);
+});
+
+test("video visti: li scrive solo la persona; li legge lei e chi amministra, non un collega", async () => {
+  const waiter = await as(TEST_WAITER);
+  const admin = await as(TEST_ADMIN);
+  const mine = doc(waiter.db, "onboarding", waiter.uid);
+  await setDoc(mine, { welcomed: true }, { merge: true });
+  expect((await getDoc(mine)).data().welcomed).toBe(true);
+  await denied(setDoc(mine, { role: "admin" }, { merge: true }));
+  expect((await getDoc(doc(admin.db, "onboarding", waiter.uid))).data().welcomed).toBe(true);
+  expect((await getDocs(collection(admin.db, "onboarding"))).size).toBeGreaterThan(0);
+  await denied(getDoc(doc(waiter.db, "onboarding", admin.uid)));
+  await denied(getDocs(collection(waiter.db, "onboarding")));
+  await denied(deleteDoc(mine));
+  await denied(setDoc(doc(admin.db, "onboarding", waiter.uid), { welcomed: false }));
 });

@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { TEST_WAITER } from "./test-env";
 import { staffLogin } from "./helpers/staffLogin";
-import { PHONE, navTo } from "./helpers/phone";
+import { PHONE, logout, navTo } from "./helpers/phone";
 
 // Assistente a comparsa nell'area staff (src/assistantWidget.js): l'app carica
 // widget.js dal bot (repo Automation-BOT, testato lì con la chat vera:
@@ -76,7 +76,7 @@ test("dopo l'accesso: pulsante con l'accesso dell'app, posizione per sezione, na
   expect(requests).toHaveLength(1);
 
   // Uscita: il widget si smonta.
-  await page.getByRole("banner").getByRole("button", { name: "Esci" }).click();
+  await logout(page);
   await expect(page.getByRole("button", { name: /accedi/i })).toBeVisible({ timeout: 10_000 });
   expect(await page.evaluate(() => globalThis.__widget.unmounts)).toBe(1);
 });

@@ -1,8 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { TEST_ADMIN, TEST_OWNER } from "./test-env";
+import { passFirstAccess } from "./helpers/newStaff";
 import { staffLogin } from "./helpers/staffLogin";
-import { PHONE, navTo, sheet } from "./helpers/phone";
+import { PHONE, logout, navTo, sheet } from "./helpers/phone";
 import { getTillLock, pinMatchesRemotely, resetTillLockRemotely } from "./helpers/staffRoles";
 import { getMenu, setTranslationRemotely, removeTranslationRemotely, setMenuFieldsRemotely, removeStaffRemotely, findStaffByEmail, removeStaffByEmailRemotely, usernameEmail } from "./helpers/menuDoc";
 
@@ -210,13 +211,14 @@ test("Personale: si crea un account nuovo con nome utente e password, l'admin re
       const phone = await other.newPage();
       await phone.goto("/?area=staff");
       await staffLogin(phone, { email: username, password });
+      await passFirstAccess(phone); // è la prima volta che entra
       const nav = phone.getByRole("navigation", { name: "Sezioni" });
       await expect(nav.getByRole("button", { name: "Tavoli", exact: true })).toBeVisible({ timeout: 10_000 });
       await expect(nav.getByRole("button", { name: "Menù", exact: true })).toHaveCount(0); // cameriere, non admin
       // Il ruolo appena assegnato apre i dati (firestore.rules): i tavoli si caricano.
       await expect(phone.getByText("Caricamento tavoli…")).toHaveCount(0, { timeout: 15_000 });
       // Dopo l'uscita "Rientra come …" mostra il nome utente, non l'indirizzo interno.
-      await phone.getByRole("button", { name: /^esci$/i }).click();
+      await logout(phone);
       await expect(phone.getByRole("button", { name: `Rientra come Cameriere nuovo (${username})` })).toBeVisible({ timeout: 10_000 });
     } finally {
       await other.close();

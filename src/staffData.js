@@ -9,7 +9,7 @@
 // or remove: only people of a lower rank than their own (the owner admins
 // and waiters, an admin only waiters, a waiter nobody). Enforced by
 // firestore.rules; the functions below only shape the UI after it.
-import { collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch } from "firebase/firestore";
+import { collection, doc, setDoc, onSnapshot, writeBatch } from "firebase/firestore";
 import { db } from "./firebase-db";
 import { auth, createAuthAccount } from "./firebase-auth";
 import { loginEmail, normalizeUsername } from "./staffUsername";
@@ -77,8 +77,13 @@ export function staffLoginLabel(member) {
   return member.username || member.email || member.uid;
 }
 
+// Con l'accesso si cancella anche l'elenco dei video della guida visti, come
+// promette l'informativa privacy (core/legalTexts.js).
 export function removeStaffMember(uid) {
-  return deleteDoc(doc(db, "staff", uid));
+  const batch = writeBatch(db);
+  batch.delete(doc(db, "staff", uid));
+  batch.delete(doc(db, "onboarding", uid));
+  return batch.commit();
 }
 
 // config/owner: { uid } of the owner, null while there is none (a project

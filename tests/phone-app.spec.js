@@ -345,30 +345,49 @@ test("l'area staff si installa come app (manifest solo lì, non nel menù pubbli
 // telefoni e tablet il browser non ha uno zoom; quello dell'app cambia la
 // larghezza della pagina (meta viewport), quindi tutto si ridispone.
 const layoutWidth = (page) => page.evaluate(() => globalThis.innerWidth);
+// Dalla barra in alto: Profilo > Zoom.
+async function openZoom(page) {
+  await page.getByRole("banner").getByRole("button", { name: "Profilo" }).click();
+  await page.getByRole("dialog", { name: "Profilo" }).getByRole("button", { name: /^Zoom/ }).click();
+}
 const savedZoom = (page) => page.evaluate(() => globalThis.localStorage.getItem("mdp.displayZoom"));
 
-test("zoom: si sceglie dalla barra in alto, si vede subito, 'Salva' lo tiene sul dispositivo anche dopo un ricaricamento", async ({ page }) => {
+test("aprendo un tavolo non compare mai, nemmeno per un attimo, che è già aperto", async ({ page }) => {
+  await page.addInitScript(() => {
+    globalThis.__alreadyOpenShown = false;
+    new globalThis.MutationObserver(() => {
+      if (/è già aperto/.test(globalThis.document.body?.textContent || "")) globalThis.__alreadyOpenShown = true;
+    }).observe(globalThis.document, { subtree: true, childList: true, characterData: true });
+  });
+  await page.goto("/cameriere");
+  await staffLogin(page, TEST_WAITER);
+  await openTable(page);
+  expect(await page.evaluate(() => globalThis.__alreadyOpenShown)).toBe(false);
+});
+
+test("zoom: si sceglie da Profilo nella barra in alto, si vede subito, 'Salva' lo tiene sul dispositivo anche dopo un ricaricamento", async ({ page }) => {
   await page.goto("/?area=staff");
   await staffLogin(page, TEST_WAITER);
   await expect(page.getByRole("button", { name: /nuovo tavolo/i })).toBeVisible({ timeout: 10_000 });
   expect(await layoutWidth(page)).toBe(393);
 
   // Anteprima immediata; tornando indietro senza salvare si torna com'era.
-  const zoomButton = page.getByRole("banner").getByRole("button", { name: "Zoom" });
-  expect((await zoomButton.boundingBox()).height).toBeGreaterThanOrEqual(48);
-  await zoomButton.click();
+  const moreButton = page.getByRole("banner").getByRole("button", { name: "Profilo" });
+  expect((await moreButton.boundingBox()).height).toBeGreaterThanOrEqual(48);
+  await openZoom(page);
   const zoom = page.getByRole("dialog", { name: "Zoom" });
   await expect(zoom.getByRole("button", { name: "100% · normale" })).toHaveAttribute("aria-pressed", "true");
   await expect(zoom.getByRole("button", { name: "Zoom 100% salvato" })).toBeDisabled();
   await zoom.getByRole("button", { name: "125%" }).click();
   await expect.poll(() => layoutWidth(page)).toBe(314);
-  await zoom.getByRole("button", { name: "Tavoli" }).click();
+  await zoom.getByRole("button", { name: "Profilo" }).click();
   await expect(zoom).toHaveCount(0);
+  await page.getByRole("dialog", { name: "Profilo" }).getByRole("button", { name: "Tavoli" }).click();
   await expect.poll(() => layoutWidth(page)).toBe(393);
   expect(await savedZoom(page)).toBeNull();
 
   // Salvato: resta dopo un ricaricamento (localStorage del dispositivo).
-  await zoomButton.click();
+  await openZoom(page);
   await zoom.getByRole("button", { name: "150%" }).click();
   const save = zoom.getByRole("button", { name: "Salva zoom 150%" });
   const saveBox = await save.boundingBox();
@@ -387,11 +406,11 @@ test("zoom: si sceglie dalla barra in alto, si vede subito, 'Salva' lo tiene sul
     await expect(page.getByText(/^Caricamento/)).toHaveCount(0);
     await expectNoSideScroll(page, `${name} al 150%`);
   }
-  expect((await zoomButton.boundingBox()).height).toBeGreaterThanOrEqual(48);
-  expect((await page.getByRole("banner").getByRole("button", { name: "Esci" }).boundingBox()).height).toBeGreaterThanOrEqual(48);
+  expect((await moreButton.boundingBox()).height).toBeGreaterThanOrEqual(48);
+  expect((await page.getByRole("banner").getByRole("button", { name: "Guida" }).boundingBox()).height).toBeGreaterThanOrEqual(48);
 
   // Di nuovo al 100%: il valore salvato sparisce.
-  await zoomButton.click();
+  await openZoom(page);
   await zoom.getByRole("button", { name: "100% · normale" }).click();
   await zoom.getByRole("button", { name: "Salva zoom 100%" }).click();
   await expect.poll(() => layoutWidth(page)).toBe(393);
@@ -480,7 +499,7 @@ test.describe("computer", () => {
     await page.goto("/?area=staff");
     await staffLogin(page, TEST_WAITER);
     await expect(page.getByRole("button", { name: /nuovo tavolo/i })).toBeVisible({ timeout: 10_000 });
-    await page.getByRole("banner").getByRole("button", { name: "Zoom" }).click();
+    await openZoom(page);
     const zoom = page.getByRole("dialog", { name: "Zoom" });
     await expect(zoom.getByRole("status")).toContainText("zoom del browser");
     await expect(zoom.getByRole("group", { name: "Livello di zoom" })).toHaveCount(0);

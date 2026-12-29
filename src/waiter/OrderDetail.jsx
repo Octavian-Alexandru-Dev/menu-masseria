@@ -7,6 +7,7 @@ import { confirmAction } from "../confirmDialog";
 import { formatTime, SyncBadge, useOrderDraft } from "../sala-shared";
 import { ChangeTableButton, LineEditor, CoversControl, DishTile, RepeatRow, TicketLine, ReceiptPanel } from "../OrderUi";
 import { StaffNotesStrip } from "../StaffNotes";
+import { GuideButton } from "../TutorialGuide";
 import { orderableDish } from "../repeatOrder";
 import { TOUCH, FONT, STATUS, SIDE_PANEL_WIDTH, TillButton, SidePanel, SectionTitle, CategoryGrid, useCompactLayout } from "../TillUi";
 
@@ -79,7 +80,7 @@ const HEADER_HEIGHT = 64;
 // The "Categorie" button floating under the sticky bar (48px + 8px below, tucked under the search).
 const PICKER_HEIGHT = 48;
 
-export function OrderDetail({ t, menu, menuCosts, order, senderName, notes, onBack, onChangeTable = null }) {
+export function OrderDetail({ t, menu, menuCosts, order, senderName, notes, onBack, onChangeTable = null, onGuide = null }) {
   const d = useOrderDraft({ menu, menuCosts, order, senderName });
   // Tablet: dishes and ticket side by side (no full-screen pages, no bottom bar).
   const wide = !useCompactLayout();
@@ -317,12 +318,12 @@ export function OrderDetail({ t, menu, menuCosts, order, senderName, notes, onBa
               <span>{id.primary}</span>
               {id.secondary && <span style={{ fontSize: 15, fontWeight: 500, color: t.inkSoft }}> · {id.secondary}</span>}
             </div>
-            <div style={{ fontSize: 13, color: t.inkSoft, display: "flex", gap: 8, alignItems: "center", whiteSpace: "nowrap" }}>
-              <span>Aperto alle {formatTime(order.openedAt) || "—"}</span>
+            <div style={{ fontSize: 13, color: t.inkSoft, display: "flex", alignItems: "center", lineHeight: 1.2, overflow: "hidden" }}>
               <SyncBadge t={t} hasPendingWrites={order._hasPendingWrites} />
             </div>
           </div>
           {onChangeTable && <ChangeTableButton t={t} onClick={onChangeTable} />}
+          {onGuide && <GuideButton t={t} onClick={onGuide} />}
         </div>
       </header>
 
@@ -332,6 +333,7 @@ export function OrderDetail({ t, menu, menuCosts, order, senderName, notes, onBa
             <StaffNotesStrip notes={notes} style={{ marginBottom: 10 }} />
             <div style={{ padding: 12, borderRadius: 14, border: `1.5px solid ${t.line}`, background: t.card, display: "grid", gap: 8 }}>
               <CoversControl t={t} order={order} compact />
+              <div style={{ fontSize: 13, color: t.inkSoft }}>Aperto alle {formatTime(order.openedAt) || "—"}</div>
               {order.notes && <div style={{ fontSize: 15, color: STATUS.waiting, fontWeight: 600 }}>{order.notes}</div>}
               {coperto > 0 && <div style={{ fontSize: 13, color: t.inkSoft }}>Coperto € {order.coperto?.adults || "0,00"} adulti · € {order.coperto?.children || "0,00"} bambini</div>}
             </div>

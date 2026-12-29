@@ -13,6 +13,12 @@ export function navTo(page, name) {
   return page.getByRole("navigation", { name: "Sezioni" }).getByRole("button", { name, exact: true }).click();
 }
 
+/** "Esci" sta in Profilo (PhoneApp.jsx). */
+export async function logout(page) {
+  await page.getByRole("banner").getByRole("button", { name: "Profilo" }).click();
+  await sheet(page, "Profilo").getByRole("button", { name: "Esci", exact: true }).click();
+}
+
 // La schermata a pagina intera aperta in primo piano (SidePanel `sheet`):
 // sotto, l'app è inerte, ma Playwright la vede ancora — si cerca qui dentro.
 export function sheet(page, name) {

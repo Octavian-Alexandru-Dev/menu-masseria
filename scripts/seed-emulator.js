@@ -10,6 +10,8 @@ import { AUTH_URL, FIRESTORE_PORT, FIRESTORE_URL } from "../tests/helpers/emulat
 import { initializeApp } from "firebase/app";
 import { getAuth, connectAuthEmulator, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth";
 import { getFirestore, connectFirestoreEmulator, doc, setDoc, Timestamp } from "firebase/firestore";
+import { LEGAL_DOCUMENTS } from "../src/core/legalTexts.js";
+import { acceptanceId } from "../src/core/legal.js";
 
 const PROJECT_ID = "demo-masseria-test";
 const app = initializeApp({ apiKey: "demo-key", projectId: PROJECT_ID });
@@ -232,10 +234,26 @@ async function seedTestOrders(uids) {
 // progetto reale il primo admin si crea a mano, vedi GUIDA.md).
 async function setDocAsOwner(path, fields) {
   const url = `${FIRESTORE_URL}/v1/projects/${PROJECT_ID}/databases/(default)/documents/${path}`;
-  const value = (v) => (typeof v === "number" ? { integerValue: String(v) } : { stringValue: v });
+  const value = (v) => {
+    if (typeof v === "number") return { integerValue: String(v) };
+    if (typeof v === "boolean") return { booleanValue: v };
+    if (v instanceof Date) return { timestampValue: v.toISOString() };
+    return { stringValue: v };
+  };
   const body = { fields: Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, value(v)])) };
   const res = await fetch(url, { method: "PATCH", headers: { Authorization: "Bearer owner", "Content-Type": "application/json" }, body: JSON.stringify(body) });
   if (!res.ok) throw new Error(`${path}: ${res.status} ${await res.text()}`);
+}
+// Gli account di test hanno già confermato i documenti legali e già visto il
+// benvenuto della guida: i test partono dall'app, non da quelle schermate.
+// Quelle si provano con account appena creati (tests/onboarding.spec.js).
+async function seedOnboarding(uid, name) {
+  for (const document of LEGAL_DOCUMENTS) {
+    await setDocAsOwner(`legalAcceptances/${acceptanceId(uid, document)}`, {
+      uid, name, document: document.key, version: document.version, textHash: "0".repeat(64), acceptedAt: new Date(),
+    });
+  }
+  await setDocAsOwner(`onboarding/${uid}`, { welcomed: true });
 }
 const setStaffDocAsOwner = (uid, fields) => setDocAsOwner(`staff/${uid}`, fields);
 
@@ -278,6 +296,7 @@ async function main() {
     uids[key] = uid;
     if (account.role) {
       await withRetry(() => setStaffDocAsOwner(uid, { name: account.name, role: account.role, email: account.email }));
+      await withRetry(() => seedOnboarding(uid, account.name));
     }
   }
   await withRetry(() => setDocAsOwner("config/owner", { uid: uids.owner }));

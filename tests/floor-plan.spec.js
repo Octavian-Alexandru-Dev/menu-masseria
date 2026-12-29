@@ -5,7 +5,7 @@ import { staffLogin } from "./helpers/staffLogin";
 import { PHONE, navTo, sheet } from "./helpers/phone";
 import { deleteTestReservationByName } from "./firestore-cleanup";
 import { findReservationByName, seedReservation } from "./helpers/reservations";
-import { deleteOrder, deleteOrdersByName, installRoom, openOrders, ordersByName, removeRoom, savedDay, savedRoom, seedOrder, setMenuFields, today } from "./helpers/roomPlan";
+import { ROOM, deleteOrder, deleteOrdersByName, installRoom, openOrders, ordersByName, removeRoom, savedDay, savedRoom, seedOrder, setMenuFields, today } from "./helpers/roomPlan";
 import { doc, updateDoc } from "firebase/firestore";
 import { waiterDb } from "./helpers/emulatorApp.js";
 
@@ -24,6 +24,9 @@ const book = (name, options) => seedReservation(party(name), { time: "", date: t
 test.beforeEach(async () => { await installRoom(); });
 test.afterEach(async () => {
   for (const name of names.splice(0)) { await deleteOrdersByName(name); await deleteTestReservationByName(name); }
+  // Anche le comande senza nome: un test interrotto a metà lascerebbe il tavolo occupato ai successivi.
+  const room = ROOM.tables.map((t) => t.number);
+  for (const o of await openOrders()) if (room.includes(o.tableNumber)) await deleteOrder(o.id);
   await removeRoom();
 });
 
@@ -289,6 +292,34 @@ test("un tavolo libero si apre con due tocchi: il tavolo e quante persone", asyn
   await deleteOrder(order.id);
 });
 
+test("aprendo un tavolo dalla piantina la scheda non cambia pulsanti sotto il dito, nemmeno per un attimo", async ({ page }) => {
+  await page.addInitScript(() => {
+    globalThis.__otherButtonsShown = false;
+    globalThis.document.addEventListener("click", () => { globalThis.__tapped = Date.now(); }, true);
+    new globalThis.MutationObserver(() => {
+      const soon = Date.now() - globalThis.__tapped < 1000; // dopo, con il server lento, è giusto che compaia
+      if (soon && /Apri la comanda/.test(globalThis.document.body?.textContent || "")) globalThis.__otherButtonsShown = true;
+    }).observe(globalThis.document, { subtree: true, childList: true, characterData: true });
+  });
+  await open(page);
+  await tap(page, 204);
+  await panel(page).getByRole("button", { name: "4 adulti", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "Antipasti" }).or(page.getByRole("button", { name: "Apri la comanda", exact: true }))).toBeVisible({ timeout: 20_000 });
+  expect(await page.evaluate(() => globalThis.__otherButtonsShown)).toBe(false);
+});
+
+test("senza rete un tavolo si apre lo stesso: dopo poco c'è «Apri la comanda», e al ritorno della rete è salvata una volta sola", async ({ page, context }) => {
+  await open(page);
+  await tap(page, 204);
+  await context.setOffline(true);
+  await panel(page).getByRole("button", { name: "4 adulti", exact: true }).click();
+  await page.getByRole("button", { name: "Apri la comanda", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "Antipasti" })).toBeVisible();
+  await context.setOffline(false);
+  const saved = async () => (await openOrders()).filter((o) => o.tableNumber === 204).map((o) => o.covers.adults);
+  await expect.poll(saved, { timeout: 25_000 }).toEqual([4]);
+});
+
 test("modificando la prenotazione i tavoli uniti restano; scrivendo un altro numero ne resta uno solo", async ({ page }) => {
   await book("Sala Greco", { adults: 9, tables: [204, 205] });
   await open(page);
@@ -366,6 +397,7 @@ test("«Avvia» premuto insieme su due telefoni apre una comanda sola; se il tav
   await book("Sala Conti", { adults: 4, tables: [204] });
   await page.goto("/?area=staff");
   await expect(table(page, 204)).toBeVisible();
+  await expect(page.getByTestId("floor-map")).toHaveAttribute("aria-busy", "false"); // come open(): prima non si sa ancora chi c'è
   await hold(page, 204);
   await expect(menu(page)).toContainText("Poi: Sala Conti");
   await menu(page).getByRole("button", { name: "Chiudi" }).click();
