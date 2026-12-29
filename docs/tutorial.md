@@ -94,3 +94,25 @@ curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-fil
 
 `MDP_VOICE_DIR` indica un'altra cartella, `MDP_VOICE` un'altra voce
 (`if_sara`, predefinita, o `im_nicola`).
+
+Questa è la voce **di prova**: gratuita, per provare copioni e riprese.
+
+## La voce definitiva
+
+Voce **Giusy** di ElevenLabs (`voice_id` `8KInRSd4DtD5L5gK7itu`, modello
+`eleven_v4`). Consuma i crediti dell'abbonamento (circa 500 a video): si usa solo
+quando il testo è definitivo, una lettura per video, e si rifà solo il video in
+cui è cambiata una frase.
+
+1. `node demo/voice/prompts.js <id>`: il testo da far leggere, con le pause.
+2. Generata la lettura e scaricato il file: `python demo/voice/split.py <id> <file.mp3>`
+   la rallenta appena (0,94), controlla che le parole siano quelle del copione
+   (somiglianza 1.000) e la divide nelle battute.
+3. Riprese con quelle battute (la durata delle scene segue la voce):
+
+```bash
+MDP_VOICE=giusy MDP_VOICE_SPEED=1 npm run tutorials -- --app-only --phone <id>
+```
+
+Le battute stanno in `demo/.recordings/voice/`, fuori da git: si conservano, perché
+rifarle costa crediti.

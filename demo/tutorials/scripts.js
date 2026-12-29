@@ -41,44 +41,44 @@ const giro = (till) => [
   paragraph(step("Ciao! Hai appena aperto l'app e ti stai chiedendo: da dove comincio? Rispondiamo alle domande che si fanno tutti, il primo giorno.")),
   paragraph(step("La prima è: che cosa sto guardando?"), step("È la sala, vista dall'alto. |Ogni riquadro è un tavolo, con il suo numero.", (ui, a) => ui.point(spot(ui, 1), a))),
   paragraph(
-    step("E come faccio a sapere quali tavoli sono liberi? Guarda il colore."),
+    step("E come faccio a sapere quali tavoli sono liberi? Semplice: guarda il colore."),
     step("|Bianco vuol dire libero.", (ui, a) => ui.point(spot(ui, TABLES.free), a)),
-    step("|Giallo vuol dire prenotato: i clienti devono ancora arrivare.", (ui, a) => ui.point(spot(ui, TABLES.booked), a)),
-    step("|Verde vuol dire che sono già seduti.", (ui, a) => ui.point(spot(ui, TABLES.occupied), a)),
+    step("|Giallo, invece, vuol dire prenotato: i clienti devono ancora arrivare.", (ui, a) => ui.point(spot(ui, TABLES.booked), a)),
+    step("E |verde vuol dire che sono già seduti.", (ui, a) => ui.point(spot(ui, TABLES.occupied), a)),
   ),
   paragraph(
     step("E se voglio aprire un tavolo, per vedere a che punto è? |Lo tocchi, e si apre la sua pagina.", (ui, a) => ui.tap(spot(ui, TABLES.occupied), a)),
-    step("Per tornare alla sala, |tocca la freccia in alto a sinistra.", (ui, a) => ui.tap(button(ui, "Tavoli", { exact: true }).first(), a)),
+    step("Poi, per tornare alla sala, |tocca la freccia in alto a sinistra.", (ui, a) => ui.tap(button(ui, "Tavoli", { exact: true }).first(), a)),
   ),
-  paragraph(step("Dove trovo tutto il resto?"), step(till ? "Alla cassa, nella barra in alto." : "Sul telefono, nella barra in basso."), step("|Il calendario è per le prenotazioni. |L'orologio è per i conti già chiusi.", async (ui, a, b) => {
+  paragraph(step("E dove trovo tutto il resto?"), step(till ? "Alla cassa, nella barra in alto." : "Sul telefono, nella barra in basso."), step("|Il calendario è per le prenotazioni, e |l'orologio è per i conti già chiusi.", async (ui, a, b) => {
     await ui.tap(nav(ui, "Prenotazioni"), a);
     await ui.tap(nav(ui, "Storico"), b);
   })),
   paragraph(
     step("Ultima domanda: e se tra una settimana non mi ricordo più come si fa?"),
-    step("Tocca |il cerchio con il triangolo, in alto. Ci sono tutti i video, e li rivedi quando vuoi.", (ui, a) => ui.tap(button(ui, "Guida", { exact: true }), a)),
+    step("Nessun problema: tocca |il cerchio con il triangolo, in alto. Lì ci sono tutti i video, e li rivedi quando vuoi.", (ui, a) => ui.tap(button(ui, "Guida", { exact: true }), a)),
   ),
 ];
 
 const comanda = (till) => [
   paragraph(step("Sono appena entrati due clienti. Dove li faccio sedere?")),
   paragraph(
-    step("Guarda la sala: i tavoli bianchi sono liberi. |Ne tocchi uno.", (ui, a) => ui.tap(spot(ui, TABLES.free), a)),
-    step("L'app ti chiede quante persone sono. Sono in due, quindi |tocchi il numero due.", (ui, a) => ui.tap(button(ui, "2 adulti", { exact: true }), a)),
+    step("Allora, guarda la sala: i tavoli bianchi sono liberi. |Ne tocchi uno,", (ui, a) => ui.tap(spot(ui, TABLES.free), a)),
+    step("e l'app ti chiede quante persone sono. Sono in due, quindi |tocchi il numero due.", (ui, a) => ui.tap(button(ui, "2 adulti", { exact: true }), a)),
   ),
   paragraph(
     step("Adesso vogliono ordinare. Come trovo il piatto giusto? Il menù è diviso come quello di carta: vogliono la carne, quindi |apri i secondi.", (ui, a) => ui.tap(category(ui, "Secondi"), a)),
-    step("Poi |lo riconosci dalla foto.", (ui, a) => ui.point(button(ui, /^Aggiungi Tagliata/), a)),
+    step("E lì |lo riconosci dalla foto.", (ui, a) => ui.point(button(ui, /^Aggiungi Tagliata/), a)),
   ),
   paragraph(
-    step("|Lo tocchi una volta, ed è nell'ordine.", (ui, a) => ui.tap(button(ui, /^Aggiungi Tagliata/), a)),
+    step("Bene: |lo tocchi una volta, ed è nell'ordine.", (ui, a) => ui.tap(button(ui, /^Aggiungi Tagliata/), a)),
     step("E se ne vogliono due? |Lo tocchi ancora. Il numerino nell'angolo ti dice quanti ne hai messi.", (ui, a) => ui.tap(button(ui, /^Aggiungi Tagliata/), a)),
   ),
   paragraph(step("Ne ho messo uno di troppo, e adesso? Niente paura: |tocchi il meno, e torna a uno.", (ui, a) => ui.tap(button(ui, /^Togli uno: Tagliata/), a))),
   paragraph(
     step("Come lo faccio sapere alla cucina? Con il pulsante nero, quello con l'aeroplanino."),
     step(till ? "Alla cassa |è a destra." : "Sul telefono |è in basso.", (ui, a) => ui.tap(button(ui, /^Invia comanda/), a)),
-    step("In cucina esce il foglio con i piatti da preparare. Non devi andare a dirlo a voce."),
+    step("Così in cucina esce il foglio con i piatti da preparare, e non devi andare a dirlo a voce."),
   ),
   paragraph(
     step("E se dopo dieci minuti vogliono qualcos'altro?"),
@@ -86,20 +86,20 @@ const comanda = (till) => [
       await ui.tap(button(ui, /^Aggiungi Grigliata mista/), a);
       await ui.tap(button(ui, /^Invia comanda/), b);
     }),
-    step("In cucina arriva solo l'aggiunta. Quello che avevi già mandato non si ripete."),
+    step("In cucina arriva solo l'aggiunta: quello che avevi già mandato non si ripete."),
   ),
 ];
 
 const modifiche = (till) => [
   paragraph(step("Il cliente ti chiama e ti dice: scusi, posso cambiare una cosa? Come si fa?")),
   paragraph(
-    step("|Tocchi il suo tavolo.", (ui, a) => ui.tap(spot(ui, TABLES.occupied), a)),
+    step("Intanto |tocchi il suo tavolo.", (ui, a) => ui.tap(spot(ui, TABLES.occupied), a)),
     till
       ? step("Alla cassa, quello che ha ordinato è già lì, a destra.")
       : step("Per vedere quello che ha ordinato, sul telefono |tocchi il pulsante in basso a sinistra.", (ui, a) => ui.tap(button(ui, "Apri la comanda del tavolo"), a)),
     step("Poi |tocchi il piatto da cambiare.", (ui, a) => ui.tap(button(ui, /^Modifica Tagliata/), a)),
   ),
-  paragraph(step("Ne vuole uno in più? |Tocchi il più. Ne vuole uno in meno? |Tocchi il meno.", async (ui, a, b) => {
+  paragraph(step("Ne vuole uno in più? |Tocchi il più. E se ne vuole uno in meno? |Tocchi il meno.", async (ui, a, b) => {
     await ui.tap(button(ui, "Aumenta quantità"), a);
     await ui.tap(button(ui, "Diminuisci quantità"), b);
   })),
@@ -110,18 +110,18 @@ const modifiche = (till) => [
   paragraph(step("Devo fargli uno sconto: devo mettermi a fare i conti? No. |Tocchi lo sconto, e il prezzo lo calcola l'app.", (ui, a) => ui.tap(button(ui, "Sconto 20%"), a))),
   paragraph(
     step("Ho finito, posso uscire? Non ancora: prima |tocchi il pulsante nero in basso.", (ui, a) => ui.tap(button(ui, "Salva", { exact: true }), a)),
-    step("Se esci senza toccarlo, non cambia niente."),
+    step("Perché se esci senza toccarlo, non cambia niente."),
   ),
   paragraph(
     step("E la cucina, lo sa? Attenzione: se il piatto era già stato mandato, il foglio non esce di nuovo."),
-    step("La modifica dilla tu al cuoco, a voce."),
+    step("Quindi la modifica dilla tu al cuoco, a voce."),
   ),
 ];
 
 const conto = (till) => [
   paragraph(step("I clienti hanno finito, e ti chiedono: ci porta il conto? Vediamo come si fa.")),
   paragraph(
-    step("|Tocchi il loro tavolo.", (ui, a) => ui.tap(spot(ui, TABLES.occupied), a)),
+    step("Intanto |tocchi il loro tavolo.", (ui, a) => ui.tap(spot(ui, TABLES.occupied), a)),
     till
       ? step("Quanto devono pagare? Alla cassa |lo vedi subito, a destra, in fondo alla lista.", (ui, a) => ui.point(ui.page.getByTestId("till-order-total"), a))
       : step("Poi, in basso a destra, |tocchi il disegno dello scontrino.", (ui, a) => ui.tap(button(ui, "Preconto"), a)),
@@ -130,8 +130,8 @@ const conto = (till) => [
     till
       ? step("La somma l'ha già fatta l'app.")
       : step("Quanto devono pagare? |È scritto qui: la somma l'ha già fatta l'app.", (ui, a) => ui.point(ui.page.getByTestId("receipt-total"), a)),
-    step("Dai un'occhiata ai piatti. Se è tutto giusto, |tocchi la stampante.", (ui, a) => ui.tap(button(ui, till ? "Stampa preconto" : "Stampa", { exact: true }), a)),
-    step("Il foglio esce dalla stampante della cassa. Lo prendi, e lo porti al tavolo."),
+    step("Adesso dai un'occhiata ai piatti: se è tutto giusto, |tocchi la stampante.", (ui, a) => ui.tap(button(ui, till ? "Stampa preconto" : "Stampa", { exact: true }), a)),
+    step("Il foglio esce dalla stampante della cassa: lo prendi, e lo porti al tavolo."),
   ),
   paragraph(step("Ma questo è già lo scontrino? No: è solo il conto da far vedere al cliente. Lo scontrino fiscale si fa a parte, come sempre.")),
   paragraph(
@@ -140,12 +140,12 @@ const conto = (till) => [
       await ui.tap(button(ui, "Piatti", { exact: true }), a);
       await ui.tap(button(ui, "Apri la comanda del tavolo"), b);
     })]),
-    step("|Tocchi il lucchetto. L'app ti chiede se sei sicuro, così non chiudi un tavolo per sbaglio. |Confermi, ed è fatta.", async (ui, a, b) => {
+    step("Poi |tocchi il lucchetto. L'app ti chiede se sei sicuro, così non chiudi un tavolo per sbaglio. |Confermi, ed è fatta.", async (ui, a, b) => {
       await ui.tap(button(ui, "Chiudi tavolo"), a);
       await ui.tap(till ? ui.page.getByRole("alertdialog").getByRole("button", { name: "Chiudi tavolo" }) : button(ui, "Conferma chiusura"), b);
     }),
   ),
-  paragraph(step("Come so che è andato tutto bene? Guarda la sala: |il tavolo è tornato bianco, pronto per i prossimi clienti.", (ui, a) => ui.point(spot(ui, TABLES.occupied), a))),
+  paragraph(step("E come so che è andato tutto bene? Guarda la sala: |il tavolo è tornato bianco, pronto per i prossimi clienti.", (ui, a) => ui.point(spot(ui, TABLES.occupied), a))),
 ];
 
 const prenotazioni = (till) => [
@@ -154,7 +154,7 @@ const prenotazioni = (till) => [
     step(till ? "Nel calendario, |in alto." : "Nel calendario, |in basso.", (ui, a) => ui.tap(nav(ui, "Prenotazioni"), a)),
     step("Qui vedi chi ha già prenotato, e a che ora arriva."),
   ),
-  paragraph(step(till ? "Per aggiungerne una, |tocchi il pulsante nero con il più, in basso a destra." : "Per aggiungerne una, |tocchi il pulsante nero con il più.", (ui, a) => ui.tap(button(ui, "Nuova prenotazione"), a))),
+  paragraph(step(till ? "Poi, per aggiungerne una, |tocchi il pulsante nero con il più, in basso a destra." : "Poi, per aggiungerne una, |tocchi il pulsante nero con il più.", (ui, a) => ui.tap(button(ui, "Nuova prenotazione"), a))),
   paragraph(
     step("Che cosa devo chiedere al cliente? Tre cose. La prima: a che ora arrivate? Alle otto e mezza, |quindi venti e trenta.", (ui, a) => ui.tap(button(ui, "20:30", { exact: true }), a)),
     step("La seconda: a che nome? |Rossi. Lo scrivi qui.", (ui, a) => ui.type(ui.page.getByPlaceholder("es. Famiglia Rossi"), "Rossi", a)),
@@ -166,7 +166,7 @@ const prenotazioni = (till) => [
   paragraph(step("È tutto giusto? Allora |tocchi il pulsante nero in basso, e la prenotazione è salvata.", (ui, a) => ui.tap(button(ui, "Salva prenotazione"), a))),
   paragraph(step("Più tardi si apre la porta: buonasera, siamo i Bianchi, avevamo prenotato. Qual è il loro tavolo?")),
   paragraph(
-    step("|Torni |alla sala.", async (ui, a, b) => {
+    step("Per saperlo, |torni |alla sala.", async (ui, a, b) => {
       if (!till) await ui.tap(button(ui, "Prenotazioni", { exact: true }).last(), { ...a, spot: false });
       await ui.tap(nav(ui, /^(\d+ ?)?Tavoli/), b);
     }),
@@ -183,22 +183,22 @@ const prenotazioni = (till) => [
 
 const piantina = () => [
   paragraph(step("Abbiamo spostato un tavolo, e adesso la sala sullo schermo non è più uguale a quella vera. Come la sistemo?")),
-  paragraph(step("Come faresti con le mani: |ci appoggi il dito, lo trascini, e lo lasci dove ti serve.", (ui, a) => dragTable(ui, 1, 120, 40, { ...a, hold: 60, ms: 1900 }))),
+  paragraph(step("Proprio come faresti con le mani: |ci appoggi il dito, lo trascini, e lo lasci dove ti serve.", (ui, a) => dragTable(ui, 1, 120, 40, { ...a, hold: 60, ms: 1900 }))),
   paragraph(
     step("Arriva un gruppo numeroso, e un tavolo solo non basta. Come ne unisco due?"),
-    step("|Ne trascini uno accanto all'altro, finché si toccano. Da adesso sono un tavolo solo, con un conto solo.", (ui, a) => dragTable(ui, 2, 0, -155, { ...a, hold: 60, ms: 1900 })),
+    step("Semplice: |ne trascini uno accanto all'altro, finché si toccano. Da adesso sono un tavolo solo, con un conto solo.", (ui, a) => dragTable(ui, 2, 0, -155, { ...a, hold: 60, ms: 1900 })),
   ),
   paragraph(
     step("Il gruppo è andato via. Come li divido?"),
     step("|Tieni il dito fermo sul tavolo. Vedi il cerchio che si riempie? Quando è pieno, si apre un elenco con tutto quello che puoi fare.", (ui, a) => ui.hold(spot(ui, 2), a)),
-    step("|Tocchi le forbici, e tornano due tavoli separati.", (ui, a) => ui.tap(button(ui, "Separa", { exact: true }), a)),
+    step("Lì |tocchi le forbici, e tornano due tavoli separati.", (ui, a) => ui.tap(button(ui, "Separa", { exact: true }), a)),
   ),
   paragraph(
     step("E se qualcuno vuole sedersi a capotavola? |Tieni premuto il tavolo, come prima, e |tocchi il disegno delle persone.", async (ui, a, b) => {
       await ui.hold(spot(ui, TABLES.occupied), a);
       await ui.tap(button(ui, "Persone e sedie"), b);
     }),
-    step("|Trascini la persona al suo posto, e quando hai finito |tocchi il pulsante nero.", async (ui, a, b) => {
+    step("Poi |trascini la persona al suo posto, e quando hai finito |tocchi il pulsante nero.", async (ui, a, b) => {
       await ui.drag(await ui.centre(ui.page.getByRole("button", { name: /^Persona/ }).last()), await headOf(ui, TABLES.occupied), { ...a, hold: 60, ms: 1600 });
       await ui.tap(button(ui, "Fine", { exact: true }), b);
     }),
@@ -225,7 +225,7 @@ const noteSala = (till) => [
   ),
   paragraph(
     step("Per mandarlo, |tocchi il pulsante nero in basso.", (ui, a) => ui.tap(button(ui, "Salva", { exact: true }), a)),
-    step("Chi lo vede? |Tutti i colleghi, sul loro telefono e alla cassa.", (ui, a) => ui.point(button(ui, /^Modifica nota/), a)),
+    step("E chi lo vede? |Tutti i colleghi, sul loro telefono e alla cassa.", (ui, a) => ui.point(button(ui, /^Modifica nota/), a)),
   ),
   paragraph(step("E quando le patate sono di nuovo pronte? |Tocchi il messaggio, e poi |il cestino.", async (ui, a, b) => {
     await ui.tap(button(ui, /^Modifica nota/), a);
@@ -236,14 +236,14 @@ const noteSala = (till) => [
 const menu = (till) => [
   paragraph(step("È finita la tagliata, e non voglio che qualcuno la ordini ancora. Come la tolgo dal menù?")),
   paragraph(
-    step(till ? "Apri il menù: alla cassa |è il libro in alto." : "Apri il menù: sul telefono |è il libro in basso.", (ui, a) => ui.tap(nav(ui, "Menù"), a)),
-    step("|Entri nei secondi, e |trovi il piatto.", async (ui, a, b) => {
+    step(till ? "Allora, apri il menù: alla cassa |è il libro in alto." : "Allora, apri il menù: sul telefono |è il libro in basso.", (ui, a) => ui.tap(nav(ui, "Menù"), a)),
+    step("Poi |entri nei secondi, e |trovi il piatto.", async (ui, a, b) => {
       await ui.tap(ui.page.getByRole("tab", { name: /^Secondi/ }), a);
       await ui.point(button(ui, /^Modifica Tagliata/), b);
     }),
   ),
   paragraph(
-    step("|Lo tocchi, e cerchi |la levetta verde.", async (ui, a, b) => {
+    step("Adesso |lo tocchi, e cerchi |la levetta verde.", async (ui, a, b) => {
       await ui.tap(button(ui, /^Modifica Tagliata/), a);
       await ui.point(ui.page.getByRole("switch", { name: "Disponibile" }), b);
     }),
@@ -257,11 +257,11 @@ const menu = (till) => [
   })),
   paragraph(
     step("I clienti chiedono sempre le stesse cose, al sangue, ben cotta: devo scriverle ogni volta? No. |Le metti qui, nelle note rapide, e in sala basterà un tocco.", (ui, a) => ui.point(ui.page.getByLabel("Note rapide del piatto"), a)),
-    step("Tra una nota e l'altra metti una virgola."),
+    step("Ricorda solo: tra una nota e l'altra metti una virgola."),
   ),
   paragraph(
     step("Ho finito? Manca solo una cosa: |il pulsante nero in basso.", (ui, a) => ui.tap(button(ui, "Salva", { exact: true }), a)),
-    step("Se esci prima di toccarlo, il menù resta com'era."),
+    step("Perché se esci prima di toccarlo, il menù resta com'era."),
   ),
 ];
 
@@ -275,7 +275,7 @@ const personale = (till) => [
     step("e |il disegno delle persone. Qui c'è l'elenco di chi può già entrare.", (ui, a) => ui.tap(button(ui, /^Personale/), a)),
   ),
   paragraph(
-    step("Che cosa le serve? Tre cose. |Il suo nome. |Un nome utente, corto e facile da ricordare.", async (ui, a, b) => {
+    step("E che cosa le serve? Tre cose. |Il suo nome. |Un nome utente, corto e facile da ricordare.", async (ui, a, b) => {
       await ui.type(ui.page.getByLabel("Nome della persona"), "Elena", a);
       await ui.type(ui.page.getByLabel("Nome utente della persona"), "elena", b);
     }),
@@ -285,7 +285,7 @@ const personale = (till) => [
   paragraph(step("E come glielo faccio sapere? Diglielo a voce. Un foglietto con la password, prima o poi, lo trova qualcun altro.")),
   paragraph(
     step("E se un giorno qualcuno non lavora più con noi?"),
-    step("Torni in questa pagina, cerchi il suo nome, e tocchi |il cestino lì accanto. Da quel momento non può più entrare.", (ui, a) => ui.point(button(ui, "Togli accesso a Luca"), a)),
+    step("In quel caso torni in questa pagina, cerchi il suo nome, e tocchi |il cestino lì accanto. Da quel momento non può più entrare.", (ui, a) => ui.point(button(ui, "Togli accesso a Luca"), a)),
   ),
 ];
 

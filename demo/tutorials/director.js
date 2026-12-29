@@ -12,6 +12,7 @@ export const DEVICES = {
   till: { layoutWidth: 1280, size: { width: 1920, height: 1200 } }, // cassa 1280×800
 };
 const GAP = 300; // pausa tra una battuta e la successiva dello stesso paragrafo (ms)
+const ANSWER = 600; // dopo una domanda, prima della risposta
 const BREATH = 1000; // e tra un paragrafo e l'altro
 
 export async function preparePage(page, device) {
@@ -187,7 +188,7 @@ export async function record(page, device, steps, durations, outDir) {
     clock.duration = durations[i] * 1000;
     lines.push({ say: step.say, start: (clock.start - begin) / 1000, duration: durations[i] });
     await step.act?.(ui);
-    await page.waitForTimeout(Math.max(0, clock.start + clock.duration - Date.now()) + (step.last ? BREATH : GAP));
+    await page.waitForTimeout(Math.max(0, clock.start + clock.duration - Date.now()) + (step.last ? BREATH : step.say.endsWith("?") ? ANSWER : GAP));
   }
   await page.waitForTimeout(900);
   const end = Date.now();

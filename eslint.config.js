@@ -37,7 +37,7 @@ export default [
     settings: { react: { version: "detect" } },
   },
   {
-    files: ["scripts/**/*.js", "tests/**/*.js", "bot/**/*.js", "playwright.config.js", "vite.config.js"],
+    files: ["scripts/**/*.js", "tests/**/*.js", "bot/**/*.js", "demo/voice/**/*.js", "playwright.config.js", "vite.config.js"],
     languageOptions: { ecmaVersion: "latest", sourceType: "module", globals: globals.node },
   },
   // Windows till client (Electron): CommonJS main/preload scripts in Node,
