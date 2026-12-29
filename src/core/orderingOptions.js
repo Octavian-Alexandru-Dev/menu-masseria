@@ -6,6 +6,7 @@
 //   menu.quickDiscounts    number[]  percentages offered in the line editor
 //   menu.reservationSlots  { lunch: { from, to }, dinner: { from, to }, stepMinutes }
 //                          times offered when booking; from/to "" = no service
+//   menu.voiceCommands    boolean   the "speak" button on phones (missing = yes)
 //   item.repeatable        boolean   shown in "Ripeti" once sent (missing = no)
 // Pure functions.
 export const DEFAULT_DISCOUNTS = [10, 20, 50];
@@ -48,6 +49,9 @@ export function reservationSlots(menu) {
   const s = reservationSlotSettings(menu);
   return { lunch: slotTimes(s.lunch, s.stepMinutes), dinner: slotTimes(s.dinner, s.stepMinutes) };
 }
+
+/** The browser's speech recognition sends the audio to its maker: it can be switched off. */
+export const voiceCommandsOn = (menu) => menu?.voiceCommands !== false;
 
 export const isRepeatable = (item) => item?.repeatable === true;
 /** A new dish starts like the rest of its category (as for "In comanda"). */

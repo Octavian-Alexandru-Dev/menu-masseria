@@ -54,6 +54,7 @@ import { usePrintJob } from "./usePrintJob";
 import {
   TOUCH, FONT, STATUS, SIDE_PANEL_WIDTH, TillButton, Stepper, Keypad, SidePanel, SectionTitle, StatusPill, PrintStatusLine, CategoryGrid, Notice,
 } from "./TillUi";
+import { subscribeWaitingRequests } from "./customerRequestsData";
 import { isAdminRole } from "./staffData";
 import { useTillLock, TillLockScreen } from "./TillLock";
 
@@ -90,9 +91,11 @@ function CloseButton({ openTables }) {
 
 function TopBar({ t, session, tab, onTab, openCount, withAdmin, onLock }) {
   const now = useClock();
+  const [waitingRequests, setWaitingRequests] = useState(0); // clienti che aspettano una risposta
+  useEffect(() => subscribeWaitingRequests(setWaitingRequests, (err) => console.error("[till] Errore lettura richieste:", err)), []);
   const tabs = [
     { key: "floor", label: "Tavoli", icon: LayoutGrid, badge: openCount },
-    { key: "reservations", label: "Prenotazioni", icon: CalendarDays },
+    { key: "reservations", label: "Prenotazioni", icon: CalendarDays, badge: waitingRequests },
     { key: "history", label: "Storico", icon: History },
     ...(withAdmin ? [
       { key: "menu", label: "Menù", icon: BookOpen },
@@ -557,9 +560,12 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
     setBusy(false);
     return newId;
   };
+  // Il server può rispondere tardi: se intanto si è annullato, si resta dove si è.
+  const shownDialog = useRef(null);
+  shownDialog.current = dialog;
   const create = async (fields) => {
     const newId = await openOrStart(fields, dialog?.reservation);
-    if (newId) { setDialog(null); goToOrder(newId); }
+    if (newId && shownDialog.current === dialog) { setDialog(null); goToOrder(newId); }
   };
   const seatOnMap = (fields, reservation, fromForm) => {
     goTab("floor");

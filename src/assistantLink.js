@@ -5,7 +5,8 @@
 import site from "../site.config.js";
 import { loginName } from "./staffUsername";
 
-export const ASSISTANT_URL = site.assistantUrl;
+// VITE_ASSISTANT_URL lo cambia (prove con un assistente in locale).
+export const ASSISTANT_URL = import.meta.env?.VITE_ASSISTANT_URL || site.assistantUrl;
 
 export function assistantLink(email) {
   const user = loginName(email);

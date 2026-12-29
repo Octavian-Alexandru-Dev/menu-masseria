@@ -8,11 +8,13 @@ import {
 } from "./helpers/printJobs";
 import { dayKey } from "../src/haccpPrintTimes.js";
 import { swipeLeft } from "./helpers/swipe";
+import { holdWrites } from "./helpers/slowWrites";
 import { setTillLockRemotely, resetTillLockRemotely } from "./helpers/staffRoles";
 import { findReservationByName, seedReservation } from "./helpers/reservations";
 import { deleteOrder, openOrders, deleteOrdersByName, installRoom, ordersByName, removeRoom, savedDay, savedRoom, seedOrder, setMenuFields, today } from "./helpers/roomPlan";
 import { deleteStaffNotesByPrefix } from "./helpers/staffNotes";
 import { findNewsByTitle, deleteNewsByTitlePrefix } from "./helpers/siteNews";
+import { deleteRequestsByName, inDays, requestByName, seedRequest } from "./helpers/customerRequests";
 import { getMenu, findMenuItemByName, addMenuItemRemotely, updateMenuItemRemotely, removeMenuItemsByNamePrefix, addMenuCategoriesRemotely, removeMenuCategoriesByNamePrefix, findStaffByEmail, removeStaffByEmailRemotely, usernameEmail } from "./helpers/menuDoc";
 
 // Sala della cassa (TillSala.jsx): l'interfaccia a tutto schermo in stile
@@ -90,6 +92,28 @@ test("i tavoli riempiono lo schermo in una griglia e le sezioni sono a portata d
   const nav = page.getByRole("navigation", { name: "Sezioni della sala" });
   await expect(nav.getByRole("button", { name: /^menù$/i })).toHaveCount(0);
   await expect(nav.getByRole("button", { name: /^statistiche$/i })).toHaveCount(0);
+});
+
+test("cassa con la rete lenta: aperto un tavolo e premuto «Annulla», quando il server risponde si resta sui Tavoli", async ({ page }) => {
+  await openTill(page);
+  const tableNumber = freshTableNumber();
+  usedTables.push(tableNumber);
+  const release = await holdWrites(page);
+  try {
+    await page.getByRole("button", { name: "Nuovo tavolo" }).click();
+    const dialog = page.getByRole("dialog", { name: "Nuovo tavolo" });
+    for (const digit of String(tableNumber)) await dialog.getByRole("button", { name: `Cifra ${digit}` }).click();
+    await dialog.getByRole("button", { name: `Apri tavolo ${tableNumber}` }).click();
+    await dialog.getByRole("button", { name: "Annulla" }).click();
+    release();
+    await expect.poll(async () => (await openOrders()).some((o) => o.tableNumber === tableNumber)).toBe(true);
+    await page.getByRole("button", { name: "Nuovo tavolo" }).click();
+    await dialog.getByRole("button", { name: "Cifra 9" }).click();
+    await expect.poll(async () => (await openOrders()).length).toBeGreaterThan(0);
+    await expect(dialog.getByRole("textbox", { name: "Numero tavolo" })).toHaveText("9");
+  } finally {
+    release();
+  }
 });
 
 test("dalla cassa si apre un tavolo con il tastierino, si prende la comanda e si invia", async ({ page }) => {
@@ -1459,5 +1483,30 @@ test("piantina alla cassa: un tavolo toccato si apre nella colonna di destra, si
     await deleteTestReservationByName(name);
     await removeRoom();
     await restore();
+  }
+});
+
+test("richieste dei clienti alla cassa: elenco e dettaglio affiancati, accettata diventa una prenotazione; niente comandi a voce", async ({ page }) => {
+  const name = `Cliente cassa ${Date.now()}`;
+  usedReservations.push(name);
+  try {
+    await seedRequest({ name, covers: { adults: 9, children: 0 }, large: true });
+    await openTill(page);
+    await expect(page.getByRole("button", { name: "Parla: tieni premuto" })).toHaveCount(0); // solo sul telefono
+    const tab = page.getByRole("navigation", { name: "Sezioni della sala" }).getByRole("button", { name: /^Prenotazioni/ });
+    await expect(tab).toContainText(/\d/); // quante aspettano
+    await tab.click();
+    await page.getByRole("button", { name: /^Richieste dei clienti: \d+ da vedere/ }).click();
+    await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+    const detail = page.getByRole("region", { name: "Richiesta del cliente", exact: true });
+    await expect(page.getByRole("region", { name: "Richieste dei clienti" })).toBeVisible();
+    await expect(detail).toContainText("Gruppo grande: decidi tu.");
+    await detail.getByRole("button", { name: "Accetta la prenotazione" }).click();
+    await expect.poll(() => findReservationByName(name)).toMatchObject({ date: inDays(20), covers: { adults: 9 } });
+    expect((await requestByName(name)).handledBy.name).toBeTruthy();
+    await page.getByRole("button", { name: "Calendario" }).click();
+    await expect(page.getByRole("button", { name: "Nuova prenotazione" })).toBeVisible();
+  } finally {
+    await deleteRequestsByName(name);
   }
 });

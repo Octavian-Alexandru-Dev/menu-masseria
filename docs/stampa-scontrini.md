@@ -635,6 +635,11 @@ impostazioni c'è anche sul telefono, così un PIN dimenticato si cambia da
 lì. Il menu Cassa nativo del client (rotella in basso a sinistra) resta
 raggiungibile anche a cassa bloccata.
 
+- **Niente comandi a voce alla cassa**: il programma Windows non ha il
+  riconoscimento della voce del browser. Sul telefono ci sono
+  (`docs/canali-clienti.md`). «Richieste dei clienti» invece c'è su entrambi,
+  in cima a Prenotazioni, con quante aspettano sulla sezione.
+
 ### 4.2 App del telefono (area staff)
 
 Sul telefono (e in qualunque browser fuori dalla cassa) l'area staff è
@@ -915,4 +920,10 @@ campi (niente zoom automatico su iOS); nessuno scorrimento laterale a
 | Regole di accesso alla sala standard e agli spostamenti del giorno | `tests/firestore-rules.spec.js` |
 | Assistente: tavoli uniti occupati, trovati da ogni numero, copiati dalla prenotazione | `tests/bot-contract.spec.js` |
 | Archivio del browser bloccato (tutto, o solo quello di Firestore) e server irraggiungibile: il menù si carica senza cache, o un messaggio spiega e la pagina riparte da sola | `tests/browser-storage.spec.js` |
-| Non coperto automaticamente: stampa fisica su POSBANK (anche la leggibilità reale della comanda a doppia/tripla dimensione), ricerca in rete reale, installer NSIS e aggiornamento automatico su Windows, apertura durante l'installer (notifica + uscita), notifiche di Windows, tastiera touch/osk reale, cifratura DPAPI | Verifica manuale (§3) |
+| Comandi a voce (telefono): quantità, note, plurali, nomi con numeri, piatti simili (chiede quale), piatto che non c'è; nella comanda si aggiunge e si annulla, l'invio vuole un tocco; dall'elenco «al tavolo N», tavolo non detto o non aperto; sezioni; microfono bloccato; pulsante assente senza riconoscimento della voce e alla cassa; mai in ascolto da solo | `tests/voice-commands.spec.js`, `tests/till-sala.spec.js` |
+| Richieste dei clienti: posti del giorno, accettata = prenotazione e cliente da avvisare (WhatsApp, telefono, invio fallito), rifiuto con conferma, disdetta con la prenotazione giusta, messaggio visto; elenco e dettaglio affiancati alla cassa | `tests/customer-requests.spec.js`, `tests/till-sala.spec.js` |
+| Assistente clienti: regole dei posti, quando risponde, limiti; impostazioni (chiusura senza giorno, campo vuoto, collegamenti) e chat di prova (risposta, errore) | `tests/customer-requests.spec.js` |
+| Assistente clienti: accessi (solo prenotazioni e richieste nuove) e strumenti pubblici (niente dati di altri) | `tests/firestore-rules.spec.js`, `tests/bot-contract.spec.js`; canali veri in Automation-BOT `test/channels.test.js` |
+| Rete lenta: aperto un tavolo e tornati indietro (o «Annulla» alla cassa), quando il server risponde si resta dove si era | `tests/waiter-order.spec.js`, `tests/till-sala.spec.js` |
+| Pulsante dell'assistente nascosto nelle pagine intere (coprirebbe «Salva») | `tests/assistant-widget.spec.js` |
+| Non coperto automaticamente: riconoscimento della voce reale del telefono, WhatsApp e telefono veri; stampa fisica su POSBANK (anche la leggibilità reale della comanda a doppia/tripla dimensione), ricerca in rete reale, installer NSIS e aggiornamento automatico su Windows, apertura durante l'installer (notifica + uscita), notifiche di Windows, tastiera touch/osk reale, cifratura DPAPI | Verifica manuale (§3) |

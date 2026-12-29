@@ -7,6 +7,10 @@
 // token della persona, quindi valgono firestore.rules), logica condivisa in
 // src/core/, nessuna scrittura diretta (solo bozze da confermare).
 import manifest from "./menu.manifest.json" with { type: "json" };
+import publicManifest from "./public.manifest.json" with { type: "json" };
+import { isAnswering, normalizeCustomerAssistant } from "../src/core/customerAssistant.js";
+import { buildCustomerRequest, REQUEST_RETENTION_DAYS, requestReply } from "../src/core/customerRequests.js";
+import { publicTools } from "./tools/public.js";
 import { newsOnSite } from "../src/core/siteNews.js";
 import { newsPublic, newsTools } from "./tools/news.js";
 import { menuTools } from "./tools/menu.js";
@@ -34,4 +38,25 @@ const feeds = {
   },
 };
 
-export default { manifest, handlers, identify, feeds };
+// Il profilo che parla con i clienti (tools/public.js): fuori da manifest e
+// handlers, così gli strumenti del personale e quelli dei clienti non si
+// mescolano mai. Chi risponde sui canali (Automation-BOT/src/channels) usa solo questo.
+const customers = {
+  manifest: publicManifest,
+  handlers: publicTools,
+  /** L'account dell'assistente ha il ruolo giusto? (mai uno del personale) */
+  identify: async ({ db, uid }) => (await db.get(`staff/${uid}`))?.role === publicManifest.role,
+  config: async ({ db }) => normalizeCustomerAssistant(await db.get("config/customerAssistant")),
+  isAnswering,
+  /** Nome del locale e la risposta a una richiesta già decisa. */
+  name: async ({ db }) => (await db.get("menu/data"))?.restaurantName || "",
+  request: ({ db, id }) => db.get(`customerRequests/${id}`),
+  replyTo: requestReply,
+  /** Un messaggio arrivato quando l'assistente non risponde: al personale, senza modello. */
+  leaveMessage: ({ db, clock, channel, contact, name, text }) => db.commit(db.encodeWrites([{
+    op: "create", path: `customerRequests/${db.newId()}`,
+    data: buildCustomerRequest({ kind: "message", channel, name: name || contact, phone: contact, notes: text }, { serverTime: db.SERVER_TIME, expireAt: new Date(clock.now.getTime() + REQUEST_RETENTION_DAYS * 86400_000) }),
+  }])),
+};
+
+export default { manifest, handlers, identify, feeds, public: customers };

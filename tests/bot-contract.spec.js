@@ -11,6 +11,7 @@ import { tableSuggestions, drinkPairings } from "../src/core/upsell.js";
 import { DISH_KINDS, guessKind, kindOf, parseKind } from "../src/core/dishKinds.js";
 import { lineGoesToKitchen } from "../src/core/kitchenTicket.js";
 import { menuEdits, combineEdits } from "../src/core/menuEdit.js";
+import { normalizeCustomerAssistant } from "../src/core/customerAssistant.js";
 
 // Contratto dell'interfaccia comune del bot (Automation-BOT/contract,
 // copia in bot/contract/): manifest e plugin del menù la rispettano, e ciò
@@ -499,5 +500,69 @@ test.describe("Gestione menù dall'assistente", () => {
     for (const frase of ["la burrata è finita", "porta la tagliata a 22 euro", "aggiungi tra i primi i paccheri", "il coperto passa a 2,50", "crea la categoria Pizze"]) {
       expect(guideFor(frase), frase).toContain("carta");
     }
+  });
+});
+
+// Il profilo che parla con i clienti (bot/tools/public.js, docs/canali-clienti.md).
+test.describe("Assistente dei clienti: strumenti", () => {
+  const menu = {
+    id: "data", restaurantName: "Trattoria", coperto: { adults: "2,00" },
+    categories: [
+      { id: "a", name: "Antipasti", items: [{ id: "1", name: "Bruschetta", price: "6,00", description: "Pomodoro" }, { id: "2", name: "Fuori carta", price: "9,00", staffOnly: true }, { id: "3", name: "Vecchio", visible: false }] },
+      { id: "b", name: "Nascosta", visible: false, items: [{ id: "4", name: "Segreto" }] },
+    ],
+  };
+  const reservations = [{ id: "r1", date: "2026-11-28", time: "20:30", name: "Rossi", phone: "333999", status: "confirmed", covers: { adults: 8, children: 0 } }];
+  function publicCtx(more = {}) {
+    const ctx = fakeCtx({ "menu/data": menu, menu: [menu], reservations });
+    const written = [];
+    Object.assign(ctx.db, { encodeWrites: (w) => w, commit: async (w) => { written.push(...w); } });
+    return { ...ctx, written, clock: { ...ctx.clock, wall: new Date(2026, 10, 27, 19, 0) }, channel: "whatsapp", contact: "+393331234567", requestsLeft: 3, config: normalizeCustomerAssistant({ rules: { maxCoversPerSlot: 10 }, info: "C'è il parcheggio." }), ...more };
+  }
+  const tools = plugin.public.handlers;
+
+  test("un profilo a parte: ogni strumento ha la sua descrizione e nessuno è tra quelli del personale", () => {
+    const names = plugin.public.manifest.tools.map((t) => t.name);
+    expect(names.sort()).toEqual(keys(tools));
+    for (const n of names) {
+      expect(n).toMatch(/^cliente_/);
+      expect(plugin.handlers[n]).toBeUndefined();
+    }
+    expect(manifest.roles).not.toContain(plugin.public.manifest.role);
+  });
+
+  test("dice solo ciò che è pubblico: niente piatti nascosti, niente nomi né numeri di chi ha prenotato", async () => {
+    const ctx = publicCtx();
+    const all = [
+      await tools.cliente_info_leggi({}, ctx), await tools.cliente_piatti_cerca({}, ctx),
+      await tools.cliente_disponibilita_verifica({ data: "2026-11-28", ora: "20:30", persone: 4 }, ctx),
+      await tools.cliente_disdetta_richiedi({ data: "2026-11-28", nome: "Rossi" }, ctx),
+    ];
+    const text = JSON.stringify(all);
+    for (const secret of ["Fuori carta", "Vecchio", "Segreto", "333999"]) expect(text).not.toContain(secret);
+    expect(all[1].data.piatti).toEqual([{ nome: "Bruschetta", categoria: "Antipasti", prezzo: "6,00", descrizione: "Pomodoro" }]);
+    expect(all[0].data.informazioni).toBe("C'è il parcheggio.");
+    expect(all[2].data).toEqual({ sipuo: false, risposta: "A cena a quell'ora non c'è posto.", orariVicini: ["20:00", "20:15", "20:45"] });
+    expect(ctx.written).toEqual([]);
+  });
+
+  test("una prenotazione chiesta: prima il riepilogo, poi una richiesta (mai una prenotazione), con il numero da cui scrive", async () => {
+    const ctx = publicCtx();
+    const input = { data: "2026-11-28", ora: "21:00", adulti: 4, nome: "Bianchi", note: "Celiaca" };
+    const first = await tools.cliente_prenotazione_richiedi(input, ctx);
+    expect(first.data).toMatchObject({ registrata: false, riepilogo: "Bianchi, sabato 28 novembre alle 21:00 · 4 adulti, telefono +393331234567, note: Celiaca" });
+    expect(ctx.written).toEqual([]);
+    const done = await tools.cliente_prenotazione_richiedi({ ...input, confermato: true }, ctx);
+    expect(done.data.registrata).toBe(true);
+    expect(ctx.written).toHaveLength(1);
+    expect(ctx.written[0].path).toMatch(/^customerRequests\//);
+    expect(ctx.written[0].data).toMatchObject({ kind: "booking", status: "new", channel: "whatsapp", test: false, name: "Bianchi", notes: "Celiaca", covers: { adults: 4, children: 0 } });
+
+    const full = await tools.cliente_prenotazione_richiedi({ ...input, ora: "20:30", confermato: true }, ctx);
+    expect(full).toMatchObject({ ok: false, error: { code: "CONFLICT" } });
+    const tooMany = await tools.cliente_messaggio_lascia({ messaggio: "Ciao", nome: "Bianchi", confermato: true }, publicCtx({ requestsLeft: 0 }));
+    expect(tooMany.ok).toBe(false);
+    await expect(tools.cliente_messaggio_lascia({ messaggio: "Ciao", nome: "Bianchi" }, publicCtx({ contact: "" }))).rejects.toThrow(/telefono/);
+    expect(ctx.written).toHaveLength(1);
   });
 });

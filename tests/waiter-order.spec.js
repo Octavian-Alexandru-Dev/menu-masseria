@@ -5,6 +5,8 @@ import { staffLogin } from "./helpers/staffLogin";
 import { failPrintJobsByTableLabel } from "./helpers/printJobs";
 import { freshTableNumber } from "./helpers/tableNumber";
 import { PHONE } from "./helpers/phone";
+import { holdWrites } from "./helpers/slowWrites";
+import { openOrders } from "./helpers/roomPlan";
 
 // Sul telefono (6"): da quando su schermi larghi (tablet) la comanda è una
 // colonna sempre visibile accanto ai piatti, la comanda a pagina intera e la
@@ -363,4 +365,29 @@ test.describe("Area cameriere", () => {
       }
     });
   });
+});
+
+test("tavolo aperto con la rete lenta e tornati indietro: quando il server risponde non si viene riportati lì", async ({ page }) => {
+  const tableNumber = freshTableNumber();
+  await page.goto("/cameriere");
+  await staffLogin(page, TEST_WAITER);
+  await expect(page.getByRole("button", { name: /nuovo tavolo/i })).toBeVisible({ timeout: 10_000 });
+  const release = await holdWrites(page);
+  try {
+    await page.getByRole("button", { name: /nuovo tavolo/i }).click();
+    await page.getByRole("spinbutton", { name: "Numero tavolo" }).fill(String(tableNumber));
+    await page.getByRole("button", { name: `Apri tavolo ${tableNumber}` }).click();
+    await page.getByRole("button", { name: "Tavoli" }).first().click();
+    await expect(page.getByRole("button", { name: /nuovo tavolo/i })).toBeVisible();
+    release();
+    await expect.poll(async () => (await openOrders()).some((o) => o.tableNumber === tableNumber)).toBe(true);
+    // Il tavolo c'è, e si resta dove si era andati.
+    await page.getByRole("button", { name: /nuovo tavolo/i }).click();
+    await page.getByRole("spinbutton", { name: "Numero tavolo" }).fill("9");
+    await expect.poll(async () => (await openOrders()).length).toBeGreaterThan(0);
+    await expect(page.getByRole("spinbutton", { name: "Numero tavolo" })).toHaveValue("9");
+  } finally {
+    release();
+    await deleteTestOrderByTableNumber(tableNumber);
+  }
 });

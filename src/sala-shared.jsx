@@ -18,8 +18,8 @@ import { subscribeMenuCosts } from "./menuCosts";
 import { sendOrderLinesWithKitchenTicket, subscribeUnfinishedKitchenJobs, kitchenJobProblem } from "./printJobs";
 import { useOrderKitchenTickets } from "./usePrintJob";
 import { STATUS } from "./TillUi";
-import { loadOrderDraft, saveOrderDraft, withoutSent, pruneOrderDrafts } from "./orderDrafts";
-import { isSameOrder, repeatableDishes } from "./repeatOrder";
+import { loadOrderDraft, saveOrderDraft, withoutSent, pruneOrderDrafts, withDishes, withoutDishes } from "./orderDrafts";
+import { repeatableDishes } from "./repeatOrder";
 
 export function formatTime(ts) {
   return ts?.toDate ? ts.toDate().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) : null;
@@ -260,20 +260,9 @@ export function useOrderDraft({ menu, menuCosts, order, senderName }) {
   // A line's "course" is always the real menu category the dish belongs to,
   // never a manual choice.
   // Never onto a line with its own price: the next one after an "Offerto" is paid.
-  const addToDraft = (item, categoryId, categoryName, notes = "") => {
-    setDraft((d) => {
-      const idx = d.findIndex((l) => isSameOrder(l, item.id, notes));
-      if (idx >= 0) {
-        const next = [...d];
-        next[idx] = { ...next[idx], quantity: next[idx].quantity + 1 };
-        return next;
-      }
-      return [...d, {
-        lineId: uid(), menuItemId: item.id, name: item.name, price: item.price,
-        cost: menuCosts?.[item.id] || null, categoryId, categoryName, quantity: 1, notes,
-      }];
-    });
-  };
+  const addDishes = (dishes) => setDraft((d) => withDishes(d, dishes, { newId: uid, costs: menuCosts }));
+  const takeBackDishes = (dishes) => setDraft((d) => withoutDishes(d, dishes));
+  const addToDraft = (item, categoryId, categoryName, notes = "") => addDishes([{ item, category: { id: categoryId, name: categoryName }, quantity: 1, notes }]);
 
   const changeQty = (lineId, delta) => {
     setDraft((d) => d.map((l) => (l.lineId === lineId ? { ...l, quantity: Math.max(1, l.quantity + delta) } : l)));
@@ -387,7 +376,7 @@ export function useOrderDraft({ menu, menuCosts, order, senderName }) {
   const totalCents = orderTotalCents(order) + draft.reduce((s, l) => s + parsePriceToCents(l.price) * l.quantity, 0);
 
   return {
-    draft, draftCount, addToDraft, repeatRow, repeat, takeBackOne, removeOneFromDraft, changeQty, removeDraftLine, setDraftNote, updateDraftLine, saveLine, removeLine,
+    draft, draftCount, addToDraft, addDishes, takeBackDishes, repeatRow, repeat, takeBackOne, removeOneFromDraft, changeQty, removeDraftLine, setDraftNote, updateDraftLine, saveLine, removeLine,
     send, sending, sendError, closeTable, closing,
     kitchenTicket,
     normalItems, offMenuItems, searchEnabled, itemSearch, setItemSearch, isItemSearching,

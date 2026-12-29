@@ -18,7 +18,7 @@
 import React, { useState, useEffect } from "react";
 import { reservationSlots } from "./core/orderingOptions";
 import { tableFields, tablesLabel, tablesOf, tablesText } from "./core/tables";
-import { ChevronLeft, ChevronRight, Plus, Check, X, Play, Pencil, Phone, Users, CalendarDays, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Check, X, Play, Pencil, Phone, Users, CalendarDays, Trash2, Inbox } from "lucide-react";
 import {
   subscribeReservationsForRange, subscribeReservationsForDate, dateKey, coversLabel, autoFlagNoShows, isBooked,
   createReservation, updateReservation, cancelReservation, deleteReservation,
@@ -29,6 +29,8 @@ import { BackButton } from "./shared";
 import { FONT, STATUS, TOUCH, SIDE_PANEL_WIDTH, TillButton, Stepper, SidePanel, SectionTitle, StatusPill, SwipeAction, useCompactLayout } from "./TillUi";
 import { isAdminRole } from "./staffData";
 import { shiftDay } from "./core/service";
+import { subscribeWaitingRequests } from "./customerRequestsData";
+import CustomerRequests from "./CustomerRequests";
 
 const MONTH_LABEL = new Intl.DateTimeFormat("it-IT", { month: "long", year: "numeric" });
 const WEEKDAY_LABEL = new Intl.DateTimeFormat("it-IT", { weekday: "short" });
@@ -302,6 +304,9 @@ export default function TillReservations({ t, menu, session, initialReservation 
   const [panel, setPanel] = useState(() => (initialReservation ? { mode: "detail", id: initialReservation.id } : { mode: "none" })); // none | detail {id} | new | edit {r}
   const [busy, setBusy] = useState(false);
   const [showOthers, setShowOthers] = useState(false);
+  const [requestsOpen, setRequestsOpen] = useState(false); // «Richieste dei clienti», al posto del calendario
+  const [waiting, setWaiting] = useState(0);
+  useEffect(() => subscribeWaitingRequests(setWaiting, (err) => console.error("[till] Lettura richieste fallita:", err)), []);
 
   useEffect(() => { runDailyExpiredReservationsCleanup(); }, []);
 
@@ -432,8 +437,17 @@ export default function TillReservations({ t, menu, session, initialReservation 
     );
   }
 
+  if (requestsOpen) {
+    return (
+      <CustomerRequests t={t} menu={menu} session={session} onBack={() => setRequestsOpen(false)}
+        onOpenReservation={(r) => { setRequestsOpen(false); selectDate(r.date); setPanel({ mode: "detail", id: r.id }); }} />
+    );
+  }
+
+  const requestsText = waiting === 0 ? "Richieste dei clienti" : `Richieste dei clienti: ${waiting} da vedere`;
   const calendar = (
     <>
+      <TillButton t={t} variant={waiting > 0 ? "primary" : "secondary"} icon={Inbox} onClick={() => setRequestsOpen(true)} style={{ width: "100%", marginBottom: 16 }}>{requestsText}</TillButton>
       <Calendar t={t} month={month} onMonth={setMonth} selected={selectedDate} onSelect={selectDate} counts={counts} compact={compact} />
       <TillButton t={t} icon={CalendarDays} onClick={() => selectDate(dateKey())} style={{ width: "100%", marginTop: 14 }}>Oggi</TillButton>
     </>
