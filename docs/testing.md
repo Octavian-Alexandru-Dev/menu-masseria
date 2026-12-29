@@ -104,7 +104,12 @@ stessi. Le cause e le regole che ne derivano:
    Firebase per account, così un helper da amministratore e uno da cameriere
    non si rubano la sessione (prima chi accedeva per ultimo decideva per
    tutti, e la pulizia del menù falliva in silenzio a seconda dell'ordine).
-7. **Tempi larghi, non stretti.** 30 s per test, 10 s per asserzione. Un
+7. **La sala parte con il documento del giorno** (`installRoom`, `tests/helpers/roomPlan.js`):
+   quando non c'è ancora e arrivano due scritture insieme, l'emulatore (non il
+   server vero) a volte manda i messaggi fuori ordine e l'SDK scarta il
+   documento nuovo: i tavoli mossi «tornano indietro». Un test sul primo
+   spostamento del giorno usa `installRoom(ROOM, { firstOfDay: true })`.
+8. **Tempi larghi, non stretti.** 30 s per test, 10 s per asserzione. Un
    test che si avvicina a questi limiti è troppo lungo: dividilo.
 
 Ultimo caso non coperto: un run a cavallo della mezzanotte o del cambio di

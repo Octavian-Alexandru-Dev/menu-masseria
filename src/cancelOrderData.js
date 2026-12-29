@@ -4,6 +4,7 @@
 import { collection, doc, getDocs, query, runTransaction, where } from "firebase/firestore";
 import { db } from "./firebase-db";
 import { isBooked } from "./core/reservations.js";
+import { marksOf } from "./core/seatKinds.js";
 import { SeatingError } from "./seatingData";
 
 const orderRef = (id) => doc(db, "orders", id);
@@ -18,7 +19,7 @@ export async function cancelOpenOrder(order) {
     if ((snap.data().items || []).length !== (order.items || []).length) throw new SeatingError("Nel frattempo la comanda è cambiata: controlla e riprova.");
     const started = booking?.exists() && booking.data().status === "started" ? booking.data() : null;
     tx.delete(snap.ref);
-    if (started) tx.update(linked, { status: "confirmed", orderId: null, startedAt: null });
+    if (started) tx.update(linked, { status: "confirmed", orderId: null, startedAt: null, guestMarks: marksOf(snap.data()) });
     return { id: order.id, data: snap.data(), booking: started && { id: linked.id, name: started.name || "", startedAt: started.startedAt } };
   });
 }

@@ -86,6 +86,7 @@ export async function startReservation(reservation, { waiterUid, waiterName, cop
       adults: current.covers?.adults,
       children: current.covers?.children,
       notes: current.notes,
+      guestMarks: current.guestMarks,
       waiterUid, waiterName, coperto,
     }, serverTimestamp()));
     tx.update(snap.ref, { ...tableFields(seated), status: "started", orderId: orderDocRef.id, startedAt: serverTimestamp() });

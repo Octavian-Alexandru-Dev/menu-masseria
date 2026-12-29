@@ -6,6 +6,7 @@ import { ArrowLeftRight, CalendarDays, Check, EyeOff, Hash, Play, Plus, RotateCw
 import { TABLE_LOOK } from "../FloorMap";
 import { coversLabel } from "../core/reservations";
 import { tableActions } from "../core/tableMenu";
+import { marksText } from "../core/seatKinds";
 import { joinedText } from "../core/tables";
 import { TABLE_STATES, partiesAt, partyName, partyProblems, partyState, seatsAt } from "../core/seating";
 import { FONT, STATUS, TOUCH, Keypad, Notice, StatusPill, TillButton } from "../TillUi";
@@ -80,7 +81,7 @@ export default function TableMenu({ t, floor, number, rectOf, onAction, onNumber
 
   const state = partyState(party, info.get(number)?.status === "problem" ? 1 : 0);
   const joined = joinedText(block);
-  const details = [party && coversLabel(party.covers), party?.time && `ore ${party.time}`, `${seatsAt(plan, block)} posti`, joined].filter(Boolean).join(" · ");
+  const details = [party && coversLabel(party.covers), party?.time && `ore ${party.time}`, `${seatsAt(plan, block)} posti`, joined, party && marksText(floor.kinds, party.marks)].filter(Boolean).join(" · ");
   const row = { display: "flex", alignItems: "center", gap: 12, width: "100%", minHeight: 50, padding: "0 14px", border: "none", borderTop: `1px solid ${t.line}`, background: "none", textAlign: "left", fontFamily: FONT, fontSize: 17, fontWeight: 600, cursor: "pointer" };
   return (
     <>

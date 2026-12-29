@@ -14,6 +14,8 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Clock, Maximize2, Minus, NotebookPen, Plus, Receipt, Utensils } from "lucide-react";
 import { FONT, STATUS, TOUCH } from "./TillUi";
+import { SEAT_COLORS, kindsOf } from "./core/seatKinds";
+import { SeatIcon } from "./floor/seatIcons";
 import { boxOf, furnitureName, joints, planBounds, seatsAround, unitsOf } from "./core/floorPlan";
 
 const HIT = 22;
@@ -109,6 +111,23 @@ function HoldRing({ at }) {
   );
 }
 
+// Una sedia: vuota, con una persona, o con il colore e il disegno di chi è (il
+// secondo tipo, per esempio bambino e vegetariano, è il tondino nell'angolo).
+function Seat({ s, look, kinds, held, selected }) {
+  const [kind, second] = s.taken ? kinds : [];
+  const back = kind ? SEAT_COLORS[kind.color].hex : "#e9dcc6";
+  return (
+    <>
+      <rect x={s.x - 17} y={s.y - 17} width="34" height="34" rx="9" fill={back} stroke={kind ? "#fff" : "#8a6239"} strokeWidth="2" />
+      {kind && <SeatIcon icon={kind.icon} x={s.x - 12} y={s.y - 12} width={24} height={24} color="#fff" strokeWidth={2.4} />}
+      {!kind && s.taken && <circle cx={s.x} cy={s.y} r={held ? 19 : 13} fill={held ? INK : look.line} stroke="#fff" strokeWidth="3" />}
+      {second && <g><circle cx={s.x + 14} cy={s.y - 14} r="10" fill={SEAT_COLORS[second.color].hex} stroke="#fff" strokeWidth="2" /><SeatIcon icon={second.icon} x={s.x + 7.5} y={s.y - 20.5} width={13} height={13} color="#fff" strokeWidth={2.6} /></g>}
+      {(selected || (held && (kind || !s.taken))) && <rect x={s.x - 22} y={s.y - 22} width="44" height="44" rx="12" fill="none" stroke={INK} strokeWidth="4" />}
+    </>
+  );
+}
+const seatLabel = (s, kinds) => (s.taken ? ["Persona", ...kinds.map((k) => k.name)].join(", ") : "Sedia vuota");
+
 // Cosa c'è scritto su un tavolo: da lontano numero e nome, da vicino anche
 // persone e orario.
 function TableText({ number, t, info, k, px, text }) {
@@ -156,8 +175,9 @@ function TableText({ number, t, info, k, px, text }) {
  *   target: { table: il numero che si legge, person: quale, se se ne è presa una } | { furniture }
  *   Con person, onMove dà anche seat: { x, y }, dove si siederebbe
  * people      le persone si trascinano, da abbastanza vicino
- * peopleAt    numero del tavolo di cui si spostano le persone: si ingrandisce, e
- *             si prendono solo loro
+ * peopleAt    numero del tavolo di cui si sistemano persone e sedie: si ingrandisce,
+ *             e si prendono (o si toccano) solo loro, anche le sedie vuote
+ * kinds       i tipi di ospite (core/seatKinds.js) · selectedSeat: { x, y } di una sedia
  * onHold(target)  premuto finché il cerchio si riempie, senza muoversi (o tasto destro del mouse)
  * onDouble(target)  due tocchi di fila (senza, il tocco singolo non aspetta)
  * canLift(target), onLift(target, punto), onCarry(punto, sopra), onCarryEnd(sopra | null)
@@ -169,7 +189,7 @@ function TableText({ number, t, info, k, px, text }) {
  * loading     i dati non sono ancora tutti qui (chi chiama non fa trascinare)
  * zoomButtons     + e − (sul telefono bastano due dita)
  */
-export default function FloorMap({ plan, infoOf, links = [], draggable = false, pickFurniture = false, pickOnly = null, selectedFurniture = null, onMove, onDrop, onTap, onHold, onDouble, canLift, onLift, onCarry, onCarryEnd, people = false, peopleAt = null, highlight = null, apiRef, zoomButtons = true, loading = false, focus = [], insetBottom = 0, insetLeft = 0, label = "Piantina della sala" }) {
+export default function FloorMap({ plan, infoOf, links = [], draggable = false, pickFurniture = false, pickOnly = null, selectedFurniture = null, onMove, onDrop, onTap, onHold, onDouble, canLift, onLift, onCarry, onCarryEnd, people = false, peopleAt = null, kinds = [], selectedSeat = null, highlight = null, apiRef, zoomButtons = true, loading = false, focus = [], insetBottom = 0, insetLeft = 0, label = "Piantina della sala" }) {
   const boxRef = useRef(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [view, setView] = useState({ x: 0, y: 0, k: null }); // k null = tutta la sala
@@ -179,7 +199,7 @@ export default function FloorMap({ plan, infoOf, links = [], draggable = false, 
   const shown = preview?.plan || plan;
 
   const units = unitsOf(shown, (n) => infoOf(n).unit)
-    .map((u) => ({ ...u, seats: seatsAround(shown, u.tables, u.tables.reduce((s, t) => s + (infoOf(t.number).people || 0), 0)) }));
+    .map((u) => ({ ...u, seats: seatsAround(shown, u.tables, u.tables.reduce((s, t) => s + (infoOf(t.number).people || 0), 0), infoOf(u.number).marks) }));
   const bounds = useMemo(() => planBounds(plan, MARGIN), [plan]);
 
   useLayoutEffect(() => {
@@ -265,7 +285,7 @@ export default function FloorMap({ plan, infoOf, links = [], draggable = false, 
     if (peopleAt || (people && cur.k >= NEAR && !p.tables.some((t) => x > t.x && x < t.x + t.w && y > t.y && y < t.y + t.h))) {
       const reach = Math.max(18, (peopleAt ? HIT : 12) / cur.k);
       const [closest] = all.filter((u) => !peopleAt || u.number === peopleAt)
-        .flatMap((u) => u.seats.flatMap((s, person) => (s.taken ? [{ table: u.number, person, d: Math.hypot(s.x - x, s.y - y) }] : [])))
+        .flatMap((u) => u.seats.flatMap((s, person) => (s.taken || peopleAt ? [{ table: u.number, person, d: Math.hypot(s.x - x, s.y - y) }] : [])))
         .sort((a, b) => a.d - b.d);
       if (closest?.d <= reach) return { table: closest.table, person: closest.person };
       if (peopleAt) return null;
@@ -426,11 +446,13 @@ export default function FloorMap({ plan, infoOf, links = [], draggable = false, 
           return (
             <g key={number} opacity={info.dim ? 0.28 : 1} pointerEvents="none">
               {seats.map((s, i) => {
-                const held = preview?.seat && preview.target.table === number && s.x === preview.seat.x && s.y === preview.seat.y;
+                const here = (p) => Boolean(p) && s.x === p.x && s.y === p.y;
+                const who = kindsOf(kinds, s.mark);
+                const selected = peopleAt === number && here(selectedSeat);
+                const pick = () => onTap?.({ table: number, person: i });
                 return (
-                  <g key={i} {...(s.taken && peopleAt === number ? { role: "img", "aria-label": "Persona" } : null)}>
-                    <rect x={s.x - 17} y={s.y - 17} width="34" height="34" rx="9" fill="#e9dcc6" stroke="#8a6239" strokeWidth="2" />
-                    {s.taken && <circle cx={s.x} cy={s.y} r={held ? 19 : 13} fill={held ? INK : look.line} stroke="#fff" strokeWidth="3" />}
+                  <g key={i} {...(peopleAt === number ? { role: "button", tabIndex: 0, "aria-label": seatLabel(s, who), "aria-pressed": selected, onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } } } : null)}>
+                    <Seat s={s} look={look} kinds={who} held={preview?.target.table === number && here(preview.seat)} selected={selected} />
                   </g>
                 );
               })}

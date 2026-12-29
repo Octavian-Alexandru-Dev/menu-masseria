@@ -16,13 +16,15 @@
 //                                trascinando, i clienti si portano a un altro tavolo
 //   trascinare chi aspetta       dalla lista al suo tavolo
 //   trascinare una persona       dove siede davvero attorno al tavolo (da vicino:
-//                                «Sposta le persone» ingrandisce il tavolo)
+//                                «Persone e sedie» ingrandisce il tavolo: si spostano,
+//                                aggiungono e tolgono anche le sedie vuote, e toccando
+//                                una persona si dice chi è: seggiolone, vegetariano…)
 //
 // `mode`:
 //   view       solo la mappa (fresh: la comanda appena aperta)
 //   table      la tendina di un tavolo
 //   card       un tavolo libero: quante persone?
-//   people     un tavolo ingrandito, per spostare le sue persone
+//   people     un tavolo ingrandito, per sistemare persone e sedie (key: chi c'era; seat: quella toccata)
 //   new        «Nuovo tavolo»: quante persone, poi si sceglie dove
 //   assign     cambiare tavolo a un gruppo (key), toccandolo
 //   place      far sedere chi è appena arrivato
@@ -42,16 +44,16 @@ import { serviceLabel } from "./core/service";
 import { cancelQuestion } from "./core/tableMenu";
 import { pendingDishes } from "./orderDrafts";
 import {
-  broughtTogether, furnitureById, furnitureName, furnitureProblem, gatherTables, isOneBlock, movedFurniture, movePerson, moveTables, newFurniture, putBack, rotateFurniture,
+  broughtTogether, furnitureById, furnitureName, furnitureProblem, gatherTables, isOneBlock, addSeat, markSeat, movedFurniture, moveSeat, moveTables, newFurniture, putBack, removeSeat, rotateFurniture,
   rotateTables, seatsAround, tableByNumber, withFurniture, withTables,
 } from "./core/floorPlan";
-import { arrivingParty, bookedText, bookingsAt, checkAssignment, dropEffect, freeGroups, maxAt, partyAt, partyName, partyProblems, seatsText, splitUnit, suggestGroup, tapWhileChoosing } from "./core/seating";
+import { arrivingParty, bookedText, bookingsAt, checkAssignment, dropEffect, freeGroups, maxAt, partyAt, partyName, partyProblems, seatsText, withMarksAt, splitUnit, suggestGroup, tapWhileChoosing } from "./core/seating";
 import { FONT, SIDE_PANEL_WIDTH, Notice, useCompactLayout } from "./TillUi";
 import { isAdminRole } from "./staffData";
 import { useFloor } from "./useFloor";
 
 const VIEW = { type: "view" };
-const MODE_TEXT = { assign: "Tocca il tavolo", place: "Tocca il tavolo", people: "Trascina le persone", item: "Arredi", furniture: "Arredi" };
+const MODE_TEXT = { assign: "Tocca il tavolo", place: "Tocca il tavolo", people: "Persone e sedie", item: "Arredi", furniture: "Arredi" };
 const NOTICE_MS = 6000;
 const OPENING_MS = 1500; // quanto si aspetta la pagina della comanda prima di offrire «Apri la comanda»
 const ZOOM_BUTTONS = 184; // px: alla cassa + e − stanno a sinistra
@@ -70,7 +72,7 @@ export default function FloorScreen({
   t, menu, session, sala, plan: room, notes, onList, onNew, onOpenOrder, onOpenReservation, onAvvia, onBottomSpace, onCover, arriving = null, onSeat, onCancelArriving, moving = null, onMoved = () => {},
 }) {
   const compact = useCompactLayout();
-  const floor = useFloor({ plan: room, sala });
+  const floor = useFloor({ plan: room, sala, menu });
   const { plan, standard, parties, info, today } = floor;
   const canFurnish = isAdminRole(session.role); // gli arredi sono della sala di ogni giorno
   const [mode, setMode] = useState(arriving ? { type: "place" } : moving ? { type: "assign", key: `order:${moving}` } : VIEW);
@@ -95,8 +97,8 @@ export default function FloorScreen({
   // Avviata, annullata, chiusa o spostata a un altro turno da un altro dispositivo.
   const gone = mode.type === "assign" && floor.ready && !party && !busy;
   useEffect(() => { if (gone) { go(VIEW); problem("Nel frattempo è cambiato qualcosa: questo gruppo non è più in questo turno."); onMoved(); } }, [gone]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Il tavolo di cui si spostano le persone, finché c'è qualcuno.
-  const peopleAt = mode.type === "people" && partyAt(parties, mode.table) ? floor.unitOf(mode.table)[0] : null;
+  // Il tavolo di cui si sistemano persone e sedie, finché c'è lo stesso gruppo.
+  const peopleAt = mode.type === "people" && tableByNumber(plan, mode.table) && (partyAt(parties, mode.table)?.key || null) === mode.key ? floor.unitOf(mode.table)[0] : null;
   const left = mode.type === "people" && floor.ready && !peopleAt;
   useEffect(() => { if (left) go(VIEW); }, [left]);
   // I messaggi buoni se ne vanno da soli; gli errori restano fino al prossimo gesto.
@@ -227,8 +229,9 @@ export default function FloorScreen({
     if (target.person >= 0) {
       const here = unit.map((n) => tableByNumber(plan, n));
       const count = peopleIn(unit);
-      const from = seatsAround(plan, here, count)[target.person];
-      const { tables, seat: at } = movePerson(plan, here, count, target.person, from.x + dx, from.y + dy);
+      const marks = info.get(unit[0]).marks;
+      const from = seatsAround(plan, here, count, marks)[target.person];
+      const { tables, seat: at } = moveSeat(plan, here, count, target.person, from.x + dx, from.y + dy, marks);
       return { plan: withTables(plan, tables), ok: true, tables, seat: at };
     }
     const { tables, ok } = moveTables(plan, unit, dx, dy, snap);
@@ -258,7 +261,12 @@ export default function FloorScreen({
       if (result.ok) floor.putFurniture(target.furniture, result.item).then(problem);
       return;
     }
-    if (target.person >= 0) { setNotice(null); if (result.tables.length > 0) change({ tables: result.tables }); return; }
+    if (target.person >= 0) {
+      setNotice(null);
+      if (peopleAt) setMode((m) => ({ ...m, seat: result.seat }));
+      if (result.tables.length > 0) change({ tables: result.tables });
+      return;
+    }
     if (!result.ok) { problem("Qui non ci sta: il tavolo è rimasto dov'era."); return; }
     const still = result.tables.every((x) => { const was = tableByNumber(plan, x.number); return was.x === x.x && was.y === x.y; });
     if (!still) settle(result.tables);
@@ -279,8 +287,28 @@ export default function FloorScreen({
     say(tight.length > 0 ? "info" : "ok", text);
     change(split, text);
   };
-  const handPlaced = peopleAt ? floor.unitOf(peopleAt).map((n) => tableByNumber(plan, n)).filter((x) => x.places.length > 0) : [];
-  const usualPlaces = () => change({ tables: handPlaced.map((x) => ({ ...x, places: [] })) });
+  /* ---- persone e sedie del tavolo ingrandito ---- */
+  const unit = peopleAt ? floor.unitOf(peopleAt) : [];
+  const around = unit.map((n) => tableByNumber(plan, n));
+  const [guestCount, marks, seatedParty] = [peopleIn(unit), info.get(peopleAt)?.marks || [], peopleAt ? partyAt(parties, peopleAt) : null];
+  const seats = peopleAt ? seatsAround(plan, around, guestCount, marks) : [];
+  const seatIndex = mode.seat ? seats.findIndex((s) => s.x === mode.seat.x && s.y === mode.seat.y) : -1;
+  const chooseSeat = (at) => setMode((m) => ({ ...m, seat: at }));
+  const handPlaced = around.filter((x) => x.places.length > 0 || x.fixed);
+  const usualPlaces = () => { chooseSeat(null); change({ tables: handPlaced.map((x) => ({ ...x, places: [], fixed: false })) }); };
+  const markGuest = (mark) => {
+    const next = markSeat(plan, around, guestCount, seatIndex, mark, marks);
+    change({ tables: next.tables, marks: { party: seatedParty, next: withMarksAt(plan, seatedParty, unit, next.marks) } });
+  };
+  const newSeat = () => {
+    const added = addSeat(plan, around, guestCount, marks);
+    if (!added) { problem("Non c'è posto per un'altra sedia."); return; }
+    setNotice(null);
+    chooseSeat(added.seat);
+    change({ tables: added.tables });
+  };
+  const dropSeat = () => { chooseSeat(null); change({ tables: removeSeat(plan, around, guestCount, seatIndex, marks).tables }); };
+
   /* ---- cancellare un tavolo, o toglierlo dalla sala ---- */
   const cancelTable = async (them) => {
     const [number] = them.tables;
@@ -344,7 +372,8 @@ export default function FloorScreen({
 
   /* ---- toccare ---- */
   const onTap = (target) => {
-    if (mode.type === "furniture" || peopleAt || busy) return;
+    if (mode.type === "furniture" || busy) return;
+    if (peopleAt) { const at = target?.person >= 0 ? seats[target.person] : null; chooseSeat(at && { x: at.x, y: at.y }); return; }
     if (choosing) {
       if (!target?.table || !party) return;
       const block = partyAt(parties, target.table) ? [target.table] : floor.freeBlock(target.table);
@@ -387,7 +416,7 @@ export default function FloorScreen({
       arrived: () => { go(VIEW); onAvvia(them.doc); },
       guests: () => go({ type: "card", table: menuAt }),
       move: () => go({ type: "assign", key: them.key }),
-      people: () => go({ type: "people", table: menuAt }),
+      people: () => go({ type: "people", table: menuAt, key: them?.key || null }),
       booking: () => onOpenReservation(them.doc),
       turn: () => { go(VIEW); rotate(menuAt); },
       split: () => separate(menuAt),
@@ -408,7 +437,7 @@ export default function FloorScreen({
     card: table && (busy || !partyAt(parties, table)) && (() => (
       <FreeTablePanel t={t} floor={floor} number={table} busy={busy} onClose={() => go(VIEW)} onGuests={onGuests(table)} onDetails={(children) => onNew({ tableNumber: table, children, joined: floor.loose })} onSeatHere={(them) => seatAt(them, table)} />
     )),
-    people: peopleAt && (() => <PeoplePanel t={t} party={partyAt(parties, peopleAt)} number={peopleAt} onUsual={handPlaced.length > 0 ? usualPlaces : null} onUndo={floor.canUndo ? undo : null} onDone={() => go(VIEW)} />),
+    people: peopleAt && (() => <PeoplePanel t={t} party={seatedParty} number={peopleAt} kinds={floor.kinds} seat={seats[seatIndex]} onMark={markGuest} onAdd={newSeat} onRemove={dropSeat} onUsual={handPlaced.length > 0 ? usualPlaces : null} onUndo={floor.canUndo ? undo : null} onDone={() => go(VIEW)} />),
     new: () => <><PanelTitle t={t} title="Quanti sono?" onClose={() => go(VIEW)} /><GuestPad t={t} fits={Math.max(0, ...plan.tables.map((x) => x.max))} busy={busy} onPick={onGuests(null)} onDetails={(children) => onNew({ children, joined: floor.loose })} /></>,
     assign: party && (() => <ChoosePanel t={t} floor={floor} party={party} tables={picked} busy={busy} onCancel={cancel} onConfirm={() => seat(picked)} />),
     place: party && (() => <ChoosePanel t={t} floor={floor} party={party} tables={picked} busy={busy} onCancel={cancel} onConfirm={() => seat(picked)} />),
@@ -431,7 +460,7 @@ export default function FloorScreen({
       <FloorMap plan={draft ? withFurniture(plan, draft.id, draft) : plan} infoOf={infoOf} links={choosing && picked.length > floor.unitOf(picked[0]).length ? [...floor.apart, picked] : floor.apart}
         draggable={(target) => (target.furniture ? target.furniture === (draft?.id || item?.id) : !busy && floor.ready && !draft)} zoomButtons={!compact} loading={!floor.ready}
         pickFurniture={canFurnish && !choosing} pickOnly={draft?.id} selectedFurniture={draft?.id || item?.id} onMove={onMove} onDrop={onDrop} onTap={onTap} onHold={quiet ? null : onHold} onDouble={quiet ? null : onDouble}
-        people={!quiet && !busy && floor.ready} peopleAt={floor.ready ? peopleAt : null}
+        people={!quiet && !busy && floor.ready} peopleAt={floor.ready ? peopleAt : null} kinds={floor.kinds} selectedSeat={peopleAt ? mode.seat : null}
         canLift={(target) => !quiet && !busy && floor.ready && Boolean(partyAt(parties, target.table))} onLift={onLift} onCarry={onCarry} onCarryEnd={onCarryEnd} highlight={carry?.over} apiRef={mapApi} focus={choosing || table ? selected : []}
         insetLeft={compact ? 0 : 66} label={`Piantina, ${serviceLabel(floor.service).toLowerCase()} di ${dayText(floor.day, floor.today).toLowerCase()}`} />
       {carry && (

@@ -560,7 +560,7 @@ test("tenendo premuto il cerchio si riempie e si apre la tendina, dentro lo sche
   expect(box.x + box.width).toBeLessThanOrEqual(393);
   expect(box.y).toBeGreaterThanOrEqual(map.y);
   expect(box.y + box.height).toBeLessThanOrEqual(map.y + map.height);
-  const labels = ["Apri la comanda", "Cambia tavolo", "Sposta le persone", "Gira", "Cambia numero", "Cancella il tavolo"];
+  const labels = ["Apri la comanda", "Cambia tavolo", "Persone e sedie", "Gira", "Cambia numero", "Cancella il tavolo"];
   await expect(menu(page).getByRole("button")).toHaveText(["", ...labels]); // la prima è la «x»
   for (const name of labels) expect((await menu(page).getByRole("button", { name }).boundingBox()).height).toBeGreaterThanOrEqual(48);
   expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);
@@ -605,12 +605,12 @@ test("se il telefono perde la fine di un tocco, il tocco dopo funziona", async (
   await holdWithFinger(page, 204, 0);
 });
 
-test("su iPhone (Safari) la sala è pronta subito e la tendina si apre, senza che Safari selezioni il testo", async ({ baseURL }) => {
+// Più volte, in due prove: il motore di Safari tratteneva le risposte del server non sempre, ma quasi.
+for (const turn of ["prima", "seconda"]) test(`su iPhone (Safari) la sala è pronta subito e la tendina si apre, senza che Safari selezioni il testo (${turn} prova)`, async ({ baseURL }) => {
   test.skip(!fs.existsSync(webkit.executablePath()), "Motore di Safari non installato: npx playwright install webkit");
   const browser = await webkit.launch();
   try {
-    // Più volte: il motore di Safari tratteneva le risposte del server non sempre, ma quasi.
-    for (let i = 0; i < 4; i += 1) {
+    for (let i = 0; i < 2; i += 1) {
       const context = await browser.newContext({ ...devices["iPhone 15"], baseURL });
       const page = await context.newPage();
       await open(page);
@@ -739,7 +739,7 @@ test("«Togli dalla sala»: un tavolo libero sparisce solo per oggi, si annulla 
   await expect.poll(async () => (await savedDay())?.tables?.["206"]).toMatchObject({ x: 500, y: 200, removed: false });
 });
 
-const people = (page) => page.getByRole("img", { name: "Persona" });
+const people = (page) => page.getByRole("button", { name: /^Persona/ });
 // La persona numero `i` portata al lato corto di destra del tavolo (i tavoli di prova sono orizzontali).
 async function toTheHead(page, i, n) {
   const box = await table(page, n).boundingBox();
@@ -750,11 +750,11 @@ async function toTheHead(page, i, n) {
   await page.mouse.up();
 }
 
-test("le persone si trascinano dove siedono davvero: «Sposta le persone» ingrandisce il tavolo, una va a capotavola e resta lì; «Annulla» e «Come di solito»", async ({ page }) => {
+test("le persone si trascinano dove siedono davvero: «Persone e sedie» ingrandisce il tavolo, una va a capotavola e resta lì; «Annulla» e «Come di solito»", async ({ page }) => {
   await book("Sala Moretti", { adults: 4, tables: [204] });
   await open(page);
   await tap(page, 204);
-  const button = menu(page).getByRole("button", { name: "Sposta le persone" });
+  const button = menu(page).getByRole("button", { name: "Persone e sedie" });
   expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(48);
   await button.click();
   await expect(people(page)).toHaveCount(4);
@@ -780,22 +780,92 @@ test("le persone si trascinano dove siedono davvero: «Sposta le persone» ingra
   await expect(people(page)).toHaveCount(0);
   await page.reload();
   await tap(page, 204);
-  await menu(page).getByRole("button", { name: "Sposta le persone" }).click();
+  await menu(page).getByRole("button", { name: "Persone e sedie" }).click();
   await expect(people(page)).toHaveCount(4);
   await panel(page).getByRole("button", { name: "Come di solito" }).click();
   await expect.poll(async () => (await savedDay())?.tables?.["204"]?.places).toEqual([]);
   expect((await savedRoom()).tables.find((t) => t.number === 204).places).toEqual([]); // la sala di ogni giorno non cambia
 });
 
-test("sposta le persone: se nel frattempo il gruppo se ne va si torna alla sala; un tavolo libero non ha la voce", async ({ page }) => {
+// Un tocco su una sedia: il disegno non riceve i clic, li prende la mappa sotto.
+const touch = async (page, locator) => page.touchscreen.tap(...await center(locator));
+const chair = (page) => page.getByRole("button", { name: "Sedia vuota", exact: true });
+const marksIn = (name) => expect.poll(async () => [...((await findReservationByName(name))?.guestMarks || [])].sort());
+
+test("persone e sedie: si tocca una persona e si dice chi è (anche due cose insieme); «Annulla»; il segno passa alla comanda e resta", async ({ page }) => {
+  await book("Sala Lombardi", { adults: 4, tables: [204] });
+  await open(page);
+  await choose(page, 204, "Persone e sedie");
+  await expect(people(page)).toHaveCount(4);
+  await touch(page, people(page).first());
+  const who = panel(page).getByRole("group", { name: "Chi è" });
+  const highchair = who.getByRole("button", { name: "Seggiolone" });
+  expect((await highchair.boundingBox()).height).toBeGreaterThanOrEqual(48);
+  expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);
+  await highchair.click();
+  await expect(highchair).toHaveAttribute("aria-pressed", "true");
+  await marksIn("Sala Lombardi").toEqual(["highchair"]);
+  await who.getByRole("button", { name: "Vegetariano" }).click();
+  await expect(page.getByRole("button", { name: "Persona, Seggiolone, Vegetariano" })).toHaveCount(1);
+  await marksIn("Sala Lombardi").toEqual(["highchair+vegetarian"]);
+  await panel(page).getByRole("button", { name: "Annulla" }).click();
+  await marksIn("Sala Lombardi").toEqual(["highchair"]);
+  await expect(page.getByRole("button", { name: "Persona, Seggiolone", exact: true })).toHaveCount(1);
+  await panel(page).getByRole("button", { name: "Fine" }).click();
+  // Il riassunto: nella tendina del tavolo e in «Altro».
+  await tap(page, 204);
+  await expect(menu(page)).toContainText("Seggiolone");
+  await menu(page).getByRole("button", { name: "Chiudi" }).click();
+  await page.getByRole("button", { name: "Altro", exact: true }).click();
+  await expect(panel(page).getByRole("list", { name: "Tipi di ospite" })).toContainText(/1 Seggiolone\s*T204/);
+  // Arrivano: la comanda aperta ha lo stesso segno, anche dopo un ricaricamento.
+  await page.reload();
+  await tap(page, 204);
+  await menu(page).getByRole("button", { name: /^Sono arrivati/ }).click();
+  await expect.poll(async () => (await ordersByName("Sala Lombardi"))[0]?.guestMarks).toEqual(["highchair"]);
+});
+
+test("persone e sedie: anche a un tavolo libero le sedie vuote si trascinano, si tolgono e si aggiungono, solo per oggi", async ({ page }) => {
+  await installRoom(ROOM, { firstOfDay: true }); // il documento del giorno nasce qui
+  await open(page);
+  await choose(page, 204, "Persone e sedie");
+  await expect(chair(page)).toHaveCount(6);
+  await expect(people(page)).toHaveCount(0);
+  const [from, box] = [await center(chair(page).first()), await table(page, 204).boundingBox()];
+  await page.mouse.move(...from);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y - 10, { steps: 4 });
+  await page.mouse.move(box.x + box.width + 16, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  const saved = async () => (await savedDay())?.tables?.["204"];
+  await expect.poll(async () => (await saved())?.places).toContainEqual({ x: 224, y: 50, empty: true });
+  expect((await saved()).fixed).toBe(true);
+  await expect(chair(page)).toHaveCount(6);
+  await touch(page, chair(page).first());
+  await panel(page).getByRole("button", { name: "Togli questa sedia" }).click();
+  await expect(chair(page)).toHaveCount(5);
+  await expect.poll(async () => (await saved())?.places?.length).toBe(5);
+  await panel(page).getByRole("button", { name: "Aggiungi una sedia" }).click();
+  await expect(chair(page)).toHaveCount(6);
+  await panel(page).getByRole("button", { name: "Annulla" }).click();
+  await expect(chair(page)).toHaveCount(5);
+  await panel(page).getByRole("button", { name: "Come di solito" }).click();
+  await expect(chair(page)).toHaveCount(6);
+  await expect.poll(async () => (await saved())?.fixed).toBe(false);
+  expect((await savedRoom()).tables.find((t) => t.number === 204).places).toEqual([]); // la sala di ogni giorno non cambia
+});
+
+test("sposta le persone: se nel frattempo il gruppo se ne va si torna alla sala; un tavolo libero ha solo sedie vuote", async ({ page }) => {
   await book("Sala Fontana", { adults: 2, tables: [204] });
   await open(page);
   await hold(page, 205);
   await expect(menu(page).getByRole("button", { name: "Gira" })).toBeVisible();
-  await expect(menu(page).getByRole("button", { name: "Sposta le persone" })).toHaveCount(0);
-  await menu(page).getByRole("button", { name: "Chiudi" }).click();
+  await menu(page).getByRole("button", { name: "Persone e sedie" }).click();
+  await expect(chair(page)).toHaveCount(6);
+  await expect(people(page)).toHaveCount(0);
+  await panel(page).getByRole("button", { name: "Fine" }).click();
   await tap(page, 204);
-  await menu(page).getByRole("button", { name: "Sposta le persone" }).click();
+  await menu(page).getByRole("button", { name: "Persone e sedie" }).click();
   await expect(people(page)).toHaveCount(2);
   await deleteTestReservationByName("Sala Fontana");
   await expect(people(page)).toHaveCount(0);
@@ -938,6 +1008,35 @@ test("Impostazioni › Preparazioni: si aggiunge con un nome, si salva nel menù
     await form.getByRole("button", { name: "Salva", exact: true }).click();
     await expect(form.getByText("Salvato.")).toBeVisible();
     await expect.poll(restore.read).toMatchObject({ preparations: [{ name: "Tagliere", adults: 1, children: 1, every: 4 }] });
+  } finally { await restore(); }
+});
+
+test("Impostazioni › Tipi di ospite: un tipo nuovo con colore e disegno si salva e si usa sulla piantina", async ({ page }) => {
+  const restore = await setMenuFields({ seatKinds: [{ id: "child", name: "Bambino", color: "blue", icon: "child" }] });
+  try {
+    await book("Sala Sposi", { adults: 2, tables: [204] });
+    await open(page, TEST_ADMIN);
+    await navTo(page, "Menù");
+    await page.getByRole("button", { name: /impostazioni/i }).first().click();
+    await page.getByRole("button", { name: /^Tipi di ospite/ }).click();
+    const form = sheet(page, "Tipi di ospite");
+    await form.getByRole("button", { name: "Aggiungi un tipo" }).click();
+    await form.getByRole("button", { name: "Salva", exact: true }).click();
+    await expect(form.getByRole("alert")).toContainText("deve avere un nome");
+    const added = form.getByRole("group", { name: "Nuovo tipo" });
+    await added.getByRole("button", { name: "Rosa" }).click();
+    await added.getByRole("button", { name: "Cuore" }).click();
+    expect((await added.getByRole("button", { name: "Cuore" }).boundingBox()).width).toBeGreaterThanOrEqual(48);
+    await added.getByRole("textbox", { name: "Nome del tipo" }).fill("Sposi");
+    expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);
+    await form.getByRole("button", { name: "Salva", exact: true }).click();
+    await expect(form.getByText("Salvato.")).toBeVisible();
+    await expect.poll(restore.read).toMatchObject({ seatKinds: [{ id: "child" }, { name: "Sposi", color: "pink", icon: "heart" }] });
+    await page.goto("/?area=staff");
+    await expect(page.getByTestId("floor-map")).toHaveAttribute("aria-busy", "false");
+    await choose(page, 204, "Persone e sedie");
+    await touch(page, people(page).first());
+    await expect(panel(page).getByRole("group", { name: "Chi è" }).getByRole("button")).toHaveText(["Bambino", "Sposi"]);
   } finally { await restore(); }
 });
 

@@ -12,6 +12,7 @@ import { isBooked } from "./reservations.js";
 import { buildRoomPayload } from "./roomPrint.js";
 import { floorInfo, freeGroups, partiesOf, peopleOf } from "./seating.js";
 import { SERVICES, SHIFT_BOUNDARY_HOUR, dayKeyOf, serviceNow, serviceOfTime } from "./service.js";
+import { seatKinds } from "./seatKinds.js";
 import { tablesOf } from "./tables.js";
 
 export const longDay = (date) => date.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" });
@@ -63,7 +64,7 @@ const forEachService = (title, needed, build) => (data, { now }) => {
 };
 
 const room = forEachService("SALA", (d) => Boolean(d.plan), ({ plan, parties, common, ...data }) => (
-  { ticket: "room", payload: buildRoomPayload({ ...common, plan, info: floorInfo(plan, parties, {}, freeGroups(plan, data.standard, parties)) }) }
+  { ticket: "room", payload: buildRoomPayload({ ...common, plan, kinds: seatKinds(data.menu), info: floorInfo(plan, parties, {}, freeGroups(plan, data.standard, parties)) }) }
 ));
 const prospetto = forEachService("PROSPETTO", () => true, ({ plan, menu, common }) => ({ ticket: "prospetto", payload: buildProspettoPayload({ ...common, plan, menu }) }));
 
@@ -78,7 +79,7 @@ const cleaning = ({ cleaning: sections }, { now }) => [listTicket({
 export const REPORTS = [
   { key: "bookings", label: "Prenotazioni del giorno", description: "Chi viene oggi: ora, nome, persone, tavolo, note", needs: ["reservations"], build: bookings },
   { key: "month", label: "Calendario del mese", description: "Le persone prenotate giorno per giorno, a pranzo e a cena", needs: ["reservations"], build: month },
-  { key: "room", label: "Sala da preparare", description: "Il disegno dei tavoli di ogni turno, con chi siede dove", needs: ["reservations", "orders", "plan", "floorDay"], build: room },
+  { key: "room", label: "Sala da preparare", description: "Il disegno dei tavoli di ogni turno, con chi siede dove", needs: ["reservations", "orders", "plan", "floorDay", "menu"], build: room },
   { key: "prospetto", label: "Preparazioni", description: "Il prospetto per la cucina: persone per tavolo e quantità da preparare", needs: ["reservations", "orders", "plan", "floorDay", "menu"], build: prospetto },
   { key: "cleaning", label: "Pulizie", description: "Le pulizie di oggi dal piano HACCP, con la casella da spuntare", needs: ["cleaning"], build: cleaning },
   { key: "tasks", label: "Cose da fare", description: "Un elenco scritto da te, con la casella da spuntare", needs: [], build: tasks },

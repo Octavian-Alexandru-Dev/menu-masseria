@@ -5,6 +5,7 @@ import { coversLabel, isBooked } from "../../src/core/reservations.js";
 import { buildOrderLine } from "../../src/core/orderLine.js";
 import { buildKitchenTicketPayload } from "../../src/core/kitchenTicket.js";
 import { buildOpenOrder, firstFreeTable } from "../../src/core/openOrder.js";
+import { marksOf } from "../../src/core/seatKinds.js";
 import { chosenTables, openOrderAt, tablesLabel, tablesOf } from "../../src/core/tables.js";
 import { tableSuggestions, drinkPairings, menuEntries } from "../../src/core/upsell.js";
 import { guessKind, kindOf } from "../../src/core/dishKinds.js";
@@ -150,7 +151,7 @@ export const tablesTools = {
     const id = ctx.db.newId();
     const data = buildOpenOrder({
       tableNumber: number, tables: chosenTables(number, booking), tableName: name, adults: adulti, children: bambini, notes: String(note || "").trim(),
-      waiterUid: ctx.user.uid, waiterName: ctx.user.name, coperto: menu?.coperto, items: lines, via: ctx.via, conversationId: ctx.conversationId,
+      waiterUid: ctx.user.uid, waiterName: ctx.user.name, coperto: menu?.coperto, guestMarks: marksOf(booking), items: lines, via: ctx.via, conversationId: ctx.conversationId,
     }, ctx.db.SERVER_TIME);
     const writes = [{ op: "create", path: `orders/${id}`, data }];
     const order = { id, ...data, items: [] };

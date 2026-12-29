@@ -7,6 +7,8 @@ import { TABLE_LOOK } from "../FloorMap";
 import FurnitureForm from "../FurnitureForm";
 import RoomPrintButton from "./RoomPrintButton";
 import { coversLabel } from "../core/reservations";
+import { countKinds, kindsOf, markWith } from "../core/seatKinds";
+import { KindBadge } from "./seatIcons";
 import { SERVICES, serviceLabel, shiftDay } from "../core/service";
 import { joinedText, tablesLabel, tablesText } from "../core/tables";
 import { furnitureName, planProblems } from "../core/floorPlan";
@@ -174,6 +176,7 @@ export function Overview({ t, compact, floor, todo, go, carryProps, printedBy, o
       <PanelTitle t={t} title={serviceLabel(floor.service)} onClose={compact ? () => go({ type: "view" }) : null}
         subtitle={total === 0 ? "Nessun cliente" : `${people(total)}, ${floor.parties.length} ${floor.parties.length === 1 ? "gruppo" : "gruppi"}`} />
       <Legend floor={floor} />
+      <GuestKinds t={t} floor={floor} />
       {clash.length > 0 && <Notice notice={{ tone: "error", text: `${clash.join(" ")} Trascinalo dove c'è posto.` }} />}
       {todo.length > 0 && <><SectionTitle t={t}>Da sistemare · {todo.length}</SectionTitle><TodoList t={t} todo={todo} go={go} carryProps={carryProps} /></>}
       <div style={actions}>
@@ -189,6 +192,18 @@ export function Overview({ t, compact, floor, todo, go, carryProps, printedBy, o
       {floor.removed.map((x) => <RowButton key={x.number} t={t} title={`Tavolo ${x.number}`} subtitle={`${x.seats} posti`} action="Rimetti" onClick={() => onReturn(x)} />)}
       <Gestures t={t} />
     </>
+  );
+}
+
+/** Quanti seggioloni, vegetariani… nel turno, e a che tavoli. */
+function GuestKinds({ t, floor }) {
+  const list = countKinds(floor.kinds, floor.parties.flatMap((p) => p.marks));
+  if (list.length === 0) return null;
+  const where = (kind) => floor.parties.filter((p) => countKinds([kind], p.marks).length > 0).map((p) => (p.tables.length > 0 ? `T${p.tables[0]}` : partyName(p))).join(", ");
+  return (
+    <ul aria-label="Tipi di ospite" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
+      {list.map(({ kind, count }) => <li key={kind.id} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 16 }}><KindBadge kind={kind} size={28} /><span style={{ flex: 1, minWidth: 0 }}><b>{count} {kind.name}</b> <span style={{ color: t.inkSoft }}>{where(kind)}</span></span></li>)}
+    </ul>
   );
 }
 
@@ -269,11 +284,33 @@ export function ChoosePanel({ t, floor, party, tables, busy, onConfirm, onCancel
   );
 }
 
-/** Il tavolo è ingrandito e le sue persone si trascinano. onUsual: tornano tutte ai posti di solito. */
-export function PeoplePanel({ t, party, number, onUsual, onUndo, onDone }) {
+/**
+ * Il tavolo è ingrandito: persone e sedie si trascinano, o si toccano. seat: la
+ * sedia toccata (core/floorPlan.js > seatsAround) · onMark(segno): chi è la
+ * persona · onUsual: tutte ai posti di solito.
+ */
+export function PeoplePanel({ t, party, number, kinds, seat, onMark, onAdd, onRemove, onUsual, onUndo, onDone }) {
+  const ids = kindsOf(kinds, seat?.mark).map((k) => k.id);
+  const hint = seat ? (seat.taken ? "Chi è? Tocca, anche più di uno." : "Sedia vuota.") : party ? "Trascina persone e sedie. Tocca una persona per dire chi è." : "Trascina le sedie dove vuoi.";
   return (
     <>
-      <PanelTitle t={t} title={`Tavolo ${number} · ${partyName(party)}`} subtitle="Trascina ogni persona dove siede, anche a capotavola." />
+      <PanelTitle t={t} title={`Tavolo ${number}${party ? ` · ${partyName(party)}` : ""}`} subtitle={hint} />
+      {seat?.taken && (
+        <div role="group" aria-label="Chi è" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 8 }}>
+          {kinds.map((k) => {
+            const on = ids.includes(k.id);
+            return (
+              <button key={k.id} type="button" className="mdp-btn" aria-pressed={on} onClick={() => onMark(markWith(kinds, on ? ids.filter((x) => x !== k.id) : [...ids, k.id]))} style={{
+                display: "flex", alignItems: "center", gap: 8, minHeight: TOUCH, padding: "4px 8px", borderRadius: 12, border: on ? `3px solid ${t.ink}` : `1.5px solid ${t.line}`, background: t.card, color: t.ink, fontFamily: FONT, fontSize: 15, fontWeight: on ? 800 : 600, textAlign: "left", cursor: "pointer",
+              }}><KindBadge kind={k} />{k.name}</button>
+            );
+          })}
+        </div>
+      )}
+      <div style={actions}>
+        {seat && !seat.taken ? <TillButton t={t} size={52} variant="danger" icon={Trash2} style={third} onClick={onRemove}>Togli questa sedia</TillButton>
+          : <TillButton t={t} size={52} icon={Plus} style={third} onClick={onAdd}>Aggiungi una sedia</TillButton>}
+      </div>
       <div style={actions}>
         {onUndo && <TillButton t={t} size={56} icon={Undo2} style={third} onClick={onUndo}>Annulla</TillButton>}
         {onUsual && <TillButton t={t} size={56} style={third} onClick={onUsual}>Come di solito</TillButton>}

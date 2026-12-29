@@ -10,6 +10,7 @@
 //    can (core/customerAssistant.js, docs/canali-clienti.md), with a trial chat;
 //  - Sala e tavoli: the standard room, drawn on the map (RoomEditor.jsx);
 //  - Preparazioni: how many of each thing per person (core/prospetto.js);
+//  - Tipi di ospite: colour and icon of the chairs on the map (core/seatKinds.js);
 //  - Link e social: review buttons and social/shop links in the footer;
 //  - Traduzioni: automatic translation of the missing texts, every text
 //    correctable by hand, a language removed;
@@ -40,6 +41,7 @@ import IdentityPanel from "./settings/IdentityPanel";
 import CopertoPanel from "./settings/CopertoPanel";
 import OrderingPanel from "./settings/OrderingPanel";
 import PreparationsPanel from "./settings/PreparationsPanel";
+import SeatKindsPanel from "./settings/SeatKindsPanel";
 import LinksPanel from "./settings/LinksPanel";
 import TranslationsPanel from "./settings/TranslationsPanel";
 import StaffPanel from "./settings/StaffPanel";
@@ -52,7 +54,7 @@ import PrintPanel from "./settings/PrintPanel";
 import BackupPanel from "./settings/BackupPanel";
 import CustomerAssistantPanel from "./settings/CustomerAssistantPanel";
 import {
-  Store, Coins, Link2, Languages, Users, Printer, DatabaseBackup, Eye, KeyRound, ClipboardCheck, Megaphone, CalendarClock, ChefHat, Map as MapIcon, AlarmClock, Network, FileText, GraduationCap, MessagesSquare,
+  Store, Coins, Link2, Languages, Users, Printer, DatabaseBackup, Eye, KeyRound, ClipboardCheck, Megaphone, CalendarClock, ChefHat, Map as MapIcon, AlarmClock, Network, FileText, GraduationCap, MessagesSquare, Armchair,
 } from "lucide-react";
 import { LANGUAGES, countMissingTranslations } from "./shared";
 import { SidePanel } from "./TillUi";
@@ -71,6 +73,7 @@ const PAGES = [
   { key: "customerAssistant", label: "Assistente clienti", description: "Risponde a chi scrive o chiama: quando, dove, con quali regole", icon: MessagesSquare, Panel: CustomerAssistantPanel },
   { key: "room", label: "Sala e tavoli", description: "La piantina: tavoli, posti, arredi", icon: MapIcon, Panel: RoomEditor },
   { key: "preparations", label: "Preparazioni", description: "Quante cose preparare a persona, nel prospetto per la cucina", icon: ChefHat, Panel: PreparationsPanel },
+  { key: "seatKinds", label: "Tipi di ospite", description: "Bambino, seggiolone, vegetariano…: colore e disegno delle sedie", icon: Armchair, Panel: SeatKindsPanel },
   { key: "links", label: "Link e social", description: "Recensioni, Instagram, Facebook, shop", icon: Link2, Panel: LinksPanel },
   { key: "translations", label: "Traduzioni", description: "Inglese, spagnolo, tedesco, francese", icon: Languages, Panel: TranslationsPanel },
   { key: "news", label: "Novità sul sito", description: "Serate, offerte e avvisi in evidenza sulla pagina principale", icon: Megaphone, Panel: NewsPanel },

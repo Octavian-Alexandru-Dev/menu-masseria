@@ -6,10 +6,15 @@
 // Tavolo: { number, x, y, w, h, seats, max, sides, places }
 //   sides  due lettere, i due lati lunghi (sopra/sotto, o sinistra/destra se
 //          è in verticale): "c" sedie, "-" niente ("b", le vecchie panche, vale "c")
-//   places  dove siedono le persone spostate a mano: [{ x, y }] dall'angolo in
-//          alto a sinistra del tavolo, così lo seguono; [] = i posti di solito
+//   places  dove siedono le persone spostate a mano: [{ x, y, mark, empty }]
+//          dall'angolo in alto a sinistra del tavolo, così lo seguono; [] = i
+//          posti di solito. mark: chi è (core/seatKinds.js); empty: una sedia vuota
+//   fixed   le sedie sono esattamente quelle di `places` (se ne è spostata,
+//          aggiunta o tolta una vuota), non quelle di solito
 //   vertical  solo per i quadrati, che dalle misure non si capisce: è girato?
 // Arredo: { id, kind, name, x, y, w, h } — i tipi sono in FURNITURE_KINDS.
+
+import { assignMarks } from "./seatKinds.js";
 
 export const FURNITURE_KINDS = {
   furniture: { label: "Mobile", w: 100, h: 60, solid: true },
@@ -28,7 +33,8 @@ const TOUCH_GAP = 8; // cm: più vicini di così, due tavoli sono accostati
 const num = (v, fallback) => (Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : fallback);
 const rectWalls = (w, h) => [[0, 0], [w, 0], [w, h], [0, h]];
 const MAX_PLACES = 60;
-const places = (list) => (Array.isArray(list) ? list : []).filter((p) => Number.isFinite(p?.x) && Number.isFinite(p?.y)).slice(0, MAX_PLACES).map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) }));
+const places = (list) => (Array.isArray(list) ? list : []).filter((p) => Number.isFinite(p?.x) && Number.isFinite(p?.y)).slice(0, MAX_PLACES)
+  .map((p) => ({ x: Math.round(p.x), y: Math.round(p.y), ...(p.empty ? { empty: true } : p.mark ? { mark: String(p.mark) } : null) }));
 // Firestore non accetta liste dentro liste: i muri si salvano come { x, y }.
 const point = (p) => (Array.isArray(p) ? [num(p[0], 0), num(p[1], 0)] : [num(p?.x, 0), num(p?.y, 0)]);
 
@@ -44,7 +50,7 @@ export function normalizePlan(raw) {
     const [w, h] = [Math.max(30, num(t.w, NEW_TABLE.w)), Math.max(30, num(t.h, NEW_TABLE.h))];
     return {
       number: num(t.number, 0), x: num(t.x, 0), y: num(t.y, 0), w, h, vertical: w === h && Boolean(t.vertical),
-      seats, max: Math.max(seats, num(t.max, seats)), sides: /^[bc-]{2}$/.test(t.sides) ? t.sides.replace(/b/g, "c") : "cc", places: places(t.places),
+      seats, max: Math.max(seats, num(t.max, seats)), sides: /^[bc-]{2}$/.test(t.sides) ? t.sides.replace(/b/g, "c") : "cc", places: places(t.places), fixed: Boolean(t.fixed),
       ...(num(t.from, 0) > 0 && t.from !== t.number ? { from: t.from } : null), // solo per quel giorno: il suo numero di sempre
     };
   }).filter((t) => Number.isInteger(t.number) && t.number > 0 && !seen.has(t.number) && seen.add(t.number));
@@ -77,9 +83,9 @@ const samePlaces = (a, b) => JSON.stringify(places(a)) === JSON.stringify(places
  * from: quale tavolo della sala standard porta quel giorno questo numero (di
  * solito lui stesso; null: nessuno, il suo ha cambiato numero).
  */
-export const dayEntry = (table) => ({ ...Object.fromEntries(DAY_FIELDS.filter((k) => table[k] !== undefined).map((k) => [k, table[k]])), places: places(table.places), removed: Boolean(table.removed), from: table.from === undefined ? table.number : table.from });
+export const dayEntry = (table) => ({ ...Object.fromEntries(DAY_FIELDS.filter((k) => table[k] !== undefined).map((k) => [k, table[k]])), places: places(table.places), fixed: Boolean(table.fixed), removed: Boolean(table.removed), from: table.from === undefined ? table.number : table.from });
 /** Due voci del giorno dicono la stessa cosa? (null: il tavolo è al posto standard) */
-export const sameEntry = (a, b) => Boolean(a) === Boolean(b) && (!a || (DAY_FIELDS.every((k) => a[k] === b[k]) && Boolean(a.removed) === Boolean(b.removed) && a.from === b.from && samePlaces(a.places, b.places)));
+export const sameEntry = (a, b) => Boolean(a) === Boolean(b) && (!a || (DAY_FIELDS.every((k) => a[k] === b[k]) && Boolean(a.removed) === Boolean(b.removed) && Boolean(a.fixed) === Boolean(b.fixed) && a.from === b.from && samePlaces(a.places, b.places)));
 
 /** La sala standard con i numeri di quel giorno: [{ table, entry: come si salva, o undefined }]. */
 function numbered(plan, day) {
@@ -217,7 +223,7 @@ export function moveTables(plan, numbers, dx, dy, snapCm = 30) {
 }
 
 // Le persone girano con il tavolo.
-const turnPlaces = (t, clockwise) => (t.places || []).map(({ x, y }) => (clockwise ? { x: t.h - y, y: x } : { x: y, y: t.w - x }));
+const turnPlaces = (t, clockwise) => (t.places || []).map((p) => ({ ...p, ...(clockwise ? { x: t.h - p.y, y: p.x } : { x: p.y, y: t.w - p.x }) }));
 const turned = (r) => ({ ...r, w: r.h, h: r.w, x: roundTo(r.x + r.w / 2 - r.h / 2), y: roundTo(r.y + r.h / 2 - r.w / 2), ...(r.places ? { places: turnPlaces(r, !isHorizontal(r)) } : {}) });
 /** I tavoli di `numbers` attaccati a questo, uno dopo l'altro (lui compreso). */
 export function attachedTo(plan, numbers, number) {
@@ -409,10 +415,11 @@ function usualSeats(t) {
   return { sides: Array.from({ length: first }, (_, j) => rows.flatMap((row) => row[j] || [])).flat(), heads: [-SEAT_OFFSET, long + SEAT_OFFSET].map((along) => at(along, short / 2)) };
 }
 
+const clearOfTables = (plan) => ({ x, y }) => !plan.tables.some((o) => overlaps({ x: x - 15, y: y - 15, w: 30, h: 30 }, o));
 /** Ogni punto attorno ai tavoli dove una sedia ci sta. */
 function seatsAnywhere(plan, tables) {
   const free = seatFree(plan);
-  const clear = ({ x, y }) => !plan.tables.some((o) => overlaps({ x: x - 15, y: y - 15, w: 30, h: 30 }, o));
+  const clear = clearOfTables(plan);
   const steps = (length) => (length < 40 ? [length / 2] : Array.from({ length: Math.floor((length - 40) / SEAT_STEP) + 1 }, (_, i) => 20 + i * SEAT_STEP));
   return tables.flatMap((t) => [
     ...steps(t.w).flatMap((x) => [seatOf(t, x, -SEAT_OFFSET), seatOf(t, x, t.h + SEAT_OFFSET)]),
@@ -420,39 +427,84 @@ function seatsAnywhere(plan, tables) {
   ]).filter((s) => free(s) && clear(s));
 }
 
-/**
- * Le sedie attorno a un tavolo (o a tavoli uniti, che sono uno solo) e chi ci
- * siede: prima dove sono state messe a mano le persone, poi i posti di solito,
- * poi a capotavola, poi dove si riesce.
- * → [{ table, x, y, taken }], prima le occupate
- */
-export function seatsAround(plan, tables, people = 0) {
-  const free = seatFree(plan);
-  const usual = tables.map(usualSeats);
-  const out = tables.flatMap((t) => (t.places || []).map((p) => seatOf(t, p.x, p.y))).filter(free);
-  const byHand = [...out];
-  out.push(...usual.flatMap((u) => u.sides).filter((s) => free(s) && !byHand.some((p) => crowded(p, s))));
-  const others = people > out.length ? [...usual.flatMap((u) => u.heads).filter(free), ...seatsAnywhere(plan, tables)] : [];
-  for (const gap of [SEAT_GAP, SEAT_TIGHT]) for (const s of others) if (out.length < people && !out.some((p) => crowded(p, s, gap))) out.push(s);
-  return out.slice(0, Math.max(people, tables.reduce((n, t) => n + t.seats, 0))).map((s, i) => ({ ...s, taken: i < people }));
-}
+const roomFor = (seats) => (s, gap = SEAT_GAP) => !seats.some((o) => crowded(o, s, gap));
 
 /**
- * Una persona (`index` in seatsAround) portata verso (x, y): si siede nel punto
- * libero più vicino attorno al tavolo; le altre restano dove sono.
- * → { tables: i tavoli cambiati, seat: dove si è seduta }
+ * Le sedie attorno a un tavolo (o a tavoli uniti, che sono uno solo) e chi ci
+ * siede: prima dove sono state messe a mano le persone, poi le sedie messe a
+ * mano, poi i posti di solito, poi a capotavola, poi dove si riesce.
+ * marks: i segni del gruppo (core/seatKinds.js)
+ * → [{ table, x, y, taken, mark }], prima le occupate
  */
-export function movePerson(plan, tables, people, index, x, y) {
-  const seated = seatsAround(plan, tables, people).filter((s) => s.taken);
-  const others = seated.filter((_, i) => i !== index);
-  const usual = tables.map(usualSeats);
-  const middles = tables.flatMap((t) => [seatOf(t, t.w / 2, -SEAT_OFFSET), seatOf(t, t.w / 2, t.h + SEAT_OFFSET), seatOf(t, -SEAT_OFFSET, t.h / 2), seatOf(t, t.w + SEAT_OFFSET, t.h / 2)]);
-  const magnets = [...usual.flatMap((u) => u.sides), ...middles].filter(seatFree(plan)).map((s) => ({ ...s, pull: MAGNET }));
-  const away = (s) => Math.hypot(s.x - x, s.y - y) - (s.pull || 0);
-  const [best] = [...magnets, ...seatsAnywhere(plan, tables)].filter((s) => !others.some((o) => crowded(o, s))).sort((a, b) => away(a) - away(b));
-  if (!best || !seated[index]) return { tables: [], seat: seated[index] || null };
-  const next = tables.map((t) => ({ ...t, places: places([best, ...others].filter((s) => s.table === t.number).map((s) => ({ x: s.x - t.x, y: s.y - t.y }))) }));
-  return { tables: next.filter((t, i) => !samePlaces(t.places, tables[i].places)), seat: { x: best.x, y: best.y } };
+export function seatsAround(plan, tables, people = 0, marks = []) {
+  const free = seatFree(plan);
+  const byHand = tables.flatMap((t) => (t.places || []).map((p) => ({ ...seatOf(t, p.x, p.y), hint: p.mark, empty: p.empty }))).filter(free);
+  const out = [...byHand.filter((s) => !s.empty), ...byHand.filter((s) => s.empty)];
+  const sides = (list) => list.flatMap((t) => usualSeats(t).sides).filter((s) => free(s) && roomFor(byHand)(s));
+  out.push(...sides(tables.filter((t) => !t.fixed)));
+  const others = people > out.length ? [...sides(tables.filter((t) => t.fixed)), ...tables.flatMap((t) => usualSeats(t).heads).filter(free), ...seatsAnywhere(plan, tables)] : [];
+  for (const gap of [SEAT_GAP, SEAT_TIGHT]) for (const s of others) if (out.length < people && roomFor(out)(s, gap)) out.push(s);
+  const chairs = tables.reduce((n, t) => n + (t.fixed ? byHand.filter((s) => s.table === t.number).length : t.seats), 0);
+  const signs = assignMarks(out.slice(0, people).map((s) => s.hint), marks);
+  return out.slice(0, Math.max(people, chairs)).map(({ table, x, y }, i) => ({ table, x, y, taken: i < people, ...(signs[i] ? { mark: signs[i] } : null) }));
+}
+
+/** Le sedie come si salvano. fixed: anche le vuote, e d'ora in poi solo queste. → i tavoli cambiati */
+function keepSeats(tables, seats, fixed) {
+  const next = tables.map((t) => ({
+    ...t, fixed, places: places(seats.filter((s) => s.table === t.number && (fixed || s.taken)).map((s) => ({ x: s.x - t.x, y: s.y - t.y, mark: s.mark, empty: !s.taken }))),
+  }));
+  return next.filter((t, i) => !samePlaces(t.places, tables[i].places) || fixed !== Boolean(tables[i].fixed));
+}
+const isFixed = (tables) => tables.some((t) => t.fixed);
+
+const LEASH = 150; // cm: una sedia non si allontana di più dal suo tavolo
+const LOOSE = 25; // cm: lasciata più lontano dal bordo, resta dove la si lascia
+const distance = (t, { x, y }) => Math.hypot(Math.max(t.x - x, 0, x - t.x - t.w), Math.max(t.y - y, 0, y - t.y - t.h));
+
+/**
+ * Una persona o una sedia vuota (`index` in seatsAround) portata verso (x, y):
+ * si accosta al tavolo nel punto libero più vicino, o resta staccata dove la si
+ * lascia. Una persona su una sedia vuota si scambia di posto. Le altre restano dove sono.
+ * → { tables: i tavoli cambiati, seat: dov'è finita }
+ */
+export function moveSeat(plan, tables, people, index, x, y, marks = []) {
+  const seats = seatsAround(plan, tables, people, marks);
+  const moving = seats[index];
+  if (!moving) return { tables: [], seat: null };
+  const fixed = isFixed(tables) || !moving.taken;
+  const others = seats.filter((s, i) => i !== index && (fixed || s.taken));
+  const chair = fixed && moving.taken && others.find((s) => !s.taken && crowded(s, { x, y }, SEAT_TIGHT));
+  let spot = chair;
+  if (!spot) {
+    const room = roomFor(others);
+    const middles = tables.flatMap((t) => [seatOf(t, t.w / 2, -SEAT_OFFSET), seatOf(t, t.w / 2, t.h + SEAT_OFFSET), seatOf(t, -SEAT_OFFSET, t.h / 2), seatOf(t, t.w + SEAT_OFFSET, t.h / 2)]);
+    const magnets = [...tables.flatMap((t) => usualSeats(t).sides), ...middles].filter(seatFree(plan)).map((s) => ({ ...s, pull: MAGNET }));
+    const away = (s) => Math.hypot(s.x - x, s.y - y) - (s.pull || 0);
+    [spot] = [...magnets, ...seatsAnywhere(plan, tables)].filter((s) => room(s)).sort((a, b) => away(a) - away(b));
+    const [near] = [...tables].sort((a, b) => distance(a, { x, y }) - distance(b, { x, y }));
+    const here = seatOf(near, x - near.x, y - near.y);
+    const off = distance(near, here);
+    if (off > SEAT_OFFSET + LOOSE && off <= LEASH && room(here) && seatFree(plan)(here) && clearOfTables(plan)(here)) spot = here;
+  }
+  if (!spot) return { tables: [], seat: { x: moving.x, y: moving.y } };
+  const put = (s, to) => ({ ...s, table: to.table, x: to.x, y: to.y });
+  return { tables: keepSeats(tables, seats.map((s, i) => (i === index ? put(s, spot) : s === chair ? put(s, moving) : s)), fixed), seat: { x: spot.x, y: spot.y } };
+}
+
+/** Una sedia vuota in più, dove c'è posto. → { tables, seat }, o null se non ci sta */
+export function addSeat(plan, tables, people, marks = []) {
+  const seats = seatsAround(plan, tables, people, marks);
+  const spot = [...tables.flatMap((t) => usualSeats(t).sides), ...tables.flatMap((t) => usualSeats(t).heads), ...seatsAnywhere(plan, tables)].filter(seatFree(plan)).find((s) => roomFor(seats)(s));
+  return spot ? { tables: keepSeats(tables, [...seats, { ...spot, taken: false }], true), seat: { x: spot.x, y: spot.y } } : null;
+}
+/** Via una sedia vuota. → { tables } */
+export const removeSeat = (plan, tables, people, index, marks = []) => ({ tables: keepSeats(tables, seatsAround(plan, tables, people, marks).filter((s, i) => i !== index || s.taken), true) });
+
+/** Chi è la persona `index`. → { tables, marks: i segni del gruppo } */
+export function markSeat(plan, tables, people, index, mark, marks = []) {
+  const seats = seatsAround(plan, tables, people, marks).map((s, i) => (i === index && s.taken ? { ...s, mark } : s));
+  return { tables: keepSeats(tables, seats, isFixed(tables)), marks: seats.filter((s) => s.mark).map((s) => s.mark) };
 }
 
 /** Fila di un tavolo (indice in plan.zones), dal suo centro; -1 senza file. */

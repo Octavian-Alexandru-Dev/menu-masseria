@@ -5,11 +5,11 @@ import { serviceNow, serviceOfTime, shiftDay } from "../src/core/service.js";
 import { joints } from "../src/core/floorPlan.js";
 import {
   normalizePlan, serializePlan, planForDay, putBack, removedTables, standardForDay, dayEntry, moveTables, attachedTo, rotateTables, withTables, touching, isOneBlock, tableByNumber,
-  movePerson, sameEntry, seatsAround, planProblems, gatherTables, freeSpot, insideRoom,
+  addSeat, markSeat, moveSeat, removeSeat, sameEntry, seatsAround, planProblems, gatherTables, freeSpot, insideRoom,
   furnitureById, furnitureProblem, newFurniture, rotateFurniture, withFurniture, withFurnitureKind,
 } from "../src/core/floorPlan.js";
 import {
-  partiesOf, partyAt, unassigned, offPlan, splitPeople, partyProblems, suggestGroup, newTableStep, arrivingParty, suggestTables, checkAssignment, dropEffect, freeGroups, floorInfo, seatsText, splitUnit, unitOf, tapWhileChoosing,
+  partiesOf, partyAt, unassigned, offPlan, splitPeople, partyProblems, suggestGroup, newTableStep, arrivingParty, suggestTables, checkAssignment, dropEffect, freeGroups, floorInfo, marksAt, withMarksAt, seatsText, splitUnit, unitOf, tapWhileChoosing,
   bookedAt, bookingsAt, partiesOfDay, renumberTable, usualNumbers, needsTableChoice, occupiedText,
 } from "../src/core/seating.js";
 import { preparations, preparationFor, preparationText, prospettoRows, prospettoTotals, buildProspettoPayload } from "../src/core/prospetto.js";
@@ -17,7 +17,8 @@ import { buildKitchenTicket, buildProspettoTicket, buildRoomTicket } from "../sr
 import { buildKitchenTicketPayload } from "../src/core/kitchenTicket.js";
 import { buildRoomPayload, drawRoom } from "../src/core/roomPrint.js";
 import { cancelQuestion, tableActions } from "../src/core/tableMenu.js";
-import { firstFreeTable } from "../src/core/openOrder.js";
+import { buildOpenOrder, firstFreeTable } from "../src/core/openOrder.js";
+import { DEFAULT_SEAT_KINDS, assignMarks, countKinds, kindLetters, kindsOf, markWith, marksText, parseSeatKinds, seatKinds } from "../src/core/seatKinds.js";
 
 // Dinamiche della sala (src/core/): solo logica, senza browser. La schermata è
 // in floor-plan.spec.js.
@@ -260,7 +261,7 @@ test("le persone di solito: uno di fronte all'altro, poi a capotavola; tutte sed
 test("una persona si sposta dove si vuole attorno al tavolo: le altre restano ferme, e il posto segue il tavolo", () => {
   const before = seated(plan, [204], 4);
   // Lasciata vicino al lato corto di destra: a capotavola, proprio in mezzo.
-  const { tables, seat } = movePerson(plan, [tableByNumber(plan, 204)], 4, 1, 300, 158);
+  const { tables, seat } = moveSeat(plan, [tableByNumber(plan, 204)], 4, 1, 300, 158);
   expect(seat).toEqual({ x: 284, y: 150 });
   const moved = withTables(plan, tables);
   const after = seated(moved, [204], 4);
@@ -270,7 +271,7 @@ test("una persona si sposta dove si vuole attorno al tavolo: le altre restano fe
   expect(spots(seated(moved, [204], 5))).toEqual(expect.arrayContaining(spots(after)));
   expect(spots(seated(moved, [204], 3))).toContainEqual([284, 150]);
   // Sopra un'altra persona: accanto, mai una sull'altra.
-  const beside = seated(withTables(plan, movePerson(plan, [tableByNumber(plan, 204)], 4, 0, before[2].x, before[2].y).tables), [204], 4);
+  const beside = seated(withTables(plan, moveSeat(plan, [tableByNumber(plan, 204)], 4, 0, before[2].x, before[2].y).tables), [204], 4);
   for (const [i, a] of beside.entries()) for (const b of beside.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(41);
   // Salvata nel giorno, spostando o girando il tavolo la persona va con lui.
   const table = tableByNumber(moved, 204);
@@ -284,19 +285,132 @@ test("una persona si sposta dove si vuole attorno al tavolo: le altre restano fe
   expect(sameEntry(dayEntry({ ...table, places: [] }), dayEntry(tableByNumber(plan, 204)))).toBe(true);
 });
 
+const chairs = (p, n, people = 0, marks = []) => seatsAround(p, [tableByNumber(p, n)], people, marks);
+const empties = (list) => list.filter((s) => !s.taken);
+
+test("le sedie vuote si spostano, si aggiungono e si tolgono: da lì in poi sono solo quelle, anche se il gruppo cambia", () => {
+  const t = tableByNumber(plan, 204);
+  // Sei sedie, due persone: una vuota staccata dal tavolo resta dove la si lascia.
+  const last = 5;
+  const { tables, seat } = moveSeat(plan, [t], 2, last, 330, 260);
+  expect(seat).toEqual({ x: 330, y: 260 });
+  const moved = withTables(plan, tables);
+  expect(chairs(moved, 204, 2)).toHaveLength(6);
+  expect(spots(empties(chairs(moved, 204, 2)))).toContainEqual([330, 260]);
+  // Troppo lontana torna accanto al tavolo; vicina al bordo si accosta.
+  expect(Math.abs(moveSeat(plan, [t], 2, last, 700, 150).seat.x - 284)).toBeLessThanOrEqual(1);
+  expect(moveSeat(plan, [t], 2, last, 292, 152).seat).toEqual({ x: 284, y: 150 });
+  // Via una, poi una in più.
+  const less = withTables(moved, removeSeat(moved, [tableByNumber(moved, 204)], 2, 5).tables);
+  expect(chairs(less, 204, 2)).toHaveLength(5);
+  const added = addSeat(less, [tableByNumber(less, 204)], 2);
+  const more = withTables(less, added.tables);
+  expect(chairs(more, 204, 2)).toHaveLength(6);
+  expect(spots(empties(chairs(more, 204, 2)))).toContainEqual([added.seat.x, added.seat.y]);
+  // Una persona non si toglie così; il giorno salvato e girato le ricorda.
+  expect(chairs(withTables(more, removeSeat(more, [tableByNumber(more, 204)], 2, 0).tables), 204, 2)).toHaveLength(6);
+  const saved = planForDay(plan, { tables: { 204: dayEntry(tableByNumber(less, 204)) } });
+  expect(chairs(saved, 204, 2)).toEqual(chairs(less, 204, 2));
+  const turned = withTables(less, rotateTables(less, [204]).tables);
+  expect([chairs(turned, 204, 2).length, empties(chairs(turned, 204, 2)).length]).toEqual([5, 3]);
+  expect(sameEntry(dayEntry(tableByNumber(less, 204)), dayEntry(t))).toBe(false);
+  // Se arrivano in più nessuno sparisce; andati via restano le sedie.
+  expect(chairs(less, 204, 7).filter((s) => s.taken)).toHaveLength(7);
+  expect(empties(chairs(less, 204, 0))).toHaveLength(5);
+});
+
+test("con le sedie decise a mano, una persona portata su una vuota si scambia di posto con lei", () => {
+  const start = withTables(plan, removeSeat(plan, [tableByNumber(plan, 204)], 2, 5).tables);
+  const before = chairs(start, 204, 2);
+  const [who, target] = [before[0], before[3]];
+  const { tables, seat } = moveSeat(start, [tableByNumber(start, 204)], 2, 0, target.x + 4, target.y);
+  expect(seat).toEqual({ x: target.x, y: target.y });
+  const after = chairs(withTables(start, tables), 204, 2);
+  expect(after).toHaveLength(before.length);
+  expect(spots(after.filter((s) => s.taken))).toContainEqual([target.x, target.y]);
+  expect(spots(empties(after))).toContainEqual([who.x, who.y]);
+});
+
+test("chi è una persona: il segno resta con lei quando si sposta, e segue il gruppo a un altro tavolo", () => {
+  const t = tableByNumber(plan, 204);
+  const first = markSeat(plan, [t], 4, 1, "highchair");
+  expect(first.marks).toEqual(["highchair"]);
+  const p1 = withTables(plan, first.tables);
+  const where = spots(chairs(p1, 204, 4, first.marks).filter((s) => s.mark));
+  expect(where).toEqual(spots([chairs(plan, 204, 4)[1]]));
+  const second = markSeat(p1, [tableByNumber(p1, 204)], 4, 2, "child+vegetarian", first.marks);
+  expect([...second.marks].sort()).toEqual(["child+vegetarian", "highchair"]);
+  const p2 = withTables(p1, second.tables);
+  const index = chairs(p2, 204, 4, second.marks).findIndex((s) => s.mark === "highchair");
+  const head = moveSeat(p2, [tableByNumber(p2, 204)], 4, index, 284, 150, second.marks);
+  const p3 = withTables(p2, head.tables);
+  expect(chairs(p3, 204, 4, second.marks).find((s) => s.mark === "highchair")).toMatchObject({ x: 284, y: 150, taken: true });
+  // A un altro tavolo, dove nessuno è stato messo a mano, i segni ci sono tutti.
+  expect(chairs(p3, 205, 4, second.marks).filter((s) => s.mark).map((s) => s.mark).sort()).toEqual(["child+vegetarian", "highchair"]);
+  // Un gruppo senza segni allo stesso tavolo (la cena dopo il pranzo) non eredita quelli di prima.
+  expect(chairs(p3, 204, 4).some((s) => s.mark)).toBe(false);
+  // Tolto il segno, la persona resta dov'è.
+  const cleared = markSeat(p3, [tableByNumber(p3, 204)], 4, chairs(p3, 204, 4, second.marks).findIndex((s) => s.mark === "highchair"), "", second.marks);
+  expect(cleared.marks).toEqual(["child+vegetarian"]);
+  expect(spots(chairs(withTables(p3, cleared.tables), 204, 4, cleared.marks))).toEqual(expect.arrayContaining([[284, 150]]));
+  expect(assignMarks([null, "a", "x"], ["a", "b"])).toEqual([null, "a", "b"]);
+  expect(assignMarks([null], ["a", "b"])).toEqual(["a"]);
+});
+
+test("un gruppo su tavoli lontani: ogni tavolo ha i suoi segni, e nessuno si perde", () => {
+  const far = markSeat(plan, [tableByNumber(plan, 201)], 3, 0, "vegan");
+  const p = withTables(plan, far.tables);
+  const [group] = lunch([reservation("Lontani", 6, [201, 204], { guestMarks: ["vegan", "child"] })]);
+  expect([marksAt(p, group, [201]), marksAt(p, group, [204])]).toEqual([["vegan", "child"], []]);
+  const other = withTables(p, markSeat(p, [tableByNumber(p, 204)], 3, 0, "child").tables);
+  expect([marksAt(other, group, [201]), marksAt(other, group, [204])]).toEqual([["vegan"], ["child"]]);
+  expect(withMarksAt(other, group, [204], ["celiac"])).toEqual(["vegan", "celiac"]);
+});
+
+test("i tipi di ospite: quelli di partenza, scelti dal ristoratore, o scritti male; lettere diverse per la carta", () => {
+  expect(seatKinds({})).toEqual(DEFAULT_SEAT_KINDS);
+  expect(seatKinds({ seatKinds: [] })).toEqual([]);
+  expect(seatKinds({ seatKinds: [{ id: "a", name: " Sposi ", color: "boh", icon: "boh" }, { id: "a", name: "Doppio" }, { name: "Senza id" }] })).toEqual([{ id: "a", name: "Sposi", color: "green", icon: "child" }]);
+  expect(parseSeatKinds([{ id: "a", name: " " }]).error).toContain("deve avere un nome");
+  expect(parseSeatKinds([{ id: "a", name: "Cane" }, { id: "b", name: "cane" }]).error).toContain("stesso nome");
+  const kinds = seatKinds({});
+  expect(markWith(kinds, ["vegetarian", "child"])).toBe("child+vegetarian");
+  expect(kindsOf(kinds, "vegetarian+child+sparito").map((k) => k.id)).toEqual(["child", "vegetarian"]);
+  expect(countKinds(kinds, ["child+vegetarian", "child"]).map((x) => [x.kind.id, x.count])).toEqual([["child", 2], ["vegetarian", 1]]);
+  expect(marksText(kinds, ["child+vegetarian", "child"])).toBe("Bambino ×2, Vegetariano");
+  const letters = Object.values(kindLetters(kinds));
+  expect(new Set(letters).size).toBe(kinds.length);
+  expect(kindLetters(kinds)).toMatchObject({ child: "B", vegetarian: "V", celiac: "C" });
+});
+
+test("i segni passano dalla prenotazione alla comanda, e si leggono nel prospetto e nella sala stampata", () => {
+  const opened = buildOpenOrder({ tables: [204], tableName: "Greco", adults: 4, children: 0, guestMarks: ["highchair", "vegetarian"] }, null);
+  expect(opened.guestMarks).toEqual(["highchair", "vegetarian"]);
+  expect(buildOpenOrder({ tables: [204], adults: 4, children: 0 }, null)).not.toHaveProperty("guestMarks");
+  const kinds = seatKinds({});
+  const parties = lunch([], [{ id: "o", status: "open", items: [], ...opened, notes: "Compleanno" }]);
+  const rows = buildProspettoPayload({ plan, parties, menu: {}, serviceLabel: "Pranzo", dayLabel: "oggi" }).groups.flatMap((g) => g.rows);
+  expect(rows[0].note).toBe("Compleanno · Seggiolone, Vegetariano");
+  const payload = buildRoomPayload({ plan, info: floorInfo(plan, parties), parties, kinds, serviceLabel: "Pranzo", dayLabel: "oggi" });
+  expect(payload.rows[0].note).toBe("Compleanno - S = Seggiolone, V = Vegetariano");
+  expect(payload.tables.find((t) => t.number === 204).chairs.flatMap((c) => c.letter || []).sort()).toEqual(["S", "V"]);
+  JSON.stringify(payload, (k, v) => { expect(v).not.toBeUndefined(); return v; }); // Firestore rifiuta undefined
+  expect(drawRoom(payload, 512).width).toBe(512);
+});
+
 test("tavoli uniti: una persona passa dal lato di un tavolo a quello dell'altro; non fuori dalla sala né in un arredo", () => {
   const pair = [201, 202].map((n) => tableByNumber(plan, n));
-  const { tables, seat } = movePerson(plan, pair, 4, 0, 760, 560);
+  const { tables, seat } = moveSeat(plan, pair, 4, 0, 760, 560);
   expect(seat.y).toBeGreaterThan(400);
   const after = seated(withTables(plan, tables), [201, 202], 4);
   expect(after).toHaveLength(4);
   expect(after.some((s) => s.table === 202 && s.x === seat.x && s.y === seat.y)).toBe(true);
   const cornered = withTables(plan, [{ ...tableByNumber(plan, 204), x: 0, y: 0 }]);
-  const blocked = movePerson(cornered, [tableByNumber(cornered, 204)], 2, 0, -50, -50).seat;
+  const blocked = moveSeat(cornered, [tableByNumber(cornered, 204)], 2, 0, -50, -50).seat;
   expect(blocked.x > 0 && blocked.y > 0).toBe(true);
   const table = tableByNumber(plan, 204);
   const beside = { ...plan, furniture: [{ id: "m", kind: "furniture", name: "", x: 265, y: 100, w: 60, h: 100 }] };
-  expect(movePerson(beside, [table], 2, 0, 290, 150).seat.x).toBeLessThan(260);
+  expect(moveSeat(beside, [table], 2, 0, 290, 150).seat.x).toBeLessThan(260);
 });
 
 test("arredi: aggiunti, girati, tolti; non sopra un tavolo (nemmeno dove sta di solito) né fuori dalla sala", () => {
@@ -371,7 +485,7 @@ test("la tendina di un tavolo: le voci cambiano con chi c'è, e cancellare chied
   expect(keys({ ...now, party: "order" })).toBe("open move people turn number cancel");
   expect(keys({ ...now, party: "reservation", joined: true })).toBe("arrived move people booking turn number split unseat");
   expect(keys({ party: "reservation", live: false, today: false, joined: false })).toBe("move people booking turn number unseat"); // un altro giorno non arriva nessuno
-  expect(keys({ ...now, party: null })).toBe("guests turn number remove");
+  expect(keys({ ...now, party: null })).toBe("guests people turn number remove");
   expect(cancelQuestion(order("Rossi", 2, [201]))).toBeNull();
   expect(cancelQuestion(order("Rossi", 2, [201]), 1)).toBe("C'è 1 piatto scelto e non ancora inviato.");
   expect(cancelQuestion(order("Rossi", 2, [201], { items: [{ quantity: 1 }] }), 3)).toContain("Ha già 1 piatto in comanda");

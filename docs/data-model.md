@@ -22,6 +22,7 @@ by `MenuApp.jsx`.
 | `coperto` | `{ adults: string, children: string }` | Per-person cover charge, Italian-format price strings (e.g. `"2,50"`). |
 | `quickDiscounts` | number[] | Percentages offered in the line editor; missing = `[10, 20, 50]` (`src/core/orderingOptions.js`). |
 | `reservationSlots` | `{ lunch: { from, to }, dinner: { from, to }, stepMinutes }` | Times offered when booking (`"12:30"`; empty = no service); missing = defaults in `orderingOptions.js`. |
+| `seatKinds` | `{ id, name, color, icon }[]` | Guest types for the chairs on the floor plan (high chair, vegetarian…); `color`/`icon` are keys of `SEAT_COLORS`/`SEAT_ICONS` in `src/core/seatKinds.js`. Missing = `DEFAULT_SEAT_KINDS`; `[]` = none. |
 | `preparations` | `{ id, name, adults, children, every }[]` | What the kitchen prepares per guest, totalled in the prospetto: `adults`/`children` pieces every `every` people, rounded up per party (`src/core/prospetto.js`). Missing = none. |
 | `categories` | array of Category (below) | Order in the array is display order. |
 | `translations` | `{ [langCode]: Translation }` | `langCode` ∈ `en, es, de, fr` (see `LANGUAGES` in `shared.jsx`); no `it` key, Italian is the source data above. |
@@ -262,12 +263,13 @@ there.
 
 - `config/floorPlan` (staff read, admin write): `{ width, height, walls: [{x,y}],
   zones: [{name, to}], readFrom: "bottom"|"top", tables, furniture }`. Table:
-  `{ number, x, y, w, h, seats, max, sides, places }`,
+  `{ number, x, y, w, h, seats, max, sides, places, fixed }`,
   `sides` = two letters for the two long sides (`c` chairs — an old `b`, bench, reads as `c` —, `-`
-  none), `places` = `[{x,y}]`, people put by hand around the table, from its
-  top-left corner (`[]` = the usual seats; only set in `floorDays`). Furniture: `{ id, kind, name, x, y, w, h }`, `kind` in
+  none), `places` = `[{x, y, mark?, empty?}]`, people put by hand around the table, from its
+  top-left corner (`[]` = the usual seats; only set in `floorDays`); `mark` = which entry of the party's
+  `guestMarks` sits there, `empty` = an empty chair; `fixed` = the chairs are exactly those in `places`. Furniture: `{ id, kind, name, x, y, w, h }`, `kind` in
   `FURNITURE_KINDS`. Missing document = no floor plan, only the table list.
-- `floorDays/{day}` (all staff): `{ tables: { [number]: { x, y, w, h, sides, places, removed, from } },
+- `floorDays/{day}` (all staff): `{ tables: { [number]: { x, y, w, h, sides, places, fixed, removed, from } },
   updatedAt, updatedBy }`, only the tables
   moved that day, merged one by one. `removed`: not in the room that day. `from`: which standard
   table carries this number that day (itself, unless renumbered; `null` = nobody, its table got another number). No document = standard room.
@@ -299,6 +301,9 @@ sub-object, the 24h auto-close). Key points not to duplicate here:
   or not containing `tableNumber` (older documents and app versions) = just
   `tableNumber` (`tablesOf` in `src/core/tables.js`). Same on reservations,
   where both are empty until a table is assigned.
+- `guestMarks?`: string[], one per person who has something to note: ids of `menu.seatKinds`
+  joined by `+` (`"child+vegetarian"`, `src/core/seatKinds.js`). Written on the reservation or on the
+  order, copied from one to the other when the party arrives. Missing = none.
 - `items[]` lines are a point-in-time snapshot of name/price/category/cost
   at send time — renaming a dish or changing its price later never changes
   historical orders or stats.

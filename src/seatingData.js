@@ -2,7 +2,7 @@
 // comanda aperta. Le decisioni (cosa succede separando, unendo, assegnando)
 // sono in core/seating.js; qui si scrive solo se nel frattempo nessun altro
 // dispositivo ha cambiato la stessa cosa.
-import { doc, runTransaction } from "firebase/firestore";
+import { doc, runTransaction, updateDoc } from "firebase/firestore";
 import { db } from "./firebase-db";
 import { isBooked } from "./core/reservations.js";
 import { tablesOf, tableFields } from "./core/tables.js";
@@ -34,6 +34,9 @@ export function changeTables(changes) {
     });
   });
 }
+
+/** Chi sono le persone di un gruppo (core/seatKinds.js). Si vede subito, prima della risposta del server. */
+export const saveGuestMarks = (party, guestMarks) => updateDoc(doc(db, COLLECTION[party.kind], party.id), { guestMarks });
 
 export function seatingErrorText(err) {
   if (err instanceof SeatingError) return err.message;

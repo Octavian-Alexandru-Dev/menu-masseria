@@ -20,7 +20,7 @@ export default function ProspettoPanel({ t, menu, session, floor, dayLabel, shee
   const toggle = (key) => setExcluded((list) => (list.includes(key) ? list.filter((k) => k !== key) : [...list, key]));
   const totals = prospettoTotals(menu, included);
   const people = prospettoPeople(included);
-  const groups = prospettoRows(plan, parties).map((g) => ({ name: g.name, parties: g.rows.map((r) => r.party) }));
+  const groups = prospettoRows(plan, parties, floor.kinds).map((g) => ({ name: g.name, parties: g.rows.map((r) => ({ ...r.party, notes: r.note })) }));
 
   return (
     <SidePanel t={t} sheet={sheet} label="Prospetto"

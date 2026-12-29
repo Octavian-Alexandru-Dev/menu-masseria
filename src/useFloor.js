@@ -5,10 +5,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { subscribeReservationsForDate } from "./reservationsData";
 import { subscribeFloorPlan, subscribeFloorDay, saveDayTables, saveFurniture, resetFloorDay } from "./floorPlanData";
-import { changeTables, seatingErrorText } from "./seatingData";
+import { changeTables, saveGuestMarks, seatingErrorText } from "./seatingData";
 import { cancelOpenOrder, restoreOrder } from "./cancelOrderData";
 import { fits, furnitureById, furnitureProblem, dayEntry, planForDay, removedTables, sameEntry, standardForDay, sameFurniture, tableByNumber, withFurniture } from "./core/floorPlan";
 import { floorInfo, freeGroups, partiesAt, partiesOf, partiesOfDay, partyAt, renumberTable, usualNumbers } from "./core/seating";
+import { seatKinds } from "./core/seatKinds";
 import { tableList, tablesOf } from "./core/tables";
 
 const VIEW_KEY = "mdp.floorView"; // "map" | "list", su questo dispositivo
@@ -32,7 +33,7 @@ export function useFloorPlan() {
   return { plan, view, setView, restoreView };
 }
 
-export function useFloor({ plan: room, sala }) {
+export function useFloor({ plan: room, sala, menu }) {
   const { now, orders, kitchenProblemsByOrder } = sala;
   // Quello che si guarda: il turno in corso, finché non se ne sceglie un altro.
   const [picked, setPicked] = useState(null);
@@ -79,17 +80,19 @@ export function useFloor({ plan: room, sala }) {
   /**
    * Un gesto solo: tavoli spostati (`tables`) e gruppi che di conseguenza
    * cambiano tavolo (`seats`: [{ party, tables }]). Si annulla tutto insieme.
+   * marks: { party, next }, chi sono le persone di un gruppo.
    * → { error } o { tell: avviso per la cucina, "" se non serve }
    */
-  const apply = async ({ tables = [], seats: wanted = [] }) => {
+  const apply = async ({ tables = [], seats: wanted = [], marks = null }) => {
     const seats = wanted.map((s) => ({ ...s, tables: tableList(s.tables) }));
     const moves = tables.map((t) => ({ n: t.number, before: placeOf(t.number), after: dayEntry(t) }));
     const back = () => saveDayTables(day, Object.fromEntries(moves.map(({ n, before }) => [n, before])));
-    undoStack.current.push({ moves, seats });
+    undoStack.current.push({ moves, seats, marks });
     setUndoCount(undoStack.current.length);
     // I tavoli si vedono subito al posto nuovo, prima della risposta del server.
     const moved = moves.length > 0 ? saveDayTables(day, Object.fromEntries(tables.map((t) => [t.number, t]))) : Promise.resolve();
-    moved.catch(() => {}); // se fallisce lo dice l'await qui sotto
+    const signed = marks ? saveGuestMarks(marks.party, marks.next) : Promise.resolve();
+    for (const saving of [moved, signed]) saving.catch(() => {}); // se fallisce lo dice l'await qui sotto
     try {
       if (seats.length > 0) await changeTables(seats);
     } catch (err) {
@@ -97,7 +100,7 @@ export function useFloor({ plan: room, sala }) {
       if (moves.length > 0) back().catch((e) => console.error("[sala] Tavoli non rimessi a posto:", e));
       return { error: seatingErrorText(err) };
     }
-    try { await moved; } catch (err) { clearUndo(); return { error: failed(err) }; }
+    try { await Promise.all([moved, signed]); } catch (err) { clearUndo(); return { error: failed(err) }; }
     // La cucina ha in mano una comanda con il vecchio numero.
     const told = seats.filter(({ party, tables: next }) => party.kind === "order" && (party.doc.items || []).length > 0 && next[0] !== party.tables[0]);
     return { error: null, tell: told.map(({ party, tables: [number] }) => `Avvisa la cucina: sulle comande già stampate c'è il tavolo ${party.tables[0]}, ora è il ${number}.`).join(" ") };
@@ -146,6 +149,7 @@ export function useFloor({ plan: room, sala }) {
     try {
       if (step.seats.length > 0) await changeTables(step.seats.map(({ party, tables }) => ({ party: { ...party, tables }, tables: party.tables })));
     } catch (err) { clearUndo(); return seatingErrorText(err); }
+    if (step.marks) saveGuestMarks(step.marks.party, step.marks.party.marks).catch((err) => console.error("[sala] Persone non rimesse com'erano:", err));
     if (step.moves.length === 0) return null;
     try { await saveDayTables(day, Object.fromEntries(step.moves.map(({ n, before }) => [n, before]))); return null; } catch (err) { return failed(err); }
   };
@@ -160,5 +164,5 @@ export function useFloor({ plan: room, sala }) {
   // Prenotazioni e tavoli del giorno sono arrivati: prima non si può dire quali tavoli sono liberi.
   const ready = booked.day === day && moves.day === day;
 
-  return { ready, plan, standard, parties, reservations, info, apart, loose, blockOf, freeBlock, unitOf, day, service, today, live, look, moved: Object.keys(dayDoc?.tables || {}).length > 0, removed, renumber, apply, cancelOrder, putFurniture, undo, canUndo: undoCount > 0, reset };
+  return { ready, kinds: seatKinds(menu), plan, standard, parties, reservations, info, apart, loose, blockOf, freeBlock, unitOf, day, service, today, live, look, moved: Object.keys(dayDoc?.tables || {}).length > 0, removed, renumber, apply, cancelOrder, putFurniture, undo, canUndo: undoCount > 0, reset };
 }

@@ -2,6 +2,7 @@
 // Impostazioni > Sala e tavoli e «Sistema». In pianta: 201-202-203 accostati a
 // destra, 204 e 205 separati a sinistra, 206 piccolo.
 import { addDoc, collection, deleteDoc, deleteField, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where } from "firebase/firestore";
+import { getAuth } from "firebase/auth";
 import { adminDb, waiterDb } from "./emulatorApp.js";
 import { serializePlan } from "../../src/core/floorPlan.js";
 import { serviceNow } from "../../src/core/service.js";
@@ -28,8 +29,18 @@ export const today = () => serviceNow().day;
 const planRef = async () => doc(await adminDb(), "config", "floorPlan");
 const dayRef = async () => doc(await waiterDb(), "floorDays", today());
 
-export async function installRoom(plan = ROOM) {
-  await deleteDoc(await dayRef());
+// Il documento del giorno c'è già, senza tavoli mossi. Se non c'è, l'emulatore
+// (non il server vero) a volte dice «sei aggiornato alle 10:00:02» prima di
+// mandare il documento creato alle 10:00:01: per l'SDK è vecchio, lo scarta, e i
+// tavoli appena mossi tornano indietro. Succede con due scritture insieme (tavolo
+// e comanda: «Cambia numero», unire). Il primo spostamento del giorno, che il
+// documento lo crea, si prova con firstOfDay.
+export async function installRoom(plan = ROOM, { firstOfDay = false } = {}) {
+  if (firstOfDay) await deleteDoc(await dayRef());
+  else {
+    const day = await dayRef();
+    await setDoc(day, { tables: {}, updatedAt: serverTimestamp(), updatedBy: { uid: getAuth(day.firestore.app).currentUser.uid } });
+  }
   await setDoc(await planRef(), serializePlan(plan));
 }
 export async function removeRoom() {
@@ -37,7 +48,8 @@ export async function removeRoom() {
   await deleteDoc(await planRef());
 }
 export const savedRoom = async () => (await getDoc(await planRef())).data() || null;
-export const savedDay = async () => (await getDoc(await dayRef())).data() || null;
+/** Il giorno salvato, o null se nessun tavolo è stato mosso. */
+export const savedDay = async () => { const day = (await getDoc(await dayRef())).data(); return Object.keys(day?.tables || {}).length > 0 ? day : null; };
 
 /** Una comanda aperta, come quella di openOrder. */
 export async function seedOrder(name, { tables, adults = 2, items = [] }) {

@@ -5,6 +5,7 @@
 //   = `adults` pezzi per adulto e `children` per bambino, ogni `every` persone.
 import { zoneOf, tableByNumber } from "./floorPlan.js";
 import { partyName } from "./seating.js";
+import { marksText, seatKinds } from "./seatKinds.js";
 
 const qty = (v, fallback) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : fallback);
 
@@ -33,9 +34,10 @@ export const preparationFor = (prep, covers) => Math.ceil((((covers?.adults || 0
  * Le file nell'ordine della pianta, ciascuna con i suoi tavoli dal fondo in su
  * (o dall'alto, plan.readFrom); per ultimi i tavoli fuori pianta e chi non ha
  * ancora un tavolo. Tavoli uniti = un tavolo solo, nella fila del primo: un 4 e
- * un 2 attaccati sono un tavolo da 6. Righe: { party, tables, people, children, note }.
+ * un 2 attaccati sono un tavolo da 6. Righe: { party, tables, people, children, note };
+ * nella nota anche chi sono (kinds: core/seatKinds.js).
  */
-export function prospettoRows(plan, parties) {
+export function prospettoRows(plan, parties, kinds = []) {
   const zones = plan ? (plan.zones.length > 0 ? plan.zones.map((z) => z.name) : ["Tavoli"]) : [];
   const groups = [...zones.map((name) => ({ name, rows: [] })), { name: "Altri tavoli", rows: [] }, { name: "Senza tavolo", rows: [] }];
   const other = groups[groups.length - 2];
@@ -43,7 +45,7 @@ export function prospettoRows(plan, parties) {
   for (const party of parties) {
     const t = plan && party.tables.map((n) => tableByNumber(plan, n)).find(Boolean);
     const zone = party.tables.length === 0 ? none : t ? groups[Math.max(0, zoneOf(plan, t))] : other;
-    zone.rows.push({ party, tables: party.tables, people: party.people, children: party.covers?.children || 0, note: party.notes, y: t ? t.y : 0 });
+    zone.rows.push({ party, tables: party.tables, people: party.people, children: party.covers?.children || 0, note: [party.notes, marksText(kinds, party.marks || [])].filter(Boolean).join(" · "), y: t ? t.y : 0 });
   }
   const dir = plan?.readFrom === "top" ? 1 : -1;
   for (const g of groups) if (g !== none) g.rows.sort((a, b) => dir * (a.y - b.y) || (a.tables[0] || 0) - (b.tables[0] || 0));
@@ -57,7 +59,7 @@ export const prospettoTotals = (menu, parties) => preparations(menu).map((p) => 
 export function buildProspettoPayload({ plan, parties, menu, serviceLabel, dayLabel, now = new Date(), printedBy = "" }) {
   return {
     title: "PROSPETTO", serviceLabel, dayLabel, people: prospettoPeople(parties),
-    groups: prospettoRows(plan, parties).map((g) => ({
+    groups: prospettoRows(plan, parties, seatKinds(menu)).map((g) => ({
       name: g.name, people: g.rows.reduce((s, r) => s + r.people, 0),
       rows: g.rows.map((r) => ({
         people: r.people, table: r.tables.length > 0 ? String(r.tables[0]) : null, name: partyName(r.party), time: r.party.time, children: r.children, note: r.note,

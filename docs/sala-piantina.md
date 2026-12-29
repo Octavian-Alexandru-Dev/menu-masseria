@@ -31,7 +31,8 @@ gesto agisce subito e «Annulla» (per 2 minuti) rimette tavoli e gruppi com'era
 | Due tocchi sul pavimento | Ingrandisce lì, o torna a tutta la sala |
 | Tenere premuto (alla cassa anche il tasto destro) | Attorno al dito un cerchio si riempie in circa un secondo, poi si apre la **tendina** con tutto quello che si può fare al tavolo |
 | Tenere premuto e, mentre il cerchio si riempie, trascinare | I clienti (non il tavolo) si portano a un altro tavolo |
-| Trascinare una persona (da vicino, o con «Sposta le persone») | Si siede lì: un altro lato, a capotavola. Le altre restano ferme |
+| Trascinare una persona (da vicino, o con «Persone e sedie») | Si siede lì: un altro lato, a capotavola. Le altre restano ferme |
+| In «Persone e sedie»: trascinare una sedia vuota, toccare una persona | La sedia resta lì; della persona si dice chi è (seggiolone, vegetariano…) |
 | Trascinare chi aspetta su un tavolo, o toccarlo e poi toccare il tavolo | È seduto lì |
 
 Trascinando, un contorno verde dice prima di lasciare che i tavoli si uniranno;
@@ -52,7 +53,8 @@ aperto più tavoli insieme, «Apri la comanda»; «Nuovo tavolo» è in «Altro�
 | Voce | Quando | Cosa fa |
 |---|---|---|
 | Apri la comanda / Sono arrivati / Apri il tavolo | occupato / prenotato / libero | Come il tocco |
-| Cambia tavolo, Sposta le persone | c'è qualcuno | |
+| Cambia tavolo | c'è qualcuno | |
+| Persone e sedie | sempre | Ingrandisce il tavolo: vedi «Dove siede ogni persona» |
 | Vedi la prenotazione, Togli dal tavolo | prenotato | |
 | Gira | sempre | Come due tocchi |
 | **Cambia numero** | sempre | Il tavolo prende il numero scritto, **solo per quel giorno**, e chi ci siede o l'ha prenotato (a ogni turno) lo segue. Se il numero c'è già, i due se lo scambiano. Un tavolo unito mostra sempre il più piccolo dei suoi: si può solo scendere, o prima separare. Per sempre: Impostazioni › Sala e tavoli |
@@ -98,17 +100,36 @@ comande aperte contano solo nel turno in corso. La disposizione è una per
 giorno; il giorno dopo si riparte dalla standard.
 
 **Dove siede ogni persona.** Di solito una di fronte all'altra sui lati lunghi,
-poi a capotavola. «Sposta le persone» (nella tendina del tavolo) ingrandisce il tavolo: ogni persona si trascina in
+poi a capotavola. «Persone e sedie» (nella tendina del tavolo) ingrandisce il tavolo: ogni persona si trascina in
 qualunque punto attorno, capotavola compreso, e il tavolo non si muove per
 sbaglio. Da abbastanza vicino si trascinano anche direttamente sulla mappa. I posti
 di solito e il centro di un lato attirano; sopra un'altra persona ci si siede
 accanto. «Come di solito» le rimette tutte a posto. Sono posizioni del tavolo
 (`places`, dall'angolo del tavolo: lo seguono se si sposta o si gira) e valgono
 per quel giorno come gli spostamenti: chi arriva dopo a quel tavolo trova le
-sedie dove sono rimaste. Non dicono *chi* siede dove: le persone di un gruppo non
-hanno un nome. Se il gruppo cresce, chi si aggiunge prende un posto libero; i
+sedie dove sono rimaste. Se il gruppo cresce, chi si aggiunge prende un posto libero; i
 posti tra due tavoli uniti, nel muro o in un arredo non esistono. Ci sono solo
 sedie: le panche salvate in passato (`"b"` in `sides`) si leggono come sedie.
+
+**Le sedie vuote** si trascinano, si aggiungono e si tolgono nello stesso posto,
+anche a un tavolo libero (tavolo ingrandito). Vicino al tavolo si accostano; più
+in là, fino a un metro e mezzo, restano staccate dove le si lascia. Dalla prima
+modifica a una sedia vuota quel tavolo ha **esattamente** le sedie che si vedono
+(`fixed`), finché non si tocca «Come di solito». Una persona portata su una sedia
+vuota si scambia di posto con lei. Se arriva più gente delle sedie, si aggiungono da sole.
+
+**Chi è ogni persona.** Un tocco su una persona e si sceglie uno o più tipi:
+Bambino, Seggiolone, Neonato, Vegetariano, Vegano, Celiaco, Allergia,
+Carrozzina. Nomi, colori e disegni si cambiano in Impostazioni › Tipi di ospite
+(`menu.seatKinds`, `core/seatKinds.js`; un colore o un disegno nuovo è una voce di
+`SEAT_COLORS` o `SEAT_ICONS`). La sedia prende il colore e il disegno del primo
+tipo, il secondo è un tondino nell'angolo. I segni stanno **con il gruppo**
+(`guestMarks` nella prenotazione, copiati nella comanda quando arrivano): lo
+seguono a un altro tavolo, e a cena non si vedono quelli del pranzo. La piantina
+ricorda solo su quale sedia (`places[].mark`). Il conto dei tipi è nel riepilogo,
+nella tendina del tavolo, nella nota del prospetto e nella sala stampata, dove
+sulla sedia c'è una lettera. Non cambiano i coperti: un bambino si conta sempre
+tra i coperti del gruppo.
 
 **Arredi** (albero, bancone, mobili…). Un amministratore li tocca direttamente
 sulla piantina (solo dopo si trascinano, così non si muovono per sbaglio): trascinare, «Gira», «Modifica» (nome, misure vere, tipo),
@@ -130,7 +151,7 @@ Preparazioni e si arrotondano in su per gruppo.
 
 «Stampa la sala» (riepilogo della piantina) stampa alla cassa il disegno in
 scala del turno che si guarda: tavoli occupati neri con numero e persone, liberi
-bianchi, le sedie (nere quelle con una persona, dove siede davvero), arredi; sotto, chi siede dove, quali tavoli sono uniti
+bianchi, le sedie (nere quelle con una persona, dove siede davvero, con la lettera di chi è: «S = Seggiolone»), arredi; sotto, chi siede dove, quali tavoli sono uniti
 e chi è senza tavolo. Una sala più larga che lunga si stampa per il lungo della
 carta. `src/core/roomPrint.js` (dati e disegno, su `core/bitmap.js`),
 `escpos.js` › `buildRoomTicket`, `printJobs` tipo `room`.

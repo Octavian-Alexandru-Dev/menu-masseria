@@ -1267,8 +1267,8 @@ test("piantina alla cassa: una persona si trascina a capotavola, dalla tendina e
     const side = page.getByRole("region", { name: "Dettagli della sala" });
     const table = page.getByRole("button", { name: /^Tavolo 204,/ });
     await table.click();
-    await page.getByRole("dialog", { name: "Tavolo 204" }).getByRole("button", { name: "Sposta le persone" }).click();
-    const people = page.getByRole("img", { name: "Persona" });
+    await page.getByRole("dialog", { name: "Tavolo 204" }).getByRole("button", { name: "Persone e sedie" }).click();
+    const people = page.getByRole("button", { name: /^Persona/ });
     await expect(people).toHaveCount(4);
     const [from, box] = [await people.first().boundingBox(), await table.boundingBox()];
     await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
@@ -1276,6 +1276,14 @@ test("piantina alla cassa: una persona si trascina a capotavola, dalla tendina e
     await page.mouse.move(box.x + box.width + 24, box.y + box.height / 2, { steps: 6 });
     await page.mouse.up();
     await expect.poll(places).toContainEqual({ x: 224, y: 50 });
+    // Chi è: un tocco sulla persona, un tocco sul tipo.
+    const last = await people.last().boundingBox();
+    await page.mouse.click(last.x + last.width / 2, last.y + last.height / 2);
+    const kind = side.getByRole("group", { name: "Chi è" }).getByRole("button", { name: "Celiaco" });
+    expect((await kind.boundingBox()).height).toBeGreaterThanOrEqual(48);
+    await kind.click();
+    await expect(page.getByRole("button", { name: "Persona, Celiaco" })).toHaveCount(1);
+    await expect.poll(async () => (await findReservationByName(name))?.guestMarks).toEqual(["celiac"]);
     await side.getByRole("button", { name: "Fine" }).click();
     await expect(people).toHaveCount(0);
     await table.hover(); // la mappa torna intera: aspetta che sia ferma

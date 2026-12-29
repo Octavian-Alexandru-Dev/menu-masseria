@@ -3,6 +3,7 @@
 // buildRoomPayload fotografa quello che si vede (si salva in printJobs),
 // drawRoom lo disegna quando stampa (escpos.js > buildRoomTicket).
 import { FURNITURE_KINDS, planBounds, seatsAround, unitsOf } from "./floorPlan.js";
+import { countKinds, kindLetters, kindsOf } from "./seatKinds.js";
 import { joinedText } from "./tables.js";
 import { peopleOf, partyName } from "./seating.js";
 import { createBitmap, textHeight, textWidth } from "./bitmap.js";
@@ -10,15 +11,17 @@ import { createBitmap, textHeight, textWidth } from "./bitmap.js";
 const rect = ({ x, y, w, h }) => ({ x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) });
 const ROUND = new Set(["tree", "plant", "column"]);
 
-/** info: core/seating.js > floorInfo. */
-export function buildRoomPayload({ plan, info, parties, serviceLabel, dayLabel, now = new Date(), printedBy = "" }) {
+/** info: core/seating.js > floorInfo · kinds: i tipi di ospite (core/seatKinds.js), una lettera sulla sedia e il nome nell'elenco. */
+export function buildRoomPayload({ plan, info, parties, kinds = [], serviceLabel, dayLabel, now = new Date(), printedBy = "" }) {
+  const letters = kindLetters(kinds);
+  const who = (marks) => countKinds(kinds, marks).map(({ kind, count }) => `${letters[kind.id]} = ${kind.name}${count > 1 ? ` x${count}` : ""}`).join(", ");
   const units = unitsOf(plan, (n) => info.get(n)?.unit);
   const seated = units.map((u) => {
     const party = info.get(u.number)?.party || null;
     return { ...u, party, people: u.tables.reduce((s, t) => s + (info.get(t.number)?.people || 0), 0) };
   });
   const rows = seated.filter((u) => u.party || u.tables.length > 1).sort((a, b) => a.number - b.number)
-    .map(({ number, tables, party, people }) => ({ number, people, name: party ? partyName(party) : "Libero", time: party?.time || "", joined: joinedText(tables.map((t) => t.number).sort((a, b) => a - b)), note: party?.notes || "" }));
+    .map(({ number, tables, party, people }) => ({ number, people, name: party ? partyName(party) : "Libero", time: party?.time || "", joined: joinedText(tables.map((t) => t.number).sort((a, b) => a - b)), note: [party?.notes, who(info.get(number)?.marks || [])].filter(Boolean).join(" - ") }));
   return {
     title: "SALA", serviceLabel, dayLabel, people: parties.reduce((s, p) => s + p.people, 0),
     bounds: rect(planBounds(plan, 20)),
@@ -27,7 +30,10 @@ export function buildRoomPayload({ plan, info, parties, serviceLabel, dayLabel, 
     tables: seated.map(({ number, tables, face, party, people }) => ({
       number, people, busy: Boolean(party), rects: tables.map(rect), face: rect(face),
       benches: [], // le casse non ancora aggiornate se lo aspettano
-      chairs: seatsAround(plan, tables, people).map((s) => ({ x: Math.round(s.x), y: Math.round(s.y), taken: s.taken })),
+      chairs: seatsAround(plan, tables, people, info.get(number)?.marks).map((s) => {
+        const [kind] = kindsOf(kinds, s.mark);
+        return { x: Math.round(s.x), y: Math.round(s.y), taken: s.taken, ...(kind ? { letter: letters[kind.id] } : null) };
+      }),
     })),
     rows,
     waiting: parties.filter((p) => p.tables.length === 0).map((p) => ({ name: partyName(p), people: peopleOf(p.covers), time: p.time })),
@@ -64,6 +70,8 @@ export function drawRoom({ bounds, walls, furniture, tables }, paper) {
     for (const c of t.chairs) {
       const r = R({ x: c.x - 15, y: c.y - 15, w: 30, h: 30 });
       if (c.taken) map.fill(r); else map.frame(r, 2);
+      const size = c.letter && (biggest(c.letter, r.w - 2, r.h - 2, [2, 1]) || 1);
+      if (size) map.text(r.x + r.w / 2, r.y + r.h / 2, c.letter, size, false);
     }
   }
   for (const t of tables) {

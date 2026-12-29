@@ -14,7 +14,7 @@ export const TABLE_ACTIONS = [
   { key: "arrived", label: "Sono arrivati", main: true, when: (s) => booked(s) && s.today },
   { key: "guests", label: "Apri il tavolo", main: true, when: (s) => nobody(s) && s.live },
   { key: "move", label: "Cambia tavolo", when: anyone },
-  { key: "people", label: "Sposta le persone", when: anyone },
+  { key: "people", label: "Persone e sedie", when: () => true },
   { key: "booking", label: "Vedi la prenotazione", when: booked },
   { key: "turn", label: "Gira", when: () => true },
   { key: "number", label: "Cambia numero", when: () => true },

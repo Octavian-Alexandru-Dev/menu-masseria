@@ -8,12 +8,13 @@
 import { joinedText, openOrderAt, tableList, tablesLabel, tablesOf, tablesText } from "./tables.js";
 import { isBooked } from "./reservations.js";
 import { serviceNow, serviceOfTime } from "./service.js";
+import { marksOf } from "./seatKinds.js";
 import { attachedTo, broughtTogether, gatherTables, spreadTables, tableByNumber, isOneBlock, touching } from "./floorPlan.js";
 
 export const peopleOf = (covers) => (covers?.adults || 0) + (covers?.children || 0);
 
-const partyOfOrder = (o) => ({ key: `order:${o.id}`, kind: "order", id: o.id, name: o.tableName || "", covers: o.covers || {}, people: peopleOf(o.covers), tables: tablesOf(o), notes: o.notes || "", time: "", doc: o });
-const partyOfReservation = (r) => ({ key: `reservation:${r.id}`, kind: "reservation", id: r.id, name: r.name || "", covers: r.covers || {}, people: peopleOf(r.covers), tables: tablesOf(r), notes: r.notes || "", time: r.time || "", doc: r });
+const partyOfOrder = (o) => ({ key: `order:${o.id}`, kind: "order", id: o.id, name: o.tableName || "", covers: o.covers || {}, people: peopleOf(o.covers), tables: tablesOf(o), notes: o.notes || "", time: "", marks: marksOf(o), doc: o });
+const partyOfReservation = (r) => ({ key: `reservation:${r.id}`, kind: "reservation", id: r.id, name: r.name || "", covers: r.covers || {}, people: peopleOf(r.covers), tables: tablesOf(r), notes: r.notes || "", time: r.time || "", marks: marksOf(r), doc: r });
 
 export const partyName = (p) => p.name || (p.kind === "order" ? "Senza nome" : "Prenotazione senza nome");
 
@@ -54,6 +55,23 @@ export function splitPeople(plan, party) {
   const order = exact.map((v, i) => [v - Math.floor(v), i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
   for (const [, i] of order) { if (left <= 0) break; out[i] += 1; left -= 1; }
   return Object.fromEntries(party.tables.map((n, i) => [n, out[i]]));
+}
+
+/**
+ * I segni (core/seatKinds.js) di chi siede a questi tavoli. Un gruppo su tavoli
+ * lontani: ognuno ha i suoi, e quelli senza una sedia vanno al primo.
+ */
+export function marksAt(plan, party, unit) {
+  const left = [...party.marks];
+  const take = (numbers) => known(plan, numbers).flatMap((t) => t.places || []).flatMap((p) => { const i = p.mark ? left.indexOf(p.mark) : -1; return i < 0 ? [] : left.splice(i, 1); });
+  if (unit.includes(party.tables[0])) { take(party.tables.filter((n) => !unit.includes(n))); return left; }
+  return take(unit);
+}
+/** I segni del gruppo dopo che sono cambiati quelli di chi siede a `unit`. */
+export function withMarksAt(plan, party, unit, marks) {
+  const rest = [...party.marks];
+  for (const m of marksAt(plan, party, unit)) rest.splice(rest.indexOf(m), 1);
+  return [...rest, ...marks];
 }
 
 /** Cosa non torna per un gruppo: testi brevi per il personale. */
@@ -148,7 +166,7 @@ export function arrivingParty({ adults = 0, children = 0, tableName = "", notes 
   const covers = reservation?.covers || { adults, children };
   return {
     key: reservation ? `reservation:${reservation.id}` : "new", kind: "order", id: null, name: reservation?.name || tableName,
-    covers, people: peopleOf(covers), tables: [], notes: reservation?.notes || notes, time: "", doc: {},
+    covers, people: peopleOf(covers), tables: [], notes: reservation?.notes || notes, time: "", marks: marksOf(reservation), doc: {},
   };
 }
 
@@ -350,13 +368,13 @@ export function floorInfo(plan, parties, kitchenProblemsByOrder = {}, loose = []
     const joined = joinedText(party ? party.tables : unit);
     if (!party) {
       const seats = seatsAt(plan, unit);
-      out.set(t.number, { status, unit, name: "", detail: `${seats} posti`, time: "", people: 0, party: null, label: `Tavolo ${unit[0]}, libero, ${seats} posti${joined && `, ${joined}`}` });
+      out.set(t.number, { status, unit, name: "", detail: `${seats} posti`, time: "", people: 0, marks: [], party: null, label: `Tavolo ${unit[0]}, libero, ${seats} posti${joined && `, ${joined}`}` });
       continue;
     }
     const split = splitPeople(plan, party);
     const alert = partyProblems(plan, parties, party).length > 0;
     out.set(t.number, {
-      status, unit, party, people: split[t.number], alert, lead: unit.includes(topmost(plan, party.tables)),
+      status, unit, party, people: split[t.number], marks: marksAt(plan, party, unit), alert, lead: unit.includes(topmost(plan, party.tables)),
       name: party.name, detail: `${unit.reduce((s, n) => s + split[n], 0)} pers.`, time: party.time,
       label: `Tavolo ${unit[0]}, ${partyName(party)}, ${peopleText(party.people)}, ${TABLE_STATES[status].one}${party.time ? ` alle ${party.time}` : ""}${joined && `, ${joined}`}${alert ? ", da controllare" : ""}`,
     });

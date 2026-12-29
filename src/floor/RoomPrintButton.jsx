@@ -10,11 +10,11 @@ import { PrintStatusLine, TillButton } from "../TillUi";
 
 export default function RoomPrintButton({ t, floor, dayLabel, printedBy }) {
   const { print, busy, failed, status } = usePrintJob(enqueueRoomPrint);
-  const { plan, info, parties, service } = floor;
+  const { plan, info, parties, service, kinds } = floor;
   return (
     <div style={{ display: "grid", gap: 6 }}>
       <TillButton t={t} size={56} icon={Printer} disabled={busy} style={{ fontSize: 16 }}
-        onClick={() => print(buildRoomPayload({ plan, info, parties, serviceLabel: serviceLabel(service), dayLabel, printedBy }))}>
+        onClick={() => print(buildRoomPayload({ plan, info, parties, kinds, serviceLabel: serviceLabel(service), dayLabel, printedBy }))}>
         {failed ? "Riprova a stampare la sala" : "Stampa la sala"}
       </TillButton>
       <PrintStatusLine status={status} />

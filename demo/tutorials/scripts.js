@@ -196,10 +196,10 @@ const piantina = () => [
   paragraph(
     step("E se qualcuno vuole sedersi a capotavola? |Tieni premuto il tavolo, come prima, e |tocchi il disegno delle persone.", async (ui, a, b) => {
       await ui.hold(spot(ui, TABLES.occupied), a);
-      await ui.tap(button(ui, "Sposta le persone"), b);
+      await ui.tap(button(ui, "Persone e sedie"), b);
     }),
     step("|Trascini la persona al suo posto, e quando hai finito |tocchi il pulsante nero.", async (ui, a, b) => {
-      await ui.drag(await ui.centre(ui.page.getByRole("img", { name: "Persona" }).last()), await headOf(ui, TABLES.occupied), { ...a, hold: 60, ms: 1600 });
+      await ui.drag(await ui.centre(ui.page.getByRole("button", { name: /^Persona/ }).last()), await headOf(ui, TABLES.occupied), { ...a, hold: 60, ms: 1600 });
       await ui.tap(button(ui, "Fine", { exact: true }), b);
     }),
   ),
