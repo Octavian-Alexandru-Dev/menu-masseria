@@ -45,6 +45,7 @@ export function normalizePlan(raw) {
     return {
       number: num(t.number, 0), x: num(t.x, 0), y: num(t.y, 0), w, h, vertical: w === h && Boolean(t.vertical),
       seats, max: Math.max(seats, num(t.max, seats)), sides: /^[bc-]{2}$/.test(t.sides) ? t.sides.replace(/b/g, "c") : "cc", places: places(t.places),
+      ...(num(t.from, 0) > 0 && t.from !== t.number ? { from: t.from } : null), // solo per quel giorno: il suo numero di sempre
     };
   }).filter((t) => Number.isInteger(t.number) && t.number > 0 && !seen.has(t.number) && seen.add(t.number));
   const walls = Array.isArray(raw.walls) && raw.walls.length >= 3 ? raw.walls.map(point) : rectWalls(width, height);
@@ -71,16 +72,36 @@ export const resizeRoom = (plan, width, height) => (isRectangular(plan) ? { ...p
 
 const DAY_FIELDS = ["x", "y", "w", "h", "sides", "vertical"];
 const samePlaces = (a, b) => JSON.stringify(places(a)) === JSON.stringify(places(b));
-/** Quello che si salva di un tavolo mosso (posti e numero restano quelli della sala standard). */
-export const dayEntry = (table) => ({ ...Object.fromEntries(DAY_FIELDS.filter((k) => table[k] !== undefined).map((k) => [k, table[k]])), places: places(table.places) });
+/**
+ * Quello che si salva di un tavolo mosso (i posti restano quelli della sala standard).
+ * from: quale tavolo della sala standard porta quel giorno questo numero (di
+ * solito lui stesso; null: nessuno, il suo ha cambiato numero).
+ */
+export const dayEntry = (table) => ({ ...Object.fromEntries(DAY_FIELDS.filter((k) => table[k] !== undefined).map((k) => [k, table[k]])), places: places(table.places), removed: Boolean(table.removed), from: table.from === undefined ? table.number : table.from });
 /** Due voci del giorno dicono la stessa cosa? (null: il tavolo è al posto standard) */
-export const sameEntry = (a, b) => Boolean(a) === Boolean(b) && (!a || (DAY_FIELDS.every((k) => a[k] === b[k]) && samePlaces(a.places, b.places)));
+export const sameEntry = (a, b) => Boolean(a) === Boolean(b) && (!a || (DAY_FIELDS.every((k) => a[k] === b[k]) && Boolean(a.removed) === Boolean(b.removed) && a.from === b.from && samePlaces(a.places, b.places)));
 
-/** Sala standard + spostamenti del giorno. Un tavolo tolto dalla standard non ricompare. */
-export function planForDay(plan, day) {
-  if (!plan) return null;
-  const moved = day?.tables || {};
-  return normalizePlan({ ...plan, tables: plan.tables.map((t) => (moved[t.number] ? { ...t, ...moved[t.number], number: t.number } : t)) });
+/** La sala standard con i numeri di quel giorno: [{ table, entry: come si salva, o undefined }]. */
+function numbered(plan, day) {
+  const entries = day?.tables || {};
+  const numbers = new Set([...plan.tables.map((t) => t.number), ...Object.keys(entries).map(Number)]);
+  return [...numbers].map((n) => {
+    const from = entries[n]?.from === undefined ? n : entries[n].from;
+    const table = tableByNumber(plan, from);
+    return table && { table: { ...table, number: n, from }, entry: entries[n] };
+  }).filter(Boolean);
+}
+const tablesOfDay = (plan, day) => numbered(plan, day).map(({ table, entry }) => ({ ...table, ...entry, number: table.number, from: table.from }));
+/** I tavoli al loro posto di sempre, con i numeri che hanno quel giorno. */
+export const standardForDay = (plan, day) => plan && normalizePlan({ ...plan, tables: numbered(plan, day).map((x) => x.table) });
+/** Sala standard + spostamenti del giorno, senza i tavoli tolti per oggi. Un tavolo tolto dalla standard non ricompare. */
+export const planForDay = (plan, day) => plan && normalizePlan({ ...plan, tables: tablesOfDay(plan, day).filter((t) => !t.removed) });
+/** I tavoli tolti dalla sala solo per quel giorno. */
+export const removedTables = (plan, day) => (plan ? normalizePlan({ ...plan, tables: tablesOfDay(plan, day).filter((t) => t.removed) }).tables : []);
+/** Un tavolo tolto torna dov'era, o nel primo punto libero. → il tavolo, o null se non c'è spazio */
+export function putBack(plan, table) {
+  const spot = fits(plan, table) ? table : freeSpot(plan, table.w, table.h);
+  return spot && { ...table, x: spot.x, y: spot.y };
 }
 
 /* -------------------------------- geometria -------------------------------- */

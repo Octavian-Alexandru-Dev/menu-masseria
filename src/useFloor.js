@@ -6,9 +6,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { subscribeReservationsForDate } from "./reservationsData";
 import { subscribeFloorPlan, subscribeFloorDay, saveDayTables, saveFurniture, resetFloorDay } from "./floorPlanData";
 import { changeTables, seatingErrorText } from "./seatingData";
-import { fits, furnitureById, furnitureProblem, planForDay, sameEntry, sameFurniture, tableByNumber, withFurniture, withTables } from "./core/floorPlan";
-import { floorInfo, freeGroups, partiesAt, partiesOf, partyAt } from "./core/seating";
-import { tableList } from "./core/tables";
+import { cancelOpenOrder, restoreOrder } from "./cancelOrderData";
+import { fits, furnitureById, furnitureProblem, dayEntry, planForDay, removedTables, sameEntry, standardForDay, sameFurniture, tableByNumber, withFurniture } from "./core/floorPlan";
+import { floorInfo, freeGroups, partiesAt, partiesOf, partiesOfDay, partyAt, renumberTable, usualNumbers } from "./core/seating";
+import { tableList, tablesOf } from "./core/tables";
 
 const VIEW_KEY = "mdp.floorView"; // "map" | "list", su questo dispositivo
 
@@ -31,7 +32,7 @@ export function useFloorPlan() {
   return { plan, view, setView, restoreView };
 }
 
-export function useFloor({ plan: standard, sala }) {
+export function useFloor({ plan: room, sala }) {
   const { now, orders, kitchenProblemsByOrder } = sala;
   // Quello che si guarda: il turno in corso, finché non se ne sceglie un altro.
   const [picked, setPicked] = useState(null);
@@ -47,7 +48,10 @@ export function useFloor({ plan: standard, sala }) {
   const reservations = booked.day === day ? booked.list : [];
   const dayDoc = moves.day === day ? moves.doc : null;
 
-  const plan = useMemo(() => planForDay(standard, dayDoc), [standard, dayDoc]);
+  const plan = useMemo(() => planForDay(room, dayDoc), [room, dayDoc]);
+  const standard = useMemo(() => standardForDay(room, dayDoc), [room, dayDoc]); // con i numeri di quel giorno
+  const removed = removedTables(room, dayDoc);
+  const everyone = partiesOfDay({ orders: today ? orders : [], reservations });
   const parties = partiesOf({ orders, reservations, service, live });
   const loose = freeGroups(plan, standard, parties);
   const info = floorInfo(plan, parties, live ? kitchenProblemsByOrder : {}, loose);
@@ -79,7 +83,7 @@ export function useFloor({ plan: standard, sala }) {
    */
   const apply = async ({ tables = [], seats: wanted = [] }) => {
     const seats = wanted.map((s) => ({ ...s, tables: tableList(s.tables) }));
-    const moves = tables.map((t) => ({ n: t.number, before: placeOf(t.number), after: t }));
+    const moves = tables.map((t) => ({ n: t.number, before: placeOf(t.number), after: dayEntry(t) }));
     const back = () => saveDayTables(day, Object.fromEntries(moves.map(({ n, before }) => [n, before])));
     undoStack.current.push({ moves, seats });
     setUndoCount(undoStack.current.length);
@@ -112,13 +116,28 @@ export function useFloor({ plan: standard, sala }) {
     }
     try { await saveFurniture(withFurniture(standard, id, before).furniture); return null; } catch (err) { return failed(err); }
   };
+  /** Cancella il tavolo di una comanda aperta. → { error } o { booking: la prenotazione che torna in attesa, o null } */
+  const cancelOrder = async (party) => {
+    try {
+      const cancelled = await cancelOpenOrder(party.doc);
+      undoStack.current.push({ cancelled });
+      setUndoCount(undoStack.current.length);
+      return { error: null, booking: cancelled.booking };
+    } catch (err) { return { error: seatingErrorText(err) }; }
+  };
+  const undoCancel = async (cancelled) => {
+    if (tablesOf(cancelled.data).some((n) => partiesAt(parties, n).some((p) => p.kind === "order"))) return "Nel frattempo a quel tavolo si è seduto qualcun altro: non annullo.";
+    try { await restoreOrder(cancelled); return null; } catch (err) { return seatingErrorText(err); }
+  };
   const undo = async () => {
     const step = undoStack.current.pop();
     setUndoCount(undoStack.current.length);
     if (!step) return null;
+    if (step.cancelled) return undoCancel(step.cancelled);
     if (step.id) return undoFurniture(step);
-    const back = step.moves.map(({ n, before }) => ({ ...tableByNumber(standard, n), ...before, number: n }));
-    const others = withTables(plan, back);
+    // Un numero che prima non c'era sparisce e basta.
+    const back = step.moves.map(({ n, before }) => ({ ...tableByNumber(room, before?.from ?? n), ...before, number: n })).filter((t) => t.w && !t.removed);
+    const others = { ...plan, tables: [...plan.tables.filter((t) => !step.moves.some(({ n }) => n === t.number)), ...back] };
     const taken = step.seats.some(({ party, tables }) => party.tables.some((n) => !tables.includes(n) && partiesAt(parties, n).some((p) => p.key !== party.key && !step.seats.some((x) => x.party.key === p.key))));
     if (taken || step.moves.some(({ n, after }) => !sameEntry(placeOf(n), after)) || back.some((t) => !fits(others, t, [t.number]))) {
       clearUndo();
@@ -130,10 +149,16 @@ export function useFloor({ plan: standard, sala }) {
     if (step.moves.length === 0) return null;
     try { await saveDayTables(day, Object.fromEntries(step.moves.map(({ n, before }) => [n, before]))); return null; } catch (err) { return failed(err); }
   };
-  const reset = async () => { clearUndo(); try { await resetFloorDay(day); return null; } catch (err) { return failed(err); } };
+  const renumber = (n, to) => renumberTable({ plan, removed, parties: everyone, unit: unitOf(n), n, to });
+  const reset = async () => {
+    clearUndo();
+    const seats = usualNumbers(standard, everyone);
+    try { if (seats.length > 0) await changeTables(seats); } catch (err) { return seatingErrorText(err); }
+    try { await resetFloorDay(day); return null; } catch (err) { return failed(err); }
+  };
 
   // Prenotazioni e tavoli del giorno sono arrivati: prima non si può dire quali tavoli sono liberi.
   const ready = booked.day === day && moves.day === day;
 
-  return { ready, plan, parties, info, apart, loose, blockOf, freeBlock, unitOf, day, service, today, live, look, moved: Object.keys(dayDoc?.tables || {}).length > 0, apply, putFurniture, undo, canUndo: undoCount > 0, reset };
+  return { ready, plan, standard, parties, reservations, info, apart, loose, blockOf, freeBlock, unitOf, day, service, today, live, look, moved: Object.keys(dayDoc?.tables || {}).length > 0, removed, renumber, apply, cancelOrder, putFurniture, undo, canUndo: undoCount > 0, reset };
 }

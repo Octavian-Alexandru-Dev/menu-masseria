@@ -5,7 +5,7 @@
 //   build   (dati, contesto) → [{ ticket, payload }], uno per scontrino;
 //           ticket: chiave di REPORT_TICKETS in escpos.js
 // Contesto: { now, tasks }.
-import { planForDay } from "./floorPlan.js";
+import { planForDay, standardForDay } from "./floorPlan.js";
 import { buildMonthPayload } from "./monthPrint.js";
 import { buildProspettoPayload } from "./prospetto.js";
 import { isBooked } from "./reservations.js";
@@ -59,7 +59,7 @@ const forEachService = (title, needed, build) => (data, { now }) => {
   if (!needed(data)) return [listTicket({ title, now, groups: [], empty: "La sala non è ancora stata disegnata (Impostazioni › Sala e tavoli)." })];
   const services = servicesToday(data, now);
   if (services.length === 0) return [listTicket({ title, now, groups: [], empty: "Nessuna prenotazione per oggi." })];
-  return services.map((s) => build({ ...data, plan: planForDay(data.plan, data.floorDay), parties: s.parties, common: { parties: s.parties, serviceLabel: s.label, dayLabel: longDay(now), now } }));
+  return services.map((s) => build({ ...data, plan: planForDay(data.plan, data.floorDay), standard: standardForDay(data.plan, data.floorDay), parties: s.parties, common: { parties: s.parties, serviceLabel: s.label, dayLabel: longDay(now), now } }));
 };
 
 const room = forEachService("SALA", (d) => Boolean(d.plan), ({ plan, parties, common, ...data }) => (
@@ -78,7 +78,7 @@ const cleaning = ({ cleaning: sections }, { now }) => [listTicket({
 export const REPORTS = [
   { key: "bookings", label: "Prenotazioni del giorno", description: "Chi viene oggi: ora, nome, persone, tavolo, note", needs: ["reservations"], build: bookings },
   { key: "month", label: "Calendario del mese", description: "Le persone prenotate giorno per giorno, a pranzo e a cena", needs: ["reservations"], build: month },
-  { key: "room", label: "Sala da preparare", description: "Il disegno dei tavoli di ogni turno, con chi siede dove", needs: ["reservations", "orders", "plan", "floorDay"], build: ({ plan, ...d }, c) => room({ ...d, plan, standard: plan }, c) },
+  { key: "room", label: "Sala da preparare", description: "Il disegno dei tavoli di ogni turno, con chi siede dove", needs: ["reservations", "orders", "plan", "floorDay"], build: room },
   { key: "prospetto", label: "Preparazioni", description: "Il prospetto per la cucina: persone per tavolo e quantità da preparare", needs: ["reservations", "orders", "plan", "floorDay", "menu"], build: prospetto },
   { key: "cleaning", label: "Pulizie", description: "Le pulizie di oggi dal piano HACCP, con la casella da spuntare", needs: ["cleaning"], build: cleaning },
   { key: "tasks", label: "Cose da fare", description: "Un elenco scritto da te, con la casella da spuntare", needs: [], build: tasks },

@@ -13,15 +13,16 @@
 //    connection is retried up to MAX_LOAD_ATTEMPTS times (each attempt has
 //    its own timeout); only after the last failed attempt do we settle on
 //    an explicit message with a reload button.
-import React, { Suspense, lazy } from "react";
+import React, { Suspense } from "react";
+import { lazyScreen } from "./lazyScreen";
 import { FALLBACK_STYLE, useUrlState } from "./shared";
 import ClientView from "./ClientView";
 import { getDesktopBridge } from "./desktop";
 import { MAX_LOAD_ATTEMPTS, useMenu } from "./useMenu";
 
-const StaffHome = lazy(() => import("./StaffHome"));
-const PrintMenu = lazy(() => import("./PrintMenu"));
-const PrintStation = lazy(() => import("./PrintStation"));
+const StaffHome = lazyScreen(() => import("./StaffHome"));
+const PrintMenu = lazyScreen(() => import("./PrintMenu"));
+const PrintStation = lazyScreen(() => import("./PrintStation"));
 
 // Inside the Windows till client (desktop-client/) the print station runs
 // alongside whatever screen is shown, so receipts sent from any device are

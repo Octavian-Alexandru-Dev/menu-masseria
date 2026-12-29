@@ -16,7 +16,8 @@
 // There is no kitchen area any more: the kitchen works from the tickets
 // printed at the till (kitchenTicket.js). Accounts still holding the old
 // "kitchen" role get an explanation instead of an area.
-import React, { Suspense, lazy } from "react";
+import React, { Suspense } from "react";
+import { lazyScreen } from "./lazyScreen";
 import { useUrlState } from "./shared";
 import { StaffLoginScreen, StaffMessageScreen, StaffLoadingScreen } from "./staff-shared";
 import { staffLogout, useStaffSession } from "./staffSession";
@@ -26,8 +27,8 @@ import { isAdminRole, isStaffRole } from "./staffData";
 
 // Each interface is loaded only when needed: a phone never downloads the
 // till's screens, and the phone app loads each section on first use.
-const TillSala = lazy(() => import("./TillSala"));
-const PhoneApp = lazy(() => import("./PhoneApp"));
+const TillSala = lazyScreen(() => import("./TillSala"));
+const PhoneApp = lazyScreen(() => import("./PhoneApp"));
 
 // Section (?sezione) → section of the till's top bar.
 const TILL_TAB_FOR_AREA = { waiter: "floor", reservations: "reservations", history: "history", admin: "menu", stats: "stats" };

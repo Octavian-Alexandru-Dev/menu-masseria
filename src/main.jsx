@@ -1,6 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import MenuApp from "./MenuApp.jsx";
+import AppErrorBoundary from "./AppErrorBoundary.jsx";
 import { initDisplayZoom } from "./displayZoom";
 import { USE_EMULATOR } from "./firebase-db";
 
@@ -18,6 +19,8 @@ if (import.meta.env.DEV && !USE_EMULATOR) {
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <MenuApp />
+    <AppErrorBoundary>
+      <MenuApp />
+    </AppErrorBoundary>
   </React.StrictMode>
 );

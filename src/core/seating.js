@@ -30,6 +30,9 @@ export function partiesOf({ orders = [], reservations = [], service, live = true
   return [...seated, ...expected];
 }
 
+/** Tutti quelli che hanno un tavolo in quel giorno, a qualunque turno. orders: le comande aperte, solo se è oggi. */
+export const partiesOfDay = ({ orders = [], reservations = [] }) => [...orders.map(partyOfOrder), ...reservations.filter(isBooked).map(partyOfReservation)];
+
 export const partiesAt = (parties, n) => parties.filter((p) => p.tables.includes(n));
 /** Chi si vede su un tavolo: chi è seduto, altrimenti il primo che arriva. */
 export const partyAt = (parties, n) => partiesAt(parties, n)[0] || null;
@@ -191,6 +194,39 @@ export function checkAssignment(plan, parties, party, tables) {
   return { error: null, warnings };
 }
 
+/* ----------------------------- cambiare numero ----------------------------- */
+
+const withNumbers = (parties, change) => parties.map((party) => ({ party, tables: party.tables.map(change) })).filter(({ party, tables }) => tables.join() !== party.tables.join());
+
+/**
+ * Il tavolo `n` prende il numero `to`, solo quel giorno, e chi ci siede (o l'ha
+ * prenotato) lo segue. Se quel numero c'è già, i due se lo scambiano.
+ * unit: i tavoli uniti a `n` · removed: i tavoli tolti dalla sala quel giorno ·
+ * parties: tutti quelli del giorno (partiesOfDay)
+ * → { error } o { tables, seats, swap }, da applicare insieme (useFloor.js > apply)
+ */
+export function renumberTable({ plan, removed = [], parties, unit = [], n, to }) {
+  if (!(Number.isInteger(to) && to > 0)) return { error: "Scrivi il numero nuovo." };
+  if (to === n) return { error: `È già il ${n}.` };
+  const smaller = unit.find((x) => x !== n && x <= to);
+  if (smaller) return { error: `È unito al ${smaller}, e si vede il numero più piccolo: scegline uno sotto il ${smaller}, o prima separali.` };
+  const table = tableByNumber(plan, n);
+  const other = tableByNumber(plan, to) || removed.find((x) => x.number === to);
+  const there = !other && partyAt(parties, n) && partyAt(parties, to);
+  if (there) return { error: `Il ${to} è già di ${partyName(there)}: scegli un altro numero.` };
+  return {
+    error: null,
+    swap: Boolean(other),
+    tables: [
+      { ...table, number: to, from: table.from ?? n },
+      other ? { ...other, number: n, from: other.from ?? to } : { ...table, number: n, from: null, removed: true },
+    ],
+    seats: withNumbers(parties, (x) => (x === n ? to : x === to && other ? n : x)),
+  };
+}
+/** Rimettendo la sala standard ogni tavolo riprende il suo numero, e chi ci siede lo segue. */
+export const usualNumbers = (standard, parties) => withNumbers(parties, (n) => tableByNumber(standard, n)?.from ?? n);
+
 /* ----------------------------- unire e separare ----------------------------- */
 
 /**
@@ -336,6 +372,8 @@ export const needsTableChoice = (reservation, orders) => tablesOf(reservation).l
 /** Una prenotazione dello stesso turno che aspetta uno di questi tavoli. */
 export const bookedAt = (reservations, tables, exceptId = null, now = new Date()) => reservations
   .find((r) => r.id !== exceptId && isBooked(r) && [null, serviceNow(now).service].includes(serviceOfTime(r.time)) && tablesOf(r).some((n) => tables.includes(n))) || null;
+/** Chi ha prenotato uno di questi tavoli in quel giorno, a qualunque turno. */
+export const bookingsAt = (reservations, tables) => reservations.filter((r) => isBooked(r) && tablesOf(r).some((n) => tables.includes(n)));
 export const bookedText = (r) => `${tablesLabel(r)}: prenotato per ${r.name || "un cliente"}${r.time ? ` alle ${r.time}` : ""}.`;
 
 export function occupiedText(order, tables) {

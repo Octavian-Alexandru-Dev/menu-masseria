@@ -24,13 +24,13 @@ gesto agisce subito e «Annulla» (per 2 minuti) rimette tavoli e gruppi com'era
 |---|---|
 | Toccare un tavolo occupato | Si apre la comanda |
 | Toccare un tavolo libero | «Quante persone?»: un tocco sul numero e la comanda è aperta. Prima, se servono, i bambini; nome e note nel modulo completo |
-| Toccare un tavolo prenotato | La scheda: «Sono arrivati», cambia tavolo, togli dal tavolo |
+| Toccare un tavolo prenotato | La sua tendina: «Sono arrivati», cambia tavolo, togli dal tavolo… |
 | Trascinare un tavolo | Si sposta. **Attaccato a un altro, diventano un tavolo solo**: un riquadro, il numero più piccolo, un gesto per spostarlo o girarlo |
-| «Separa» (forbici, dopo aver toccato o mosso un tavolo unito, e nella sua scheda) | Torna quello che era: i clienti restano al numero che avevano, gli altri tavoli si liberano e vanno al loro posto |
+| «Separa» (nella tendina di un tavolo unito) | Torna quello che era: i clienti restano al numero che avevano, gli altri tavoli si liberano e vanno al loro posto |
 | Due tocchi su un tavolo | Gira di 90°; altri due e torna com'era. Vale anche per un arredo già scelto, e in Impostazioni › Sala e tavoli |
 | Due tocchi sul pavimento | Ingrandisce lì, o torna a tutta la sala |
-| Tenere premuto | La scheda del tavolo, anche se è occupato |
-| Tenere premuto e trascinare | I clienti (non il tavolo) si portano a un altro tavolo |
+| Tenere premuto (alla cassa anche il tasto destro) | Attorno al dito un cerchio si riempie in circa un secondo, poi si apre la **tendina** con tutto quello che si può fare al tavolo |
+| Tenere premuto e, mentre il cerchio si riempie, trascinare | I clienti (non il tavolo) si portano a un altro tavolo |
 | Trascinare una persona (da vicino, o con «Sposta le persone») | Si siede lì: un altro lato, a capotavola. Le altre restano ferme |
 | Trascinare chi aspetta su un tavolo, o toccarlo e poi toccare il tavolo | È seduto lì |
 
@@ -40,6 +40,27 @@ quarto di secondo, per capire se ne arriva un altro; mentre si scelgono i tavoli
 no, perché lì due tocchi non servono. Ogni gesto ha anche la via con un pulsante
 («Gira», «Sposta» nella comanda, «Cambia tavolo»), e l'elenco dei gesti è in fondo
 al riepilogo («Altro» sul telefono).
+
+## La tendina di un tavolo
+
+`floor/TableMenu.jsx`; le voci sono i dati di `TABLE_ACTIONS` in
+`core/tableMenu.js` (una voce nuova è una riga lì e la sua azione in
+`FloorScreen.jsx`). Sta accanto al tavolo, sempre dentro la mappa; toccando fuori
+si chiude. Sulla mappa non restano altri pulsanti, tranne «Annulla» e, dopo aver
+aperto più tavoli insieme, «Apri la comanda»; «Nuovo tavolo» è in «Altro».
+
+| Voce | Quando | Cosa fa |
+|---|---|---|
+| Apri la comanda / Sono arrivati / Apri il tavolo | occupato / prenotato / libero | Come il tocco |
+| Cambia tavolo, Sposta le persone | c'è qualcuno | |
+| Vedi la prenotazione, Togli dal tavolo | prenotato | |
+| Gira | sempre | Come due tocchi |
+| **Cambia numero** | sempre | Il tavolo prende il numero scritto, **solo per quel giorno**, e chi ci siede o l'ha prenotato (a ogni turno) lo segue. Se il numero c'è già, i due se lo scambiano. Un tavolo unito mostra sempre il più piccolo dei suoi: si può solo scendere, o prima separare. Per sempre: Impostazioni › Sala e tavoli |
+| Separa | tavoli uniti | |
+| **Cancella il tavolo** | c'è una comanda | La comanda sparisce, senza passare dallo Storico e dagli incassi (se hanno pagato si usa «Chiudi»). Senza piatti è immediato; con dei piatti chiede conferma. Se veniva da una prenotazione, questa torna in attesa. Se intanto un collega ha aggiunto dei piatti non si cancella (`cancelOrderData.js`) |
+| **Togli dalla sala** | libero | Il tavolo non c'è, solo per quel giorno. Si rimette da «Altro», o con «Sala standard»; se qualcuno l'ha prenotato all'altro turno lo dice |
+
+«Annulla» vale per tutte.
 
 ## Regole
 
@@ -63,7 +84,7 @@ al riepilogo («Altro» sul telefono).
 | Stesso tavolo per due gruppi del turno | Si vede chi è seduto o arriva prima; la doppia assegnazione è segnalata |
 | Prenotazione cambiata da altri mentre si sceglie | Si esce con un avviso; le scritture sono transazioni che controllano stato e tavoli |
 | Tavolo tolto dalla sala con qualcuno assegnato | Il gruppo compare tra quelli da sistemare |
-| «Sala standard» (l'unica con conferma: vale per tutti e non si annulla) | Rimette i tavoli al loro posto; le assegnazioni restano |
+| «Sala standard» (l'unica con conferma: vale per tutti e non si annulla) | Rimette i tavoli al loro posto, con il loro numero e quelli tolti; ognuno resta al suo tavolo |
 | Numero cambiato dalla prenotazione | Restano solo quel tavolo; se il numero non cambia, i tavoli uniti restano |
 
 **Giorni e turni.** Si guarda il turno in corso o uno futuro. Pranzo o cena
@@ -73,8 +94,7 @@ comande aperte contano solo nel turno in corso. La disposizione è una per
 giorno; il giorno dopo si riparte dalla standard.
 
 **Dove siede ogni persona.** Di solito una di fronte all'altra sui lati lunghi,
-poi a capotavola. «Sposta le persone» (scheda del tavolo, o il pulsante che
-compare dopo averlo mosso) ingrandisce il tavolo: ogni persona si trascina in
+poi a capotavola. «Sposta le persone» (nella tendina del tavolo) ingrandisce il tavolo: ogni persona si trascina in
 qualunque punto attorno, capotavola compreso, e il tavolo non si muove per
 sbaglio. Da abbastanza vicino si trascinano anche direttamente sulla mappa. I posti
 di solito e il centro di un lato attirano; sopra un'altra persona ci si siede

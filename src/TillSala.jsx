@@ -27,7 +27,8 @@
 //
 // No kitchen states ("uscita"): the kitchen has no screen, lines are just
 // "sent" (see the Cucina note in docs/stampa-scontrini.md).
-import React, { useState, useEffect, useRef, Suspense, lazy } from "react";
+import React, { useState, useEffect, useRef, Suspense } from "react";
+import { lazyScreen } from "./lazyScreen";
 import {
   Plus, Users, Clock, Utensils, CalendarDays, History, LayoutGrid, BookOpen, BarChart3,
   Send, Lock, Printer, LogOut, Map as MapIcon, Power,
@@ -56,10 +57,10 @@ import {
 import { isAdminRole } from "./staffData";
 import { useTillLock, TillLockScreen } from "./TillLock";
 
-const TillHistory = lazy(() => import("./TillHistory"));
-const TillReservations = lazy(() => import("./TillReservations"));
-const TillMenu = lazy(() => import("./TillMenu"));
-const TillStats = lazy(() => import("./TillStats"));
+const TillHistory = lazyScreen(() => import("./TillHistory"));
+const TillReservations = lazyScreen(() => import("./TillReservations"));
+const TillMenu = lazyScreen(() => import("./TillMenu"));
+const TillStats = lazyScreen(() => import("./TillStats"));
 
 function useClock() {
   const [now, setNow] = useState(() => new Date());

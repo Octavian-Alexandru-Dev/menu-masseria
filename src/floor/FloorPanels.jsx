@@ -1,8 +1,8 @@
 // I pannelli della piantina (FloorScreen.jsx): barra del giorno, riepilogo, un
-// tavolo, quante persone, scelta dei tavoli, arredi. Solo presentazione: le
+// tavolo libero, quante persone, scelta dei tavoli, arredi. Solo presentazione: le
 // decisioni sono in core/seating.js, le azioni le riceve.
 import React, { useState } from "react";
-import { Baby, Check, ChevronLeft, ChevronRight, ClipboardList, List, Maximize2, Move, Pencil, Play, Plus, Pointer, RotateCw, Scissors, Trash2, Undo2, User, Users, Utensils, X } from "lucide-react";
+import { Baby, Check, ChevronLeft, ChevronRight, ClipboardList, List, Maximize2, Move, Pencil, Plus, Pointer, RotateCw, Timer, Trash2, Undo2, User, Users, X } from "lucide-react";
 import { TABLE_LOOK } from "../FloorMap";
 import FurnitureForm from "../FurnitureForm";
 import RoomPrintButton from "./RoomPrintButton";
@@ -10,8 +10,8 @@ import { coversLabel } from "../core/reservations";
 import { SERVICES, serviceLabel, shiftDay } from "../core/service";
 import { joinedText, tablesLabel, tablesText } from "../core/tables";
 import { furnitureName, planProblems } from "../core/floorPlan";
-import { TABLE_STATES, checkAssignment, maxAt, offPlan, partiesAt, partyName, partyProblems, partyState, seatsAt, unassigned } from "../core/seating";
-import { FONT, STATUS, TOUCH, Notice, SectionTitle, StatusPill, TillButton } from "../TillUi";
+import { TABLE_STATES, checkAssignment, maxAt, offPlan, partyName, partyProblems, seatsAt, unassigned } from "../core/seating";
+import { FONT, STATUS, TOUCH, Notice, SectionTitle, TillButton } from "../TillUi";
 
 const DAY_SHORT = new Intl.DateTimeFormat("it-IT", { weekday: "short", day: "numeric", month: "short" });
 export const dayLabel = (day) => DAY_SHORT.format(new Date(`${day}T12:00:00`));
@@ -35,13 +35,12 @@ function RowButton({ t, title, subtitle, tone, action, drag = false, ...rest }) 
   );
 }
 
-export function PanelTitle({ t, title, subtitle, pill, onClose, closeLabel = "Chiudi" }) {
+export function PanelTitle({ t, title, subtitle, onClose, closeLabel = "Chiudi" }) {
   return (
     <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, lineHeight: 1.2, fontFamily: FONT, overflowWrap: "anywhere" }}>{title}</h2>
-          {pill}
         </div>
         {subtitle && <div style={{ fontSize: 15, color: t.inkSoft, marginTop: 3, lineHeight: 1.35 }}>{subtitle}</div>}
       </div>
@@ -115,7 +114,7 @@ export function todoOf(floor) {
   ];
 }
 
-const todoTarget = ({ party, assign }) => (assign ? { type: "assign", key: party.key } : { type: "card", table: party.tables[0] });
+const todoTarget = ({ party, assign }) => (assign ? { type: "assign", key: party.key } : { type: "table", table: party.tables[0] });
 
 // carryProps(gruppo): trascinarlo sulla mappa, oltre che toccarlo.
 export function TodoList({ t, todo, go, carryProps }) {
@@ -152,6 +151,7 @@ const GESTURES = [
   [Pointer, "Un tocco", "apre il tavolo"],
   [RotateCw, "Due tocchi", "lo girano"],
   [Move, "Trascina", "lo sposta; attaccato a un altro diventa un tavolo solo"],
+  [Timer, "Tieni premuto", "finché il cerchio si riempie: tutto quello che puoi fare al tavolo"],
   [Users, "Tieni premuto e trascina", "sposta i clienti a un altro tavolo"],
   [User, "Trascina una persona", "la sposta attorno al tavolo (prima ingrandisci)"],
   [Maximize2, "Due tocchi sul pavimento", "ingrandiscono"],
@@ -166,7 +166,7 @@ function Gestures({ t }) {
   );
 }
 
-export function Overview({ t, compact, floor, todo, go, carryProps, printedBy, onAddFurniture, onReset }) {
+export function Overview({ t, compact, floor, todo, go, carryProps, printedBy, onAddFurniture, onReturn, onReset }) {
   const total = floor.parties.reduce((s, p) => s + p.people, 0);
   const clash = planProblems(floor.plan);
   return (
@@ -177,7 +177,7 @@ export function Overview({ t, compact, floor, todo, go, carryProps, printedBy, o
       {clash.length > 0 && <Notice notice={{ tone: "error", text: `${clash.join(" ")} Trascinalo dove c'è posto.` }} />}
       {todo.length > 0 && <><SectionTitle t={t}>Da sistemare · {todo.length}</SectionTitle><TodoList t={t} todo={todo} go={go} carryProps={carryProps} /></>}
       <div style={actions}>
-        {!compact && floor.live && <TillButton t={t} variant="primary" size={56} icon={Plus} style={grow} onClick={() => go({ type: "new" })}>Nuovo tavolo</TillButton>}
+        {floor.live && <TillButton t={t} variant="primary" size={56} icon={Plus} style={grow} onClick={() => go({ type: "new" })}>Nuovo tavolo</TillButton>}
         <TillButton t={t} size={56} icon={ClipboardList} style={grow} onClick={() => go({ type: "prospetto" })}>Prospetto</TillButton>
       </div>
       <RoomPrintButton t={t} floor={floor} dayLabel={dayLabel(floor.day)} printedBy={printedBy} />
@@ -185,6 +185,8 @@ export function Overview({ t, compact, floor, todo, go, carryProps, printedBy, o
         {onAddFurniture && <TillButton t={t} size={52} icon={Plus} style={grow} onClick={onAddFurniture}>Aggiungi un arredo</TillButton>}
         {floor.moved && <TillButton t={t} size={52} style={grow} onClick={onReset}>Sala standard</TillButton>}
       </div>
+      {floor.removed.length > 0 && <SectionTitle t={t}>Tolti per {floor.today ? "oggi" : "quel giorno"}</SectionTitle>}
+      {floor.removed.map((x) => <RowButton key={x.number} t={t} title={`Tavolo ${x.number}`} subtitle={`${x.seats} posti`} action="Rimetti" onClick={() => onReturn(x)} />)}
       <Gestures t={t} />
     </>
   );
@@ -227,54 +229,16 @@ export function GuestPad({ t, fits, busy, onPick, onDetails }) {
   );
 }
 
-function Tools({ t, onRotate, onSeparate, onPeople }) {
-  return (
-    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-      <TillButton t={t} size={TOUCH} icon={RotateCw} style={{ fontSize: 16, padding: "0 14px" }} onClick={onRotate}>Gira</TillButton>
-      {onSeparate && <TillButton t={t} size={TOUCH} icon={Scissors} style={{ fontSize: 16, padding: "0 14px" }} onClick={onSeparate}>Separa</TillButton>}
-      {onPeople && <TillButton t={t} size={TOUCH} icon={Users} style={{ fontSize: 16, padding: "0 14px" }} onClick={onPeople}>Sposta le persone</TillButton>}
-    </div>
-  );
-}
-
-export function TablePanel({ t, floor, number, busy, go, onGuests, onDetails, onSeatHere, onUnseat, onRotate, onSeparate, onPeople, onOpenOrder, onAvvia, onOpenReservation }) {
-  const { plan, parties, info, live, today } = floor;
-  const here = partiesAt(parties, number);
-  const party = here[0];
+/** Un tavolo libero toccato: chi aspetta, o quante persone. Il resto è nella tendina (TableMenu.jsx). */
+export function FreeTablePanel({ t, floor, number, busy, onGuests, onDetails, onSeatHere, onClose }) {
   const block = floor.blockOf(number);
+  const [seats, max] = [seatsAt(floor.plan, block), maxAt(floor.plan, block)];
   const joined = joinedText(block) && ` · ${joinedText(block)}`;
-  const close = () => go({ type: "view" });
-  const tools = <Tools t={t} onRotate={onRotate} onSeparate={onSeparate} onPeople={party ? onPeople : null} />;
-  if (!party) {
-    const waiting = unassigned(parties);
-    const [seats, max] = [seatsAt(plan, block), maxAt(plan, block)];
-    return (
-      <>
-        <PanelTitle t={t} title={`Tavolo ${block[0]}`} subtitle={`Libero · ${seats} posti${max > seats ? `, al massimo ${max}` : ""}${joined}`} onClose={close} />
-        {waiting.map((p) => <RowButton key={p.key} t={t} disabled={busy} title={partyName(p)} subtitle={`${coversLabel(p.covers)}${p.time ? ` · ${p.time}` : ""}`} action="Metti qui" onClick={() => onSeatHere(p, block)} />)}
-        {live && <GuestPad t={t} fits={max} busy={busy} onPick={onGuests} onDetails={onDetails} />}
-        {tools}
-      </>
-    );
-  }
-  const state = partyState(party, info.get(number)?.status === "problem" ? 1 : 0);
-  const look = TABLE_LOOK[state];
   return (
     <>
-      <PanelTitle t={t} title={`${tablesLabel(party.doc)} · ${partyName(party)}`} onClose={close}
-        pill={<StatusPill color={look.bg} style={{ color: look.ink }}>{TABLE_STATES[state].one}</StatusPill>}
-        subtitle={`${coversLabel(party.covers)}${party.time ? ` · ore ${party.time}` : ""} · ${seatsAt(plan, party.tables)} posti${joined}`} />
-      {party.notes && <div style={{ fontSize: 15, fontWeight: 600, color: STATUS.waiting, lineHeight: 1.4 }}>{party.notes}</div>}
-      {partyProblems(plan, parties, party).map((text) => <Notice key={text} notice={{ tone: "error", text }} />)}
-      {here.slice(1).map((p) => <div key={p.key} style={{ fontSize: 15, color: t.inkSoft }}>Poi: <b>{partyName(p)}</b>, {people(p.people)}{p.time ? ` alle ${p.time}` : ""}</div>)}
-      {party.kind === "order" && <TillButton t={t} variant="primary" size={60} icon={Utensils} onClick={() => onOpenOrder(party.id)}>Apri la comanda</TillButton>}
-      {party.kind === "reservation" && today && <TillButton t={t} variant="primary" size={60} icon={Play} disabled={busy} onClick={() => onAvvia(party.doc)}>Sono arrivati</TillButton>}
-      <div style={actions}>
-        <TillButton t={t} size={52} style={grow} onClick={() => go({ type: "assign", key: party.key })}>Cambia tavolo</TillButton>
-        {party.kind === "reservation" && <TillButton t={t} size={52} style={grow} disabled={busy} onClick={() => onUnseat(party)}>Togli dal tavolo</TillButton>}
-        {party.kind === "reservation" && <TillButton t={t} size={52} style={grow} onClick={() => onOpenReservation(party.doc)}>Prenotazione</TillButton>}
-      </div>
-      {tools}
+      <PanelTitle t={t} title={`Tavolo ${block[0]}`} subtitle={`Libero · ${seats} posti${max > seats ? `, al massimo ${max}` : ""}${joined}`} onClose={onClose} />
+      {unassigned(floor.parties).map((p) => <RowButton key={p.key} t={t} disabled={busy} title={partyName(p)} subtitle={`${coversLabel(p.covers)}${p.time ? ` · ${p.time}` : ""}`} action="Metti qui" onClick={() => onSeatHere(p)} />)}
+      {floor.live && <GuestPad t={t} fits={max} busy={busy} onPick={onGuests} onDetails={onDetails} />}
     </>
   );
 }

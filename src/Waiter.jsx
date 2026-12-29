@@ -44,7 +44,7 @@ import { OrderDetail } from "./waiter/OrderDetail";
 // booked table, { type: "open", orderId } opens one already started.
 // onOpenReservation: the other way, a reservation of today opened in
 // Prenotazioni.
-export function WaiterPanel({ menu, session, setImmersive = () => {}, setBottomSpace = () => {}, request = null, onRequestHandled = () => {}, onOpenReservation = () => {} }) {
+export function WaiterPanel({ menu, session, setImmersive = () => {}, setBottomSpace = () => {}, setCovered = () => {}, request = null, onRequestHandled = () => {}, onOpenReservation = () => {} }) {
   const t = THEMES[menu?.theme] || THEMES.minimal;
   const sala = useSalaData({ menu, session });
   const { plan, view: floorView, setView: setFloorView, restoreView } = useFloorPlan();
@@ -141,7 +141,7 @@ export function WaiterPanel({ menu, session, setImmersive = () => {}, setBottomS
     return (
       // Alta quanto lo spazio tra le due barre, su telefono e tablet: la mappa riempie ciò che il pannello lascia.
       <div style={{ height: "calc(100dvh - var(--mdp-top-bar, 0px) - var(--mdp-bottom-nav, 0px))", display: "flex", flexDirection: "column" }}>
-        <FloorScreen t={t} menu={menu} session={session} sala={sala} plan={plan} notes={notes} onBottomSpace={setBottomSpace}
+        <FloorScreen t={t} menu={menu} session={session} sala={sala} plan={plan} notes={notes} onBottomSpace={setBottomSpace} onCover={setCovered}
           onList={() => setFloorView("list")} onNew={(fields) => setView({ mode: "new", initial: fields })}
           arriving={arriving} onSeat={seatGuests} onCancelArriving={cancelArriving} moving={moving} onMoved={() => setMoving(null)}
           onOpenOrder={(id) => setView({ mode: "detail", orderId: id })} onOpenReservation={onOpenReservation} onAvvia={handleAvviaReservation} />

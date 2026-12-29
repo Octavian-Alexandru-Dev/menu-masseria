@@ -7,8 +7,8 @@
 // Gesti: un dito su un tavolo lo trascina (se `draggable`), sul pavimento sposta
 // la vista; tavoli uniti sono uno solo: un riquadro, un numero, un gesto; due
 // dita (o +/−, o la rotella) ingrandiscono. Due tocchi: su un tavolo `onDouble`, sul
-// pavimento ingrandiscono lì, o rimettono tutta la sala. Tenere premuto: `onHold`;
-// se intanto si muove il dito, prende in mano i clienti (`canLift`). Una persona
+// pavimento ingrandiscono lì, o rimettono tutta la sala. Tenere premuto: attorno al
+// dito un cerchio si riempie, e quando è pieno `onHold`; se intanto si muove il dito, prende in mano i clienti (`canLift`). Una persona
 // si trascina attorno al suo tavolo (`people`). Un tocco prende il tavolo più vicino entro
 // HIT px: a sala intera, su un telefono, un tavolo è alto meno di un dito.
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -17,7 +17,10 @@ import { FONT, STATUS, TOUCH } from "./TillUi";
 import { boxOf, furnitureName, planBounds, seatsAround, unitsOf } from "./core/floorPlan";
 
 const HIT = 22;
-const HOLD_MS = 550;
+const RING_MS = 250; // da qui si vede il cerchio
+const HOLD_MS = 550; // da qui, muovendo il dito, si portano via i clienti; e non è più un tocco
+const MENU_MS = 1250; // il cerchio è pieno
+const RING = 46; // px di raggio: si vede attorno al dito
 const DOUBLE_MS = 260; // quanto si aspetta un secondo tocco prima di dire che era uno solo
 const buzz = () => { try { globalThis.navigator.vibrate?.(12); } catch { /* i telefoni che non vibrano */ } };
 const NEAR = 0.6; // px per cm: da qui in su una persona si prende con il dito
@@ -89,6 +92,19 @@ function Outline({ rects, fill, stroke, width }) {
   return <>{rects.map((r, i) => <rect key={i} {...at(r, width / 2)} fill={stroke} />)}{rects.map((r, i) => <rect key={i} {...at(r, -width / 2)} fill={fill} />)}{rects.length > 1 && rects.map((r, i) => <rect key={i} {...at(r, -width / 2)} rx={0} fill={fill} />)}</>;
 }
 
+// Il cerchio che si riempie attorno al dito mentre si tiene premuto.
+function HoldRing({ at }) {
+  const r = RING - 5;
+  const round = 2 * Math.PI * r;
+  return (
+    <svg data-testid="hold-ring" aria-hidden="true" width={2 * RING} height={2 * RING} style={{ position: "absolute", left: at[0] - RING, top: at[1] - RING, zIndex: 20, pointerEvents: "none", transform: "rotate(-90deg)" }}>
+      <style>{`@keyframes mdpHoldRing { from { stroke-dashoffset: ${round}; } to { stroke-dashoffset: 0; } }`}</style>
+      <circle cx={RING} cy={RING} r={r} fill="#fff4" stroke="#fff" strokeWidth="10" />
+      <circle cx={RING} cy={RING} r={r} fill="none" stroke={INK} strokeWidth="7" strokeLinecap="round" strokeDasharray={round} style={{ animation: `mdpHoldRing ${MENU_MS - RING_MS}ms linear both` }} />
+    </svg>
+  );
+}
+
 // Cosa c'è scritto su un tavolo: da lontano numero e nome, da vicino anche
 // persone e orario.
 function TableText({ number, t, info, k, px, text }) {
@@ -138,12 +154,13 @@ function TableText({ number, t, info, k, px, text }) {
  * people      le persone si trascinano, da abbastanza vicino
  * peopleAt    numero del tavolo di cui si spostano le persone: si ingrandisce, e
  *             si prendono solo loro
- * onHold(target)  premuto a lungo senza muoverlo
+ * onHold(target)  premuto finché il cerchio si riempie, senza muoversi (o tasto destro del mouse)
  * onDouble(target)  due tocchi di fila (senza, il tocco singolo non aspetta)
  * canLift(target), onLift(target, punto), onCarry(punto, sopra), onCarryEnd(sopra | null)
  *             tenere premuto e trascinare: chi è seduto lì, non il tavolo
  * highlight   numero del tavolo su cui si sta per lasciare qualcuno
- * apiRef      riceve { pointOf(evento), tableAt(punto) }, per chi trascina da fuori
+ * apiRef      riceve { pointOf(evento), tableAt(punto) }, per chi trascina da fuori, e
+ *             rectOf(numero): dov'è un tavolo nel riquadro, in px
  * onMove può dare anche link: [numeri] che lasciando si unirebbero
  * loading     i dati non sono ancora tutti qui (chi chiama non fa trascinare)
  * zoomButtons     + e − (sul telefono bastano due dita)
@@ -154,6 +171,7 @@ export default function FloorMap({ plan, infoOf, links = [], draggable = false, 
   const [view, setView] = useState({ x: 0, y: 0, k: null }); // k null = tutta la sala
   const [preview, setPreview] = useState(null); // { plan, ok, target } mentre si trascina
   const [pressed, setPressed] = useState(null); // il tavolo sotto il dito: si vede subito che ha sentito
+  const [ring, setRing] = useState(null); // dove si tiene premuto, mentre il cerchio si riempie
   const shown = preview?.plan || plan;
 
   const units = unitsOf(shown, (n) => infoOf(n).unit)
@@ -191,7 +209,7 @@ export default function FloorMap({ plan, infoOf, links = [], draggable = false, 
   const zoomed = Math.abs(k - fit) > 0.02;
 
   const latest = useRef(null);
-  latest.current = { v, k, plan, size, clamp, onTap, units };
+  latest.current = { v, k, plan, size, clamp, onTap, onHold, units };
 
   const zoomAt = (nextK, sx, sy) => {
     const { v: cur, clamp: c } = latest.current;
@@ -262,13 +280,20 @@ export default function FloorMap({ plan, infoOf, links = [], draggable = false, 
     const target = x < 0 || y < 0 || x > box.w || y > box.h ? null : pick([x, y]);
     return target?.table ? target : null;
   };
-  useEffect(() => { if (apiRef) apiRef.current = { pointOf: local, tableAt }; });
-  const holdTimer = useRef(null);
+  const rectOf = (number) => {
+    const { v: cur, units: all } = latest.current;
+    const unit = all.find((u) => u.tables.some((t) => t.number === number));
+    const box = unit && boxOf(unit.tables);
+    return box && { x: (box.x - cur.x) * cur.k, y: (box.y - cur.y) * cur.k, w: box.w * cur.k, h: box.h * cur.k };
+  };
+  useLayoutEffect(() => { if (apiRef) apiRef.current = { pointOf: local, tableAt, rectOf }; });
+  const holdTimers = useRef([]);
+  const stopHold = () => { holdTimers.current.forEach(clearTimeout); holdTimers.current = []; setRing(null); };
   const tapTimer = useRef(null);
   const lastTap = useRef(null); // { key, at } mentre si aspetta il secondo tocco
-  useEffect(() => () => { clearTimeout(holdTimer.current); clearTimeout(tapTimer.current); }, []);
+  useEffect(() => () => { holdTimers.current.forEach(clearTimeout); clearTimeout(tapTimer.current); }, []);
   const cancelDrag = () => {
-    clearTimeout(holdTimer.current);
+    stopHold();
     if (gesture.current?.lifted) onCarryEnd(null);
     gesture.current = null;
     setPreview(null);
@@ -307,12 +332,10 @@ export default function FloorMap({ plan, infoOf, links = [], draggable = false, 
       g.second = Boolean(last) && last.key === keyOf(g.target) && Math.hypot(at[0] - last.at[0], at[1] - last.at[1]) < 40;
       setPressed(g.target?.table || null);
       if (onHold && g.target?.table) {
-        holdTimer.current = setTimeout(() => {
-          if (gesture.current !== g || g.moved) return;
-          g.held = true;
-          buzz();
-          if (canLift?.(g.target)) { g.lifted = true; onLift(g.target, at); }
-        }, HOLD_MS);
+        const later = (ms, then) => holdTimers.current.push(setTimeout(() => { if (gesture.current === g && !g.moved) then(); }, ms));
+        later(RING_MS, () => setRing(at));
+        later(HOLD_MS, () => { g.held = true; if (canLift?.(g.target)) { g.lifted = true; onLift(g.target, at); } });
+        later(MENU_MS, () => { buzz(); cancelDrag(); latest.current.onHold?.({ table: g.target.table }); });
       }
     }
   };
@@ -331,7 +354,7 @@ export default function FloorMap({ plan, infoOf, links = [], draggable = false, 
     const dy = y - g.at[1];
     if (!g.moved && Math.hypot(dx, dy) < 9) return;
     g.moved = true;
-    clearTimeout(holdTimer.current);
+    stopHold();
     if (g.lifted) { g.over = tableAt([x, y]); onCarry([x, y], g.over); return; }
     if (grabs(g.target)) {
       g.result = onMove(g.target, dx / k, dy / k, Math.min(35, 15 / k));
@@ -350,8 +373,13 @@ export default function FloorMap({ plan, infoOf, links = [], draggable = false, 
     cancelDrag();
     if (!g || dropped || e.type === "pointercancel") return;
     if (g.result) onDrop(g.target, g.result);
-    else if (g.held && !g.moved) onHold(g.target);
-    else if (!g.moved) tapped(g);
+    else if (!g.moved && !g.held) tapped(g); // lasciato prima che il cerchio fosse pieno: niente
+  };
+  // Il tasto destro del mouse apre la stessa tendina; il tocco lungo del telefono non deve aprire quella del browser.
+  const onContextMenu = (e) => {
+    e.preventDefault();
+    const target = e.nativeEvent.pointerType === "mouse" ? tableAt(local(e)) : null;
+    if (target && onHold) { cancelDrag(); onHold({ table: target.table }); }
   };
   useEffect(() => {
     const el = boxRef.current;
@@ -370,7 +398,7 @@ export default function FloorMap({ plan, infoOf, links = [], draggable = false, 
   const button = { minWidth: TOUCH, height: TOUCH, borderRadius: 14, border: "none", background: "#fff", color: INK, boxShadow: "0 2px 8px rgba(0,0,0,.22)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", fontFamily: FONT, fontSize: 14, fontWeight: 700 };
 
   return (
-    <div ref={boxRef} data-testid="floor-map" aria-busy={loading} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}
+    <div ref={boxRef} data-testid="floor-map" aria-busy={loading} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd} onContextMenu={onContextMenu}
       style={{ position: "relative", flex: 1, minHeight: 0, minWidth: 0, overflow: "hidden", background: "#dcd8ce", touchAction: "none", userSelect: "none", WebkitUserSelect: "none" }}>
       <svg role="group" aria-label={label} width="100%" height="100%" style={{ display: "block", position: "absolute", inset: 0, fontFamily: FONT }}>
         <style>{"[data-testid=floor-map] g:focus:not(:focus-visible) { outline: none; }"}</style>
@@ -434,6 +462,7 @@ export default function FloorMap({ plan, infoOf, links = [], draggable = false, 
         })}
         </g>
       </svg>
+      {ring && <HoldRing at={ring} />}
       {zoomed && <button data-map-control type="button" className="mdp-btn" aria-label="Tutta la sala" title="Tutta la sala" onClick={() => setView({ x: 0, y: 0, k: null })} style={{ ...button, position: "absolute", top: 8, left: 8 + insetLeft }}><Maximize2 size={21} /></button>}
       {zoomButtons && (
         <div data-map-control style={{ position: "absolute", left: 10 + insetLeft, bottom: 10 + insetBottom, display: "flex", gap: 6 }}>

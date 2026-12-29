@@ -4,23 +4,24 @@
 // solo quando serve; alla cassa il pannello è la colonna di destra.
 //
 // I gesti, sempre attivi (niente «modalità sposta», niente conferme: si annulla):
-//   toccare un tavolo occupato   la comanda
+//   toccare un tavolo occupato   la comanda (prenotato: la sua tendina)
 //   toccare un tavolo libero     quante persone? un tocco, ed è aperto
 //   trascinare un tavolo         si sposta; attaccato a un altro diventano un
 //                                tavolo solo, con il numero più piccolo («Separa»
 //                                li divide)
 //   due tocchi su un tavolo      gira
 //   due tocchi sul pavimento     ingrandisce lì, o torna a tutta la sala
-//   tenere premuto               la scheda del tavolo; trascinando, i clienti
-//                                si alzano e si portano a un altro tavolo
+//   tenere premuto               un cerchio si riempie, poi la tendina con tutto
+//                                quello che si può fare al tavolo (core/tableMenu.js);
+//                                trascinando, i clienti si portano a un altro tavolo
 //   trascinare chi aspetta       dalla lista al suo tavolo
 //   trascinare una persona       dove siede davvero attorno al tavolo (da vicino:
 //                                «Sposta le persone» ingrandisce il tavolo)
 //
 // `mode`:
-//   view       solo la mappa (held: l'ultimo tavolo mosso, si può girare; fresh:
-//              la comanda appena aperta)
-//   card       un tavolo: chi c'è, o quante persone
+//   view       solo la mappa (fresh: la comanda appena aperta)
+//   table      la tendina di un tavolo
+//   card       un tavolo libero: quante persone?
 //   people     un tavolo ingrandito, per spostare le sue persone
 //   new        «Nuovo tavolo»: quante persone, poi si sceglie dove
 //   assign     cambiare tavolo a un gruppo (key), toccandolo
@@ -30,18 +31,21 @@
 //   prospetto  il foglio per la cucina
 // Qui solo presentazione: decisioni in core/seating.js, dati in useFloor.js.
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Plus, RotateCw, Scissors, Undo2, Users, Utensils } from "lucide-react";
+import { Undo2, Users, Utensils } from "lucide-react";
 import FloorMap from "./FloorMap";
 import ProspettoPanel from "./ProspettoPanel";
-import { ChoosePanel, DayBar, FurnitureEditPanel, FurniturePanel, GuestPad, ModeBar, Overview, PanelTitle, PeoplePanel, TablePanel, Tray, dayLabel, dayText, todoOf } from "./floor/FloorPanels";
+import { ChoosePanel, DayBar, FurnitureEditPanel, FurniturePanel, GuestPad, ModeBar, FreeTablePanel, Overview, PanelTitle, PeoplePanel, Tray, dayLabel, dayText, todoOf } from "./floor/FloorPanels";
+import TableMenu from "./floor/TableMenu";
 import { StaffNotesStrip } from "./StaffNotes";
 import { confirmAction } from "./confirmDialog";
 import { serviceLabel } from "./core/service";
+import { cancelQuestion } from "./core/tableMenu";
+import { pendingDishes } from "./orderDrafts";
 import {
-  broughtTogether, furnitureById, furnitureName, furnitureProblem, gatherTables, isOneBlock, movedFurniture, movePerson, moveTables, newFurniture, rotateFurniture,
+  broughtTogether, furnitureById, furnitureName, furnitureProblem, gatherTables, isOneBlock, movedFurniture, movePerson, moveTables, newFurniture, putBack, rotateFurniture,
   rotateTables, seatsAround, tableByNumber, withFurniture, withTables,
 } from "./core/floorPlan";
-import { arrivingParty, checkAssignment, dropEffect, freeGroups, maxAt, partyAt, partyName, partyProblems, seatsText, splitUnit, suggestGroup, tapWhileChoosing } from "./core/seating";
+import { arrivingParty, bookedText, bookingsAt, checkAssignment, dropEffect, freeGroups, maxAt, partyAt, partyName, partyProblems, seatsText, splitUnit, suggestGroup, tapWhileChoosing } from "./core/seating";
 import { FONT, SIDE_PANEL_WIDTH, Notice, useCompactLayout } from "./TillUi";
 import { isAdminRole } from "./staffData";
 import { useFloor } from "./useFloor";
@@ -54,18 +58,19 @@ const ZOOM_BUTTONS = 184; // px: alla cassa + e − stanno a sinistra
 /**
  * sala: useSalaData · plan: la sala standard · onNew(campi) apre il modulo
  * completo · onList: passa all'elenco · onBottomSpace(px|null): altezza di ciò
- * che sta sotto la mappa, per non coprirlo con il pulsante dell'assistente.
+ * che sta sotto la mappa, per non coprirlo con il pulsante dell'assistente ·
+ * onCover(sì/no): c'è una tendina aperta, quel pulsante si toglie.
  * arriving: { party, fields, reservation, start } chi si sta facendo sedere
  * (core/seating.js > arrivingParty) · onSeat(chi, tavoli) apre la comanda →
  * il suo id, o null · onCancelArriving · moving: id della comanda a cui
  * cambiare tavolo · onMoved: finito, o lasciato perdere.
  */
 export default function FloorScreen({
-  t, menu, session, sala, plan: standard, notes, onList, onNew, onOpenOrder, onOpenReservation, onAvvia, onBottomSpace, arriving = null, onSeat, onCancelArriving, moving = null, onMoved = () => {},
+  t, menu, session, sala, plan: room, notes, onList, onNew, onOpenOrder, onOpenReservation, onAvvia, onBottomSpace, onCover, arriving = null, onSeat, onCancelArriving, moving = null, onMoved = () => {},
 }) {
   const compact = useCompactLayout();
-  const floor = useFloor({ plan: standard, sala });
-  const { plan, parties, info } = floor;
+  const floor = useFloor({ plan: room, sala });
+  const { plan, standard, parties, info, today } = floor;
   const canFurnish = isAdminRole(session.role); // gli arredi sono della sala di ogni giorno
   const [mode, setMode] = useState(arriving ? { type: "place" } : moving ? { type: "assign", key: `order:${moving}` } : VIEW);
   const [guests, setGuests] = useState(null); // come `arriving`, ma scelti qui
@@ -133,7 +138,7 @@ export default function FloorScreen({
     if (close.length > 0) change({ tables: close });
     setGuests(null);
     if (single) { onOpenOrder(id); return; }
-    go(compact ? { ...VIEW, fresh: id } : { type: "card", table: tables[0] });
+    go({ ...VIEW, fresh: id });
     say("ok", `Tavolo ${Math.min(...tables)}: salvato. Quando vuoi, apri la comanda.`);
   };
   const seatKnown = async (them, tables) => {
@@ -218,12 +223,12 @@ export default function FloorScreen({
     const link = seats.find((s) => moved.every((n) => s.tables.includes(n)))?.tables || freeGroups(after, standard, parties).find((g) => g.includes(moved[0]) && g.length > moved.length);
     return { plan: after, ok, tables, link };
   };
-  const settle = (tables, held) => {
+  const settle = (tables) => {
     const after = withTables(plan, tables);
     const moved = tables.map((x) => x.number);
     const { seats, conflict } = dropEffect({ before: plan, after, standard, parties, moved });
     // Mentre si sceglie, un tavolo attaccato a quelli scelti è scelto anche lui.
-    if (!choosing) setMode({ ...VIEW, held });
+    if (!choosing) setMode(VIEW);
     else if (moved.every((n) => !partyAt(parties, n)) && picked.some((n) => moved.some((m) => broughtTogether(after, standard, m, n)))) setChosen([...new Set([...picked, ...moved])]);
     const loose = freeGroups(after, standard, parties).find((g) => g.includes(moved[0]) && g.length > moved.length);
     const text = seatsText(seats) || (loose ? `Uniti: ora è il tavolo ${loose[0]}.` : "");
@@ -241,18 +246,18 @@ export default function FloorScreen({
     if (target.person >= 0) { setNotice(null); if (result.tables.length > 0) change({ tables: result.tables }); return; }
     if (!result.ok) { problem("Qui non ci sta: il tavolo è rimasto dov'era."); return; }
     const still = result.tables.every((x) => { const was = tableByNumber(plan, x.number); return was.x === x.x && was.y === x.y; });
-    if (!still) settle(result.tables, target.table);
+    if (!still) settle(result.tables);
   };
   const rotate = (n) => {
     const { tables, ok } = rotateTables(plan, floor.unitOf(n));
-    if (ok) settle(tables, n);
+    if (ok) settle(tables);
     else problem("Girato non ci sta: prima fai spazio intorno.");
   };
   const separate = (n) => {
     const numbers = floor.unitOf(n);
     const split = splitUnit({ plan, standard, parties, numbers });
     if (!split) { problem("Non c'è spazio per separarli: prima sposta qualcosa."); return; }
-    go({ ...VIEW, held: numbers[0] });
+    go(VIEW);
     // Chi resta a un tavolo troppo piccolo si vede subito.
     const tight = split.seats.flatMap(({ party: p, tables }) => partyProblems(plan, [], { ...p, tables }));
     const text = [seatsText(split.seats) || `Separati: ${numbers.join(" e ")}.`, ...tight].join(" ");
@@ -261,6 +266,41 @@ export default function FloorScreen({
   };
   const handPlaced = peopleAt ? floor.unitOf(peopleAt).map((n) => tableByNumber(plan, n)).filter((x) => x.places.length > 0) : [];
   const usualPlaces = () => change({ tables: handPlaced.map((x) => ({ ...x, places: [] })) });
+  /* ---- cancellare un tavolo, o toglierlo dalla sala ---- */
+  const cancelTable = async (them) => {
+    const [number] = them.tables;
+    const question = cancelQuestion(them.doc, pendingDishes(them.doc));
+    go(VIEW);
+    if (question && !await confirmAction({ title: `Cancellare il tavolo ${number}?`, message: question, confirmLabel: "Cancella il tavolo", cancelLabel: "No, lascialo", danger: true })) return;
+    setBusy(true);
+    say("info", `Cancello il tavolo ${number}…`); // con poco segnale ci mette qualche secondo
+    const { error, booking } = await floor.cancelOrder(them);
+    setBusy(false);
+    if (error) { problem(error); return; }
+    const kitchen = (them.doc.items || []).length > 0 ? " Avvisa la cucina." : "";
+    say("ok", `Tavolo ${number} cancellato.${booking ? ` ${booking.name || "La prenotazione"} torna in attesa.` : ""}${kitchen}`);
+  };
+  const renumber = (n, to) => {
+    const { error, tables, seats, swap } = floor.renumber(n, to);
+    if (error) { problem(error); return; }
+    const text = `${swap ? `Scambiati: il ${n} ora è il ${to}, e il ${to} è il ${n}` : `Il ${n} ora è il ${to}`}, solo per ${today ? "oggi" : "quel giorno"}.`;
+    go(VIEW);
+    say("ok", text);
+    change({ tables, seats }, text);
+  };
+  const removeTables = (numbers) => {
+    go(VIEW);
+    const expected = bookingsAt(floor.reservations, numbers).map(bookedText); // chi arriva all'altro turno resterebbe senza
+    say(expected.length > 0 ? "error" : "ok", [`Tavolo ${numbers[0]} tolto dalla sala, solo per ${today ? "oggi" : "quel giorno"}.`, ...expected].join(" "));
+    change({ tables: numbers.map((n) => ({ ...tableByNumber(plan, n), removed: true })) });
+  };
+  const returnTable = (them) => {
+    const back = putBack(plan, them);
+    if (!back) { problem("Non c'è spazio per rimetterlo: prima sposta qualcosa."); return; }
+    go(VIEW);
+    say("ok", `Tavolo ${back.number} di nuovo in sala.`);
+    change({ tables: [back] });
+  };
   const undo = () => { setNotice(null); floor.undo().then(problem); };
   const reset = async () => {
     const apart = parties.filter((p) => p.tables.length > 1 && !isOneBlock(standard, p.tables));
@@ -304,10 +344,10 @@ export default function FloorScreen({
     if (target.furniture) { go({ type: "item", item: target.furniture }); return; }
     const here = partyAt(parties, target.table);
     if (here?.kind === "order") onOpenOrder(here.id);
-    else go({ type: "card", table: target.table });
+    else go({ type: here ? "table" : "card", table: target.table });
   };
   const quiet = choosing || peopleAt || mode.type === "furniture"; // mentre si sceglie vale solo toccare (e trascinare i tavoli)
-  const onHold = (target) => go({ type: "card", table: target.table });
+  const onHold = (target) => { if (!busy && floor.ready) go({ type: "table", table: target.table }); };
   const onDouble = (target) => {
     if (busy || !floor.ready) return;
     if (target.table) rotate(target.table);
@@ -315,23 +355,43 @@ export default function FloorScreen({
   };
 
   const table = mode.table && tableByNumber(plan, mode.table) ? mode.table : null;
-  const selected = choosing ? picked : table ? floor.blockOf(table) : mode.held ? floor.unitOf(mode.held) : [];
+  const selected = choosing ? picked : table ? floor.blockOf(table) : [];
   const infoOf = (n) => {
     const i = info.get(n) || { status: "free", label: `Tavolo ${n}` };
     return { ...i, selected: selected.includes(n), dim: choosing && !selected.includes(n) && Boolean(i.party) && i.party.key !== party?.key };
   };
 
+  // La tendina, finché il suo tavolo c'è.
+  const menuAt = mode.type === "table" ? table : null;
+  useEffect(() => { onCover?.(Boolean(menuAt)); }, [menuAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => onCover?.(false), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const act = (key) => {
+    const them = partyAt(parties, menuAt);
+    const run = {
+      open: () => onOpenOrder(them.id),
+      arrived: () => { go(VIEW); onAvvia(them.doc); },
+      guests: () => go({ type: "card", table: menuAt }),
+      move: () => go({ type: "assign", key: them.key }),
+      people: () => go({ type: "people", table: menuAt }),
+      booking: () => onOpenReservation(them.doc),
+      turn: () => { go(VIEW); rotate(menuAt); },
+      split: () => separate(menuAt),
+      unseat: () => seatKnown(them, []),
+      cancel: () => cancelTable(them),
+      remove: () => removeTables(floor.unitOf(menuAt)),
+    };
+    run[key]();
+  };
+
   const todo = todoOf(floor);
   const overview = () => (
-    <Overview t={t} compact={compact} floor={floor} todo={todo} go={go} printedBy={session.name} carryProps={compact ? null : carryProps} onAddFurniture={canFurnish ? addFurniture : null} onReset={reset} />
+    <Overview t={t} compact={compact} floor={floor} todo={todo} go={go} printedBy={session.name} carryProps={compact ? null : carryProps} onAddFurniture={canFurnish ? addFurniture : null} onReturn={returnTable} onReset={reset} />
   );
   const panels = {
     view: compact ? null : overview,
     menu: overview,
-    card: table && (() => (
-      <TablePanel t={t} floor={floor} number={table} busy={busy} go={go} onGuests={onGuests(table)} onDetails={(children) => onNew({ tableNumber: table, children, joined: floor.loose })}
-        onSeatHere={(them) => seatAt(them, table)}
-        onUnseat={(them) => seatKnown(them, [])} onRotate={() => rotate(table)} onSeparate={floor.unitOf(table).length > 1 ? () => separate(table) : null} onPeople={() => go({ type: "people", table })} onOpenOrder={onOpenOrder} onAvvia={onAvvia} onOpenReservation={onOpenReservation} />
+    card: table && !partyAt(parties, table) && (() => (
+      <FreeTablePanel t={t} floor={floor} number={table} busy={busy} onClose={() => go(VIEW)} onGuests={onGuests(table)} onDetails={(children) => onNew({ tableNumber: table, children, joined: floor.loose })} onSeatHere={(them) => seatAt(them, table)} />
     )),
     people: peopleAt && (() => <PeoplePanel t={t} party={partyAt(parties, peopleAt)} number={peopleAt} onUsual={handPlaced.length > 0 ? usualPlaces : null} onUndo={floor.canUndo ? undo : null} onDone={() => go(VIEW)} />),
     new: () => <><PanelTitle t={t} title="Quanti sono?" onClose={() => go(VIEW)} /><GuestPad t={t} fits={Math.max(0, ...plan.tables.map((x) => x.max))} busy={busy} onPick={onGuests(null)} onDetails={(children) => onNew({ children, joined: floor.loose })} /></>,
@@ -351,7 +411,6 @@ export default function FloorScreen({
 
   const round = { height: 52, minWidth: 52, borderRadius: 16, border: "none", background: "#fff", color: "#1b1b1a", boxShadow: "0 2px 8px rgba(0,0,0,.25)", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, cursor: "pointer", fontFamily: FONT, fontSize: 16, fontWeight: 700, pointerEvents: "auto" };
   const main = { ...round, padding: "0 16px 0 12px", background: t.primary, color: t.bg, whiteSpace: "nowrap" };
-  const held = mode.type === "view" && mode.held && floor.unitOf(mode.held);
   const map = (
     <div style={{ flex: 1, minHeight: 0, minWidth: 0, position: "relative", display: "flex" }}>
       <FloorMap plan={draft ? withFurniture(plan, draft.id, draft) : plan} infoOf={infoOf} links={choosing && picked.length > floor.unitOf(picked[0]).length ? [...floor.apart, picked] : floor.apart}
@@ -361,20 +420,17 @@ export default function FloorScreen({
         canLift={(target) => !quiet && !busy && floor.ready && Boolean(partyAt(parties, target.table))} onLift={onLift} onCarry={onCarry} onCarryEnd={onCarryEnd} highlight={carry?.over} apiRef={mapApi} focus={choosing || table ? selected : []}
         insetLeft={compact ? 0 : 66} label={`Piantina, ${serviceLabel(floor.service).toLowerCase()} di ${dayText(floor.day, floor.today).toLowerCase()}`} />
       {carry && (
-        <div data-testid="carry" aria-hidden="true" style={{ position: "absolute", left: `clamp(90px, ${carry.at[0]}px, calc(100% - 90px))`, top: carry.at[1], transform: "translate(-50%, -125%)", zIndex: 40, pointerEvents: "none", display: "inline-flex", alignItems: "center", gap: 6, padding: "10px 14px", borderRadius: 999, background: "#1b1b1a", color: "#fff", boxShadow: "0 8px 22px rgba(0,0,0,.4)", fontSize: 17, fontWeight: 800, whiteSpace: "nowrap" }}>
+        <div data-testid="carry" aria-hidden="true" style={{ position: "absolute", left: `clamp(90px, ${carry.at[0]}px, calc(100% - 90px))`, top: carry.at[1], transform: "translate(-50%, calc(-100% - 54px))", zIndex: 40, pointerEvents: "none", display: "inline-flex", alignItems: "center", gap: 6, padding: "10px 14px", borderRadius: 999, background: "#1b1b1a", color: "#fff", boxShadow: "0 8px 22px rgba(0,0,0,.4)", fontSize: 17, fontWeight: 800, whiteSpace: "nowrap" }}>
           <Users size={20} />{carry.party.people} · {partyName(carry.party)}
         </div>
       )}
+      {menuAt && <TableMenu t={t} floor={floor} number={menuAt} rectOf={() => mapApi.current?.rectOf(menuAt)} onAction={act} onNumber={(to) => renumber(floor.unitOf(menuAt)[0], to)} onClose={() => go(VIEW)} />}
       {/* Sopra la mappa: cosa è appena successo, e i soli pulsanti che servono. A destra resta il posto dell'assistente. */}
       <div style={{ position: "absolute", left: compact ? 10 : ZOOM_BUTTONS, right: compact ? 84 : 10, bottom: 12, display: "grid", gap: 8, pointerEvents: "none" }}>
         {compact && !panel && message && <div style={{ justifySelf: "start", padding: "10px 14px", borderRadius: 14, background: "#fff", boxShadow: "0 2px 10px rgba(0,0,0,.25)" }}><Notice notice={message} /></div>}
         <div style={{ display: "flex", gap: 8 }}>
-          {compact && mode.fresh && <button type="button" className="mdp-btn" onClick={() => onOpenOrder(mode.fresh)} style={main}><Utensils size={22} />Apri la comanda</button>}
-          {compact && !panel && !mode.fresh && floor.live && <button type="button" className="mdp-btn" aria-label="Nuovo tavolo" onClick={() => go({ type: "new" })} style={main}><Plus size={24} strokeWidth={2.5} />{floor.canUndo ? "Nuovo" : "Nuovo tavolo"}</button>}
-          {floor.canUndo && (compact ? !panel || choosing : mode.type !== "item" && !peopleAt && !draft) && <button type="button" className="mdp-btn" aria-label="Annulla l'ultimo spostamento" title="Annulla" onClick={undo} style={round}><Undo2 size={24} /></button>}
-          {held && <button type="button" className="mdp-btn" aria-label={`Gira il tavolo ${held[0]}`} title="Gira" onClick={() => rotate(held[0])} style={round}><RotateCw size={24} /></button>}
-          {held && partyAt(parties, held[0]) && <button type="button" className="mdp-btn" aria-label={`Sposta le persone del tavolo ${held[0]}`} title="Persone" onClick={() => go({ type: "people", table: held[0] })} style={round}><Users size={24} /></button>}
-          {held?.length > 1 && <button type="button" className="mdp-btn" aria-label={`Separa il tavolo ${held[0]}`} title="Separa" onClick={() => separate(held[0])} style={round}><Scissors size={24} /></button>}
+          {mode.fresh && <button type="button" className="mdp-btn" onClick={() => onOpenOrder(mode.fresh)} style={main}><Utensils size={22} />Apri la comanda</button>}
+          {floor.canUndo && (compact ? !panel || choosing : mode.type !== "item" && !peopleAt && !draft) && <button type="button" className="mdp-btn" aria-label="Annulla l'ultima cosa fatta" title="Annulla" onClick={undo} style={round}><Undo2 size={24} /></button>}
         </div>
       </div>
     </div>

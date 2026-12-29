@@ -36,9 +36,11 @@ const TILL = ["till-client", "till-sala", "desktop-client"];
 export const SPECS_BY_FILE = {
   // Piantina, tavoli uniti, prospetto.
   "src/FloorMap.jsx": FLOOR, "src/FloorScreen.jsx": FLOOR, "src/ProspettoPanel.jsx": FLOOR, "src/RoomEditor.jsx": FLOOR, "src/FurnitureForm.jsx": FLOOR,
+  "src/core/tableMenu.js": FLOOR, "src/cancelOrderData.js": FLOOR,
   "src/useFloor.js": FLOOR, "src/floorPlanData.js": [...FLOOR, "firestore-rules"], "src/seatingData.js": [...FLOOR, "reservations"],
   "src/core/floorPlan.js": FLOOR, "src/core/seating.js": [...FLOOR, ...SALA], "src/core/prospetto.js": FLOOR, "src/core/roomPrint.js": [...FLOOR, "escpos"], "src/core/bitmap.js": [...FLOOR, "escpos"],
   "src/core/tables.js": [...FLOOR, ...SALA, "bot-contract"], "src/core/service.js": [...FLOOR, ...SALA],
+  "src/lazyScreen.js": ["app-crash"], "src/AppErrorBoundary.jsx": ["app-crash"],
   "src/ClientView.jsx": ["client-view"],
   "src/menuViews.js": ["client-view", "stats-dashboard"],
   "src/PrintMenu.jsx": ["print-menu", "menu-settings"],

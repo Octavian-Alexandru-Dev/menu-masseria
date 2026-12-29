@@ -24,7 +24,7 @@ export function subscribeFloorDay(day, onChange, onError) {
 
 /** entries: { [numero]: tavolo | null } — null lo riporta al posto standard. Un tavolo alla volta: due persone che ne spostano due diversi non si annullano. */
 export function saveDayTables(day, entries) {
-  const tables = Object.fromEntries(Object.entries(entries).map(([n, t]) => [n, t ? dayEntry(t) : deleteField()]));
+  const tables = Object.fromEntries(Object.entries(entries).map(([n, t]) => [n, t ? dayEntry({ ...t, number: Number(n) }) : deleteField()]));
   return setDoc(dayRef(day), { tables, updatedAt: serverTimestamp(), updatedBy: { uid: auth.currentUser?.uid || null } }, { merge: true });
 }
 export const resetFloorDay = (day) => deleteDoc(dayRef(day));

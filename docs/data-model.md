@@ -248,9 +248,10 @@ there.
   none), `places` = `[{x,y}]`, people put by hand around the table, from its
   top-left corner (`[]` = the usual seats; only set in `floorDays`). Furniture: `{ id, kind, name, x, y, w, h }`, `kind` in
   `FURNITURE_KINDS`. Missing document = no floor plan, only the table list.
-- `floorDays/{day}` (all staff): `{ tables: { [number]: { x, y, w, h, sides, places } },
+- `floorDays/{day}` (all staff): `{ tables: { [number]: { x, y, w, h, sides, places, removed, from } },
   updatedAt, updatedBy }`, only the tables
-  moved that day, merged one by one. No document = standard room.
+  moved that day, merged one by one. `removed`: not in the room that day. `from`: which standard
+  table carries this number that day (itself, unless renumbered; `null` = nobody, its table got another number). No document = standard room.
 
 ## `orders/{orderId}`
 

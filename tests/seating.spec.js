@@ -3,18 +3,19 @@ import { ROOM } from "./helpers/roomPlan.js";
 import { chosenTables, tablesOf, tableFields, tablesLabel, openOrderAt } from "../src/core/tables.js";
 import { serviceNow, serviceOfTime, shiftDay } from "../src/core/service.js";
 import {
-  normalizePlan, serializePlan, planForDay, dayEntry, moveTables, attachedTo, rotateTables, withTables, touching, isOneBlock, tableByNumber,
+  normalizePlan, serializePlan, planForDay, putBack, removedTables, standardForDay, dayEntry, moveTables, attachedTo, rotateTables, withTables, touching, isOneBlock, tableByNumber,
   movePerson, sameEntry, seatsAround, planProblems, gatherTables, freeSpot, insideRoom,
   furnitureById, furnitureProblem, newFurniture, rotateFurniture, withFurniture, withFurnitureKind,
 } from "../src/core/floorPlan.js";
 import {
   partiesOf, partyAt, unassigned, offPlan, splitPeople, partyProblems, suggestGroup, newTableStep, arrivingParty, suggestTables, checkAssignment, dropEffect, freeGroups, floorInfo, seatsText, splitUnit, unitOf, tapWhileChoosing,
-  bookedAt, needsTableChoice, occupiedText,
+  bookedAt, bookingsAt, partiesOfDay, renumberTable, usualNumbers, needsTableChoice, occupiedText,
 } from "../src/core/seating.js";
 import { preparations, preparationFor, preparationText, prospettoRows, prospettoTotals, buildProspettoPayload } from "../src/core/prospetto.js";
 import { buildKitchenTicket, buildProspettoTicket, buildRoomTicket } from "../src/escpos.js";
 import { buildKitchenTicketPayload } from "../src/core/kitchenTicket.js";
 import { buildRoomPayload, drawRoom } from "../src/core/roomPrint.js";
+import { cancelQuestion, tableActions } from "../src/core/tableMenu.js";
 import { firstFreeTable } from "../src/core/openOrder.js";
 
 // Dinamiche della sala (src/core/): solo logica, senza browser. La schermata è
@@ -342,7 +343,7 @@ test("sala non configurata o rovinata: nessuna piantina, mai un errore; muri a L
 
 test("la comanda per la cucina di tavoli uniti ha un numero solo; aprire e avviare tengono conto di ogni tavolo", () => {
   const joined = order("Rossi", 9, [10, 11]);
-  const payload = buildKitchenTicketPayload(joined, [{ name: "Pasta", quantity: 1, notes: "", menuItemId: null, categoryId: null, categoryName: "Primi" }], { categories: [] });
+  const payload = buildKitchenTicketPayload(joined, [{ name: "Pasta", quantity: 1, notes: "", menuItemId: null, categoryId: null, categoryName: "Primi" }], { categories: [] }, { now: new Date(2026, 0, 5, 13, 30) }); // un'ora senza «11», che qui sotto non deve comparire
   expect(payload.tableLabel).toBe("Rossi (Tavolo 10)");
   const printed = String.fromCharCode(...buildKitchenTicket(payload));
   expect(printed).toContain("TAVOLO 10");
@@ -361,6 +362,64 @@ test("la comanda per la cucina di tavoli uniti ha un numero solo; aprire e avvia
   const noon = new Date(2026, 11, 28, 13);
   expect(bookedAt([r], [11], null, noon)).toBe(r);
   expect(bookedAt([{ ...r, time: "20:30" }], [11], null, noon)).toBeNull();
+});
+
+test("la tendina di un tavolo: le voci cambiano con chi c'è, e cancellare chiede solo se si perde qualcosa", () => {
+  const keys = (s) => tableActions(s).map((a) => a.key).join(" ");
+  const now = { live: true, today: true, joined: false };
+  expect(keys({ ...now, party: "order" })).toBe("open move people turn number cancel");
+  expect(keys({ ...now, party: "reservation", joined: true })).toBe("arrived move people booking turn number split unseat");
+  expect(keys({ party: "reservation", live: false, today: false, joined: false })).toBe("move people booking turn number unseat"); // un altro giorno non arriva nessuno
+  expect(keys({ ...now, party: null })).toBe("guests turn number remove");
+  expect(cancelQuestion(order("Rossi", 2, [201]))).toBeNull();
+  expect(cancelQuestion(order("Rossi", 2, [201]), 1)).toBe("C'è 1 piatto scelto e non ancora inviato.");
+  expect(cancelQuestion(order("Rossi", 2, [201], { items: [{ quantity: 1 }] }), 3)).toContain("Ha già 1 piatto in comanda");
+});
+
+test("un tavolo tolto per oggi: non c'è nella pianta, si ritrova tra i tolti e torna dov'era, o dove c'è posto", () => {
+  const day = { tables: { 206: { ...dayEntry(tableByNumber(plan, 206)), removed: true } } };
+  const without = planForDay(plan, day);
+  expect(tableByNumber(without, 206)).toBeFalsy();
+  expect(without.tables).toHaveLength(plan.tables.length - 1);
+  const [gone] = removedTables(plan, day);
+  expect(putBack(without, gone)).toMatchObject({ number: 206, x: 500, y: 200 });
+  const occupied = { ...without, tables: without.tables.map((t) => (t.number === 204 ? { ...t, x: 480, y: 200 } : t)) };
+  const back = putBack(occupied, gone);
+  expect([back.x, back.y]).not.toEqual([500, 200]);
+  expect(sameEntry(day.tables[206], dayEntry(gone))).toBe(false); // «Annulla» distingue tolto e rimesso
+  expect(bookingsAt([reservation("Sera", 2, [206], { time: "20:30" }), reservation("Altro", 2, [201])], [206]).map((r) => r.name)).toEqual(["Sera"]);
+});
+
+test("cambiare numero: il tavolo resta dov'è con i suoi posti, chi ci siede lo segue a ogni turno, e un numero che c'è già si scambia", () => {
+  const save = (day, tables) => ({ tables: { ...day?.tables, ...Object.fromEntries(tables.map((t) => [t.number, dayEntry(t)])) } });
+  const everyone = partiesOfDay({ orders: [order("Rossi", 5, [202])], reservations: [reservation("Sera", 2, [202], { time: "20:30" }), reservation("Conti", 2, [206])] });
+  const free = renumberTable({ plan, parties: everyone, n: 202, to: 30 });
+  expect(free.swap).toBe(false);
+  expect(free.seats.map((s) => [s.party.name, s.tables])).toEqual([["Rossi", [30]], ["Sera", [30]]]);
+  const day = save(null, free.tables);
+  const now = planForDay(plan, day);
+  expect(now.tables.map((t) => t.number).sort((a, b) => a - b)).toEqual([30, 201, 203, 204, 205, 206]);
+  expect(tableByNumber(now, 30)).toMatchObject({ x: 800, y: 400, seats: 6, max: 7 });
+  expect(removedTables(plan, day)).toEqual([]);
+  expect(freeGroups(now, standardForDay(plan, day), [])).toEqual([]); // la fila non diventa un tavolo unito
+  // Cambia ancora, poi torna il 202: come se niente fosse.
+  const again = save(day, renumberTable({ plan: now, parties: [], n: 30, to: 31 }).tables);
+  const home = save(again, renumberTable({ plan: planForDay(plan, again), parties: [], n: 31, to: 202 }).tables);
+  expect(planForDay(plan, home).tables.map((t) => ({ ...t }))).toEqual(plan.tables);
+  // Scambio: i posti restano del tavolo, non del numero.
+  const swap = renumberTable({ plan, parties: everyone, n: 202, to: 206 });
+  expect(swap.seats.map((s) => [s.party.name, s.tables])).toEqual([["Rossi", [206]], ["Sera", [206]], ["Conti", [202]]]);
+  const swapped = save(null, swap.tables);
+  expect(tableByNumber(planForDay(plan, swapped), 206)).toMatchObject({ x: 800, y: 400, seats: 6 });
+  expect(tableByNumber(planForDay(plan, swapped), 202)).toMatchObject({ x: 500, y: 200, seats: 2 });
+  const later = partiesOfDay({ orders: [order("Rossi", 5, [206])] });
+  expect(usualNumbers(standardForDay(plan, swapped), later).map((s) => s.tables)).toEqual([[202]]);
+  // Quello che non si può.
+  const no = (args) => renumberTable({ plan, parties: everyone, n: 202, ...args }).error;
+  expect(no({ to: 0 })).toBe("Scrivi il numero nuovo.");
+  expect(no({ to: 202 })).toBe("È già il 202.");
+  expect(no({ to: 300, unit: [202, 203] })).toContain("È unito al 203");
+  expect(no({ to: 40, parties: [...everyone, ...partiesOfDay({ orders: [order("Verdi", 2, [40])] })] })).toContain("Il 40 è già di Verdi");
 });
 
 test("prospetto: file dal fondo, i tavoli uniti contano come uno solo, chi non ha tavolo, quantità scelte dal ristoratore", () => {

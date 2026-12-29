@@ -211,7 +211,7 @@ test("piantina: la sala standard la cambia solo un amministratore; gli spostamen
   await setDoc(day, move, { merge: true });
   expect((await getDoc(day)).data().tables["5"]).toEqual({ x: 10, y: 20 });
   await denied(setDoc(day, { ...move, updatedBy: { uid: "un-altro" } }));
-  await denied(setDoc(day, { ...move, updatedAt: Timestamp.now() }));
+  await denied(setDoc(day, { ...move, updatedAt: Timestamp.fromMillis(Date.now() - 60_000) })); // «adesso» può coincidere al millesimo con l'ora del server
   await denied(setDoc(day, { ...move, note: "x" }));
   await denied(setDoc(doc(db, "floorDays", "domani"), move));
   await denied(getDoc(doc(strangerDb, "floorDays", "1999-01-01")));

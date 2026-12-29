@@ -18,7 +18,8 @@
 //
 // The section is kept in the URL (?sezione=…, useUrlState) so the browser's
 // Back button and a reload stay where they were.
-import React, { useState, useEffect, Suspense, lazy } from "react";
+import React, { useState, useEffect, Suspense } from "react";
+import { lazyScreen } from "./lazyScreen";
 import { LayoutGrid, CalendarDays, History, BookOpen, BarChart3, LogOut, ZoomIn, ClipboardCheck, Sparkles } from "lucide-react";
 import { THEMES, GlobalStyle, currentShiftLabel, useUrlState, scrollBehavior, BackButton } from "./shared";
 import { staffLogout, logoutHiddenAtTill } from "./staffSession";
@@ -30,11 +31,11 @@ import { haccpLink } from "./haccpLink";
 import { assistantLink } from "./assistantLink";
 import { useAssistantWidget, openAssistant } from "./assistantWidget";
 
-const WaiterPanel = lazy(() => import("./Waiter").then((m) => ({ default: m.WaiterPanel })));
-const TillReservations = lazy(() => import("./TillReservations"));
-const TillHistory = lazy(() => import("./TillHistory"));
-const TillMenu = lazy(() => import("./TillMenu"));
-const TillStats = lazy(() => import("./TillStats"));
+const WaiterPanel = lazyScreen(() => import("./Waiter").then((m) => ({ default: m.WaiterPanel })));
+const TillReservations = lazyScreen(() => import("./TillReservations"));
+const TillHistory = lazyScreen(() => import("./TillHistory"));
+const TillMenu = lazyScreen(() => import("./TillMenu"));
+const TillStats = lazyScreen(() => import("./TillStats"));
 
 export const TOP_BAR_HEIGHT = 60;
 export const BOTTOM_NAV_HEIGHT = 68;
@@ -222,6 +223,7 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
   const [zoomOpen, setZoomOpen] = useState(false);
   // Height taken at the bottom of Tavoli: "Nuovo tavolo", or the floor plan's panel.
   const [bottomSpace, setBottomSpace] = useState(FAB_SPACE);
+  const [covered, setCovered] = useState(false); // una tendina aperta sulla piantina: il pulsante ne coprirebbe le voci
   const compact = useCompactLayout();
   useStaffAppMeta(t);
 
@@ -241,7 +243,7 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
   // Pulsante fisso dell'assistente (assistantWidget.js): sopra la barra in
   // basso e, in Tavoli, sopra "Nuovo tavolo"; nascosto dentro un tavolo, dove
   // la barra d'azione in basso occupa tutta la larghezza.
-  useAssistantWidget({ user: session.user, t, bottom: BOTTOM_NAV_HEIGHT + 16 + (current.key === "waiter" ? bottomSpace : 0), hidden: immersive });
+  useAssistantWidget({ user: session.user, t, bottom: BOTTOM_NAV_HEIGHT + 16 + (current.key === "waiter" ? bottomSpace : 0), hidden: immersive || covered });
 
   const choose = (key) => {
     if (key === current.key) { window.scrollTo({ top: 0, behavior: scrollBehavior() }); return; }
@@ -274,7 +276,7 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
   } else if (current.key === "stats") {
     content = <TillStats t={t} />;
   } else {
-    content = <WaiterPanel menu={menu} session={session} setImmersive={setImmersive} setBottomSpace={(px) => setBottomSpace(px ?? FAB_SPACE)} request={tableRequest} onRequestHandled={() => setTableRequest(null)} onOpenReservation={openReservation} />;
+    content = <WaiterPanel menu={menu} session={session} setImmersive={setImmersive} setBottomSpace={(px) => setBottomSpace(px ?? FAB_SPACE)} setCovered={setCovered} request={tableRequest} onRequestHandled={() => setTableRequest(null)} onOpenReservation={openReservation} />;
   }
   // Wider screens (a tablet, a computer) get the till's layout of these
   // sections (list + side panel), which needs a fixed height between the

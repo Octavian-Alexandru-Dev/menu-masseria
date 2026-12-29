@@ -10,7 +10,7 @@ import { dayKey } from "../src/haccpPrintTimes.js";
 import { swipeLeft } from "./helpers/swipe";
 import { setTillLockRemotely, resetTillLockRemotely } from "./helpers/staffRoles";
 import { findReservationByName, seedReservation } from "./helpers/reservations";
-import { deleteOrder, openOrders, deleteOrdersByName, installRoom, ordersByName, removeRoom, savedDay, savedRoom, setMenuFields, today } from "./helpers/roomPlan";
+import { deleteOrder, openOrders, deleteOrdersByName, installRoom, ordersByName, removeRoom, savedDay, savedRoom, seedOrder, setMenuFields, today } from "./helpers/roomPlan";
 import { deleteStaffNotesByPrefix } from "./helpers/staffNotes";
 import { findNewsByTitle, deleteNewsByTitlePrefix } from "./helpers/siteNews";
 import { getMenu, findMenuItemByName, addMenuItemRemotely, updateMenuItemRemotely, removeMenuItemsByNamePrefix, addMenuCategoriesRemotely, removeMenuCategoriesByNamePrefix, findStaffByEmail, removeStaffByEmailRemotely, usernameEmail } from "./helpers/menuDoc";
@@ -1233,7 +1233,7 @@ test("piantina alla cassa: gli arredi si toccano, si aggiungono e si tolgono (ad
   } finally { await removeRoom(); }
 });
 
-test("piantina alla cassa: una persona si trascina a capotavola, dalla scheda e anche direttamente sulla mappa", async ({ page }) => {
+test("piantina alla cassa: una persona si trascina a capotavola, dalla tendina e anche direttamente sulla mappa", async ({ page }) => {
   const name = `Sala posti ${Date.now()}`;
   const places = async () => (await savedDay())?.tables?.["204"]?.places || [];
   try {
@@ -1243,7 +1243,7 @@ test("piantina alla cassa: una persona si trascina a capotavola, dalla scheda e 
     const side = page.getByRole("region", { name: "Dettagli della sala" });
     const table = page.getByRole("button", { name: /^Tavolo 204,/ });
     await table.click();
-    await side.getByRole("button", { name: "Sposta le persone" }).click();
+    await page.getByRole("dialog", { name: "Tavolo 204" }).getByRole("button", { name: "Sposta le persone" }).click();
     const people = page.getByRole("img", { name: "Persona" });
     await expect(people).toHaveCount(4);
     const [from, box] = [await people.first().boundingBox(), await table.boundingBox()];
@@ -1254,7 +1254,8 @@ test("piantina alla cassa: una persona si trascina a capotavola, dalla scheda e 
     await expect.poll(places).toContainEqual({ x: 224, y: 50 });
     await side.getByRole("button", { name: "Fine" }).click();
     await expect(people).toHaveCount(0);
-    // Senza passare dalla scheda: dal capotavola di destra a quello di sinistra. 24 cm dal bordo, con la scala del disegno.
+    await table.hover(); // la mappa torna intera: aspetta che sia ferma
+    // Senza passare dalla tendina: dal capotavola di destra a quello di sinistra. 24 cm dal bordo, con la scala del disegno.
     const small = await table.boundingBox();
     const scale = small.width / 204; // 200 cm più il bordo
     const middle = small.y + small.height / 2;
@@ -1289,9 +1290,9 @@ test("piantina alla cassa: nuovo tavolo per 9, il tastierino guida a sceglierne 
     await expect(page.getByRole("status", { name: "Tavoli scelti" })).toContainText("Tavoli 201 + 202");
     await page.screenshot({ path: test.info().outputPath("scelta-cassa.png") });
     await side.getByRole("button", { name: "Conferma", exact: true }).click();
-    await expect(side.getByRole("heading")).toHaveText(`Tavolo 201 · ${name}`);
+    await expect(page.getByText("Tavolo 201: salvato.")).toBeVisible();
     expect((await ordersByName(name)).map((o) => o.tables)).toEqual([[201, 202]]);
-    await expect(side.getByRole("button", { name: "Apri la comanda" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Apri la comanda" })).toBeVisible();
   } finally {
     await deleteOrdersByName(name);
     await removeRoom();
@@ -1313,11 +1314,12 @@ test("piantina alla cassa: si trascina e si unisce senza chiedere, si annulla; t
     await page.mouse.up();
     await expect(table(204)).toHaveAccessibleName(/unito: 204 \+ 206/);
     await expect(table(206)).toHaveCount(0); // è un tavolo solo
-    await page.getByRole("button", { name: "Separa il tavolo 204" }).click();
+    await table(204).click({ button: "right" }); // con il mouse, anche il tasto destro
+    await page.getByRole("dialog", { name: "Tavolo 204" }).getByRole("button", { name: "Separa" }).click();
     await expect(table(206)).toHaveAccessibleName(/libero, 2 posti$/);
-    await page.getByRole("button", { name: "Annulla l'ultimo spostamento" }).click();
+    await page.getByRole("button", { name: "Annulla l'ultima cosa fatta" }).click();
     await expect(table(206)).toHaveCount(0);
-    await page.getByRole("button", { name: "Annulla l'ultimo spostamento" }).click();
+    await page.getByRole("button", { name: "Annulla l'ultima cosa fatta" }).click();
     await expect(table(206)).not.toHaveAccessibleName(/unito/);
     await table(204).click();
     await side.getByRole("button", { name: "4 adulti", exact: true }).click();
@@ -1359,12 +1361,54 @@ test("piantina alla cassa: il doppio clic gira il tavolo; chi aspetta si trascin
 
     await page.mouse.move(...await center(table(204)));
     await page.mouse.down();
-    await expect(page.getByTestId("carry")).toBeVisible();
+    await page.getByTestId("carry").waitFor();
     await page.mouse.move(...await center(table(205)), { steps: 6 });
     await page.mouse.up();
     await expect.poll(tables).toEqual([205]);
   } finally {
     await deleteTestReservationByName(name);
+    await removeRoom();
+  }
+});
+
+test("piantina alla cassa: tenendo premuto si apre la tendina; il tavolo si cancella, si annulla, e uno libero si toglie dalla sala", async ({ page }) => {
+  const name = `Sala tendina ${Date.now()}`;
+  try {
+    await installRoom();
+    await seedOrder(name, { tables: [204], adults: 3 });
+    await openTill(page);
+    await floorReady(page);
+    const table = (n) => page.getByRole("button", { name: new RegExp(`^Tavolo ${n},`) });
+    const menu = page.getByRole("dialog", { name: /^Tavolo \d+$/ });
+    const hold = async (n) => { await table(n).hover(); await page.mouse.down(); await expect(menu).toBeVisible(); await page.mouse.up(); };
+    await hold(204);
+    await expect(menu.getByRole("heading")).toHaveText(`Tavolo 204 · ${name}`);
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await hold(204);
+    await menu.getByRole("button", { name: "Cancella il tavolo" }).click();
+    await expect(table(204)).toHaveAccessibleName(/libero/);
+    expect(await ordersByName(name)).toHaveLength(0);
+    await page.getByRole("button", { name: "Annulla l'ultima cosa fatta" }).click();
+    await expect(table(204)).toHaveAccessibleName(new RegExp(name));
+    expect((await ordersByName(name))[0]).toMatchObject({ status: "open", tables: [204], covers: { adults: 3, children: 0 } });
+    // «Cambia numero»: con un numero che c'è già, i due se lo scambiano; chi è seduto segue il suo tavolo.
+    await hold(204);
+    await menu.getByRole("button", { name: "Cambia numero" }).click();
+    for (const k of ["2", "0", "5"]) await menu.getByRole("button", { name: `Cifra ${k}` }).click();
+    await expect(menu).toContainText("Il 205 c'è già: si scambiano il numero.");
+    await expect(menu.getByRole("button", { name: "Scambia" })).toBeInViewport({ ratio: 1 });
+    await menu.getByRole("button", { name: "Scambia" }).click();
+    await expect.poll(async () => (await ordersByName(name))[0].tables).toEqual([205]);
+    await expect(table(205)).toHaveAccessibleName(new RegExp(name));
+    await expect(table(204)).toHaveAccessibleName(/libero/);
+    await hold(206);
+    await menu.getByRole("button", { name: "Togli dalla sala" }).click();
+    await expect(table(206)).toHaveCount(0);
+    await page.getByRole("region", { name: "Dettagli della sala" }).getByRole("button", { name: /^Tavolo 206/ }).click();
+    await expect(table(206)).toBeVisible();
+  } finally {
+    await deleteOrdersByName(name);
     await removeRoom();
   }
 });
