@@ -21,6 +21,9 @@ const RING_MS = 250; // da qui si vede il cerchio
 const HOLD_MS = 550; // da qui, muovendo il dito, si portano via i clienti; e non è più un tocco
 const MENU_MS = 1250; // il cerchio è pieno
 const RING = 46; // px di raggio: si vede attorno al dito
+// px di cui il puntatore può muoversi restando fermo: il mouse, un dito, un dito
+// che tiene premuto (trema, e la pelle si schiaccia).
+const STILL = { mouse: 9, finger: 12, holding: 20 };
 const DOUBLE_MS = 260; // quanto si aspetta un secondo tocco prima di dire che era uno solo
 const buzz = () => { try { globalThis.navigator.vibrate?.(12); } catch { /* i telefoni che non vibrano */ } };
 const NEAR = 0.6; // px per cm: da qui in su una persona si prende con il dito
@@ -317,6 +320,7 @@ export default function FloorMap({ plan, infoOf, links = [], draggable = false, 
   const onPointerDown = (e) => {
     if (e.button > 0 || e.target.closest("[data-map-control]")) return;
     boxRef.current.setPointerCapture?.(e.pointerId);
+    if (e.isPrimary) pointers.current.clear(); // primo dito: uno rimasto da prima è un rilascio mai arrivato
     pointers.current.set(e.pointerId, local(e));
     clearTimeout(tapTimer.current);
     const last = lastTap.current;
@@ -333,7 +337,7 @@ export default function FloorMap({ plan, infoOf, links = [], draggable = false, 
       setPressed(g.target?.table || null);
       if (onHold && g.target?.table) {
         const later = (ms, then) => holdTimers.current.push(setTimeout(() => { if (gesture.current === g && !g.moved) then(); }, ms));
-        later(RING_MS, () => setRing(at));
+        later(RING_MS, () => { g.holding = true; setRing(at); });
         later(HOLD_MS, () => { g.held = true; if (canLift?.(g.target)) { g.lifted = true; onLift(g.target, at); } });
         later(MENU_MS, () => { buzz(); cancelDrag(); latest.current.onHold?.({ table: g.target.table }); });
       }
@@ -352,7 +356,8 @@ export default function FloorMap({ plan, infoOf, links = [], draggable = false, 
     const [x, y] = local(e);
     const dx = x - g.at[0];
     const dy = y - g.at[1];
-    if (!g.moved && Math.hypot(dx, dy) < 9) return;
+    const still = e.pointerType === "mouse" ? STILL.mouse : g.holding ? STILL.holding : STILL.finger;
+    if (!g.moved && Math.hypot(dx, dy) < still) return;
     g.moved = true;
     stopHold();
     if (g.lifted) { g.over = tableAt([x, y]); onCarry([x, y], g.over); return; }
@@ -384,8 +389,12 @@ export default function FloorMap({ plan, infoOf, links = [], draggable = false, 
   useEffect(() => {
     const el = boxRef.current;
     const onWheel = (e) => { e.preventDefault(); zoomAt(latest.current.k * Math.exp(-e.deltaY * 0.002), ...local(e)); };
+    // Safari su iPhone, tenendo premuto, sceglie il testo vicino e si prende il
+    // tocco: la piantina glielo toglie. I pulsanti sopra la mappa restano normali.
+    const onTouchStart = (e) => { if (!e.target.closest("[data-map-control]")) e.preventDefault(); };
     el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
+    el.addEventListener("touchstart", onTouchStart, { passive: false });
+    return () => { el.removeEventListener("wheel", onWheel); el.removeEventListener("touchstart", onTouchStart); };
   }, []);  
 
   /* ---- disegno ---- */
@@ -399,7 +408,7 @@ export default function FloorMap({ plan, infoOf, links = [], draggable = false, 
 
   return (
     <div ref={boxRef} data-testid="floor-map" aria-busy={loading} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd} onContextMenu={onContextMenu}
-      style={{ position: "relative", flex: 1, minHeight: 0, minWidth: 0, overflow: "hidden", background: "#dcd8ce", touchAction: "none", userSelect: "none", WebkitUserSelect: "none" }}>
+      style={{ position: "relative", flex: 1, minHeight: 0, minWidth: 0, overflow: "hidden", background: "#dcd8ce", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" }}>
       <svg role="group" aria-label={label} width="100%" height="100%" style={{ display: "block", position: "absolute", inset: 0, fontFamily: FONT }}>
         <style>{"[data-testid=floor-map] g:focus:not(:focus-visible) { outline: none; }"}</style>
         <defs>

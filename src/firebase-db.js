@@ -46,7 +46,20 @@ export const app = initializeApp(firebaseConfig);
 // with each other and avoids this deadlock.
 //
 // In memory only when the browser's IndexedDB doesn't answer (browserStorage.js).
+//
+// useFetchStreams — Safari (on an iPhone every browser is Safari underneath)
+// holds back the last piece of a fetch() stream until more data comes, i.e.
+// until the server's next heartbeat 30 s later: updates showed up half a
+// minute late and the floor plan, waiting for its tables, ignored every
+// gesture. There the SDK uses XMLHttpRequest instead, which delivers at once;
+// elsewhere it keeps fetch(), a little quicker. The option isn't in the SDK's
+// public types: when updating Firebase, floor-plan.spec.js ("su iPhone") tells
+// whether it still works.
+const { userAgent = "" } = globalThis.navigator || {};
+const IS_SAFARI = /AppleWebKit\//.test(userAgent) && !/Chrome\//.test(userAgent);
+
 export const db = initializeFirestore(app, {
+  ...(IS_SAFARI ? { useFetchStreams: false } : null),
   localCache: WITHOUT_STORAGE
     ? memoryLocalCache()
     : persistentLocalCache({ tabManager: persistentMultipleTabManager() }),

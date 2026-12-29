@@ -62,6 +62,10 @@ aperto più tavoli insieme, «Apri la comanda»; «Nuovo tavolo» è in «Altro�
 
 «Annulla» vale per tutte.
 
+Con il dito: il cerchio non si annulla se il dito trema o si schiaccia (fino a
+20 px, `STILL` in `FloorMap.jsx`), e la piantina ferma il tocco lungo di Safari
+(selezione del testo) in `touchstart`.
+
 ## Regole
 
 | Azione | Cosa succede |

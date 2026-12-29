@@ -137,3 +137,12 @@ Tra mezzanotte e le 5 i Tavoli mostrano ancora la serata di ieri (`core/service.
 mentre i test di Prenotazioni prenotano per il giorno del calendario: di notte
 falliscono. Si sposta l'orologio a un'ora di giorno con la stessa data italiana:
 `TZ=Asia/Tokyo npm run test:e2e`.
+
+## iPhone (Safari)
+
+I telefoni della suite sono Chromium. Ciò che su iPhone va diversamente (dati in
+tempo reale, tocco lungo) si prova con il motore di Safari in
+`tests/floor-plan.spec.js` («su iPhone»): si installa una volta con
+`npx playwright install webkit`, altrimenti quella prova risulta «skipped».
+I gesti con il dito si provano con `holdWithFinger` (tocchi veri), non con
+`page.mouse`: il mouse sta fermo, un dito trema.

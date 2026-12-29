@@ -1,4 +1,5 @@
-import { test, expect } from "@playwright/test";
+import fs from "node:fs";
+import { test, expect, webkit, devices } from "@playwright/test";
 import { TEST_ADMIN, TEST_WAITER } from "./test-env";
 import { staffLogin } from "./helpers/staffLogin";
 import { PHONE, navTo, sheet } from "./helpers/phone";
@@ -535,6 +536,64 @@ test("tenendo premuto il cerchio si riempie e si apre la tendina, dentro lo sche
   await expect(menu(page)).toHaveCount(0);
   await choose(page, 201, "Apri la comanda");
   await expect(page.getByRole("tab", { name: "Antipasti" })).toBeVisible();
+});
+
+// Un dito vero (il mouse sta fermo, un dito no): trema di `wobble` px attorno al punto.
+async function holdWithFinger(page, n, wobble) {
+  await table(page, n).hover(); // aspetta che la mappa sia ferma
+  const box = await table(page, n).boundingBox();
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, dx = 0) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: x + dx, y: y + dx / 2 }] });
+  await touch("touchStart");
+  for (let i = 1; await menu(page).count() === 0 && i < 60; i += 1) { await touch("touchMove", wobble * Math.sin(i / 2)); await page.waitForTimeout(40); }
+  await expect(menu(page)).toBeVisible();
+  await touch("touchEnd");
+}
+
+test("con il dito che trema un po' la tendina si apre lo stesso, su un tavolo libero e su uno occupato, e nessun tavolo si sposta", async ({ page }) => {
+  await seedOrder(party("Sala Dito"), { tables: [201], adults: 5 });
+  await open(page);
+  for (const n of [204, 201]) {
+    await holdWithFinger(page, n, 10);
+    await expect(menu(page)).toBeVisible(); // alzando il dito resta aperta
+    await page.keyboard.press("Escape");
+    await expect(menu(page)).toHaveCount(0);
+  }
+  expect((await savedDay())?.tables || {}).toEqual({});
+});
+
+test("se il telefono perde la fine di un tocco, il tocco dopo funziona", async ({ page }) => {
+  await open(page);
+  await page.getByTestId("floor-map").evaluate((map) => { // un dito appoggiato di cui non arriva mai il rilascio
+    map.setPointerCapture = () => {};
+    map.dispatchEvent(new globalThis.PointerEvent("pointerdown", { bubbles: true, pointerId: 99, pointerType: "touch", isPrimary: true, clientX: 5, clientY: 300 }));
+    delete map.setPointerCapture;
+  });
+  await holdWithFinger(page, 204, 0);
+});
+
+test("su iPhone (Safari) la sala è pronta subito e la tendina si apre, senza che Safari selezioni il testo", async ({ baseURL }) => {
+  test.skip(!fs.existsSync(webkit.executablePath()), "Motore di Safari non installato: npx playwright install webkit");
+  const browser = await webkit.launch();
+  try {
+    // Più volte: il motore di Safari tratteneva le risposte del server non sempre, ma quasi.
+    for (let i = 0; i < 4; i += 1) {
+      const context = await browser.newContext({ ...devices["iPhone 15"], baseURL });
+      const page = await context.newPage();
+      await open(page);
+      const box = await table(page, 204).boundingBox();
+      const kept = await page.getByTestId("floor-map").evaluate((map, [x, y]) => {
+        map.setPointerCapture = () => {}; // Playwright non sa tenere premuto un dito in Safari: gli eventi si imitano
+        const at = globalThis.document.elementFromPoint(x, y);
+        at.dispatchEvent(new globalThis.PointerEvent("pointerdown", { bubbles: true, pointerId: 7, pointerType: "touch", isPrimary: true, clientX: x, clientY: y }));
+        return !at.dispatchEvent(new globalThis.Event("touchstart", { bubbles: true, cancelable: true }));
+      }, [box.x + box.width / 2, box.y + box.height / 2]);
+      expect(kept, "il tocco lungo resta alla piantina").toBe(true);
+      await expect(menu(page)).toBeVisible();
+      await context.close();
+    }
+  } finally { await browser.close(); }
 });
 
 test("«Cancella il tavolo»: vuoto sparisce subito e «Annulla» lo rimette; la prenotazione da cui veniva torna in attesa", async ({ page }) => {
