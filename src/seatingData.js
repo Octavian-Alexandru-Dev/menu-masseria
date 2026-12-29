@@ -6,9 +6,10 @@ import { doc, runTransaction, updateDoc } from "firebase/firestore";
 import { db } from "./firebase-db";
 import { isBooked } from "./core/reservations.js";
 import { tablesOf, tableFields } from "./core/tables.js";
+import { autoFields, BY_HAND } from "./core/tablePlanner.js";
 
 /** Errore con un messaggio già pronto per il personale. */
-export class SeatingError extends Error {}
+export class SeatingError extends Error { forPeople = true; }
 
 const COLLECTION = { order: "orders", reservation: "reservations" };
 const ACTIVE = { order: (d) => d.status === "open", reservation: isBooked };
@@ -30,9 +31,24 @@ export function changeTables(changes) {
       if (!snap.exists() || !ACTIVE[party.kind](snap.data())) throw new SeatingError(GONE[party.kind]);
       if (tablesOf(snap.data()).join() !== party.tables.join()) throw new SeatingError("Un altro dispositivo ha appena cambiato questi tavoli: controlla e riprova.");
       if (party.kind === "order" && tables.length === 0) throw new SeatingError("Una comanda aperta deve avere almeno un tavolo.");
-      tx.update(refs[i], tableFields(tables));
+      // Da qui in poi quel tavolo l'ha scelto una persona: l'app non lo cambia più.
+      tx.update(refs[i], { ...tableFields(tables), ...(party.kind === "reservation" ? BY_HAND : null) });
     });
   });
+}
+
+/**
+ * Altre prenotazioni che cambiano tavolo per fare posto a una nuova
+ * (core/tablePlanner.js), dentro la transazione di chi la salva. Le letture
+ * vanno prima delle scritture: restituisce la funzione che scrive.
+ */
+export async function readShifts(tx, shifts) {
+  const snaps = await Promise.all(shifts.map(({ party }) => tx.get(doc(db, COLLECTION.reservation, party.id))));
+  shifts.forEach(({ party }, i) => {
+    const now = snaps[i].data();
+    if (!now || !isBooked(now) || !now.tablesAuto || tablesOf(now).join() !== party.tables.join()) throw new SeatingError("Nel frattempo un collega ha cambiato i tavoli: riprova.");
+  });
+  return () => shifts.forEach(({ tables, reasons }, i) => tx.update(snaps[i].ref, { ...tableFields(tables), ...autoFields(reasons) }));
 }
 
 /** Chi sono le persone di un gruppo (core/seatKinds.js). Si vede subito, prima della risposta del server. */

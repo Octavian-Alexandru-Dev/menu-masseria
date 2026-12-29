@@ -6,6 +6,8 @@ import { defaultRepeatableForCategory } from "../../src/core/orderingOptions.js"
 import { DISH_KINDS, kindLabel, kindOf, parseKind } from "../../src/core/dishKinds.js";
 import { normalize, euro, euroToCents } from "../text.js";
 import { findDish, findCategory } from "../find.js";
+import { namedMenu } from "../menus.js";
+import { MAIN_MENU, menusWithDish } from "../../src/core/menus.js";
 
 const MENU_ADMINS = ["owner", "admin"];
 
@@ -247,9 +249,23 @@ function planMenuChanges(ctx, menu, { piatti, categorie, impostazioni }) {
   return { edits, lines, warnings, costs, created };
 }
 
+// Un piatto copiato sta in più menù: se è finito, va tolto anche dagli altri.
+async function sameDishElsewhere(ctx, before, after, openId) {
+  const was = new Map(before.categories.flatMap((c) => c.items).map((i) => [i.id, JSON.stringify(i)]));
+  const changed = after.categories.flatMap((c) => c.items).filter((i) => was.has(i.id) && was.get(i.id) !== JSON.stringify(i));
+  const others = changed.length ? await ctx.db.query("menus") : [];
+  if (!others.length) return [];
+  const main = openId === MAIN_MENU ? before : await ctx.db.get("menu/data");
+  return changed.flatMap((i) => {
+    const names = menusWithDish(i.id, main, others, openId).map((m) => m.name);
+    return names.length ? [`«${i.name}» è anche in: ${names.join(", ")}. Lì non cambia, se non lo chiedi.`] : [];
+  });
+}
+
 export const menuTools = {
-  async menu_piatti_cerca({ testo, categoria }, ctx) {
-    const menu = await ctx.db.get("menu/data");
+  async menu_piatti_cerca({ testo, categoria, menu: menuName }, ctx) {
+    const which = await namedMenu(ctx, menuName);
+    const menu = await ctx.db.get(which.path);
     if (!menu) throw new ctx.ToolError("NOT_FOUND", "Il menù non è ancora stato pubblicato.");
     // Il costo interno solo a chi gestisce il menù (come la cassa: TillMenu è per gli admin).
     const costs = MENU_ADMINS.includes(ctx.user.role) ? (await ctx.db.get("menuCosts/data")) || {} : null;
@@ -273,6 +289,7 @@ export const menuTools = {
       }
     }
     return ctx.ok({
+      menu: which.name, ...(menu.fixedPrice ? { prezzoFisso: `€ ${menu.fixedPrice} a persona`, comprende: menu.included || "" } : {}),
       totale: out.length, piatti: out.slice(0, 40),
       categorie: (menu.categories || []).map((x) => ({ id: x.id, nome: x.name, sottotitolo: x.subtitle || "", visibile: x.visible !== false, piatti: (x.items || []).length })),
     });
@@ -298,10 +315,14 @@ export const menuTools = {
   // (il menù è un solo documento: due bozze non si possono unire). Stesse
   // modifiche della cassa (src/core/menuEdit.js), applicate al menù com'è
   // sul server; la conferma fallisce se nel frattempo è cambiato.
-  async menu_carta_prepara({ piatti = [], categorie = [], impostazioni = null }, ctx) {
+  // `menu`: il nome di uno degli altri menù (domenica, operai…); senza, il principale.
+  async menu_carta_prepara({ piatti = [], categorie = [], impostazioni = null, menu: menuName }, ctx) {
     if (!MENU_ADMINS.includes(ctx.user.role)) throw new ctx.ToolError("FORBIDDEN", "Il menù lo modificano solo il proprietario e gli amministratori.");
     if (!piatti.length && !categorie.length && !impostazioni) throw new ctx.ToolError("INVALID_INPUT", "Nessuna modifica indicata.");
-    const { doc: menu, updateTime } = await ctx.db.get("menu/data", { meta: true });
+    const which = await namedMenu(ctx, menuName);
+    const isMain = which.id === MAIN_MENU;
+    if (!isMain && impostazioni) throw new ctx.ToolError("INVALID_INPUT", `Le impostazioni valgono per tutti i menù: rifai la richiesta senza indicare «${which.name}».`);
+    const { doc: menu, updateTime } = await ctx.db.get(which.path, { meta: true });
     if (!menu) throw new ctx.ToolError("NOT_FOUND", "Il menù non esiste ancora: crealo da un backup nella cassa.");
     const costsMeta = await ctx.db.get("menuCosts/data", { meta: true });
     const plan = planMenuChanges(ctx, menu, { piatti, categorie, impostazioni });
@@ -318,7 +339,7 @@ export const menuTools = {
     if (JSON.stringify(nextData).length > MAX_MENU_BYTES) throw new ctx.ToolError("INVALID_INPUT", "Il menù diventerebbe troppo grande per essere salvato.");
     const fields = Object.keys(nextData).filter((k) => JSON.stringify(nextData[k]) !== JSON.stringify(menu[k]));
     const writes = [];
-    if (fields.length) writes.push({ op: "update", path: "menu/data", ifUpdateTime: updateTime, fields, data: Object.fromEntries(fields.map((k) => [k, nextData[k]])) });
+    if (fields.length) writes.push({ op: "update", path: which.path, ifUpdateTime: updateTime, fields, data: Object.fromEntries(fields.map((k) => [k, nextData[k]])) });
     if (Object.keys(plan.costs).length) {
       writes.push(costsMeta.doc
         ? { op: "update", path: "menuCosts/data", ifUpdateTime: costsMeta.updateTime, fields: Object.keys(plan.costs).map(fieldPath), data: plan.costs }
@@ -326,9 +347,9 @@ export const menuTools = {
     }
     if (!writes.length) throw new ctx.ToolError("INVALID_INPUT", "Il menù è già così: nessuna modifica da fare.");
     return ctx.draft({
-      summary: `Menù: ${plan.lines.join(" · ")}`.slice(0, 1500),
-      preview: { chiave: "carta", modifiche: plan.lines },
-      warnings: plan.warnings,
+      summary: `${isMain ? "Menù" : which.name}: ${plan.lines.join(" · ")}`.slice(0, 1500),
+      preview: { chiave: isMain ? "carta" : `carta:${which.id}`, modifiche: plan.lines },
+      warnings: [...plan.warnings, ...await sameDishElsewhere(ctx, menu, next, which.id)],
       writes,
       result: plan.created.length ? { nuovi: plan.created } : {},
     });

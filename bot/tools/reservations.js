@@ -1,9 +1,28 @@
 // Prenotazioni.
 import { coversLabel, isBooked, buildReservation } from "../../src/core/reservations.js";
-import { tablesOf } from "../../src/core/tables.js";
+import { autoFields, chosenFields, reasonsText, shiftText, tableForBooking } from "../../src/core/tablePlanner.js";
+import { serviceNow } from "../../src/core/service.js";
+import { tableFields, tablesOf, tablesText } from "../../src/core/tables.js";
 import { normalize } from "../text.js";
 
 const STATUS = { confirmed: "confermata", pending: "confermata", started: "arrivati (tavolo aperto)", cancelled: "disdetta", no_show: "non presentati", rejected: "rifiutata" };
+
+// Il tavolo migliore per quel turno, con i motivi: la stessa scelta dell'app (src/autoTables.js).
+async function proposal(ctx, booking, reservations) {
+  const now = serviceNow(ctx.clock.wall || ctx.clock.now);
+  const [menu, room, dayDoc, orders] = await Promise.all([
+    ctx.db.get("menu/data"), ctx.db.get("config/floorPlan"), ctx.db.get(`floorDays/${booking.date}`),
+    booking.date === now.day ? ctx.db.query("orders", { where: [["status", "==", "open"]] }) : [],
+  ]);
+  return tableForBooking({ menu, room, dayDoc, reservations, orders, now, booking });
+}
+
+/** Chi cambia tavolo per fare posto: scritto solo se nel frattempo la sua prenotazione non è cambiata. */
+const shiftWrites = (ctx, shifts) => Promise.all(shifts.map(async ({ party, tables, reasons }) => {
+  const { updateTime } = await ctx.db.get(`reservations/${party.id}`, { meta: true });
+  const data = { ...tableFields(tables), ...autoFields(reasons) };
+  return { op: "update", path: `reservations/${party.id}`, ifUpdateTime: updateTime, fields: Object.keys(data), data };
+}));
 
 export const reservationsTools = {
   async menu_prenotazioni_cerca({ data, al }, ctx) {
@@ -35,16 +54,22 @@ export const reservationsTools = {
     if (dup) warnings.push(`C'è già una prenotazione a nome ${dup.name} lo stesso giorno alle ${dup.time}.`);
     if (tavolo && sameDay.some((r) => isBooked(r) && tablesOf(r).includes(tavolo) && r.time === time)) warnings.push(`Il tavolo ${tavolo} è già prenotato alle ${time}.`);
     const covers = { adults: adulti, children: bambini || 0 };
+    const spot = tavolo ? null : await proposal(ctx, { name: nome.trim(), date: data, time, covers }, sameDay);
+    if (spot?.status === "full") warnings.push("Nessun tavolo libero basta per tutti: la prenotazione resta senza tavolo, da sistemare sulla piantina.");
+    const chosen = spot?.status === "ok" ? spot : null;
+    const shifts = (chosen?.shifts || []).map(shiftText);
+    if (shifts.length > 0) warnings.push(`Per fare posto cambia tavolo: ${shifts.join(", ")}.`);
     const doc = buildReservation({
-      date: data, time, name: nome.trim(), phone: telefono.trim(), covers, notes: note.trim(), tableNumber: tavolo || null,
+      date: data, time, name: nome.trim(), phone: telefono.trim(), covers, notes: note.trim(), tableNumber: tavolo || null, ...chosenFields(spot),
       createdByUid: ctx.user.uid, createdByName: ctx.user.name, via: ctx.via, conversationId: ctx.conversationId,
     }, ctx.db.SERVER_TIME);
     const [y, m, d] = data.split("-");
     return ctx.draft({
-      summary: `Prenotazione: ${nome.trim()} · ${d}/${m}/${y} alle ${time} · ${coversLabel(covers)}${tavolo ? ` · tavolo ${tavolo}` : ""}${note.trim() ? ` · ${note.trim()}` : ""}`,
-      preview: { data, ora: time, nome: nome.trim(), coperti: coversLabel(covers), tavolo: tavolo || null, note: note.trim() },
+      summary: `Prenotazione: ${nome.trim()} · ${d}/${m}/${y} alle ${time} · ${coversLabel(covers)}${tavolo || chosen ? ` · tavolo ${chosen ? tablesText(chosen.tables) : tavolo}` : ""}${note.trim() ? ` · ${note.trim()}` : ""}`,
+      preview: { data, ora: time, nome: nome.trim(), coperti: coversLabel(covers), tavolo: chosen ? tablesText(chosen.tables) : tavolo || null, ...(chosen ? { perche: reasonsText(chosen.reasons) } : {}), note: note.trim() },
       warnings,
-      writes: [{ op: "create", path: `reservations/${ctx.db.newId()}`, data: doc }],
+      writes: [{ op: "create", path: `reservations/${ctx.db.newId()}`, data: doc }, ...await shiftWrites(ctx, chosen?.shifts || [])],
+      info: { tavoloScelto: chosen ? { tavolo: tablesText(chosen.tables), perche: chosen.reasons, spostati: shifts } : null },
     });
   },
 };

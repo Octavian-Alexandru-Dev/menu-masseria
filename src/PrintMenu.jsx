@@ -91,6 +91,8 @@ export default function PrintMenu() {
           <div className="mdp-print-logo"><Logo width={120} /></div>
           <div className="mdp-print-title">{payload.restaurantName}</div>
           {payload.tagline && <div className="mdp-print-tagline">{payload.tagline}</div>}
+          {payload.variant && <div className="mdp-print-title">{payload.variant.name}</div>}
+          {payload.variant && <div className="mdp-print-tagline">{[payload.variant.fixedPrice && `€ ${payload.variant.fixedPrice} ${ui.perPerson}`, payload.variant.included].filter(Boolean).join(" · ")}</div>}
           {payload.location && <div className="mdp-print-location">{payload.location}</div>}
           <div className="mdp-print-divider"><BranchDivider color={t.secondary} /></div>
         </header>
@@ -123,7 +125,7 @@ export default function PrintMenu() {
                       {item.price && (
                         <>
                           <span className="mdp-print-leader" />
-                          <span className="mdp-print-item-price">{formatPrice(item.price, ui)}</span>
+                          <span className="mdp-print-item-price">{item.included ? ui.included : formatPrice(item.price, ui)}</span>
                         </>
                       )}
                     </div>

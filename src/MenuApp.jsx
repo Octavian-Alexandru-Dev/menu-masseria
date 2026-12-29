@@ -19,6 +19,8 @@ import { FALLBACK_STYLE, useUrlState } from "./shared";
 import ClientView from "./ClientView";
 import { getDesktopBridge } from "./desktop";
 import { MAX_LOAD_ATTEMPTS, useMenu } from "./useMenu";
+import { useShownMenu } from "./useMenus";
+import { menuIdFromPath } from "./core/menus";
 
 const StaffHome = lazyScreen(() => import("./StaffHome"));
 const PrintMenu = lazyScreen(() => import("./PrintMenu"));
@@ -60,6 +62,12 @@ export default function App() {
   const isWaiterPath = pathname.startsWith("/cameriere") || pathname.startsWith("/waiter");
   const isReservationsPath = pathname.startsWith("/prenotazioni") || pathname.startsWith("/reservations");
 
+  const staffPath = isWaiterPath || isReservationsPath;
+  const inStaffArea = staffPath || view === "staff";
+  // What customers see: the menu in the address (/m/domenica, a link or QR of
+  // its own) or today's (core/menus.js).
+  const shown = useShownMenu(inStaffArea ? null : menu, menuIdFromPath(pathname));
+
   // Leaving the staff area ("Vedi il menù dei clienti" in the menu
   // settings): back to the public menu, also clearing ?sezione (the section
   // of the staff app) with a silent replaceState, so reopening the staff
@@ -89,8 +97,7 @@ export default function App() {
 
   // The staff area can also open without a menu loaded yet: an admin can
   // create it from a JSON backup there (MenuBootstrap).
-  const staffPath = isWaiterPath || isReservationsPath;
-  if (staffPath || view === "staff") {
+  if (inStaffArea) {
     return withPrintStation(
       <Suspense
         fallback={
@@ -111,7 +118,7 @@ export default function App() {
     );
   }
 
-  if (!menu) {
+  if (!shown) {
     return withPrintStation(
       <div style={{
         minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center",
@@ -147,5 +154,5 @@ export default function App() {
     );
   }
 
-  return withPrintStation(<ClientView menu={menu} onGoStaff={() => setView("staff")} />);
+  return withPrintStation(<ClientView menu={shown} onGoStaff={() => setView("staff")} />);
 }

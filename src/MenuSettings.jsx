@@ -65,7 +65,8 @@ import { DOCUMENTS } from "./legalData";
 import { GUIDE_FEATURE } from "./core/features";
 import { isOn } from "./features";
 
-// Una pagina nuova è una voce qui, con il suo file in settings/.
+// Una pagina nuova è una voce qui, con il suo file in settings/. perMenu: lavora sul
+// menù aperto in Gestione menù (core/menus.js), non sulle impostazioni in comune.
 const PAGES = [
   { key: "identity", label: "Locale e grafica", description: "Nome, località, frasi del menù, colori", icon: Store, Panel: IdentityPanel },
   { key: "coperto", label: "Coperto e ricerca", description: "Coperto a persona, ricerca dei piatti", icon: Coins, Panel: CopertoPanel },
@@ -75,15 +76,15 @@ const PAGES = [
   { key: "preparations", label: "Preparazioni", description: "Quante cose preparare a persona, nel prospetto per la cucina", icon: ChefHat, Panel: PreparationsPanel },
   { key: "seatKinds", label: "Tipi di ospite", description: "Bambino, seggiolone, vegetariano…: colore e disegno delle sedie", icon: Armchair, Panel: SeatKindsPanel },
   { key: "links", label: "Link e social", description: "Recensioni, Instagram, Facebook, shop", icon: Link2, Panel: LinksPanel },
-  { key: "translations", label: "Traduzioni", description: "Inglese, spagnolo, tedesco, francese", icon: Languages, Panel: TranslationsPanel },
+  { key: "translations", label: "Traduzioni", description: "Inglese, spagnolo, tedesco, francese", icon: Languages, Panel: TranslationsPanel, perMenu: true },
   { key: "news", label: "Novità sul sito", description: "Serate, offerte e avvisi in evidenza sulla pagina principale", icon: Megaphone, Panel: NewsPanel },
   { key: "staff", label: "Personale", description: "Chi accede all'area riservata e con quale ruolo", icon: Users, Panel: StaffPanel },
   { key: "tillLock", label: "Blocco cassa", description: "PIN per sbloccare la cassa, dopo quanto si blocca", icon: KeyRound, Panel: TillLockPanel },
   { key: "printSchedules", label: "Stampe automatiche", description: "Cosa la cassa stampa da sola, in quali giorni e a che ora", icon: AlarmClock, Panel: PrintSchedulesPanel },
   { key: "printers", label: "Stampanti", description: "Quelle del locale e cosa esce da ognuna", icon: Network, Panel: PrintersPanel },
   { key: "haccpPrint", label: "Stampa stato HACCP", description: "Scontrino dei registri HACCP alla cassa: giorni e ora", icon: ClipboardCheck, Panel: HaccpPrintPanel },
-  { key: "print", label: "Stampa del menù", description: "Versione da stampare o salvare in PDF", icon: Printer, Panel: PrintPanel },
-  { key: "backup", label: "Backup", description: "Scarica o ripristina tutto il menù", icon: DatabaseBackup, Panel: BackupPanel },
+  { key: "print", label: "Stampa del menù", description: "Versione da stampare o salvare in PDF", icon: Printer, Panel: PrintPanel, perMenu: true },
+  { key: "backup", label: "Backup", description: "Scarica o ripristina il menù principale", icon: DatabaseBackup, Panel: BackupPanel },
   // Solo quando i testi ci sono (legalData.js): la formazione si controlla
   // soltanto dopo averlo spiegato nell'informativa, e se i video sono accesi.
   ...(DOCUMENTS.length > 0 && Object.values(GUIDE_FEATURE).some(isOn) ? [{ key: "training", label: "Formazione", description: "Chi ha visto i video della guida", icon: GraduationCap, Panel: TrainingPanel }] : []),
@@ -110,8 +111,10 @@ function SettingsHub({ t, menu, sheet, onOpen, onClose, onPreview }) {
 }
 
 // page: null (the list) or one of PAGES' keys. admin: { onPatch, onRestore, onExit? }.
-export default function MenuSettings({ t, menu, admin, page, onPage, onClose, sheet }) {
-  const Panel = PAGES.find((p) => p.key === page)?.Panel;
-  if (!Panel) return <SettingsHub t={t} menu={menu} sheet={sheet} onOpen={onPage} onClose={onClose} onPreview={admin.onExit} />;
+// open: { menu, onPatch } of the menu being edited, when it isn't the main one.
+export default function MenuSettings({ t, menu, open = null, admin, page, onPage, onClose, sheet }) {
+  const { Panel, perMenu } = PAGES.find((p) => p.key === page) || {};
+  if (Panel && perMenu && open) return <Panel key={open.menu.variant?.id} t={t} menu={open.menu} onPatch={open.onPatch} onBack={() => onPage(null)} sheet={sheet} />;
+  if (!Panel) return <SettingsHub t={t} menu={open?.menu || menu} sheet={sheet} onOpen={onPage} onClose={onClose} onPreview={admin.onExit} />;
   return <Panel t={t} menu={menu} onPatch={admin.onPatch} onRestore={admin.onRestore} onBack={() => onPage(null)} sheet={sheet} />;
 }

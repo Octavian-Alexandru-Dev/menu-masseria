@@ -11,6 +11,8 @@ import { tableSuggestions, drinkPairings, menuEntries } from "../../src/core/ups
 import { guessKind, kindOf } from "../../src/core/dishKinds.js";
 import { normalize, euro, tsDate, tableText, linesCents, previewLines, linesText, euroToCents } from "../text.js";
 import { findDish, findOpenTable } from "../find.js";
+import { currentMenu } from "../menus.js";
+import { isIncluded } from "../../src/core/menus.js";
 
 // Righe della comanda dai nomi detti a voce: piatti che il cameriere vede in
 // sala (visibili, anche quelli "solo staff").
@@ -23,8 +25,8 @@ import { findDish, findOpenTable } from "../find.js";
 //   false se non va sullo scontrino della cucina (bevande, extra).
 const OFF_MENU = "Fuori menù";
 
-async function prepareLines(ctx, righe) {
-  const menu = await ctx.db.get("menu/data");
+async function prepareLines(ctx, righe, order = null) {
+  const menu = await currentMenu(ctx, { order, forOrder: true });
   if (!menu) throw new ctx.ToolError("NOT_FOUND", "Il menù non è ancora stato pubblicato.");
   const costs = (await ctx.db.get("menuCosts/data")) || {};
   const dishes = (menu.categories || []).flatMap((c) => (c.items || []).filter((i) => i.visible !== false).map((i) => ({ item: i, category: c })));
@@ -41,7 +43,7 @@ async function prepareLines(ctx, righe) {
       return buildOrderLine({ ...common, menuItemId: null, name, price: formatCentsAsPrice(cents), categoryId: null, categoryName: OFF_MENU, cost: null, kitchenTicket: r.cucina === false ? false : undefined }, sentAt);
     }
     const { item, category } = findDish(ctx, dishes, r.piatto);
-    const onRequest = parsePriceToCents(item.price) <= 0;
+    const onRequest = !isIncluded(menu, item) && parsePriceToCents(item.price) <= 0;
     if (onRequest && cents == null) throw new ctx.ToolError("NEEDS_ACTION", `«${item.name}» è ${String(item.price || "").toLowerCase() || "senza prezzo"}: a che prezzo lo metto?`);
     const changed = cents != null && !onRequest && cents !== parsePriceToCents(item.price);
     return buildOrderLine({
@@ -95,7 +97,7 @@ export const tablesTools = {
     const found = findOpenTable(ctx, openOrders, { tavolo, nome });
     const { doc: order, updateTime } = await ctx.db.get(`orders/${found.id}`, { meta: true });
     if (!order || order.status !== "open") throw new ctx.ToolError("NOT_FOUND", `${tableText(found)} non è più aperto.`);
-    const { menu, lines } = await prepareLines(ctx, righe);
+    const { menu, lines } = await prepareLines(ctx, righe, order);
 
     const writes = [{ op: "update", path: `orders/${order.id}`, ifUpdateTime: updateTime, fields: ["items"], data: { items: [...(order.items || []), ...lines] } }];
     const ticket = kitchenJob(ctx, order, lines, menu);
@@ -147,7 +149,7 @@ export const tablesTools = {
       throw new ctx.ToolError("CONFLICT", `La prenotazione di ${booking.name} è al ${tablesLabel(booking).toLowerCase()}, che però è già aperto: a che tavolo li metto?`, { tavoloLibero: firstFreeTable(openOrders) });
     }
 
-    const { menu, lines } = Array.isArray(righe) && righe.length ? await prepareLines(ctx, righe) : { menu: await ctx.db.get("menu/data"), lines: [] };
+    const { menu, lines } = Array.isArray(righe) && righe.length ? await prepareLines(ctx, righe) : { menu: await currentMenu(ctx, { forOrder: true }), lines: [] };
     const id = ctx.db.newId();
     const data = buildOpenOrder({
       tableNumber: number, tables: chosenTables(number, booking), tableName: name, adults: adulti, children: bambini, notes: String(note || "").trim(),
@@ -218,7 +220,7 @@ export const tablesTools = {
   // bambini) per dei piatti o per un tavolo aperto. Solo lettura, dalle
   // descrizioni del menù (src/core/upsell.js).
   async menu_abbinamenti_cerca({ piatti = [], tavolo, nome }, ctx) {
-    const menu = await ctx.db.get("menu/data");
+    const menu = await currentMenu(ctx, { forOrder: true });
     if (!menu) throw new ctx.ToolError("NOT_FOUND", "Il menù non è ancora stato pubblicato.");
     if ((Number.isInteger(tavolo) && tavolo >= 1) || String(nome || "").trim()) {
       const openOrders = await ctx.db.query("orders", { where: [["status", "==", "open"]] });

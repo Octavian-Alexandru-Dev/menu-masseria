@@ -29,6 +29,10 @@ import { BackButton } from "./shared";
 import { FONT, STATUS, TOUCH, SIDE_PANEL_WIDTH, TillButton, Stepper, SidePanel, SectionTitle, StatusPill, SwipeAction, useCompactLayout } from "./TillUi";
 import { isAdminRole } from "./staffData";
 import { shiftDay } from "./core/service";
+import { autoTablesOn, BY_HAND, chosenFields } from "./core/tablePlanner";
+import { SeatingError } from "./seatingData";
+import { proposeTable, useProposedTable } from "./autoTables";
+import BookingTable from "./BookingTable";
 import { subscribeWaitingRequests } from "./customerRequestsData";
 import CustomerRequests from "./CustomerRequests";
 
@@ -132,7 +136,7 @@ function SlotGrid({ t, title, slots, value, onPick }) {
   );
 }
 
-function ReservationForm({ t, menu, initial, defaultDate, busy, onCancel, onSave, sheet = false }) {
+function ReservationForm({ t, menu, initial, defaultDate, busy, error, onCancel, onSave, sheet = false }) {
   const isEdit = Boolean(initial);
   const [date, setDate] = useState(initial?.date || defaultDate);
   const [time, setTime] = useState(initial?.time || "");
@@ -142,13 +146,23 @@ function ReservationForm({ t, menu, initial, defaultDate, busy, onCancel, onSave
   const [children, setChildren] = useState(initial?.covers?.children ?? 0);
   const [tableNumber, setTableNumber] = useState(initial?.tableNumber || 0);
   const [notes, setNotes] = useState(initial?.notes || "");
+  // Il tavolo lo sceglie l'app finché una persona non ne tocca uno. In modifica
+  // solo se l'aveva scelto l'app e sono cambiati giorno, orario o persone.
+  const [auto, setAuto] = useState(!isEdit || initial.tablesAuto === true);
+  const booking = { id: initial?.id || null, name: name.trim(), date, time, covers: { adults, children } };
+  const same = isEdit && initial.date === date && (initial.time || "") === time && initial.covers?.adults === adults && (initial.covers?.children || 0) === children;
+  const keep = same && initial.tablesAuto === true && tableNumber === (initial.tableNumber || 0);
+  const proposing = auto && !keep && autoTablesOn(menu);
+  const proposed = useProposedTable(menu, { ...booking, enabled: proposing });
+  const off = proposed?.status === "off"; // senza la sala disegnata resta solo il numero a mano
   const valid = name.trim() && date;
-  const fields = () => ({
-    date, time, name: name.trim(), phone: phone.trim(), notes,
-    covers: { adults, children },
+  const save = () => {
+    const fields = { date, time, name: name.trim(), phone: phone.trim(), notes, covers: booking.covers };
+    if (proposing && !off) return onSave(fields, booking);
     // I tavoli si riscrivono solo se il numero è cambiato: quelli uniti dalla piantina restano.
-    ...(!isEdit || (initial.tableNumber || 0) !== tableNumber ? tableFields([tableNumber]) : null),
-  });
+    const changed = !isEdit || (initial.tableNumber || 0) !== tableNumber;
+    return onSave({ ...fields, ...(changed ? { ...tableFields([tableNumber]), ...(isEdit ? BY_HAND : null) } : null) });
+  };
   const slots = reservationSlots(menu); // Impostazioni > Ordini e prenotazioni
   const extraSlot = time && !slots.lunch.includes(time) && !slots.dinner.includes(time) ? [time] : [];
   const input = {
@@ -173,9 +187,12 @@ function ReservationForm({ t, menu, initial, defaultDate, busy, onCancel, onSave
         </div>
       )}
       footer={(
-        <TillButton t={t} variant="primary" size={60} icon={Check} disabled={!valid || busy} onClick={() => onSave(fields())}>
-          {busy ? "Salvataggio…" : isEdit ? "Salva modifiche" : "Salva prenotazione"}
-        </TillButton>
+        <>
+          {error && <div role="alert" style={{ fontSize: 15, fontWeight: 600, color: STATUS.danger, lineHeight: 1.4 }}>{error}</div>}
+          <TillButton t={t} variant="primary" size={60} icon={Check} disabled={!valid || busy} onClick={save}>
+            {busy ? "Salvataggio…" : isEdit ? "Salva modifiche" : "Salva prenotazione"}
+          </TillButton>
+        </>
       )}
     >
       <div style={{ display: "grid", gap: 16, paddingTop: 4 }}>
@@ -210,15 +227,9 @@ function ReservationForm({ t, menu, initial, defaultDate, busy, onCancel, onSave
         </label>
         <Stepper t={t} label="Adulti" value={adults} onChange={setAdults} />
         <Stepper t={t} label="Bambini" value={children} onChange={setChildren} />
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-          <span style={{ fontSize: 17, fontWeight: 600 }}>Tavolo <span style={{ fontWeight: 400, color: t.inkSoft, fontSize: 15 }}>(facoltativo)</span></span>
-          <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <button type="button" aria-label="Diminuisci tavolo" onClick={() => setTableNumber((n) => Math.max(0, n - 1))} className="mdp-btn" style={{ ...smallNav, width: 56, height: 56 }}>−</button>
-            <span aria-label="Tavolo" style={{ minWidth: 44, textAlign: "center", fontSize: 24, fontWeight: 700 }}>{tableNumber || "—"}</span>
-            <button type="button" aria-label="Aumenta tavolo" onClick={() => setTableNumber((n) => n + 1)} className="mdp-btn" style={{ ...smallNav, width: 56, height: 56 }}>+</button>
-          </span>
-        </div>
-        {isEdit && tablesOf(initial).length > 1 && (
+        <BookingTable t={t} auto={proposing && !off} canAuto={autoTablesOn(menu) && !auto} spot={proposed} tables={keep || (isEdit && tableNumber === initial.tableNumber) ? tablesOf(initial) : tableNumber ? [tableNumber] : []}
+          onPick={(n) => { setAuto(false); setTableNumber(n); }} onAuto={() => { setAuto(true); setTableNumber(0); }} />
+        {isEdit && !proposing && tablesOf(initial).length > 1 && (
           <div role="note" style={{ fontSize: 15, color: t.inkSoft, lineHeight: 1.4 }}>
             {tableNumber === initial.tableNumber
               ? `Tavoli uniti: ${tablesText(tablesOf(initial))}. Si cambiano dalla piantina, in Tavoli.`
@@ -282,6 +293,7 @@ function ReservationDetail({ t, r, busy, onCancelReservation, onDelete, onEdit, 
     >
       {row("Coperti", coversLabel(r.covers))}
       {row("Tavolo", tablesLabel(r) || "da assegnare")}
+      {r.tablesAuto && tablesOf(r).length > 0 && row("Scelto dall'app", r.tablesWhy)}
       {row("Telefono", r.phone)}
       {row("Note", r.notes)}
       {row("Inserita da", r.createdBy?.name)}
@@ -303,6 +315,8 @@ export default function TillReservations({ t, menu, session, initialReservation 
   const [dayList, setDayList] = useState([]);
   const [panel, setPanel] = useState(() => (initialReservation ? { mode: "detail", id: initialReservation.id } : { mode: "none" })); // none | detail {id} | new | edit {r}
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState("");
+  useEffect(() => setFailed(""), [panel]);
   const [showOthers, setShowOthers] = useState(false);
   const [requestsOpen, setRequestsOpen] = useState(false); // «Richieste dei clienti», al posto del calendario
   const [waiting, setWaiting] = useState(0);
@@ -347,16 +361,24 @@ export default function TillReservations({ t, menu, session, initialReservation 
 
   const run = async (fn) => {
     setBusy(true);
-    try { await fn(); } catch (err) { console.error("[till] Operazione sulla prenotazione fallita:", err); } finally { setBusy(false); }
+    setFailed("");
+    try { await fn(); } catch (err) {
+      console.error("[till] Operazione sulla prenotazione fallita:", err);
+      setFailed(err instanceof SeatingError ? err.message : "Non salvato: controlla la connessione e riprova.");
+    } finally { setBusy(false); }
   };
 
-  const save = (fields) => run(async () => {
+  // booking: il tavolo lo sceglie l'app, ricalcolato adesso (nel frattempo un collega può averlo preso).
+  const save = (typed, booking = null) => run(async () => {
+    const spot = booking && await proposeTable(menu, booking);
+    const shifts = spot?.shifts || [];
+    const fields = spot ? { ...typed, ...(panel.mode === "edit" ? BY_HAND : null), ...chosenFields(spot), ...tableFields(spot.tables) } : typed;
     if (panel.mode === "edit") {
-      await updateReservation(panel.r.id, fields);
+      await updateReservation(panel.r.id, fields, shifts);
       selectDate(fields.date);
       setPanel({ mode: "detail", id: panel.r.id });
     } else {
-      const ref = await createReservation({ ...fields, createdByUid: session.user.uid, createdByName: session.name });
+      const ref = await createReservation({ ...fields, createdByUid: session.user.uid, createdByName: session.name }, shifts);
       selectDate(fields.date);
       setPanel({ mode: "detail", id: ref.id });
     }
@@ -417,7 +439,7 @@ export default function TillReservations({ t, menu, session, initialReservation 
 
   let side;
   if (panel.mode === "new" || panel.mode === "edit") {
-    side = <ReservationForm menu={menu} key={panel.mode === "edit" ? panel.r.id : `new-${selectedDate}`} t={t} sheet={compact} initial={panel.mode === "edit" ? panel.r : null}
+    side = <ReservationForm menu={menu} key={panel.mode === "edit" ? panel.r.id : `new-${selectedDate}`} t={t} sheet={compact} error={failed} initial={panel.mode === "edit" ? panel.r : null}
       defaultDate={selectedDate} busy={busy} onCancel={() => setPanel(panel.mode === "edit" ? { mode: "detail", id: panel.r.id } : { mode: "none" })} onSave={save} />;
   } else if (selected) {
     side = <ReservationDetail t={t} r={selected} busy={busy} sheet={compact} onClose={() => setPanel({ mode: "none" })}

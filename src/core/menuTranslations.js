@@ -11,6 +11,8 @@ export function translatableTexts(menu) {
   add("Locale", "restaurantName", "Nome del ristorante", menu.restaurantName);
   add("Locale", "tagline", "Frase di apertura", menu.tagline);
   add("Locale", "footerNote", "Nota a piè di pagina", menu.footerNote);
+  add("Menù", "menuName", "Nome del menù", menu.variant?.name);
+  add("Menù", "included", "Cosa comprende", menu.variant?.included);
   menu.categories.forEach((c) => {
     const g = c.name || "Senza nome";
     add(g, `categories.${c.id}.name`, "Nome della categoria", c.name);

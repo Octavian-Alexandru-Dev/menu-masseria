@@ -23,7 +23,8 @@ export const FURNITURE_KINDS = {
   plant: { label: "Pianta", w: 60, h: 60, solid: true },
   column: { label: "Colonna", w: 40, h: 40, solid: true },
   door: { label: "Porta", w: 100, h: 20, solid: false, outside: true },
-  area: { label: "Zona (es. Cucina)", w: 200, h: 100, solid: false, outside: true },
+  kitchen: { label: "Cucina (da qui escono i piatti)", w: 200, h: 100, solid: false, outside: true },
+  area: { label: "Altra zona", w: 200, h: 100, solid: false, outside: true },
 };
 export const SIDE_KINDS = { c: "sedie", "-": "niente" };
 export const NEW_TABLE = { w: 200, h: 100, seats: 6, max: 8, sides: "cc" };

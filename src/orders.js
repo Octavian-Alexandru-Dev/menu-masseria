@@ -212,3 +212,6 @@ export async function deleteAllClosedOrders() {
   }
   return docs.length;
 }
+
+/** Il menù di un tavolo (core/menus.js), quando non è quello del momento: lo vedono tutti i colleghi. */
+export const setOrderMenu = (orderId, menuId) => updateDoc(doc(db, "orders", orderId), { menuId });

@@ -1390,6 +1390,7 @@ test("piantina alla cassa: il doppio clic gira il tavolo; chi aspetta si trascin
     await expect(page.getByTestId("carry")).toContainText(name);
     await page.mouse.up();
     await expect.poll(tables).toEqual([204]);
+    await expect(table(204)).toHaveAccessibleName(new RegExp(name)); // si prende solo chi si vede già al tavolo
 
     await page.mouse.move(...await center(table(204)));
     await page.mouse.down();
@@ -1494,10 +1495,11 @@ test("piantina alla cassa: un tavolo toccato si apre nella colonna di destra, si
   }
 });
 
-test("richieste dei clienti alla cassa: elenco e dettaglio affiancati, accettata diventa una prenotazione; niente comandi a voce", async ({ page }) => {
+test("richieste dei clienti alla cassa: elenco e dettaglio affiancati, accettata diventa una prenotazione con il suo tavolo; niente comandi a voce", async ({ page }) => {
   const name = `Cliente cassa ${Date.now()}`;
   usedReservations.push(name);
   try {
+    await installRoom();
     await seedRequest({ name, covers: { adults: 9, children: 0 }, large: true });
     await openTill(page);
     await expect(page.getByRole("button", { name: "Parla: tieni premuto" })).toHaveCount(0); // solo sul telefono
@@ -1510,11 +1512,12 @@ test("richieste dei clienti alla cassa: elenco e dettaglio affiancati, accettata
     await expect(page.getByRole("region", { name: "Richieste dei clienti" })).toBeVisible();
     await expect(detail).toContainText("Gruppo grande: decidi tu.");
     await detail.getByRole("button", { name: "Accetta la prenotazione" }).click();
-    await expect.poll(() => findReservationByName(name)).toMatchObject({ date: inDays(20), covers: { adults: 9 } });
+    await expect.poll(() => findReservationByName(name)).toMatchObject({ date: inDays(20), covers: { adults: 9 }, tablesAuto: true, tables: [201, 202] });
     expect((await requestByName(name)).handledBy.name).toBeTruthy();
     await page.getByRole("button", { name: "Calendario" }).click();
     await expect(page.getByRole("button", { name: "Nuova prenotazione" })).toBeVisible();
   } finally {
+    await removeRoom();
     await deleteRequestsByName(name);
   }
 });

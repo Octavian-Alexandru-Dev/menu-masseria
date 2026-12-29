@@ -5,7 +5,7 @@ import { formatCentsAsPrice, parsePriceToCents, tableIdentity, BackButton, scrol
 import { orderTotalCents, copertoTotalCents } from "../orders";
 import { confirmAction } from "../confirmDialog";
 import { formatTime, SyncBadge, useOrderDraft } from "../sala-shared";
-import { ChangeTableButton, LineEditor, CoversControl, DishTile, RepeatRow, TicketLine, ReceiptPanel } from "../OrderUi";
+import { ChangeTableButton, LineEditor, CoversControl, DishTile, OrderMenuBar, RepeatRow, TicketLine, ReceiptPanel } from "../OrderUi";
 import { StaffNotesStrip } from "../StaffNotes";
 import { GuideButton } from "../TutorialGuide";
 import { VoiceCommand } from "../VoiceCommand";
@@ -86,7 +86,7 @@ const PICKER_HEIGHT = 48;
 
 // openOrders, onVoice: the other tables, and a spoken command that isn't about
 // this one; spoken: dishes said before getting here ("due margherite al 5").
-export function OrderDetail({ t, menu, menuCosts, order, senderName, notes, onBack, onChangeTable = null, openOrders = [], onVoice = null, spoken = null, onGuide = null }) {
+export function OrderDetail({ t, menu, menuId, menus, menuCosts, order, senderName, notes, onBack, onChangeTable = null, openOrders = [], onVoice = null, spoken = null, onGuide = null }) {
   const d = useOrderDraft({ menu, menuCosts, order, senderName });
   // Tablet: dishes and ticket side by side (no full-screen pages, no bottom bar).
   const wide = !useCompactLayout();
@@ -363,6 +363,7 @@ export function OrderDetail({ t, menu, menuCosts, order, senderName, notes, onBa
         <div style={{ minWidth: 0 }}>
           <div style={{ maxWidth: colMax, margin: "0 auto", padding: "12px 16px 0" }}>
             <StaffNotesStrip notes={notes} style={{ marginBottom: 10 }} />
+            <OrderMenuBar t={t} order={order} menus={menus} menuId={menuId} style={{ padding: "0 0 10px" }} />
             <div style={{ padding: 12, borderRadius: 14, border: `1.5px solid ${t.line}`, background: t.card, display: "grid", gap: 8 }}>
               <CoversControl t={t} order={order} compact />
               <div style={{ fontSize: 13, color: t.inkSoft }}>Aperto alle {formatTime(order.openedAt) || "—"}</div>

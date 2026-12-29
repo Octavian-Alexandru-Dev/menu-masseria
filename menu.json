@@ -2980,5 +2980,9 @@
       "to": "22:30"
     },
     "stepMinutes": 15
+  },
+  "tablePlanning": {
+    "auto": true,
+    "courses": 4
   }
 }

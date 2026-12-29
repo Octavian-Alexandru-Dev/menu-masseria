@@ -60,6 +60,7 @@ reservations/{id}
   notes: string
   tables: number[]             // tutti i tavoli se uniti; [] = da assegnare (docs/sala-piantina.md)
   tableNumber: number | null   // assegnazione facoltativa in anticipo
+  tablesAuto?: true, tablesWhy?: string[]  // scelto dall'app, con i motivi (docs/sala-piantina.md, «Il tavolo scelto da solo»)
 
   status: "confirmed" | "started" | "no_show" | "cancelled"
           // + "pending" / "rejected" solo su documenti vecchi (vedi sotto)

@@ -65,6 +65,15 @@ service cloud.firestore {
       allow write: if isStaff();
     }
 
+    // Gli altri menù (domenica, operai…: src/core/menus.js). Un cliente apre
+    // quello del suo link o quello del momento, uno alla volta; l'elenco è del
+    // personale. Li crea, cambia ed elimina un amministratore.
+    match /menus/{menuId} {
+      allow get: if true;
+      allow list: if isStaff();
+      allow write: if isAdmin();
+    }
+
     // Costi interni dei piatti (per il margine nella Dashboard statistiche):
     // documento separato da menu/data apposta, perché quello è pubblico e
     // Firestore non ha regole per singolo campo — se il costo fosse dentro

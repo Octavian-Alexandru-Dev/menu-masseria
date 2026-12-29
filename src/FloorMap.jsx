@@ -78,7 +78,7 @@ function Furniture({ f, text, selected, wrong, px, onPick }) {
   };
   let shape;
   if (f.kind === "tree" || f.kind === "plant") shape = <Tree f={f} small={f.kind === "plant"} />;
-  else if (f.kind === "area") shape = <><rect x={f.x} y={f.y} width={f.w} height={f.h} rx="12" fill="none" stroke="#8d867a" strokeWidth="4" strokeDasharray="14 10" />{text(cx, cy, f.name, 13, "#5d5b57")}</>;
+  else if (["area", "kitchen"].includes(f.kind)) shape = <><rect x={f.x} y={f.y} width={f.w} height={f.h} rx="12" fill="none" stroke="#8d867a" strokeWidth="4" strokeDasharray="14 10" />{text(cx, cy, f.name, 13, "#5d5b57")}</>;
   else if (f.kind === "counter" || f.kind === "furniture") {
     const [body, top] = f.kind === "counter" ? ["#5b4330", "#7a5a40"] : ["#7d6247", "#9a7c5c"];
     const edge = Math.min(34, f.h / 3);

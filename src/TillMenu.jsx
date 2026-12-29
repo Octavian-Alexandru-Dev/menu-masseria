@@ -28,6 +28,12 @@ import {
 import { uid, formatCentsAsPrice, parsePriceToCents, BackButton } from "./shared";
 import { menuEdits, combineEdits } from "./menuEdit";
 import MenuSettings from "./MenuSettings";
+import MenuBar from "./menus/MenuBar";
+import MenuPanel from "./menus/MenuPanel";
+import NewMenuPanel from "./menus/NewMenuPanel";
+import { useMenus } from "./useMenus";
+import { createMenu, deleteMenu, patchOneMenu } from "./menusData";
+import { asMenu, forgetMenu, isIncluded, MAIN_MENU, menusWithDish, shownMenu } from "./core/menus";
 import { useSaver } from "./settings/SettingsUi";
 import { parseQuickNotes } from "./quickNotes";
 import { isRepeatable, defaultRepeatableForCategory } from "./core/orderingOptions";
@@ -38,15 +44,15 @@ import { uploadMenuImage, optimizedImageUrl } from "./cloudinary";
 import { confirmAction } from "./confirmDialog";
 import {
   TOUCH, FONT, STATUS, SIDE_PANEL_WIDTH, TillButton, SidePanel, SectionTitle, StatusPill,
-  Field, SwitchRow, PriceKeypad, Notice, tillInputStyle, useCompactLayout, CategoryGrid, DishThumb, ChoiceChips,
+  Field, SwitchRow, PriceKeypad, Notice, tillInputStyle, useCompactLayout, CategoryGrid, DishThumb, ChoiceChips, ToggleGroup,
 } from "./TillUi";
 
 const isOnRequest = (price) => /richiesta/i.test(price || "");
-const priceLabel = (price) => (isOnRequest(price) ? "Su richiesta" : `€ ${price}`);
+const priceLabel = (menu, price) => (isIncluded(menu, { price }) ? "Compreso" : isOnRequest(price) ? "Su richiesta" : `€ ${price}`);
 
 /* -------------------------------- dish tile -------------------------------- */
 
-function DishAdminTile({ t, item, selected, onSelect }) {
+function DishAdminTile({ t, menu, item, selected, onSelect }) {
   const hidden = item.visible === false;
   const offMenu = item.staffOnly === true;
   const kitchen = itemGoesToKitchen(item);
@@ -61,7 +67,7 @@ function DishAdminTile({ t, item, selected, onSelect }) {
         <DishThumb t={t} src={item.image ? optimizedImageUrl(item.image, { width: 96 }) : ""} size={48} />
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: "block", fontSize: 17, fontWeight: 600, lineHeight: 1.25, overflowWrap: "anywhere" }}>{item.name || "Senza nome"}</span>
-          <span style={{ display: "block", fontSize: 16, color: t.inkSoft, marginTop: 4 }}>{priceLabel(item.price)}</span>
+          <span style={{ display: "block", fontSize: 16, color: t.inkSoft, marginTop: 4 }}>{priceLabel(menu, item.price)}</span>
         </span>
       </span>
       <span style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: "auto" }}>
@@ -100,7 +106,9 @@ function dishFormValues(item, cost, categoryId) {
   };
 }
 
-function DishEditor({ t, menu, item, categoryId, isNew, cost, onPatch, onClose, onSaved, sheet = false }) {
+// elsewhere: the other menus with this same dish, [{ id, name }] (core/menus.js);
+// onPatchElsewhere(ids, edit) makes the same change there.
+function DishEditor({ t, menu, item, categoryId, isNew, cost, onPatch, elsewhere = [], onPatchElsewhere, onClose, onSaved, sheet = false }) {
   // What the panel opened with: "Salva" writes only the fields changed since
   // then, so it never puts back what another device changed meanwhile.
   const [opened, setOpened] = useState(() => dishFormValues(item, cost, categoryId));
@@ -130,6 +138,7 @@ function DishEditor({ t, menu, item, categoryId, isNew, cost, onPatch, onClose, 
   const [image, setImage] = useState(opened.image);
   const [targetCatId, setTargetCatId] = useState(categoryId);
   const [uploading, setUploading] = useState(false);
+  const [alsoIn, setAlsoIn] = useState([]);
   const saver = useSaver(onPatch);
   const input = tillInputStyle(t);
 
@@ -149,6 +158,7 @@ function DishEditor({ t, menu, item, categoryId, isNew, cost, onPatch, onClose, 
     };
     const costChanged = costValue !== opened.cost;
     let edit;
+    let sameEdit = null; // la stessa modifica al piatto negli altri menù (non la categoria: lì può non esserci)
     if (isNew) {
       edit = menuEdits.addItem(targetCatId, { id: item.id, ...current });
     } else {
@@ -157,8 +167,9 @@ function DishEditor({ t, menu, item, categoryId, isNew, cost, onPatch, onClose, 
       if (Object.keys(changed).length === 0 && !moved) {
         if (!costChanged) { saver.setNotice({ tone: "info", text: "Nessuna modifica da salvare." }); return; }
       } else {
+        sameEdit = Object.keys(changed).length > 0 ? menuEdits.updateItem(item.id, changed) : null;
         edit = combineEdits(
-          Object.keys(changed).length > 0 ? menuEdits.updateItem(item.id, changed) : null,
+          sameEdit,
           moved ? menuEdits.moveItemToCategory(item.id, targetCatId) : null,
         );
       }
@@ -166,6 +177,15 @@ function DishEditor({ t, menu, item, categoryId, isNew, cost, onPatch, onClose, 
     if (edit) {
       const ok = await saver.run(edit, isNew ? null : "Salvato.");
       if (!ok) return;
+    }
+    if (sameEdit && alsoIn.length > 0) {
+      try {
+        await onPatchElsewhere(alsoIn, sameEdit);
+      } catch (err) {
+        saver.setNotice({ tone: "error", text: `Salvato qui, ma non negli altri menù: ${err.message}` });
+        setOpened({ ...current, cost: opened.cost, categoryId: targetCatId });
+        return;
+      }
     }
     if (costChanged) {
       try {
@@ -244,7 +264,7 @@ function DishEditor({ t, menu, item, categoryId, isNew, cost, onPatch, onClose, 
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 }}>
             <SectionTitle t={t}>Prezzo</SectionTitle>
-            <span data-testid="till-dish-price" style={{ fontSize: 22, fontWeight: 700 }}>{priceLabel(price)}</span>
+            <span data-testid="till-dish-price" style={{ fontSize: 22, fontWeight: 700 }}>{priceLabel(menu, price)}</span>
           </div>
           {keypadOpen ? (
             <PriceKeypad t={t} initialCents={isOnRequest(price) ? 0 : parsePriceToCents(price)}
@@ -272,6 +292,14 @@ function DishEditor({ t, menu, item, categoryId, isNew, cost, onPatch, onClose, 
           <SwitchRow t={t} label="Fuori menù" checked={staffOnly} onChange={setStaffOnly}
             description="Si ordina dalla cassa e dai telefoni, ma non compare nel menù dei clienti." />
         </div>
+
+        {elsewhere.length > 0 && (
+          <div>
+            <SectionTitle t={t} style={{ marginBottom: 4 }}>Fai lo stesso anche in</SectionTitle>
+            <div style={{ fontSize: 14, color: t.inkSoft, marginBottom: 8, lineHeight: 1.4 }}>Questo piatto è anche in altri menù: scegli dove salvare la stessa modifica (es. piatto finito).</div>
+            <ToggleGroup t={t} label="Fai lo stesso anche in" values={alsoIn} onChange={setAlsoIn} options={elsewhere.map((m) => ({ value: m.id, label: m.name }))} />
+          </div>
+        )}
 
         <Field t={t} label="Descrizione">
           <textarea aria-label="Descrizione" rows={3} value={description} onChange={(e) => setDescription(e.target.value)}
@@ -519,15 +547,33 @@ function CategoryPanel({ t, menu, category, isNew, onPatch, onCreated, onDeleted
 // full-screen pages with "Salva" at the bottom.
 export default function TillMenu({ t, menu, admin }) {
   const compact = useCompactLayout();
+  const menus = useMenus(menu);
+  const [menuId, setMenuId] = useState(MAIN_MENU);
   const [categoryId, setCategoryId] = useState(null);
-  // null (the category) | { type: "dish", itemId } | { type: "newDish", item } | { type: "newCategory" } | { type: "settings", page }
+  // null (the category) | { type: "dish", itemId } | { type: "newDish", item } | { type: "newCategory" } | { type: "settings", page } | { type: "menu" } | { type: "newMenu" }
   // | { type: "category" } (phone only: on the till the category is what the panel shows by default)
   const [selection, setSelection] = useState(null);
   const [costs, setCosts] = useState({});
 
   useEffect(() => subscribeMenuCosts(setCosts, (err) => console.error("[till] Errore lettura costi piatti:", err)), []);
 
-  const categories = menu?.categories || [];
+  // The menu being edited: the main one, or one of the others with the main one's settings.
+  const variant = menus.byId(menuId);
+  const shown = asMenu(menu, variant);
+  const onPatch = variant ? (edit) => patchOneMenu(variant.id, edit) : admin.onPatch;
+  const patchElsewhere = (ids, edit) => Promise.all(ids.map((id) => (id === MAIN_MENU ? admin.onPatch(edit) : patchOneMenu(id, edit))));
+  const openMenu = (id, next = null) => { setMenuId(id); setCategoryId(null); setSelection(next); };
+  const addMenu = async ({ fromId, ...fields }) => {
+    const from = fromId === MAIN_MENU ? menu : menus.byId(fromId);
+    openMenu(await createMenu({ ...fields, from }, (menus.list || []).map((m) => m.id)), { type: "menu" });
+  };
+  const removeMenu = async () => {
+    await admin.onPatch(forgetMenu(variant.id)); // prima il programma: i clienti non devono cercare un menù che non c'è
+    await deleteMenu(variant.id);
+    openMenu(MAIN_MENU);
+  };
+
+  const categories = shown?.categories || [];
   const activeCat = categories.find((c) => c.id === categoryId) || categories[0] || null;
   const selectedItemId = selection?.type === "dish" ? selection.itemId : null;
   let selectedItem = null;
@@ -550,21 +596,27 @@ export default function TillMenu({ t, menu, admin }) {
 
   let panel;
   if (selection?.type === "settings") {
-    panel = <MenuSettings t={t} menu={menu} admin={admin} page={selection.page || null} sheet={compact}
+    panel = <MenuSettings t={t} menu={menu} open={variant && { menu: shown, onPatch }} admin={admin} page={selection.page || null} sheet={compact}
       onPage={(page) => setSelection({ type: "settings", page })} onClose={close} />;
+  } else if (selection?.type === "newMenu") {
+    panel = <NewMenuPanel t={t} menus={menus.all} fromId={variant?.id} onCreate={addMenu} onClose={close} sheet={compact} />;
+  } else if (selection?.type === "menu") {
+    panel = <MenuPanel key={variant?.id || menuId} t={t} main={menu} menus={menus.all} variant={variant} now={menus.now} onPatchMain={admin.onPatch} onPatchVariant={onPatch}
+      onDelete={removeMenu} onClose={close} sheet={compact} />;
   } else if (selection?.type === "newCategory") {
-    panel = <CategoryPanel key="new-category" t={t} menu={menu} isNew onPatch={admin.onPatch} sheet={compact} onClose={close}
+    panel = <CategoryPanel key="new-category" t={t} menu={shown} isNew onPatch={onPatch} sheet={compact} onClose={close}
       onCreated={(id) => { setCategoryId(id); setSelection(null); }} onDeleted={close} />;
   } else if (selection?.type === "newDish" && activeCat) {
-    panel = <DishEditor key={selection.item.id} t={t} menu={menu} item={selection.item} categoryId={activeCat.id} isNew sheet={compact}
-      onPatch={admin.onPatch} onClose={close}
+    panel = <DishEditor key={selection.item.id} t={t} menu={shown} item={selection.item} categoryId={activeCat.id} isNew sheet={compact}
+      onPatch={onPatch} onClose={close}
       onSaved={(itemId, catId) => { setCategoryId(catId); setSelection({ type: "dish", itemId }); }} />;
   } else if (selectedItem) {
-    panel = <DishEditor key={selectedItem.id} t={t} menu={menu} item={selectedItem} categoryId={selectedItemCatId} sheet={compact}
-      cost={costs[selectedItem.id] || ""} onPatch={admin.onPatch} onClose={close}
+    panel = <DishEditor key={selectedItem.id} t={t} menu={shown} item={selectedItem} categoryId={selectedItemCatId} sheet={compact}
+      cost={costs[selectedItem.id] || ""} onPatch={onPatch}
+      elsewhere={menusWithDish(selectedItem.id, menu, menus.list, menuId)} onPatchElsewhere={patchElsewhere} onClose={close}
       onSaved={(itemId, catId) => setCategoryId(catId)} />;
   } else if (!compact || selection?.type === "category") {
-    panel = <CategoryPanel key={activeCat?.id || "none"} t={t} menu={menu} category={activeCat} onPatch={admin.onPatch} sheet={compact} onClose={close}
+    panel = <CategoryPanel key={activeCat?.id || "none"} t={t} menu={shown} category={activeCat} onPatch={onPatch} sheet={compact} onClose={close}
       onCreated={() => {}} onDeleted={() => { setCategoryId(null); setSelection(null); }} />;
   }
 
@@ -578,7 +630,7 @@ export default function TillMenu({ t, menu, admin }) {
         <Plus size={compact ? 28 : 32} strokeWidth={2.5} /> Nuovo piatto
       </button>
       {activeCat.items.map((item) => (
-        <DishAdminTile key={item.id} t={t} item={item} selected={item.id === selectedItemId}
+        <DishAdminTile key={item.id} t={t} menu={shown} item={item} selected={item.id === selectedItemId}
           onSelect={() => setSelection({ type: "dish", itemId: item.id })} />
       ))}
     </div>
@@ -587,6 +639,11 @@ export default function TillMenu({ t, menu, admin }) {
     <div style={{ color: t.inkSoft, fontSize: 16, marginTop: 14, display: "flex", alignItems: "center", gap: 8 }}>
       <Utensils size={18} /> Nessun piatto in questa categoria.
     </div>
+  );
+  const menuBar = (
+    <MenuBar t={t} label="I menù" menus={menus.all} activeId={variant?.id || MAIN_MENU} shownId={menu && shownMenu(menu, menus.now).id}
+      onPick={(id) => openMenu(id)} onNew={() => setSelection({ type: "newMenu" })} onManage={() => setSelection({ type: "menu" })}
+      style={{ borderBottom: `1px solid ${t.line}`, ...(compact ? {} : { padding: "10px 20px", flexShrink: 0 }) }} />
   );
   const categoryTabs = (
     <div style={{ padding: compact ? "10px 16px" : "12px 20px 4px", flexShrink: 0 }}>
@@ -604,6 +661,7 @@ export default function TillMenu({ t, menu, admin }) {
     const items = activeCat?.items || [];
     return (
       <div style={{ fontFamily: FONT, color: t.ink }}>
+        {menuBar}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, padding: "12px 16px 4px" }}>
           <TillButton t={t} size={TOUCH} icon={FolderPlus} onClick={() => setSelection({ type: "newCategory" })} style={{ padding: "0 10px", fontSize: 16 }}>Nuova categoria</TillButton>
           <TillButton t={t} size={TOUCH} icon={Settings2} onClick={() => setSelection({ type: "settings", page: null })} style={{ padding: "0 10px", fontSize: 16 }}>Impostazioni</TillButton>
@@ -645,6 +703,7 @@ export default function TillMenu({ t, menu, admin }) {
           <TillButton t={t} size={TOUCH} icon={Settings2} aria-pressed={selection?.type === "settings"} onClick={() => setSelection({ type: "settings", page: null })}>Impostazioni</TillButton>
         </div>
 
+        {menuBar}
         {categoryTabs}
 
         <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "14px 20px 96px" }}>

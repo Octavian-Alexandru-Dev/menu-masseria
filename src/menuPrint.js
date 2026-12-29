@@ -1,6 +1,7 @@
 // Printable menu (PDF via the browser's print dialog): builds what
 // PrintMenu.jsx shows from the menu and the options chosen in
 // MenuSettings.jsx ("Stampa del menù"), and opens it in a new tab.
+import { isIncluded } from "./core/menus";
 import { applyTranslation } from "./shared";
 
 export const PRINT_STORAGE_KEY = "mdp-print-payload";
@@ -39,6 +40,7 @@ export function buildPrintPayload(menu, options) {
           id: it.id,
           name: it.name,
           price: o.prices ? it.price : "",
+          included: isIncluded(menu, it),
           tag: o.tags ? (it.tag || "") : "",
           description: it.description || "",
           image: o.images ? (it.image || "") : "",
@@ -49,6 +51,7 @@ export function buildPrintPayload(menu, options) {
   return {
     restaurantName: translated.restaurantName,
     tagline: translated.tagline,
+    variant: translated.variant || null,
     location: menu.location,
     footerNote: o.footer ? translated.footerNote : "",
     theme: menu.theme,

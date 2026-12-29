@@ -14,6 +14,7 @@ const NONE = [];
 export const VIDEOS_BY_FILE = {
   "src/PhoneApp.jsx": ALL, "src/TillSala.jsx": ALL, "src/TillUi.jsx": ALL,
   "src/TutorialGuide.jsx": ["giro"],
+  "src/BookingTable.jsx": ["prenotazioni"], "src/menus/": ["menu"],
   "src/FloorScreen.jsx": FLOOR, "src/FloorMap.jsx": FLOOR, "src/floor/": FLOOR, "src/core/floorPlan.js": ["piantina"], "src/core/seating.js": ["piantina"], "src/core/tableMenu.js": ["piantina", "prenotazioni"],
   "src/Waiter.jsx": ["giro", "comanda", "modifiche", "conto"], "src/waiter/OrderDetail.jsx": ["giro", "comanda", "modifiche", "conto"],
   "src/waiter/NewTableForm.jsx": NONE, "src/waiter/TableList.jsx": ["note-sala"],

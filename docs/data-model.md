@@ -24,6 +24,8 @@ by `MenuApp.jsx`.
 | `reservationSlots` | `{ lunch: { from, to }, dinner: { from, to }, stepMinutes }` | Times offered when booking (`"12:30"`; empty = no service); missing = defaults in `orderingOptions.js`. |
 | `seatKinds` | `{ id, name, color, icon }[]` | Guest types for the chairs on the floor plan (high chair, vegetarian…); `color`/`icon` are keys of `SEAT_COLORS`/`SEAT_ICONS` in `src/core/seatKinds.js`. Missing = `DEFAULT_SEAT_KINDS`; `[]` = none. |
 | `preparations` | `{ id, name, adults, children, every }[]` | What the kitchen prepares per guest, totalled in the prospetto: `adults`/`children` pieces every `every` people, rounded up per party (`src/core/prospetto.js`). Missing = none. |
+| `tablePlanning` | `{ auto, courses }` | Tables picked by the app for a booking (`src/core/tablePlanner.js`): `auto: false` = off, `courses` = dishes usually served to each guest. Missing = on, 3. |
+| `menuPlan` | `{ now: { id, until } \| null, days: { [menuId]: { days, services } } }` | Which menu customers see (`src/core/menus.js`): `now` = chosen by hand (`until` a day key, or `""` = until changed), `days` = by itself every week (0 = Sunday, `lunch`/`dinner`). Missing = this one. |
 | `categories` | array of Category (below) | Order in the array is display order. |
 | `translations` | `{ [langCode]: Translation }` | `langCode` ∈ `en, es, de, fr` (see `LANGUAGES` in `shared.jsx`); no `it` key, Italian is the source data above. |
 | `reviewLinks` | `{ google?: LinkEntry, tripadvisor?: LinkEntry }` | |
@@ -65,6 +67,17 @@ though (Firestore rejects nested `undefined`), it's `""` when there's
 nothing to translate.
 
 **LinkEntry**: `{ url: string, visible: boolean }`
+
+## `menus/{id}` (the other menus)
+
+Sunday, workers' lunch… (`src/core/menus.js`, [`menu.md`](menu.md)). `menu/data`
+stays the main one and holds the settings of all. The id is also its address
+(`/m/{id}`) and never changes. Anyone can get one, only staff can list them, only an
+admin can write.
+- `name`, `categories`, `translations?`: same shape as `menu/data`; copied dishes
+  keep their id, so costs and stats still match.
+- `fixedPrice`: `"30,00"` per person, or `""`. With a fixed price a dish at `"0,00"`
+  is included. `included`: what it covers, as text. `createdAt`.
 
 ## `menuCosts/data` (single document)
 
@@ -304,6 +317,8 @@ sub-object, the 24h auto-close). Key points not to duplicate here:
 - `guestMarks?`: string[], one per person who has something to note: ids of `menu.seatKinds`
   joined by `+` (`"child+vegetarian"`, `src/core/seatKinds.js`). Written on the reservation or on the
   order, copied from one to the other when the party arrives. Missing = none.
+- `menuId?`: the menu chosen for this table (`main` or a `menus` id). Missing = the one
+  shown during the service the table was opened in (`orderMenuId`).
 - `items[]` lines are a point-in-time snapshot of name/price/category/cost
   at send time — renaming a dish or changing its price later never changes
   historical orders or stats.
@@ -327,7 +342,9 @@ full field list and status lifecycle (`confirmed → started`, or
 `confirmed`, see `isBooked()`). Key point: `date` is stored as a local
 `"YYYY-MM-DD"` string, not a Firestore `Timestamp` — see the note in
 `reservationsData.js`'s `dateKey()` for why (avoids UTC/local timezone bugs
-for date-range queries).
+for date-range queries). `tablesAuto: true` + `tablesWhy: string[]` = tables
+picked by the app, and why (`src/core/tablePlanner.js`): only these may be
+moved to make room for another booking. Removed when a person picks the table.
 
 ## `printJobs/{id}`
 

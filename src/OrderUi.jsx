@@ -7,10 +7,11 @@
 import React, { useState } from "react";
 import { ArrowLeftRight, Minus, Users, Gift, Percent, RotateCcw, Repeat, Trash2, Check, Keyboard, Printer, Play, ChevronRight } from "lucide-react";
 import { formatCentsAsPrice, parsePriceToCents, BackButton, tableIdentity } from "./shared";
-import { updateCovers, orderTotalCents, copertoTotalCents, markReceiptPrinted, confirmFinalReceipt } from "./orders";
+import { setOrderMenu, updateCovers, orderTotalCents, copertoTotalCents, markReceiptPrinted, confirmFinalReceipt } from "./orders";
 import { formatTime } from "./sala-shared";
 import { coversLabel } from "./reservationsData";
 import { usePrintJob } from "./usePrintJob";
+import MenuBar from "./menus/MenuBar";
 import { confirmAction } from "./confirmDialog";
 import { getDesktopBridge } from "./desktop";
 import { optimizedImageUrl } from "./cloudinary";
@@ -323,6 +324,12 @@ export function DishTile({ t, item, quantityInDraft, offMenu, onAdd, onRemove, c
       )}
     </div>
   );
+}
+
+// Il menù con cui si ordina a questo tavolo (operai, domenica…): si vede solo se ce n'è più di uno.
+export function OrderMenuBar({ t, order, menus, menuId, style }) {
+  if (menus.length < 2) return null;
+  return <MenuBar t={t} label="Menù di questo tavolo" menus={menus} activeId={menuId} onPick={(id) => setOrderMenu(order.id, id)} style={style} />;
 }
 
 // "Ripeti": the repeatable dishes (drinks, usually) already sent to this table, one tap = one more among

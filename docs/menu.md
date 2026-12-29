@@ -1,0 +1,61 @@
+# Più menù: domenica, operai, feste
+
+Un locale può tenere più menù pronti e scegliere quale vedono i clienti. Ognuno ha
+i suoi piatti, le sue ricette e i suoi prezzi; nome del locale, colori, coperto,
+link e impostazioni sono in comune.
+
+## Come si usa
+
+- **Menù**, in alto: i menù in fila. Si tocca quello da guardare o cambiare;
+  l'occhio è su quello che vedono i clienti adesso. **Nuovo menù** parte da una
+  copia (o vuoto).
+- **Quando si vede e QR** (del menù aperto):
+  - «Mostralo ai clienti adesso», fino a stasera o finché non lo si cambia;
+    «Torna a quello previsto» lo toglie;
+  - i giorni in cui si vede da solo, ogni settimana, a pranzo o a cena;
+  - il suo link e il suo QR; nome, prezzo fisso e cosa comprende; eliminarlo.
+- **In comanda** si ordina dal menù del momento. Se ce n'è più di uno, in cima si
+  sceglie quello del tavolo (gli operai a pranzo, gli altri dal menù normale).
+
+## Quale QR stampare
+
+- **Uno solo sui tavoli**, quello del menù principale (l'indirizzo del sito): mostra
+  sempre il menù del momento, quindi non si ristampa e non si cambia mai.
+- **Quello di un menù** (`/m/operai`) mostra sempre e solo quello: per chi deve
+  vedere quello anche quando in sala ce n'è un altro. L'indirizzo non è segreto:
+  chi lo conosce lo apre. Resta uguale anche se il menù cambia nome.
+
+## Regole (`src/core/menus.js`)
+
+- Vince la scelta fatta a mano, poi il giorno e il turno, poi il principale. Il
+  turno cambia alle 17 e la giornata finisce alle 5 (`core/service.js`).
+- **Prezzo fisso**: in comanda c'è un riquadro con il nome del menù; il primo tocco
+  ne mette uno per ogni adulto, poi uno alla volta. Non va in cucina. Un piatto a
+  0,00 è «compreso», uno con un prezzo si paga a parte. Creando un menù a prezzo
+  fisso le portate diventano comprese; bevande, menù per bambini e piatti «su
+  richiesta» tengono il loro prezzo.
+- Il coperto è quello delle impostazioni anche con il prezzo fisso.
+- Una comanda usa il menù scelto per il tavolo (`menuId`), altrimenti quello del
+  turno in cui il tavolo è stato aperto: un pranzo che finisce alle 17:30 resta un
+  pranzo.
+- Un piatto copiato tiene il suo `id`: costi interni e statistiche valgono per
+  tutti i menù. Modificandolo, «Fai lo stesso anche in» salva la stessa modifica
+  anche negli altri (piatto finito, ricetta corretta).
+- Un menù eliminato esce dal programma; chi apre il suo link vede quello del momento.
+- Traduzioni e Stampa del menù lavorano sul menù aperto; il **Backup** è solo del
+  principale.
+- L'assistente ordina e risponde ai clienti con il menù del momento; per cambiare
+  un altro menù basta nominarlo («nel menù della domenica…»).
+
+## Dove sta cosa
+
+| | |
+|---|---|
+| Regole | `src/core/menus.js` |
+| Letture e scritture | `src/menusData.js`, `orders.js` › `setOrderMenu` |
+| Quale si vede, quale per ogni tavolo | `src/useMenus.js` |
+| Schermate | `src/menus/`, `TillMenu.jsx`, `OrderUi.jsx` › `OrderMenuBar`, `ClientView.jsx` |
+| Assistente | `bot/menus.js` |
+| Accessi | `firestore.rules` › `menus` |
+
+Test: `tests/menus.spec.js` (una fase sua: cambia il menù di tutti).

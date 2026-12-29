@@ -33,6 +33,7 @@ import { useSalaData } from "./sala-shared";
 import { useStaffNotes } from "./StaffNotes";
 import { arrivingParty, needsTableChoice } from "./core/seating";
 import { useFloorPlan } from "./useFloor";
+import { useMenus } from "./useMenus";
 import { FONT, TillButton } from "./TillUi";
 import { TableList } from "./waiter/TableList";
 import { NewTableForm } from "./waiter/NewTableForm";
@@ -55,6 +56,7 @@ const BUTTON_SPACE = 72; // «Nuovo tavolo» e il pulsante dell'assistente, uno 
 export function WaiterPanel({ menu, session, setImmersive = () => {}, setBottomSpace = () => {}, setCovered = () => {}, request = null, onRequestHandled = () => {}, onOpenReservation = () => {}, onSection = null, askAssistant = null, onGuide = null }) {
   const t = THEMES[menu?.theme] || THEMES.minimal;
   const sala = useSalaData({ menu, session });
+  const menus = useMenus(menu);
   const { plan, view: floorView, setView: setFloorView, restoreView } = useFloorPlan();
   const { orders, ordersReady, shiftClosedOrders, todaysReservations, menuCosts, kitchenProblemsByOrder, createTable: openTable, startFromReservation, startError } = sala;
   const notes = useStaffNotes();
@@ -105,10 +107,10 @@ export function WaiterPanel({ menu, session, setImmersive = () => {}, setBottomS
       });
     }
     if (["send", "receipt", "undo"].includes(command.type)) return { text: "Apri prima un tavolo, poi ripeti.", tone: "info" };
-    return notUnderstood(heard, orderableDishes(menu), askAssistant);
+    return notUnderstood(heard, orderableDishes(menus.forOrder(null).menu), askAssistant);
   };
   const voice = voiceCommandsOn(menu) && !covering && !arriving && !moving && (
-    <VoiceCommand t={t} context={{ dishes: orderableDishes(menu), openOrders: orders }} onCommand={onVoice} card={voiceCard} onCard={setVoiceCard}
+    <VoiceCommand t={t} context={{ dishes: orderableDishes(menus.forOrder(null).menu), openOrders: orders }} onCommand={onVoice} card={voiceCard} onCard={setVoiceCard}
       style={{ position: "fixed", right: 16, zIndex: 31, bottom: `calc(var(--mdp-bottom-nav, 0px) + ${16 + (panelSpace ?? BUTTON_SPACE) + BUTTON_SPACE}px)` }} />
   );
   const seatOnMap = (fields, reservation, fromForm) => {
@@ -165,7 +167,8 @@ export function WaiterPanel({ menu, session, setImmersive = () => {}, setBottomS
     );
   }
   if (view.mode === "detail" && currentOrder) {
-    return <OrderDetail key={currentOrder.id} t={t} menu={menu} menuCosts={menuCosts} order={currentOrder} senderName={session.name} notes={notes} onBack={() => setView({ mode: "list" })} onChangeTable={plan ? () => changeTable(currentOrder.id) : null}
+    const own = menus.forOrder(currentOrder);
+    return <OrderDetail key={currentOrder.id} t={t} menu={own.menu} menuId={own.id} menus={menus.all} menuCosts={menuCosts} order={currentOrder} senderName={session.name} notes={notes} onBack={() => setView({ mode: "list" })} onChangeTable={plan ? () => changeTable(currentOrder.id) : null}
       openOrders={orders} onVoice={onVoice} spoken={view.spoken} onGuide={onGuide} />;
   }
   if (view.mode === "detail") {

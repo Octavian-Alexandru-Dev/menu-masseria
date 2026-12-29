@@ -8,6 +8,8 @@ import { db } from "./firebase-db";
 import { buildReservation, isBooked } from "./core/reservations.js";
 import { isNewRequest, requestToReservation } from "./core/customerRequests.js";
 import { cancelledFields, reservationRef, reservationsRef } from "./reservationsData";
+import { readShifts } from "./seatingData";
+import { chosenFields } from "./core/tablePlanner.js";
 
 const requestsRef = () => collection(db, "customerRequests");
 const requestRef = (id) => doc(db, "customerRequests", id);
@@ -34,13 +36,18 @@ async function freshRequest(tx, id) {
 }
 const decided = (status, by, more = {}) => ({ status, handledBy: by, handledAt: serverTimestamp(), ...more });
 
-/** Accetta: nasce la prenotazione (non per una richiesta di prova). → id della prenotazione, o null. */
-export function acceptBooking(id, by) {
+/**
+ * Accetta: nasce la prenotazione (non per una richiesta di prova), al tavolo
+ * scelto dall'app se c'è (`table`: autoTables.js). → id della prenotazione, o null.
+ */
+export function acceptBooking(id, by, table = null) {
   const reservation = doc(reservationsRef());
   return runTransaction(db, async (tx) => {
     const snap = await freshRequest(tx, id);
     const request = snap.data();
-    if (!request.test) tx.set(reservation, buildReservation({ ...requestToReservation(request), createdByUid: by.uid, createdByName: by.name }, serverTimestamp()));
+    const move = request.test ? null : await readShifts(tx, table?.shifts || []);
+    if (!request.test) tx.set(reservation, buildReservation({ ...requestToReservation(request), ...chosenFields(table), createdByUid: by.uid, createdByName: by.name }, serverTimestamp()));
+    move?.();
     tx.update(snap.ref, decided("accepted", by, { reservationId: request.test ? null : reservation.id }));
     return request.test ? null : reservation.id;
   });

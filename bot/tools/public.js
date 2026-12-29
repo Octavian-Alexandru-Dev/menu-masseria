@@ -13,6 +13,8 @@ import { buildCustomerRequest, REQUEST_RETENTION_DAYS, requestLine, requestProbl
 import { reservationSlots } from "../../src/core/orderingOptions.js";
 import { nameWords } from "../../src/core/dishSearch.js";
 import { normalize } from "../text.js";
+import { currentMenu } from "../menus.js";
+import { isIncluded } from "../../src/core/menus.js";
 
 const MAX_DISHES = 12;
 
@@ -20,7 +22,7 @@ const MAX_DISHES = 12;
 const publicDishes = (menu) => (menu?.categories || []).filter((c) => c.visible !== false && c.staffOnly !== true)
   .flatMap((c) => (c.items || []).filter((i) => i.visible !== false && i.staffOnly !== true).map((item) => ({ item, category: c })));
 
-const readMenu = (ctx) => ctx.db.get("menu/data");
+const readMenu = (ctx) => currentMenu(ctx); // quello che vedono adesso i clienti
 const nowOf = (ctx) => ({ day: ctx.clock.today, minutes: ctx.clock.wall.getHours() * 60 + ctx.clock.wall.getMinutes() });
 const timeOf = (ora) => (/^\d{1,2}:\d{2}$/.test(ora || "") ? ora.padStart(5, "0") : "");
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -77,7 +79,8 @@ export const publicTools = {
   },
 
   async cliente_piatti_cerca({ testo = "", categoria = "" }, ctx) {
-    const dishes = publicDishes(await readMenu(ctx));
+    const menu = await readMenu(ctx);
+    const dishes = publicDishes(menu);
     const words = nameWords(testo);
     const cat = normalize(categoria);
     const found = dishes.filter(({ item, category }) => {
@@ -86,9 +89,10 @@ export const publicTools = {
       return words.every((w) => text.includes(w));
     });
     return ctx.ok({
+      ...(menu?.variant ? { menu: menu.variant.name, prezzoFisso: menu.variant.fixedPrice ? `€ ${menu.variant.fixedPrice} a persona` : null, comprende: menu.variant.included } : {}),
       categorie: [...new Set(dishes.map((d) => d.category.name))],
       trovati: found.length,
-      piatti: found.slice(0, MAX_DISHES).map(({ item, category }) => ({ nome: item.name, categoria: category.name, prezzo: item.price || "", descrizione: item.description || "" })),
+      piatti: found.slice(0, MAX_DISHES).map(({ item, category }) => ({ nome: item.name, categoria: category.name, prezzo: isIncluded(menu, item) ? "compreso" : item.price || "", descrizione: item.description || "" })),
       avviso: "Il menù non contiene gli allergeni: per allergie e intolleranze non rassicurare mai, scrivilo nelle note e di' che risponde il personale.",
     });
   },

@@ -4,6 +4,7 @@
 //    POS grid, see docs/stampa-scontrini.md).
 // Same data, same rules (draft, send, close, reservations, 24h auto-close):
 // only the presentation differs, so a change in behaviour lands in both.
+import { firstQuantity } from "./core/menus";
 import React, { useState, useEffect, useRef } from "react";
 import { CheckCircle2, Clock } from "lucide-react";
 import { uid, TYPE, parsePriceToCents, currentShiftStart, itemMatchesSearch } from "./shared";
@@ -262,7 +263,7 @@ export function useOrderDraft({ menu, menuCosts, order, senderName }) {
   // Never onto a line with its own price: the next one after an "Offerto" is paid.
   const addDishes = (dishes) => setDraft((d) => withDishes(d, dishes, { newId: uid, costs: menuCosts }));
   const takeBackDishes = (dishes) => setDraft((d) => withoutDishes(d, dishes));
-  const addToDraft = (item, categoryId, categoryName, notes = "") => addDishes([{ item, category: { id: categoryId, name: categoryName }, quantity: 1, notes }]);
+  const addToDraft = (item, categoryId, categoryName, notes = "") => addDishes([{ item, category: { id: categoryId, name: categoryName }, quantity: firstQuantity(item, order, draft), notes }]);
 
   const changeQty = (lineId, delta) => {
     setDraft((d) => d.map((l) => (l.lineId === lineId ? { ...l, quantity: Math.max(1, l.quantity + delta) } : l)));

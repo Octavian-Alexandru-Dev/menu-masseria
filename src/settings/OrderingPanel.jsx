@@ -2,7 +2,8 @@
 import React, { useState } from "react";
 import { menuEdits } from "../menuEdit";
 import { quickDiscounts, parseDiscounts, reservationSlotSettings, slotTimes, voiceCommandsOn } from "../core/orderingOptions";
-import { SidePanel, SectionTitle, Field, Segmented, SwitchRow, tillInputStyle } from "../TillUi";
+import { autoTablesOn, coursesOf, MAX_COURSES } from "../core/tablePlanner";
+import { SidePanel, SectionTitle, Field, Segmented, Stepper, SwitchRow, tillInputStyle } from "../TillUi";
 import { useSaver, changedFields, PanelHeader, SaveFooter } from "./SettingsUi";
 
 const SLOT_STEPS = [15, 30, 60].map((m) => ({ value: m, label: `${m} minuti` }));
@@ -11,7 +12,7 @@ export default function OrderingPanel({ t, menu, onPatch, onBack, sheet }) {
   const values = () => {
     const s = reservationSlotSettings(menu);
     return {
-      discounts: quickDiscounts(menu).join(", "), step: s.stepMinutes, voice: voiceCommandsOn(menu),
+      discounts: quickDiscounts(menu).join(", "), step: s.stepMinutes, voice: voiceCommandsOn(menu), autoTables: autoTablesOn(menu), courses: coursesOf(menu),
       lunchFrom: s.lunch?.from || "", lunchTo: s.lunch?.to || "", dinnerFrom: s.dinner?.from || "", dinnerTo: s.dinner?.to || "",
     };
   };
@@ -29,11 +30,12 @@ export default function OrderingPanel({ t, menu, onPatch, onBack, sheet }) {
       return;
     }
     const changed = changedFields(form, opened);
-    const { discounts: discountsChanged, voice: voiceChanged, ...slotsChanged } = changed;
+    const { discounts: discountsChanged, voice: voiceChanged, autoTables: autoChanged, courses: coursesChanged, ...slotsChanged } = changed;
     if (Object.keys(changed).length === 0) { saver.setNotice({ tone: "info", text: "Nessuna modifica da salvare." }); return; }
     const edit = menuEdits.updateFields({
       ...(discountsChanged !== undefined ? { quickDiscounts: discounts } : null),
       ...(voiceChanged !== undefined ? { voiceCommands: voiceChanged } : null),
+      ...(autoChanged !== undefined || coursesChanged !== undefined ? { tablePlanning: { auto: form.autoTables, courses: form.courses } } : null),
       ...(Object.keys(slotsChanged).length > 0 ? {
         reservationSlots: { lunch: { from: form.lunchFrom, to: form.lunchTo }, dinner: { from: form.dinnerFrom, to: form.dinnerTo }, stepMinutes: form.step },
       } : null),
@@ -70,6 +72,11 @@ export default function OrderingPanel({ t, menu, onPatch, onBack, sheet }) {
           <Segmented t={t} label="Un orario ogni" options={SLOT_STEPS} value={form.step} onChange={set("step")} />
         </div>
         <div style={{ fontSize: 14, color: t.inkSoft, lineHeight: 1.4 }}>Sono gli orari proposti quando si prende una prenotazione: se ne può sempre scrivere un altro.</div>
+        <div style={{ display: "grid", gap: 12 }}>
+          <SwitchRow t={t} label="Scegli il tavolo da solo" checked={form.autoTables} onChange={set("autoTables")}
+            description="A ogni prenotazione l'app (e l'assistente) propone il tavolo che fa lavorare meno, e dice perché. Quello scelto da una persona non si tocca. Serve la sala disegnata, con la «Cucina» dove escono i piatti." />
+          {form.autoTables && <Stepper t={t} label="Portate servite di solito" min={1} value={form.courses} onChange={(n) => set("courses")(Math.min(MAX_COURSES, n))} />}
+        </div>
         <SwitchRow t={t} label="Comandi a voce" checked={form.voice} onChange={set("voice")}
           description="Sul telefono, un pulsante per ordinare parlando («due margherite al tavolo 5»). Ascolta solo mentre lo si usa; la voce la trascrive il browser (Google o Apple). Alla cassa non c'è." />
       </div>

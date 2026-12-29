@@ -3,6 +3,7 @@ import { readFile, readdir, stat } from "node:fs/promises";
 import { validateManifest, validatePlugin } from "../bot/contract/validateManifest.js";
 import plugin from "../bot/plugin.js";
 import { buildReservation } from "../src/core/reservations.js";
+import { ROOM } from "./helpers/roomPlan.js";
 import { buildOrderLine } from "../src/core/orderLine.js";
 import { buildKitchenTicketPayload } from "../src/core/kitchenTicket.js";
 import { buildOpenOrder } from "../src/core/openOrder.js";
@@ -84,6 +85,32 @@ test.describe("Interfaccia comune del bot", () => {
     const fromTill = buildReservation({ date: "2026-11-28", time: "20:30", name: "Rossi", covers: { adults: 3, children: 1 }, createdByUid: "w1", createdByName: "x" }, "t");
     expect(keys(w.data)).toEqual(keys({ ...fromTill, via: 1, conversationId: 1 }));
     expect(w.data).toMatchObject({ status: "confirmed", phone: "333", covers: { adults: 3, children: 1 }, via: "assistente", createdBy: { uid: "w1" } });
+  });
+
+  // Senza tavolo detto lo sceglie come l'app (src/core/tablePlanner.js), con i motivi.
+  test("la prenotazione dal bot sceglie il tavolo migliore, dice perché e sposta solo chi aveva messo l'app", async () => {
+    const small = { id: "r0", date: "2026-11-28", time: "20:30", name: "Neri", status: "confirmed", covers: { adults: 2, children: 0 }, tableNumber: 202, tables: [202], tablesAuto: true };
+    const ask = (collections, more = {}) => plugin.handlers.menu_prenotazione_prepara({ data: "2026-11-28", ora: "20:30", nome: "Rossi", adulti: 18, ...more }, fakeCtx({ "config/floorPlan": ROOM, ...collections }));
+    const res = await ask({ reservations: [small] });
+    expect(res.draft.summary).toContain("tavolo 201 + 202 + 203");
+    expect(res.draft.preview.perche).toContain("Sono già accostati".toLowerCase());
+    expect(res.draft.warnings).toContain("Per fare posto cambia tavolo: Neri dal 202 al 206.");
+    expect(res.data.tavoloScelto).toMatchObject({ tavolo: "201 + 202 + 203", spostati: ["Neri dal 202 al 206"] });
+    const [created, moved] = res.draft.writes;
+    expect(created.data).toMatchObject({ tableNumber: 201, tables: [201, 202, 203], tablesAuto: true });
+    expect(moved).toMatchObject({ op: "update", path: "reservations/r0", ifUpdateTime: "t1", data: { tables: [206], tablesAuto: true } });
+    expect(moved.fields.sort()).toEqual(["tableNumber", "tables", "tablesAuto", "tablesWhy"]);
+
+    const byHand = await ask({ reservations: [{ ...small, tablesAuto: false }] });
+    expect(byHand.draft.writes).toHaveLength(1);
+    const said = await ask({}, { adulti: 2, tavolo: 205 });
+    expect(said.draft.writes[0].data).toMatchObject({ tableNumber: 205 });
+    expect(said.draft.writes[0].data).not.toHaveProperty("tablesAuto");
+    const full = await ask({}, { adulti: 90 });
+    expect(full.draft.writes[0].data.tables).toEqual([]);
+    expect(full.draft.warnings.join()).toContain("Nessun tavolo libero basta per tutti");
+    const off = await ask({ "menu/data": { tablePlanning: { auto: false } } }, { adulti: 2 });
+    expect(off.draft.writes[0].data).not.toHaveProperty("tablesAuto");
   });
 
   test("ora o data in formato sbagliato → INVALID_INPUT", async () => {
@@ -439,6 +466,26 @@ test.describe("Gestione menù dall'assistente", () => {
     expect(wrong.code).toBe("INVALID_INPUT");
     const { piatti, categorie } = manifest.tools.find((x) => x.name === "menu_carta_prepara").inputSchema.properties;
     for (const p of [piatti, categorie]) expect(p.items.properties.tipo.enum).toEqual([...DISH_KINDS.map((k) => k.key), ""]);
+  });
+
+  test("più menù: si cambia quello nominato, si avvisa se il piatto è anche altrove; comande e clienti usano quello del momento", async () => {
+    const sunday = { id: "domenica", name: "Domenica", fixedPrice: "30,00", included: "tutto", categories: [{ ...baseMenu().categories[0], items: [{ ...baseMenu().categories[0].items[0], price: "0,00" }] }] };
+    const plan = { now: { id: "domenica", until: "" }, days: {} };
+    const collections = { "menu/data": { ...baseMenu(), menuPlan: plan }, menus: [sunday], orders: [{ id: "o1", status: "open", tableNumber: 5, tableName: "", covers: { adults: 2, children: 0 }, items: [] }, { id: "o2", status: "open", tableNumber: 6, menuId: "main", covers: { adults: 2, children: 0 }, items: [] }] };
+    const ctx = admin(collections);
+    const edit = await plugin.handlers.menu_carta_prepara({ menu: "menù della domenica", piatti: [{ piatto: "carbonara", visibile: false }] }, ctx);
+    expect(edit.draft.writes[0]).toMatchObject({ op: "update", path: "menus/domenica", fields: ["categories"] });
+    expect(edit.draft.summary).toMatch(/^Domenica: /);
+    expect(edit.draft.warnings.join(" ")).toContain("«Carbonara» è anche in: Menù principale");
+    const main = await plugin.handlers.menu_carta_prepara({ piatti: [{ piatto: "carbonara", visibile: false }] }, ctx);
+    expect(main.draft.writes[0].path).toBe("menu/data");
+    expect((await plugin.handlers.menu_carta_prepara({ menu: "natale", piatti: [{ piatto: "carbonara", visibile: false }] }, ctx).catch((e) => e)).message).toContain("Menù principale, Domenica");
+    expect((await plugin.handlers.menu_carta_prepara({ menu: "domenica", impostazioni: { luogo: "Qui" } }, ctx).catch((e) => e)).code).toBe("INVALID_INPUT");
+
+    const order = await plugin.handlers.menu_comanda_prepara({ tavolo: 5, righe: [{ piatto: "carbonara" }] }, ctx);
+    expect(order.draft.writes[0].data.items[0]).toMatchObject({ name: "Carbonara", price: "0,00" });
+    const usual = await plugin.handlers.menu_comanda_prepara({ tavolo: 6, righe: [{ piatto: "carbonara" }] }, ctx);
+    expect(usual.draft.writes[0].data.items[0].price).toBe("12,00");
   });
 
   test("piatto nuovo senza prezzo o categoria: si chiede, non si inventa", async () => {

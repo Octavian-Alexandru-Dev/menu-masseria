@@ -44,10 +44,11 @@ import { formatTime, elapsedLabel, SyncBadge, useSalaData, useOrderDraft, tableS
 import { chosenTables, openOrderAt, tablesOf } from "./core/tables";
 import { arrivingParty, bookedAt, bookedText, needsTableChoice, newTableStep, occupiedText, peopleOf } from "./core/seating";
 import { useFloorPlan } from "./useFloor";
+import { useMenus } from "./useMenus";
 import FloorScreen from "./FloorScreen";
 import { canCloseTill, closeTill } from "./closeTill";
 import { orderableDish } from "./repeatOrder";
-import { ChangeTableButton, LineEditor, CoversControl, DishTile, RepeatRow, TicketLine, ReservationCard } from "./OrderUi";
+import { ChangeTableButton, LineEditor, CoversControl, DishTile, OrderMenuBar, RepeatRow, TicketLine, ReservationCard } from "./OrderUi";
 import { StaffNotesBoard, StaffNotesStrip, useStaffNotes } from "./StaffNotes";
 import { pendingDishes, pendingLabel } from "./orderDrafts";
 import { usePrintJob } from "./usePrintJob";
@@ -337,7 +338,7 @@ function NewTableDialog({ t, plan, openOrders, reservations = [], onCancel, onCr
 
 /* ------------------------------- order screen ------------------------------- */
 
-function OrderView({ t, menu, menuCosts, order, senderName, notes, onBack, onChangeTable = null }) {
+function OrderView({ t, menu, menuId, menus, menuCosts, order, senderName, notes, onBack, onChangeTable = null }) {
   const d = useOrderDraft({ menu, menuCosts, order, senderName });
   const [categoryId, setCategoryId] = useState(null);
   const menuScrollRef = useRef(null);
@@ -511,6 +512,7 @@ function OrderView({ t, menu, menuCosts, order, senderName, notes, onBack, onCha
             and the dishes must stay reachable at any size and zoom. */}
         <div ref={menuScrollRef} data-testid="till-menu-scroll" style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "12px 20px 96px" }}>
           <StaffNotesStrip notes={notes} style={{ marginBottom: 12 }} />
+          <OrderMenuBar t={t} order={order} menus={menus} menuId={menuId} style={{ padding: "0 0 12px" }} />
           <RepeatRow t={t} dishes={d.repeatRow} draft={d.draft} onAdd={d.repeat} onRemoveOne={d.takeBackOne} style={{ marginBottom: 14 }} />
           <CategoryGrid t={t} label="Categorie del menù" minWidth={150} categories={categoryCards}
             activeId={activeTab} onSelect={setCategoryId} />
@@ -541,6 +543,7 @@ function OrderView({ t, menu, menuCosts, order, senderName, notes, onBack, onCha
 export default function TillSala({ menu, session, initialTab = "floor", admin = null }) {
   const t = THEMES[menu?.theme] || THEMES.minimal;
   const sala = useSalaData({ menu, session });
+  const menus = useMenus(menu);
   const notes = useStaffNotes();
   const tillLock = useTillLock();
   const [guideOpen, setGuideOpen] = useState(false);
@@ -655,7 +658,7 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
       )}
 
       {tab === "floor" && sala.ordersReady && openOrderId && currentOrder && (
-        <OrderView key={currentOrder.id} t={t} menu={menu} menuCosts={sala.menuCosts} order={currentOrder} senderName={session.name} notes={notes} onBack={() => setOpenOrderId(null)} onChangeTable={plan ? () => changeTable(currentOrder.id) : null} />
+        <OrderView key={currentOrder.id} t={t} menu={menus.forOrder(currentOrder).menu} menuId={menus.forOrder(currentOrder).id} menus={menus.all} menuCosts={sala.menuCosts} order={currentOrder} senderName={session.name} notes={notes} onBack={() => setOpenOrderId(null)} onChangeTable={plan ? () => changeTable(currentOrder.id) : null} />
       )}
 
       {tab === "floor" && sala.ordersReady && openOrderId && !currentOrder && (

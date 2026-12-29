@@ -138,6 +138,30 @@ anche per loro. **Valgono per ogni giorno** (stanno in `config/floorPlan`),
 quindi «Sala standard» non li tocca e i camerieri li vedono soltanto. Non vanno
 sopra un tavolo, nemmeno dove quel tavolo sta di solito.
 
+## Il tavolo scelto da solo
+
+Quando si aggiunge una prenotazione (dall'app, dall'assistente, o accettando una
+richiesta) e nessuno dice il tavolo, lo sceglie `src/core/tablePlanner.js`. Ogni
+sistemazione possibile costa dei secondi di lavoro al personale; vince la più
+economica, e i motivi che l'hanno fatta vincere restano scritti nella prenotazione
+(«Scelto dall'app»):
+
+| Conta | Perché |
+|---|---|
+| la misura giusta | un posto vuoto non si può dare ad altri; stare stretti solo se non c'è di meglio |
+| meno tavoli da spostare | accostarli e rimetterli a posto è il lavoro più lungo |
+| la strada dalla cucina | più persone e più portate, più viaggi |
+| la fila lunga libera | serve ai gruppi: non si spezza per una coppia (ma pesa sempre meno di un tavolo da spostare) |
+| chi arriva alla stessa ora | vicini si servono in un giro solo |
+
+- La strada si misura dall'arredo di tipo **Cucina** (dove escono i piatti): se non
+  c'è, quel motivo non conta.
+- Per fare posto può spostare solo prenotazioni messe dall'app, mai quelle scelte da
+  una persona, e lo dice («Per fare posto cambia…»). Un tavolo scelto a mano resta.
+- Se non c'è posto la prenotazione si salva senza tavolo, con l'avviso.
+- Impostazioni › Ordini e prenotazioni: «Scegli il tavolo da solo» e «Portate
+  servite di solito» (più portate, più conta stare vicino alla cucina).
+
 ## Prospetto
 
 Persone per tavolo, fila per fila (dal fondo o dall'alto), con bambini e note
@@ -171,10 +195,11 @@ JSON da scaricare o caricare. I muri non rettangolari si definiscono nel file
 | Decisioni (assegnare, unire, separare, avvisi) | `src/core/seating.js` |
 | Geometria e forma dei dati | `src/core/floorPlan.js` |
 | Tavoli di un documento | `src/core/tables.js` |
+| Tavolo scelto da solo | `src/core/tablePlanner.js`, `autoTables.js`, `BookingTable.jsx` |
 | Prospetto | `src/core/prospetto.js`, `escpos.js` › `buildProspettoTicket` |
 | Letture e scritture | `floorPlanData.js`, `seatingData.js`, `reservationsData.js` › `startReservation` |
 | Stato della schermata | `useFloor.js` |
 | Disegno e gesti | `FloorMap.jsx` |
 
-Test: `seating.spec.js` (regole), `floor-plan.spec.js` (telefono e
+Test: `seating.spec.js` e `table-planner.spec.js` (regole), `floor-plan.spec.js` (telefono e
 impostazioni), `till-sala.spec.js` (cassa), `firestore-rules.spec.js`.

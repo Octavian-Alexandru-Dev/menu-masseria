@@ -11,13 +11,14 @@ import { FONT, SIDE_PANEL_WIDTH, STATUS, Notice, SectionTitle, SidePanel, Status
 import { confirmAction } from "./confirmDialog";
 import { checkAvailability, dayLoad, isBookable, partySize } from "./core/availability";
 import { channelLabel } from "./core/customerAssistant";
-import { REQUEST_STATUS, callLink, isNewRequest, requestKindLabel, requestLine, requestReply, reservationsToCancel, sortRequests, whatsappLink } from "./core/customerRequests";
+import { REQUEST_STATUS, callLink, isNewRequest, requestKindLabel, requestLine, requestReply, requestToReservation, reservationsToCancel, sortRequests, whatsappLink } from "./core/customerRequests";
 import { reservationSlots } from "./core/orderingOptions";
 import { coversLabel, dateKey } from "./core/reservations";
 import { serviceLabel, serviceOfTime } from "./core/service";
 import { subscribeCustomerAssistant } from "./customerAssistantData";
 import { sendAssistantReply } from "./customerAssistantApi";
 import { RequestError, acceptBooking, acceptCancellation, cleanupExpiredRequests, closeRequest, deleteRequest, markNotified, subscribeCustomerRequests } from "./customerRequestsData";
+import { proposeTable } from "./autoTables";
 import { subscribeReservationsForDate } from "./reservationsData";
 import { isAdminRole } from "./staffData";
 
@@ -138,7 +139,7 @@ function RequestDetail({ t, r, menu, config, by, canDelete, sheet, onClose, onOp
   if (isNew && r.kind === "booking") {
     actions = (
       <>
-        <TillButton t={t} variant="primary" size={60} icon={Check} disabled={busy} onClick={() => run(() => acceptBooking(r.id, by), r.test ? "Accettata. Era una prova: nessuna prenotazione creata." : "Accettata: la prenotazione è nel calendario.")}>Accetta la prenotazione</TillButton>
+        <TillButton t={t} variant="primary" size={60} icon={Check} disabled={busy} onClick={() => run(async () => acceptBooking(r.id, by, r.test ? null : await proposeTable(menu, requestToReservation(r))), r.test ? "Accettata. Era una prova: nessuna prenotazione creata." : "Accettata: la prenotazione è nel calendario.")}>Accetta la prenotazione</TillButton>
         <TillButton t={t} variant="danger" icon={X} disabled={busy} onClick={refuse}>Rifiuta</TillButton>
       </>
     );

@@ -22,13 +22,15 @@ export const DISH_KINDS = [
   { key: "bibita", label: "Bibita", drink: true },
   { key: "caffe", label: "Caffè", afterMeal: true },
   { key: "digestivo", label: "Digestivo", afterMeal: true },
-  { key: "menu", label: "Menù a prezzo fisso" },
-  { key: "bambini", label: "Per bambini" },
+  { key: "menu", label: "Menù a prezzo fisso", whole: true },
+  { key: "bambini", label: "Per bambini", whole: true },
 ];
 const BY_KEY = new Map(DISH_KINDS.map((k) => [k.key, k]));
 
 export const DRINKS = DISH_KINDS.filter((k) => k.drink).map((k) => k.key);
 export const isFoodKind = (key) => !BY_KEY.get(key)?.drink && !BY_KEY.get(key)?.afterMeal;
+/** Una portata, che in un menù a prezzo fisso è di solito compresa (non le bevande, né un altro menù). */
+export const isCourseKind = (key) => isFoodKind(key) && !BY_KEY.get(key)?.whole;
 export const isDishKind = (key) => BY_KEY.has(key);
 export const kindLabel = (key) => BY_KEY.get(key)?.label || "";
 

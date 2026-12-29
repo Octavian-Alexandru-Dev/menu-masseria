@@ -10,6 +10,7 @@ import {
 } from "./shared";
 import { optimizedImageUrl } from "./cloudinary";
 import { recordMenuView } from "./menuViews";
+import { isIncluded } from "./core/menus";
 
 // Google logo (multicolor "G") recreated as a vector SVG: no image to
 // download, and the button text stays real HTML (translatable), not pixels
@@ -105,6 +106,17 @@ function LinkButton({ href, icon, bg, children }) {
         {children}
       </span>
     </a>
+  );
+}
+
+// Quale menù si sta guardando (domenica, operai…) e, se è a prezzo fisso, quanto e cosa comprende.
+function ShownMenu({ t, ui, variant }) {
+  return (
+    <div style={{ marginTop: 18 }}>
+      <h1 className="mdp-display" style={{ margin: 0, fontSize: TYPE.display, fontStyle: ital(t), fontWeight: 600, color: t.primary }}>{variant.name}</h1>
+      {variant.fixedPrice && <div style={{ marginTop: 6, fontSize: TYPE.subhead, fontWeight: 600, color: t.accent }}>€ {variant.fixedPrice} {ui.perPerson}</div>}
+      {variant.included && <div style={{ marginTop: 6, fontSize: TYPE.lead, color: t.inkSoft, maxWidth: 440, marginInline: "auto", overflowWrap: "anywhere" }}>{variant.included}</div>}
+    </div>
   );
 }
 
@@ -243,11 +255,12 @@ export default function ClientView({ menu, onGoStaff }) {
     }
   }, [active]);
 
-  const renderPrice = (price) => {
-    const isRequest = /richiesta/i.test(price || "");
+  const renderPrice = (item) => {
+    const { price } = item;
+    const isRequest = isIncluded(menu, item) || /richiesta/i.test(price || "");
     return (
       <span className="mdp-display" style={{ fontStyle: ital(t), fontWeight: 600, color: t.accent, fontSize: isRequest ? TYPE.body : TYPE.subhead, letterSpacing: isRequest ? 1 : 0, whiteSpace: "nowrap", flexShrink: 0 }}>
-        {isRequest ? ui.onRequest : `€ ${price}`}
+        {isIncluded(menu, item) ? ui.included : isRequest ? ui.onRequest : `€ ${price}`}
       </span>
     );
   };
@@ -297,6 +310,7 @@ export default function ClientView({ menu, onGoStaff }) {
         <div style={{ display: "flex", justifyContent: "center", marginTop: 20 }}>
           <BranchDivider color={t.secondary} />
         </div>
+        {displayMenu.variant && <ShownMenu t={t} ui={ui} variant={displayMenu.variant} />}
       </header>
 
       {/* Search bar + category nav, both sticky at the top */}
@@ -433,7 +447,7 @@ export default function ClientView({ menu, onGoStaff }) {
                         )}
                       </div>
                       <div style={{ flex: 1, borderBottom: `1px dotted ${t.line}`, marginBottom: 5, minWidth: 16 }} />
-                      {renderPrice(item.price)}
+                      {renderPrice(item)}
                     </div>
                     {item.description && (
                       <div style={{ fontSize: TYPE.body, color: t.inkSoft, fontStyle: ital(t), marginTop: 4, maxWidth: 560 }}>
@@ -556,7 +570,7 @@ export default function ClientView({ menu, onGoStaff }) {
                 )}
               </div>
               <div style={{ marginBottom: zoomedItem.description ? 10 : 0 }}>
-                {renderPrice(zoomedItem.price)}
+                {renderPrice(zoomedItem)}
               </div>
               {zoomedItem.description && (
                 <div style={{ fontSize: TYPE.bodyLg, color: t.inkSoft, fontStyle: ital(t), lineHeight: 1.5 }}>

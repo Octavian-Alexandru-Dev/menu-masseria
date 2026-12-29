@@ -11,7 +11,7 @@ import { db } from "./firebase-db";
 import { ORDERS_COLLECTION } from "./orders";
 import { buildOpenOrder } from "./core/openOrder.js";
 import { tableFields, tablesOf } from "./core/tables.js";
-import { SeatingError } from "./seatingData";
+import { readShifts, SeatingError } from "./seatingData";
 import { buildReservation, dateKey, isBooked } from "./core/reservations.js";
 
 // Logica pura (date, coperti, stato, forma del documento): in
@@ -41,14 +41,29 @@ function expireAtFromNow() {
 
 // Saved directly as "confirmed" (by whoever enters it): staff only write
 // reservations they've already agreed with the customer.
-export async function createReservation(args) {
-  return addDoc(reservationsRef(), buildReservation(args, serverTimestamp()));
+// shifts: bookings that change table to make room (core/tablePlanner.js),
+// saved together or not at all.
+export async function createReservation(args, shifts = []) {
+  const data = buildReservation(args, serverTimestamp());
+  if (shifts.length === 0) return addDoc(reservationsRef(), data);
+  const ref = doc(reservationsRef());
+  await runTransaction(db, async (tx) => {
+    const move = await readShifts(tx, shifts);
+    tx.set(ref, data);
+    move();
+  });
+  return ref;
 }
 
 // Edits the fields of a booked reservation (isBooked): same form used to
 // create it, reused for editing.
-export async function updateReservation(id, fields) {
-  return updateDoc(reservationRef(id), fields);
+export async function updateReservation(id, fields, shifts = []) {
+  if (shifts.length === 0) return updateDoc(reservationRef(id), fields);
+  return runTransaction(db, async (tx) => {
+    const move = await readShifts(tx, shifts);
+    tx.update(reservationRef(id), fields);
+    move();
+  });
 }
 
 /** What cancelling writes (also from a customer's request, customerRequestsData.js). */

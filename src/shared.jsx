@@ -252,11 +252,11 @@ export const LANGUAGES = [
 
 // Fixed UI text: translated by hand, no API calls needed.
 export const UI_STRINGS = {
-  it: { onRequest: "Su richiesta", manageMenu: "Area riservata", reviewGoogle: "Lascia una recensione su Google", reviewTripadvisor: "Lascia una recensione su TripAdvisor", linkInstagram: "Seguici su Instagram", linkFacebook: "Seguici su Facebook", linkShop: "Vai al nostro shop online", closeZoom: "Chiudi", searchPlaceholder: "Cerca un piatto…", searchNoResults: "Nessun piatto trovato." },
-  en: { onRequest: "On request", manageMenu: "Staff area", reviewGoogle: "Leave a review on Google", reviewTripadvisor: "Leave a review on TripAdvisor", linkInstagram: "Follow us on Instagram", linkFacebook: "Follow us on Facebook", linkShop: "Visit our online shop", closeZoom: "Close", searchPlaceholder: "Search for a dish…", searchNoResults: "No dishes found." },
-  es: { onRequest: "Bajo pedido", manageMenu: "Área reservada", reviewGoogle: "Deja una reseña en Google", reviewTripadvisor: "Deja una reseña en TripAdvisor", linkInstagram: "Síguenos en Instagram", linkFacebook: "Síguenos en Facebook", linkShop: "Visita nuestra tienda online", closeZoom: "Cerrar", searchPlaceholder: "Busca un plato…", searchNoResults: "No se han encontrado platos." },
-  de: { onRequest: "Auf Anfrage", manageMenu: "Mitarbeiterbereich", reviewGoogle: "Bewertung auf Google hinterlassen", reviewTripadvisor: "Bewertung auf TripAdvisor hinterlassen", linkInstagram: "Folge uns auf Instagram", linkFacebook: "Folge uns auf Facebook", linkShop: "Besuche unseren Online-Shop", closeZoom: "Schließen", searchPlaceholder: "Gericht suchen…", searchNoResults: "Keine Gerichte gefunden." },
-  fr: { onRequest: "Sur demande", manageMenu: "Espace réservé", reviewGoogle: "Laisser un avis sur Google", reviewTripadvisor: "Laisser un avis sur TripAdvisor", linkInstagram: "Suivez-nous sur Instagram", linkFacebook: "Suivez-nous sur Facebook", linkShop: "Visitez notre boutique en ligne", closeZoom: "Fermer", searchPlaceholder: "Rechercher un plat…", searchNoResults: "Aucun plat trouvé." },
+  it: { included: "Incluso", perPerson: "a persona", onRequest: "Su richiesta", manageMenu: "Area riservata", reviewGoogle: "Lascia una recensione su Google", reviewTripadvisor: "Lascia una recensione su TripAdvisor", linkInstagram: "Seguici su Instagram", linkFacebook: "Seguici su Facebook", linkShop: "Vai al nostro shop online", closeZoom: "Chiudi", searchPlaceholder: "Cerca un piatto…", searchNoResults: "Nessun piatto trovato." },
+  en: { included: "Included", perPerson: "per person", onRequest: "On request", manageMenu: "Staff area", reviewGoogle: "Leave a review on Google", reviewTripadvisor: "Leave a review on TripAdvisor", linkInstagram: "Follow us on Instagram", linkFacebook: "Follow us on Facebook", linkShop: "Visit our online shop", closeZoom: "Close", searchPlaceholder: "Search for a dish…", searchNoResults: "No dishes found." },
+  es: { included: "Incluido", perPerson: "por persona", onRequest: "Bajo pedido", manageMenu: "Área reservada", reviewGoogle: "Deja una reseña en Google", reviewTripadvisor: "Deja una reseña en TripAdvisor", linkInstagram: "Síguenos en Instagram", linkFacebook: "Síguenos en Facebook", linkShop: "Visita nuestra tienda online", closeZoom: "Cerrar", searchPlaceholder: "Busca un plato…", searchNoResults: "No se han encontrado platos." },
+  de: { included: "Inklusive", perPerson: "pro Person", onRequest: "Auf Anfrage", manageMenu: "Mitarbeiterbereich", reviewGoogle: "Bewertung auf Google hinterlassen", reviewTripadvisor: "Bewertung auf TripAdvisor hinterlassen", linkInstagram: "Folge uns auf Instagram", linkFacebook: "Folge uns auf Facebook", linkShop: "Besuche unseren Online-Shop", closeZoom: "Schließen", searchPlaceholder: "Gericht suchen…", searchNoResults: "Keine Gerichte gefunden." },
+  fr: { included: "Inclus", perPerson: "par personne", onRequest: "Sur demande", manageMenu: "Espace réservé", reviewGoogle: "Laisser un avis sur Google", reviewTripadvisor: "Laisser un avis sur TripAdvisor", linkInstagram: "Suivez-nous sur Instagram", linkFacebook: "Suivez-nous sur Facebook", linkShop: "Visitez notre boutique en ligne", closeZoom: "Fermer", searchPlaceholder: "Rechercher un plat…", searchNoResults: "Aucun plat trouvé." },
 };
 
 export const TRANSLATION_LANG_KEY = "mdp-lang";
@@ -333,6 +333,11 @@ function collectMissingTranslations(menu, translation) {
   track(menu.restaurantName, draft.restaurantName, (v) => { draft.restaurantName = v; });
   track(menu.tagline, draft.tagline, (v) => { draft.tagline = v; });
   track(menu.footerNote, draft.footerNote, (v) => { draft.footerNote = v; });
+  if (menu.variant) { // uno degli altri menù (core/menus.js): nome e cosa comprende
+    Object.assign(draft, { menuName: existing.menuName, included: existing.included });
+    track(menu.variant.name, draft.menuName, (v) => { draft.menuName = v; });
+    track(menu.variant.included, draft.included, (v) => { draft.included = v; });
+  }
 
   menu.categories.forEach((cat) => {
     const existingCat = existing.categories?.[cat.id] || {};
@@ -388,6 +393,7 @@ export function applyTranslation(menu, translation) {
     restaurantName: translation.restaurantName ?? menu.restaurantName,
     tagline: translation.tagline ?? menu.tagline,
     footerNote: translation.footerNote ?? menu.footerNote,
+    ...(menu.variant ? { variant: { ...menu.variant, name: translation.menuName || menu.variant.name, included: translation.included || menu.variant.included } } : {}),
     categories: menu.categories.map((cat) => {
       const tc = translation.categories?.[cat.id];
       return {
