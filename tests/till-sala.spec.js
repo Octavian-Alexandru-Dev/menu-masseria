@@ -1217,7 +1217,7 @@ test("alla cassa «−» sul riquadro toglie un piatto e quelli da inviare resta
   await expect(page.getByRole("button", { name: "Invia comanda (0)" })).toBeDisabled();
 });
 
-test("piantina alla cassa: panche o sedie, e gli arredi si toccano, si aggiungono e si tolgono (admin)", async ({ page }) => {
+test("piantina alla cassa: gli arredi si toccano, si aggiungono e si tolgono (admin)", async ({ page }) => {
   try {
     await installRoom();
     await openTill(page, { savedLogin: TEST_ADMIN });
@@ -1230,10 +1230,46 @@ test("piantina alla cassa: panche o sedie, e gli arredi si toccano, si aggiungon
     await side.getByRole("textbox", { name: "Nome dell'arredo" }).fill("Credenza");
     await side.getByRole("button", { name: "Aggiungi", exact: true }).click();
     await expect.poll(async () => (await savedRoom()).furniture.map((f) => f.name)).toEqual(["Bancone", "Credenza"]);
-    await page.getByRole("button", { name: /^Tavolo 204,/ }).click();
-    await side.getByRole("group", { name: "Sedute", exact: true }).getByRole("button", { name: "Sedie" }).click();
-    await expect.poll(async () => (await savedDay())?.tables?.["204"]?.sides).toBe("cc");
   } finally { await removeRoom(); }
+});
+
+test("piantina alla cassa: una persona si trascina a capotavola, dalla scheda e anche direttamente sulla mappa", async ({ page }) => {
+  const name = `Sala posti ${Date.now()}`;
+  const places = async () => (await savedDay())?.tables?.["204"]?.places || [];
+  try {
+    await installRoom();
+    await seedReservation(name, { time: "", date: today(), adults: 4, tables: [204] });
+    await openTill(page);
+    const side = page.getByRole("region", { name: "Dettagli della sala" });
+    const table = page.getByRole("button", { name: /^Tavolo 204,/ });
+    await table.click();
+    await side.getByRole("button", { name: "Sposta le persone" }).click();
+    const people = page.getByRole("img", { name: "Persona" });
+    await expect(people).toHaveCount(4);
+    const [from, box] = [await people.first().boundingBox(), await table.boundingBox()];
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width + 24, box.y + box.height / 2, { steps: 6 });
+    await page.mouse.up();
+    await expect.poll(places).toContainEqual({ x: 224, y: 50 });
+    await side.getByRole("button", { name: "Fine" }).click();
+    await expect(people).toHaveCount(0);
+    // Senza passare dalla scheda: dal capotavola di destra a quello di sinistra. 24 cm dal bordo, con la scala del disegno.
+    const small = await table.boundingBox();
+    const scale = small.width / 204; // 200 cm più il bordo
+    const middle = small.y + small.height / 2;
+    await page.mouse.move(small.x + small.width + 22 * scale, middle);
+    await page.mouse.down();
+    await page.mouse.move(small.x + small.width / 2, small.y + small.height + 30, { steps: 4 });
+    await page.mouse.move(small.x - 22 * scale, middle, { steps: 6 });
+    await page.mouse.up();
+    await expect.poll(places).toContainEqual({ x: -24, y: 50 });
+    expect(await places()).not.toContainEqual({ x: 224, y: 50 });
+    expect((await savedDay()).tables["204"].x).toBe(60); // si è mossa la persona, non il tavolo
+  } finally {
+    await deleteTestReservationByName(name);
+    await removeRoom();
+  }
 });
 
 test("piantina alla cassa: nuovo tavolo per 9, il tastierino guida a sceglierne due e confermando si salva", async ({ page }) => {

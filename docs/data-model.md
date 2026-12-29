@@ -243,11 +243,12 @@ there.
 
 - `config/floorPlan` (staff read, admin write): `{ width, height, walls: [{x,y}],
   zones: [{name, to}], readFrom: "bottom"|"top", tables, furniture }`. Table:
-  `{ number, x, y, w, h, seats, max, sides }`,
-  `sides` = two letters for the two long sides (`b` bench, `c` chairs, `-`
-  none). Furniture: `{ id, kind, name, x, y, w, h }`, `kind` in
+  `{ number, x, y, w, h, seats, max, sides, places }`,
+  `sides` = two letters for the two long sides (`c` chairs — an old `b`, bench, reads as `c` —, `-`
+  none), `places` = `[{x,y}]`, people put by hand around the table, from its
+  top-left corner (`[]` = the usual seats; only set in `floorDays`). Furniture: `{ id, kind, name, x, y, w, h }`, `kind` in
   `FURNITURE_KINDS`. Missing document = no floor plan, only the table list.
-- `floorDays/{day}` (all staff): `{ tables: { [number]: { x, y, w, h, sides } },
+- `floorDays/{day}` (all staff): `{ tables: { [number]: { x, y, w, h, sides, places } },
   updatedAt, updatedBy }`, only the tables
   moved that day, merged one by one. No document = standard room.
 

@@ -57,7 +57,7 @@ const PAGES = [
   { key: "identity", label: "Locale e grafica", description: "Nome, località, frasi del menù, colori", icon: Store, Panel: IdentityPanel },
   { key: "coperto", label: "Coperto e ricerca", description: "Coperto a persona, ricerca dei piatti", icon: Coins, Panel: CopertoPanel },
   { key: "ordering", label: "Ordini e prenotazioni", description: "Sconti rapidi, orari prenotabili", icon: CalendarClock, Panel: OrderingPanel },
-  { key: "room", label: "Sala e tavoli", description: "La piantina: tavoli, posti, panche, arredi", icon: MapIcon, Panel: RoomEditor },
+  { key: "room", label: "Sala e tavoli", description: "La piantina: tavoli, posti, arredi", icon: MapIcon, Panel: RoomEditor },
   { key: "preparations", label: "Preparazioni", description: "Quante cose preparare a persona, nel prospetto per la cucina", icon: ChefHat, Panel: PreparationsPanel },
   { key: "links", label: "Link e social", description: "Recensioni, Instagram, Facebook, shop", icon: Link2, Panel: LinksPanel },
   { key: "translations", label: "Traduzioni", description: "Inglese, spagnolo, tedesco, francese", icon: Languages, Panel: TranslationsPanel },

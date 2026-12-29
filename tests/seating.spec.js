@@ -4,7 +4,7 @@ import { chosenTables, tablesOf, tableFields, tablesLabel, openOrderAt } from ".
 import { serviceNow, serviceOfTime, shiftDay } from "../src/core/service.js";
 import {
   normalizePlan, serializePlan, planForDay, dayEntry, moveTables, attachedTo, rotateTables, withTables, touching, isOneBlock, tableByNumber,
-  furnitureOf, planProblems, gatherTables, freeSpot, insideRoom, seatingOf, withSeating,
+  movePerson, sameEntry, seatsAround, planProblems, gatherTables, freeSpot, insideRoom,
   furnitureById, furnitureProblem, newFurniture, rotateFurniture, withFurniture, withFurnitureKind,
 } from "../src/core/floorPlan.js";
 import {
@@ -224,37 +224,77 @@ test("spostare un tavolo: si aggancia al vicino, non esce dalla sala né va sopr
 });
 
 test("girare: i tavoli attaccati girano come uno solo, due volte tornano com'erano; anche uno quadrato", () => {
-  const base = normalizePlan({ width: 1000, height: 1000, tables: [{ number: 1, x: 300, y: 400, w: 200, h: 100, seats: 6, sides: "bc" }, { number: 2, x: 500, y: 400, w: 100, h: 100, seats: 2, sides: "cc" }, { number: 3, x: 700, y: 700, w: 100, h: 100, seats: 2, sides: "cc" }] });
+  const base = normalizePlan({ width: 1000, height: 1000, tables: [{ number: 1, x: 300, y: 400, w: 200, h: 100, seats: 6, sides: "-c", places: [{ x: 60, y: -24 }] }, { number: 2, x: 500, y: 400, w: 100, h: 100, seats: 2, sides: "cc" }, { number: 3, x: 700, y: 700, w: 100, h: 100, seats: 2, sides: "cc" }] });
   const once = withTables(base, rotateTables(base, [1, 2]).tables);
   expect(isOneBlock(once, [1, 2])).toBe(true);
   expect(planProblems(once)).toEqual([]);
-  expect(tableByNumber(once, 1)).toMatchObject({ w: 100, h: 200, sides: "cb" }); // la panca che era sopra ora è a destra
+  expect(tableByNumber(once, 1)).toMatchObject({ w: 100, h: 200, sides: "c-", places: [{ x: 124, y: 60 }] }); // chi era sopra ora è a destra
   expect(withTables(once, rotateTables(once, [1, 2]).tables)).toEqual(base);
   // Quadrato: le misure non cambiano, i posti sì; e resta girato dopo averlo salvato.
   const square = rotateTables(base, [3]).tables[0];
   const saved = planForDay(base, { tables: { 3: dayEntry(square) } });
-  const seat = (p) => furnitureOf(p, tableByNumber(p, 3), 1).seats[0];
+  const seat = (p) => seatsAround(p, [tableByNumber(p, 3)], 1)[0];
   expect(Math.abs(seat(base).x - 750)).toBeLessThan(1);
   expect(Math.abs(seat(saved).y - 750)).toBeLessThan(1);
   expect(planForDay(base, { tables: { 3: dayEntry(rotateTables(saved, [3]).tables[0]) } })).toEqual(base);
   expect(attachedTo(plan, [201, 202, 204], 201)).toEqual([201, 202]); // il 204 è lontano: non gira con loro
 });
 
-test("panche o sedie: si cambiano su tutti i lati usati, «miste» rimette quelle standard; le panche seguono il tavolo", () => {
-  const mixed = tableByNumber(plan, 205); // panca da un lato, sedie dall'altro
-  expect(seatingOf([mixed])).toBe("mixed");
-  const chairs = withSeating(mixed, "c", mixed);
-  expect([chairs.sides, withSeating(chairs, "b", mixed).sides, withSeating(chairs, "mixed", mixed).sides]).toEqual(["cc", "bb", "bc"]);
-  expect(seatingOf([chairs, tableByNumber(plan, 206)])).toBe("c");
-  expect(withSeating({ ...mixed, sides: "-b" }, "c", mixed).sides).toBe("-c"); // contro il muro non ci si siede comunque
-  expect(furnitureOf(withTables(plan, [chairs]), chairs).benches).toEqual([]);
-  expect(planForDay(plan, { tables: { 205: dayEntry(chairs) } }).tables.find((t) => t.number === 205).sides).toBe("cc");
-  const moved = moveTables(plan, [205], 100, 100).tables[0];
-  expect(furnitureOf(withTables(plan, [moved]), moved).benches[0].y).toBeGreaterThan(400);
-  // Tra due tavoli uniti non c'è posto per sedersi; le persone in più vanno a capotavola.
-  const t = tableByNumber(plan, 204);
-  expect(furnitureOf(plan, t, 7).seats.filter((s) => s.taken)).toHaveLength(7);
-  expect(furnitureOf(plan, t, 2).seats.filter((s) => s.taken)).toHaveLength(2);
+const spots = (list) => list.map((s) => [s.x, s.y]);
+const seated = (p, numbers, people) => seatsAround(p, numbers.map((n) => tableByNumber(p, n)), people).filter((s) => s.taken);
+
+test("le persone di solito: uno di fronte all'altro, poi a capotavola; tutte sedie, anche dove era salvata una panca", () => {
+  expect(tableByNumber(normalizePlan(ROOM), 204).sides).toBe("cc");
+  const four = seated(plan, [204], 4);
+  expect(four.filter((s) => s.y < 100)).toHaveLength(2);
+  expect(four.filter((s) => s.y > 200)).toHaveLength(2);
+  expect(seatsAround(plan, [tableByNumber(plan, 204)], 2)).toHaveLength(6); // le altre sedie restano, vuote
+  expect(seated(plan, [204], 7)[6]).toMatchObject({ x: 36, y: 150 }); // il settimo a capotavola
+  expect(seated(plan, [204], 11)).toHaveLength(11); // in troppi: si stringono, ma nessuno sparisce
+  // Tra due tavoli uniti e dentro un muro non ci si siede.
+  for (const s of seated(plan, [201, 202], 14)) expect(plan.tables.some((t) => s.x > t.x && s.x < t.x + t.w && s.y > t.y && s.y < t.y + t.h)).toBe(false);
+});
+
+test("una persona si sposta dove si vuole attorno al tavolo: le altre restano ferme, e il posto segue il tavolo", () => {
+  const before = seated(plan, [204], 4);
+  // Lasciata vicino al lato corto di destra: a capotavola, proprio in mezzo.
+  const { tables, seat } = movePerson(plan, [tableByNumber(plan, 204)], 4, 1, 300, 158);
+  expect(seat).toEqual({ x: 284, y: 150 });
+  const moved = withTables(plan, tables);
+  const after = seated(moved, [204], 4);
+  expect(after).toHaveLength(4);
+  for (const [i, s] of before.entries()) if (i !== 1) expect(after.some((a) => Math.hypot(a.x - s.x, a.y - s.y) <= 1)).toBe(true);
+  // Una persona in più si siede in un posto libero, una in meno non sposta chi resta.
+  expect(spots(seated(moved, [204], 5))).toEqual(expect.arrayContaining(spots(after)));
+  expect(spots(seated(moved, [204], 3))).toContainEqual([284, 150]);
+  // Sopra un'altra persona: accanto, mai una sull'altra.
+  const beside = seated(withTables(plan, movePerson(plan, [tableByNumber(plan, 204)], 4, 0, before[2].x, before[2].y).tables), [204], 4);
+  for (const [i, a] of beside.entries()) for (const b of beside.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(41);
+  // Salvata nel giorno, spostando o girando il tavolo la persona va con lui.
+  const table = tableByNumber(moved, 204);
+  expect(planForDay(plan, { tables: { 204: dayEntry(table) } }).tables.find((t) => t.number === 204)).toEqual(table);
+  const away = withTables(moved, moveTables(moved, [204], 100, 20).tables);
+  expect(spots(seated(away, [204], 4))).toContainEqual([384, 170]);
+  const turned = withTables(away, rotateTables(away, [204]).tables);
+  const box = tableByNumber(turned, 204);
+  expect(spots(seated(turned, [204], 4))).toContainEqual([box.x + 50, box.y + 224]); // da destra a sotto
+  expect(sameEntry(dayEntry(table), dayEntry(tableByNumber(plan, 204)))).toBe(false);
+  expect(sameEntry(dayEntry({ ...table, places: [] }), dayEntry(tableByNumber(plan, 204)))).toBe(true);
+});
+
+test("tavoli uniti: una persona passa dal lato di un tavolo a quello dell'altro; non fuori dalla sala né in un arredo", () => {
+  const pair = [201, 202].map((n) => tableByNumber(plan, n));
+  const { tables, seat } = movePerson(plan, pair, 4, 0, 760, 560);
+  expect(seat.y).toBeGreaterThan(400);
+  const after = seated(withTables(plan, tables), [201, 202], 4);
+  expect(after).toHaveLength(4);
+  expect(after.some((s) => s.table === 202 && s.x === seat.x && s.y === seat.y)).toBe(true);
+  const cornered = withTables(plan, [{ ...tableByNumber(plan, 204), x: 0, y: 0 }]);
+  const blocked = movePerson(cornered, [tableByNumber(cornered, 204)], 2, 0, -50, -50).seat;
+  expect(blocked.x > 0 && blocked.y > 0).toBe(true);
+  const table = tableByNumber(plan, 204);
+  const beside = { ...plan, furniture: [{ id: "m", kind: "furniture", name: "", x: 265, y: 100, w: 60, h: 100 }] };
+  expect(movePerson(beside, [table], 2, 0, 290, 150).seat.x).toBeLessThan(260);
 });
 
 test("arredi: aggiunti, girati, tolti; non sopra un tavolo (nemmeno dove sta di solito) né fuori dalla sala", () => {

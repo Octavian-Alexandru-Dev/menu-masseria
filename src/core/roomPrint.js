@@ -2,7 +2,7 @@
 // i tavoli, con sotto l'elenco. Puro. Due passi, come le altre stampe:
 // buildRoomPayload fotografa quello che si vede (si salva in printJobs),
 // drawRoom lo disegna quando stampa (escpos.js > buildRoomTicket).
-import { FURNITURE_KINDS, furnitureOf, planBounds, unitsOf } from "./floorPlan.js";
+import { FURNITURE_KINDS, planBounds, seatsAround, unitsOf } from "./floorPlan.js";
 import { joinedText } from "./tables.js";
 import { peopleOf, partyName } from "./seating.js";
 import { createBitmap, textHeight, textWidth } from "./bitmap.js";
@@ -24,14 +24,11 @@ export function buildRoomPayload({ plan, info, parties, serviceLabel, dayLabel, 
     bounds: rect(planBounds(plan, 20)),
     walls: plan.walls.map(([x, y]) => ({ x, y })),
     furniture: plan.furniture.map((f) => ({ ...rect(f), name: f.name, round: ROUND.has(f.kind), solid: FURNITURE_KINDS[f.kind].solid })),
-    tables: seated.map(({ number, tables, face, party, people }) => {
-      const around = tables.map((t) => furnitureOf(plan, t, info.get(t.number)?.people || 0));
-      return {
-        number, people, busy: Boolean(party), rects: tables.map(rect), face: rect(face),
-        benches: around.flatMap((a) => a.benches.map(rect)),
-        chairs: around.flatMap((a) => a.seats.filter((s) => s.chair).map((s) => ({ x: Math.round(s.x), y: Math.round(s.y) }))),
-      };
-    }),
+    tables: seated.map(({ number, tables, face, party, people }) => ({
+      number, people, busy: Boolean(party), rects: tables.map(rect), face: rect(face),
+      benches: [], // le casse non ancora aggiornate se lo aspettano
+      chairs: seatsAround(plan, tables, people).map((s) => ({ x: Math.round(s.x), y: Math.round(s.y), taken: s.taken })),
+    })),
     rows,
     waiting: parties.filter((p) => p.tables.length === 0).map((p) => ({ name: partyName(p), people: peopleOf(p.covers), time: p.time })),
     printedLabel: `Stampato alle ${now.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}${printedBy ? ` - ${printedBy}` : ""}`,
@@ -43,8 +40,8 @@ const biggest = (value, w, h, scales) => scales.find((s) => textWidth(value, s) 
 
 /**
  * Il disegno, largo quanto la carta (`paper` punti). Una sala più larga che
- * lunga si disegna girata, così i tavoli restano grandi. Tavoli occupati neri,
- * liberi bianchi. → createBitmap
+ * lunga si disegna girata, così i tavoli restano grandi. Tavoli occupati e sedie
+ * con una persona neri, liberi bianchi. → createBitmap
  */
 export function drawRoom({ bounds, walls, furniture, tables }, paper) {
   const sideways = bounds.w > bounds.h * 1.2;
@@ -64,8 +61,10 @@ export function drawRoom({ bounds, walls, furniture, tables }, paper) {
     if (size) map.text(r.x + r.w / 2, r.y + r.h / 2, f.name, size);
   }
   for (const t of tables) {
-    for (const b of t.benches) map.frame(R(b), 2);
-    for (const c of t.chairs) map.frame(R({ x: c.x - 15, y: c.y - 15, w: 30, h: 30 }), 2);
+    for (const c of t.chairs) {
+      const r = R({ x: c.x - 15, y: c.y - 15, w: 30, h: 30 });
+      if (c.taken) map.fill(r); else map.frame(r, 2);
+    }
   }
   for (const t of tables) {
     const rects = t.rects.map((r) => R(r));

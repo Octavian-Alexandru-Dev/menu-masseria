@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { subscribeReservationsForDate } from "./reservationsData";
 import { subscribeFloorPlan, subscribeFloorDay, saveDayTables, saveFurniture, resetFloorDay } from "./floorPlanData";
 import { changeTables, seatingErrorText } from "./seatingData";
-import { fits, furnitureById, furnitureProblem, planForDay, sameFurniture, tableByNumber, withFurniture, withTables } from "./core/floorPlan";
+import { fits, furnitureById, furnitureProblem, planForDay, sameEntry, sameFurniture, tableByNumber, withFurniture, withTables } from "./core/floorPlan";
 import { floorInfo, freeGroups, partiesAt, partiesOf, partyAt } from "./core/seating";
 import { tableList } from "./core/tables";
 
@@ -30,8 +30,6 @@ export function useFloorPlan() {
   const restoreView = () => setViewState(savedView());
   return { plan, view, setView, restoreView };
 }
-
-const samePlace = (a, b) => Boolean(a) === Boolean(b) && (!a || ["x", "y", "w", "h", "sides", "vertical"].every((k) => a[k] === b[k]));
 
 export function useFloor({ plan: standard, sala }) {
   const { now, orders, kitchenProblemsByOrder } = sala;
@@ -122,7 +120,7 @@ export function useFloor({ plan: standard, sala }) {
     const back = step.moves.map(({ n, before }) => ({ ...tableByNumber(standard, n), ...before, number: n }));
     const others = withTables(plan, back);
     const taken = step.seats.some(({ party, tables }) => party.tables.some((n) => !tables.includes(n) && partiesAt(parties, n).some((p) => p.key !== party.key && !step.seats.some((x) => x.party.key === p.key))));
-    if (taken || step.moves.some(({ n, after }) => !samePlace(placeOf(n), after)) || back.some((t) => !fits(others, t, [t.number]))) {
+    if (taken || step.moves.some(({ n, after }) => !sameEntry(placeOf(n), after)) || back.some((t) => !fits(others, t, [t.number]))) {
       clearUndo();
       return "Nel frattempo la sala è cambiata: non annullo.";
     }

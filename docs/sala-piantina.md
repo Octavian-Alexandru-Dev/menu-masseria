@@ -31,6 +31,7 @@ gesto agisce subito e «Annulla» (per 2 minuti) rimette tavoli e gruppi com'era
 | Due tocchi sul pavimento | Ingrandisce lì, o torna a tutta la sala |
 | Tenere premuto | La scheda del tavolo, anche se è occupato |
 | Tenere premuto e trascinare | I clienti (non il tavolo) si portano a un altro tavolo |
+| Trascinare una persona (da vicino, o con «Sposta le persone») | Si siede lì: un altro lato, a capotavola. Le altre restano ferme |
 | Trascinare chi aspetta su un tavolo, o toccarlo e poi toccare il tavolo | È seduto lì |
 
 Trascinando, un contorno verde dice prima di lasciare che i tavoli si uniranno;
@@ -71,11 +72,19 @@ dipendono dall'orario (confine 17:00; prima delle 5 è ancora la cena di ieri,
 comande aperte contano solo nel turno in corso. La disposizione è una per
 giorno; il giorno dopo si riparte dalla standard.
 
-**Panche o sedie.** Si sceglie dalla scheda di un tavolo (o di tavoli uniti), o
-per tutti insieme dal riepilogo («Altro» sul telefono); «Miste» (solo se la sala standard lo è) rimette i lati della
-standard. Vale per quel giorno, come gli spostamenti; per sempre, lato per lato,
-in Impostazioni › Sala e tavoli. Le panche seguono sempre il tavolo. I posti tra due tavoli accostati spariscono; chi avanza va a
-capotavola.
+**Dove siede ogni persona.** Di solito una di fronte all'altra sui lati lunghi,
+poi a capotavola. «Sposta le persone» (scheda del tavolo, o il pulsante che
+compare dopo averlo mosso) ingrandisce il tavolo: ogni persona si trascina in
+qualunque punto attorno, capotavola compreso, e il tavolo non si muove per
+sbaglio. Da abbastanza vicino si trascinano anche direttamente sulla mappa. I posti
+di solito e il centro di un lato attirano; sopra un'altra persona ci si siede
+accanto. «Come di solito» le rimette tutte a posto. Sono posizioni del tavolo
+(`places`, dall'angolo del tavolo: lo seguono se si sposta o si gira) e valgono
+per quel giorno come gli spostamenti: chi arriva dopo a quel tavolo trova le
+sedie dove sono rimaste. Non dicono *chi* siede dove: le persone di un gruppo non
+hanno un nome. Se il gruppo cresce, chi si aggiunge prende un posto libero; i
+posti tra due tavoli uniti, nel muro o in un arredo non esistono. Ci sono solo
+sedie: le panche salvate in passato (`"b"` in `sides`) si leggono come sedie.
 
 **Arredi** (albero, bancone, mobili…). Un amministratore li tocca direttamente
 sulla piantina (solo dopo si trascinano, così non si muovono per sbaglio): trascinare, «Gira», «Modifica» (nome, misure vere, tipo),
@@ -97,7 +106,7 @@ Preparazioni e si arrotondano in su per gruppo.
 
 «Stampa la sala» (riepilogo della piantina) stampa alla cassa il disegno in
 scala del turno che si guarda: tavoli occupati neri con numero e persone, liberi
-bianchi, panche e sedie, arredi; sotto, chi siede dove, quali tavoli sono uniti
+bianchi, le sedie (nere quelle con una persona, dove siede davvero), arredi; sotto, chi siede dove, quali tavoli sono uniti
 e chi è senza tavolo. Una sala più larga che lunga si stampa per il lungo della
 carta. `src/core/roomPrint.js` (dati e disegno, su `core/bitmap.js`),
 `escpos.js` › `buildRoomTicket`, `printJobs` tipo `room`.
@@ -105,7 +114,7 @@ carta. `src/core/roomPrint.js` (dati e disegno, su `core/bitmap.js`),
 ## Sala standard
 
 Impostazioni › Sala e tavoli (`RoomEditor.jsx`, solo amministratore): tavoli
-(numero, misure, posti, lati con panca/sedie/niente), arredi (tipi in
+(numero, misure, posti, lati con sedie o niente), arredi (tipi in
 `FURNITURE_KINDS`: per aggiungerne uno basta una voce), file, misure, e un file
 JSON da scaricare o caricare. I muri non rettangolari si definiscono nel file
 (`walls`).
