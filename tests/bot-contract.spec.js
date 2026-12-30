@@ -499,6 +499,8 @@ test.describe("Gestione menù dall'assistente", () => {
 
     const order = await plugin.handlers.menu_comanda_prepara({ tavolo: 5, righe: [{ piatto: "carbonara" }] }, ctx);
     expect(order.draft.writes[0].data.items[0]).toMatchObject({ name: "Carbonara", price: "0,00" });
+    const fixed = await plugin.handlers.menu_comanda_prepara({ tavolo: 5, righe: [{ piatto: "domenica", quantita: 2 }] }, admin({ ...collections, menus: [{ ...sunday, coversIncluded: true }] }));
+    expect(fixed.draft.writes[0].data.items[0]).toMatchObject({ name: "Domenica", quantity: 2, coversIncluded: true });
     const usual = await plugin.handlers.menu_comanda_prepara({ tavolo: 6, righe: [{ piatto: "carbonara" }] }, ctx);
     expect(usual.draft.writes[0].data.items[0].price).toBe("12,00");
   });

@@ -3,11 +3,12 @@
 // con i suoi piatti e i suoi prezzi. I piatti copiati tengono il loro id, così
 // costi interni e statistiche continuano a valere. Puro.
 //
-// menus/{id}: { name, categories, translations?, fixedPrice, included, createdAt }
+// menus/{id}: { name, categories, translations?, fixedPrice, included, coversIncluded, createdAt }
 //   id          è anche il suo indirizzo (/m/{id}): non cambia mai, i QR stampati restano validi
 //   fixedPrice  "25,00" a persona, o "" se si paga a piatti; con il prezzo fisso un
 //               piatto a "0,00" è compreso, uno con un prezzo si paga a parte
 //   included    cosa comprende ("antipasto, primo, secondo, acqua e vino")
+//   coversIncluded  il prezzo fisso comprende anche il coperto
 // menu/data.menuPlan: quale vedono i clienti
 //   { now: { id, until } | null   scelto a mano: until "AAAA-MM-GG" = fino a quella sera, "" = finché non si cambia
 //     days: { [id]: { days: [0..6], services: ["lunch", "dinner"] } } }   da solo, ogni settimana
@@ -42,10 +43,11 @@ export const includeCourses = (menu) => ({
 });
 
 /** Un menù nuovo: copia di un altro (`from`: con categories e translations), o vuoto (null). */
-export function buildMenu({ name, from = null, fixedPrice = "", included = "" }) {
+export function buildMenu({ name, from = null, fixedPrice = "", included = "", coversIncluded = false }) {
   const menu = {
     categories: clone(from?.categories) || [], ...(from?.translations ? { translations: clone(from.translations) } : {}),
     name: name.trim(), fixedPrice: fixedPrice || "", included: (included || "").trim(),
+    coversIncluded: Boolean(fixedPrice && coversIncluded),
   };
   return fixedPrice ? includeCourses(menu) : menu;
 }
@@ -67,7 +69,7 @@ function fixedCategory(menu) {
   if (!menu.fixedPrice) return [];
   return [{
     id: `fixed-${menu.id}`, name: "Prezzo fisso", subtitle: "Uno a persona", visible: true,
-    items: [{ id: `fixed-${menu.id}`, name: menu.name, price: menu.fixedPrice, description: menu.included || "", visible: true, staffOnly: false, kitchenTicket: false, repeatable: false, kind: "menu", perPerson: true }],
+    items: [{ id: `fixed-${menu.id}`, name: menu.name, price: menu.fixedPrice, description: menu.included || "", visible: true, staffOnly: false, kitchenTicket: false, repeatable: false, kind: "menu", perPerson: true, ...(menu.coversIncluded ? { coversIncluded: true } : {}) }],
   }];
 }
 
@@ -87,7 +89,7 @@ export function asMenu(main, variant, { order = false } = {}) {
   return {
     ...main, translations: translationsOf(main, variant),
     categories: [...(order ? fixedCategory(variant) : []), ...(variant.categories || [])],
-    variant: { id: variant.id, name: variant.name, fixedPrice: variant.fixedPrice || "", included: variant.included || "" },
+    variant: { id: variant.id, name: variant.name, fixedPrice: variant.fixedPrice || "", included: variant.included || "", coversIncluded: Boolean(variant.fixedPrice && variant.coversIncluded) },
   };
 }
 

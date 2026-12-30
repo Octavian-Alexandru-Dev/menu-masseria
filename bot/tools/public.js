@@ -89,7 +89,7 @@ export const publicTools = {
       return words.every((w) => text.includes(w));
     });
     return ctx.ok({
-      ...(menu?.variant ? { menu: menu.variant.name, prezzoFisso: menu.variant.fixedPrice ? `€ ${menu.variant.fixedPrice} a persona` : null, comprende: menu.variant.included } : {}),
+      ...(menu?.variant ? { menu: menu.variant.name, prezzoFisso: menu.variant.fixedPrice ? `€ ${menu.variant.fixedPrice} a persona` : null, comprende: menu.variant.included, ...(menu.variant.coversIncluded ? { copertoCompreso: true } : {}) } : {}),
       categorie: [...new Set(dishes.map((d) => d.category.name))],
       trovati: found.length,
       piatti: found.slice(0, MAX_DISHES).map(({ item, category }) => ({ nome: item.name, categoria: category.name, prezzo: isIncluded(menu, item) ? "compreso" : item.price || "", descrizione: item.description || "" })),

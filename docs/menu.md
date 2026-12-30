@@ -34,7 +34,11 @@ link e impostazioni sono in comune.
   0,00 è «compreso», uno con un prezzo si paga a parte. Creando un menù a prezzo
   fisso le portate diventano comprese; bevande, menù per bambini e piatti «su
   richiesta» tengono il loro prezzo.
-- Il coperto è quello delle impostazioni anche con il prezzo fisso.
+- Il coperto è quello delle impostazioni anche con il prezzo fisso, a meno che nel
+  menù sia acceso **«Coperto compreso»** (`coversIncluded`): allora ogni prezzo fisso
+  messo in conto toglie un coperto, prima agli adulti e poi ai bambini. Chi al tavolo
+  ordina dalla carta lo paga. Il segno resta sulla riga della comanda: cambiando il
+  menù, i conti già iniziati non cambiano (`core/orderTotals.js` › `chargedCovers`).
 - Una comanda usa il menù scelto per il tavolo (`menuId`), altrimenti quello del
   turno in cui il tavolo è stato aperto: un pranzo che finisce alle 17:30 resta un
   pranzo.

@@ -23,7 +23,7 @@ const readable = (err) => {
 };
 
 /** existing: gli id che ci sono già. → l'id del menù creato */
-export async function createMenu({ name, from, fixedPrice, included }, existing) {
+export async function createMenu({ name, from, fixedPrice, included, coversIncluded }, existing) {
   if (existing.length >= MAX_MENUS) throw new MenuEditError(`Si possono tenere al massimo ${MAX_MENUS} menù: eliminane uno.`);
   try {
     return await runTransaction(db, async (tx) => {
@@ -31,7 +31,7 @@ export async function createMenu({ name, from, fixedPrice, included }, existing)
       let id = menuIdFor(name, taken);
       // Un collega può averne appena creato uno con lo stesso nome.
       while ((await tx.get(menuRef(id))).exists()) { taken.push(id); id = menuIdFor(name, taken); }
-      tx.set(menuRef(id), { ...buildMenu({ name, from, fixedPrice, included }), createdAt: serverTimestamp() });
+      tx.set(menuRef(id), { ...buildMenu({ name, from, fixedPrice, included, coversIncluded }), createdAt: serverTimestamp() });
       return id;
     });
   } catch (err) { throw readable(err); }

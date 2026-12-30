@@ -164,7 +164,7 @@ export async function autoCloseStaleOrders(openOrders) {
 }
 
 // Totali (logica pura, condivisa con il bot): core/orderTotals.js.
-export { itemsTotalCents, copertoTotalCents, orderTotalCents } from "./core/orderTotals.js";
+export { itemsTotalCents, chargedCovers, copertoTotalCents, orderTotalCents } from "./core/orderTotals.js";
 import { orderTotalCents } from "./core/orderTotals.js";
 
 /* ============================== HISTORY ============================== */

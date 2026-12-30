@@ -156,7 +156,7 @@ export function WaiterPanel({ menu, session, setImmersive = () => {}, setBottomS
 
   const currentOrder = view.mode === "detail" ? orders.find((o) => o.id === view.orderId) : null;
 
-  if (!ordersReady || plan === undefined) {
+  if (!ordersReady || !menus.ready || plan === undefined) {
     return <div style={{ textAlign: "center", padding: 40, color: t.inkSoft, fontFamily: FONT }}>Caricamento tavoli…</div>;
   }
   if (view.mode === "new") {

@@ -12,7 +12,9 @@
 // kitchenTicket: solo per le righe fuori menù (senza menuItemId) che non
 // passano dalla cucina (es. una bottiglia portata dal cliente): false le
 // tiene fuori dallo scontrino della cucina (kitchenTicket.js).
-export function buildOrderLine({ lineId, menuItemId, name, price, quantity, categoryId, categoryName, notes, cost, originalPrice, priceNote, sentBy, via, kitchenTicket }, sentAt) {
+// coversIncluded: un prezzo fisso che comprende il coperto (orderTotals.js); sta
+// sulla riga, così un conto già iniziato non cambia se poi cambia il menù.
+export function buildOrderLine({ lineId, menuItemId, name, price, quantity, categoryId, categoryName, notes, cost, originalPrice, priceNote, sentBy, via, kitchenTicket, coversIncluded }, sentAt) {
   const line = {
     lineId,
     menuItemId: menuItemId || null,
@@ -30,6 +32,7 @@ export function buildOrderLine({ lineId, menuItemId, name, price, quantity, cate
     outAt: null,
   };
   if (kitchenTicket === false) line.kitchenTicket = false;
+  if (coversIncluded) line.coversIncluded = true;
   if (sentBy) line.sentBy = sentBy;
   if (via) line.via = via;
   return line;

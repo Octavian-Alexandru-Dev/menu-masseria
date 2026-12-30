@@ -7,10 +7,10 @@
 import { firstQuantity } from "./core/menus";
 import React, { useState, useEffect, useRef } from "react";
 import { CheckCircle2, Clock } from "lucide-react";
-import { uid, TYPE, parsePriceToCents, currentShiftStart, itemMatchesSearch } from "./shared";
+import { uid, TYPE, currentShiftStart, itemMatchesSearch } from "./shared";
 import {
   subscribeOpenOrders, subscribeShiftClosedOrders, openOrder, buildOrderLine, closeOrder,
-  autoCloseStaleOrders, orderTotalCents, updateOrderLine, removeOrderLine,
+  autoCloseStaleOrders, orderTotalCents, copertoTotalCents, updateOrderLine, removeOrderLine,
 } from "./orders";
 import { subscribeReservationsForDate, isBooked, startReservation } from "./reservationsData";
 import { runDailyCleanup } from "./dataRetention";
@@ -375,7 +375,10 @@ export function useOrderDraft({ menu, menuCosts, order, senderName }) {
   }
 
   const draftCount = draft.reduce((s, l) => s + l.quantity, 0);
-  const totalCents = orderTotalCents(order) + draft.reduce((s, l) => s + parsePriceToCents(l.price) * l.quantity, 0);
+  // Con i piatti non ancora inviati: un prezzo fisso può comprendere il coperto.
+  const withDraft = { ...order, items: [...(order.items || []), ...draft] };
+  const totalCents = orderTotalCents(withDraft);
+  const copertoCents = copertoTotalCents(withDraft);
 
   return {
     draft, draftCount, addToDraft, addDishes, takeBackDishes, repeatRow, repeat, takeBackOne, removeOneFromDraft, changeQty, removeDraftLine, setDraftNote, updateDraftLine, saveLine, removeLine,
@@ -383,6 +386,6 @@ export function useOrderDraft({ menu, menuCosts, order, senderName }) {
     kitchenTicket,
     normalItems, offMenuItems, searchEnabled, itemSearch, setItemSearch, isItemSearching,
     filteredNormalItems, filteredOffMenuItems, searchTagChips, toggleSearchTag,
-    sentByCategory, totalCents,
+    sentByCategory, totalCents, copertoCents,
   };
 }

@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Plus, Minus, X, Utensils, Search, Send, Receipt, Lock, Trash2, Printer, ChevronUp, ChevronDown, LayoutGrid } from "lucide-react";
 import { formatCentsAsPrice, parsePriceToCents, tableIdentity, BackButton, scrollBehavior } from "../shared";
-import { orderTotalCents, copertoTotalCents } from "../orders";
+import { orderTotalCents, chargedCovers, copertoTotalCents } from "../orders";
 import { confirmAction } from "../confirmDialog";
 import { formatTime, SyncBadge, useOrderDraft } from "../sala-shared";
 import { ChangeTableButton, LineEditor, CoversControl, DishTile, OrderMenuBar, RepeatRow, TicketLine, ReceiptPanel } from "../OrderUi";
@@ -108,6 +108,7 @@ export function OrderDetail({ t, menu, menuId, menus, menuCosts, order, senderNa
   const locked = Boolean(order.receipt?.confirmedAt);
   const sentLines = order.items || [];
   const coperto = copertoTotalCents(order);
+  const charged = chargedCovers(order);
 
   const sections = [
     ...d.filteredNormalItems.map((c) => ({ id: c.id, name: c.name, items: c.items.map((item) => ({ item, categoryId: c.id, categoryName: c.name })), offMenu: false })),
@@ -211,7 +212,7 @@ export function OrderDetail({ t, menu, menuId, menus, menuCosts, order, senderNa
     const pending = d.draftCount > 0 ? ` Attenzione: ${d.draftCount} piatti non ancora inviati verranno persi.` : "";
     const confirmed = await confirmAction({
       title: `Chiudere ${id.primary}?`,
-      message: `${sentLines.length} voci ordinate${coperto > 0 ? ` + coperto (${order.covers?.adults || 0} adulti, ${order.covers?.children || 0} bambini)` : ""} — totale € ${formatCentsAsPrice(orderTotalCents(order))}. Nessun preconto viene stampato: la comanda viene archiviata nello storico.${pending}`,
+      message: `${sentLines.length} voci ordinate${coperto > 0 ? ` + coperto (${charged.adults} adulti, ${charged.children} bambini)` : ""} — totale € ${formatCentsAsPrice(orderTotalCents(order))}. Nessun preconto viene stampato: la comanda viene archiviata nello storico.${pending}`,
       confirmLabel: "Conferma chiusura",
       danger: true,
     });
@@ -286,7 +287,7 @@ export function OrderDetail({ t, menu, menuId, menus, menuCosts, order, senderNa
               <span style={{ fontSize: 18, fontWeight: 600 }}>Totale</span>
               <span data-testid="phone-order-total" style={{ fontSize: 28, fontWeight: 800 }}>€ {formatCentsAsPrice(d.totalCents)}</span>
             </div>
-            {coperto > 0 && <div style={{ fontSize: 14, color: t.inkSoft, marginTop: -8, textAlign: "right" }}>di cui coperto € {formatCentsAsPrice(coperto)}</div>}
+            {d.copertoCents > 0 && <div style={{ fontSize: 14, color: t.inkSoft, marginTop: -8, textAlign: "right" }}>di cui coperto € {formatCentsAsPrice(d.copertoCents)}</div>}
             {d.sendError && <div role="alert" style={{ color: STATUS.danger, fontSize: 15 }}>{d.sendError}</div>}
             {(d.draftCount > 0 || d.sending) && (
               <TillButton t={t} variant="primary" size={60} icon={Send} disabled={d.sending || d.draftCount === 0} onClick={send}>

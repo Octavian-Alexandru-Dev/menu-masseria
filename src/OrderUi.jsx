@@ -8,7 +8,7 @@ import React, { useState } from "react";
 import { ArrowLeftRight, Minus, Users, Gift, Percent, RotateCcw, Repeat, Trash2, Check, Keyboard, Printer, Play, ChevronRight } from "lucide-react";
 import { formatCentsAsPrice, parsePriceToCents, BackButton, tableIdentity } from "./shared";
 import { useCan } from "./usePermissions";
-import { setOrderMenu, updateCovers, orderTotalCents, copertoTotalCents, markReceiptPrinted, confirmFinalReceipt } from "./orders";
+import { setOrderMenu, updateCovers, orderTotalCents, chargedCovers, copertoTotalCents, markReceiptPrinted, confirmFinalReceipt } from "./orders";
 import { formatTime } from "./sala-shared";
 import { coversLabel } from "./reservationsData";
 import { usePrintJob } from "./usePrintJob";
@@ -415,6 +415,7 @@ export function ReceiptPanel({ t, menu, order, sheet = false, closed = false, la
   const id = tableIdentity(order);
   const items = order.items || [];
   const coperto = copertoTotalCents(order);
+  const charged = chargedCovers(order);
   const confirmed = Boolean(order.receipt?.confirmedAt);
   const atTill = Boolean(getDesktopBridge());
   const when = closed && order.closedAt?.toDate ? order.closedAt.toDate() : new Date();
@@ -508,7 +509,7 @@ export function ReceiptPanel({ t, menu, order, sheet = false, closed = false, la
         ))}
         {coperto > 0 && (
           <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", fontSize: 16, color: t.inkSoft }}>
-            <span>Coperto ({order.covers?.adults || 0} adulti, {order.covers?.children || 0} bambini)</span>
+            <span>Coperto ({charged.adults} adulti, {charged.children} bambini)</span>
             <span>€ {formatCentsAsPrice(coperto)}</span>
           </div>
         )}

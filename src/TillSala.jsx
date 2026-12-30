@@ -37,7 +37,7 @@ import {
 import {
   THEMES, GlobalStyle, Logo, formatCentsAsPrice, tableIdentity, currentShiftLabel, BackButton,
 } from "./shared";
-import { orderTotalCents, copertoTotalCents, markReceiptPrinted } from "./orders";
+import { orderTotalCents, markReceiptPrinted } from "./orders";
 import { coversLabel } from "./reservationsData";
 import { confirmAction } from "./confirmDialog";
 import { staffLogout, logoutHiddenAtTill } from "./staffSession";
@@ -440,8 +440,6 @@ function OrderView({ t, menu, menuId, menus, menuCosts, order, senderName, notes
     if (confirmed && await d.closeTable()) onBack();
   };
 
-  const coperto = copertoTotalCents(order);
-
   const ticket = (
     <SidePanel
       t={t}
@@ -453,7 +451,7 @@ function OrderView({ t, menu, menuId, menus, menuCosts, order, senderName, notes
             <span style={{ fontSize: 18, fontWeight: 600 }}>Totale</span>
             <span data-testid="till-order-total" style={{ fontSize: 30, fontWeight: 800 }}>€ {formatCentsAsPrice(d.totalCents)}</span>
           </div>
-          {coperto > 0 && <div style={{ fontSize: 14, color: t.inkSoft, marginTop: -8, textAlign: "right" }}>di cui coperto € {formatCentsAsPrice(coperto)}</div>}
+          {d.copertoCents > 0 && <div style={{ fontSize: 14, color: t.inkSoft, marginTop: -8, textAlign: "right" }}>di cui coperto € {formatCentsAsPrice(d.copertoCents)}</div>}
           {d.sendError && <div role="alert" style={{ color: STATUS.danger, fontSize: 15 }}>{d.sendError}</div>}
           <TillButton t={t} variant="primary" size={64} icon={Send} disabled={d.sending || d.draftCount === 0} onClick={d.send}>
             {d.sending ? "Invio…" : `Invia comanda (${d.draftCount})`}
@@ -556,6 +554,7 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
   const t = THEMES[menu?.theme] || THEMES.minimal;
   const sala = useSalaData({ menu, session });
   const menus = useMenus(menu);
+  const roomReady = sala.ordersReady && menus.ready;
   const notes = useStaffNotes();
   const tillLock = useTillLock();
   const [guideOpen, setGuideOpen] = useState(false);
@@ -681,29 +680,29 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
         </Suspense>
       )}
 
-      {tab === "floor" && (!sala.ordersReady || plan === undefined) && (
+      {tab === "floor" && (!roomReady || plan === undefined) && (
         <div style={{ padding: 40, color: t.inkSoft, fontSize: 18, fontFamily: FONT }}>Caricamento tavoli…</div>
       )}
 
-      {tab === "floor" && sala.ordersReady && openOrderId && currentOrder && (
+      {tab === "floor" && roomReady && openOrderId && currentOrder && (
         <OrderView key={currentOrder.id} t={t} menu={menus.forOrder(currentOrder).menu} menuId={menus.forOrder(currentOrder).id} menus={menus.all} menuCosts={sala.menuCosts} order={currentOrder} senderName={session.name} notes={notes} onBack={() => setOpenOrderId(null)} onChangeTable={plan ? () => changeTable(currentOrder.id) : null} />
       )}
 
-      {tab === "floor" && sala.ordersReady && openOrderId && !currentOrder && (
+      {tab === "floor" && roomReady && openOrderId && !currentOrder && (
         <div style={{ padding: 40, fontFamily: FONT, fontSize: 18, color: t.inkSoft, display: "grid", gap: 16, justifyItems: "start" }}>
           Questo tavolo non è più aperto.
           <BackButton t={t} onClick={() => setOpenOrderId(null)} label="Tavoli" />
         </div>
       )}
 
-      {tab === "floor" && sala.ordersReady && !openOrderId && plan && floorView === "map" && (
+      {tab === "floor" && roomReady && !openOrderId && plan && floorView === "map" && (
         <FloorScreen t={t} menu={menu} session={session} sala={sala} plan={plan} notes={notes}
           onList={() => setFloorView("list")} onNew={(fields) => setDialog({ initial: fields })}
           arriving={arriving} onSeat={seatGuests} onCancelArriving={cancelArriving} moving={moving} onMoved={() => setMoving(null)}
           onOpenOrder={setOpenOrderId} onOpenReservation={openReservation} onAvvia={onAvvia} />
       )}
 
-      {tab === "floor" && sala.ordersReady && !openOrderId && (plan === null || (plan && floorView === "list")) && (
+      {tab === "floor" && roomReady && !openOrderId && (plan === null || (plan && floorView === "list")) && (
         <FloorView
           onMap={plan ? () => setFloorView("map") : null} startError={sala.startError}
           t={t} notes={notes} session={session} orders={sala.orders} kitchenProblemsByOrder={sala.kitchenProblemsByOrder} todaysReservations={sala.todaysReservations}

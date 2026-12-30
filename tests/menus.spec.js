@@ -17,6 +17,9 @@ import { staffLogin } from "./helpers/staffLogin";
 import {
   asMenu, buildMenu, daysText, firstQuantity, forgetMenu, menuIdFor, menuIdFromPath, menuLink, menuStatus, menusWithDish, orderMenuId, parseFixedPrice, sameDays, setMenuDays, showMenu, shownMenu,
 } from "../src/core/menus.js";
+import { chargedCovers, copertoTotalCents } from "../src/core/orderTotals.js";
+import { buildOrderLine } from "../src/core/orderLine.js";
+import { withDishes } from "../src/orderDrafts.js";
 import { serviceNow } from "../src/core/service.js";
 import { buildPrintPayload } from "../src/menuPrint.js";
 
@@ -83,6 +86,25 @@ test("una copia tiene gli stessi piatti; a prezzo fisso le portate sono comprese
   const printed = buildPrintPayload(asMenu(from, fixed), {});
   expect(printed.variant).toMatchObject({ name: "Domenica", fixedPrice: "25,00" });
   expect(printed.categories[0].items[0].included).toBe(true);
+});
+
+test("coperto compreso: ogni prezzo fisso ne toglie uno, prima agli adulti; gli altri lo pagano", () => {
+  const main = { coperto: { adults: "2,00", children: "1,00" }, categories: [] };
+  const fixedLine = (menu, quantity) => {
+    const [category] = asMenu(main, { ...menu, id: "domenica" }, { order: true }).categories;
+    const [draft] = withDishes([], [{ item: category.items[0], category, quantity }], { newId: () => "l1" });
+    return buildOrderLine(draft, null);
+  };
+  const order = (items, covers = { adults: 4, children: 2 }) => ({ covers, coperto: main.coperto, items });
+  const sunday = { ...SUNDAY, coversIncluded: true };
+  expect(copertoTotalCents(order([]))).toBe(1000);
+  expect(copertoTotalCents(order([fixedLine(SUNDAY, 4)]))).toBe(1000); // non compreso: come sempre
+  expect(copertoTotalCents(order([fixedLine(sunday, 3)]))).toBe(400);
+  expect(chargedCovers(order([fixedLine(sunday, 5)]))).toEqual({ adults: 0, children: 1 });
+  expect(chargedCovers(order([fixedLine(sunday, 9)]))).toEqual({ adults: 0, children: 0 });
+  expect(chargedCovers({})).toEqual({ adults: 0, children: 0 });
+  expect(buildMenu({ name: "A piatti", coversIncluded: true }).coversIncluded).toBe(false); // senza prezzo fisso non vuol dire niente
+  expect(asMenu(main, { ...sunday, id: "x", fixedPrice: "" }).variant.coversIncluded).toBe(false);
 });
 
 test("indirizzi e prezzi scritti a mano", () => {
@@ -272,7 +294,69 @@ test.describe("Dal telefono", () => {
   });
 });
 
+test.describe("Coperto compreso, dal telefono", () => {
+  test.use(PHONE);
+  test("si accende nel menù a prezzo fisso; in comanda paga il coperto solo chi non l'ha preso", async ({ page }) => {
+    await saveMenu("domenica", SUNDAY);
+    await setPlan({ now: { id: "domenica", until: "" }, days: {} });
+    await page.goto("/?area=staff");
+    await staffLogin(page, TEST_ADMIN);
+    await navTo(page, "Menù");
+    await page.getByRole("group", { name: "I menù" }).getByRole("button", { name: "Domenica" }).click();
+    await page.getByRole("group", { name: "I menù" }).getByRole("button", { name: "Quando si vede e QR" }).click();
+    const panel = sheet(page, "Quando si vede e QR");
+    const included = panel.getByRole("switch", { name: "Coperto compreso" });
+    await expect(included).toHaveAttribute("aria-checked", "false");
+    await panel.getByRole("textbox", { name: "Prezzo fisso a persona" }).fill("");
+    await expect(included).toHaveCount(0); // solo con un prezzo fisso
+    await panel.getByRole("textbox", { name: "Prezzo fisso a persona" }).fill("30");
+    expect((await included.boundingBox()).height).toBeGreaterThanOrEqual(48);
+    await included.click();
+    await panel.getByRole("button", { name: "Salva" }).click();
+    await expect(panel.getByText("Salvato.")).toBeVisible();
+    expect(await savedMenu("domenica")).toMatchObject({ fixedPrice: "30,00", coversIncluded: true });
+
+    const n = 12900 + Math.floor(Math.random() * 90);
+    tables.push(n);
+    await page.goto("/cameriere");
+    await openPhoneTable(page, n);
+    await expect(page.getByRole("button", { name: /^aggiungi domenica/i })).toBeVisible(); // il modulo «Nuovo tavolo» ha gli stessi pulsanti
+    const more = page.getByRole("button", { name: "Aumenta adulti" });
+    for (const adults of [1, 2]) {
+      await more.click();
+      await expect.poll(async () => (await openOrders()).find((o) => o.tableNumber === n)?.covers.adults).toBe(adults);
+    }
+    const total = page.getByTestId("phone-order-total");
+    await page.getByRole("button", { name: /^aggiungi domenica/i }).click();
+    await page.getByRole("button", { name: "Invia comanda (2)" }).click();
+    await expect.poll(async () => (await openOrders()).find((o) => o.tableNumber === n)?.items.map((l) => [l.quantity, l.coversIncluded])).toEqual([[2, true]]);
+    await more.click(); // arriva un terzo, che ordina dalla carta
+    await expect.poll(async () => (await openOrders()).find((o) => o.tableNumber === n)?.covers.adults).toBe(3);
+    await page.getByRole("button", { name: "Apri la comanda del tavolo" }).click();
+    await expect(total).toHaveText("€ 62,00");
+    await expect(page.getByText("di cui coperto € 2,00")).toBeVisible();
+  });
+});
+
 /* --------------------------------- cassa --------------------------------- */
+
+test("alla cassa: con il coperto compreso il totale non lo aggiunge, neanche prima di inviare, e il preconto stampato torna", async ({ page }) => {
+  await saveMenu("domenica", { ...SUNDAY, coversIncluded: true });
+  await setPlan({ now: { id: "domenica", until: "" }, days: {} });
+  await installDesktopBridgeMock(page, { savedLogin: TEST_ADMIN });
+  await page.goto("/cameriere");
+  const n = 7900 + Math.floor(Math.random() * 40);
+  tables.push(n);
+  await page.getByRole("button", { name: "Nuovo tavolo" }).click();
+  const dialog = page.getByRole("dialog", { name: "Nuovo tavolo" });
+  for (const digit of String(n)) await dialog.getByRole("button", { name: `Cifra ${digit}` }).click();
+  await dialog.getByRole("button", { name: "Aumenta adulti" }).click();
+  await dialog.getByRole("button", { name: `Apri tavolo ${n}` }).click();
+  await expect(page.getByTestId("till-order-total")).toHaveText("€ 2,00");
+  await page.getByRole("button", { name: /^Aggiungi Domenica/ }).click();
+  await expect(page.getByTestId("till-order-total")).toHaveText("€ 30,00");
+  await expect(page.getByText(/di cui coperto/)).toHaveCount(0);
+});
 
 test("alla cassa: stessa scelta del menù nella comanda e in Gestione menù", async ({ page }) => {
   await saveMenu("domenica", SUNDAY);

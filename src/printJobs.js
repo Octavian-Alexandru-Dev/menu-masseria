@@ -18,7 +18,7 @@ import {
 import { db } from "./firebase-db";
 import { auth } from "./firebase-auth";
 import { parsePriceToCents, tableIdentity } from "./shared";
-import { itemsTotalCents, copertoTotalCents, orderRef } from "./orders";
+import { itemsTotalCents, chargedCovers, copertoTotalCents, orderRef } from "./orders";
 import { buildKitchenTicketPayload } from "./kitchenTicket";
 import { schedulePayload } from "./core/printSchedules.js";
 
@@ -53,8 +53,7 @@ function coversLabel(adults, children) {
 // edited in the meantime.
 export function buildReceiptPayload(order, menu, now = new Date()) {
   const identity = tableIdentity(order);
-  const adults = order.covers?.adults || 0;
-  const children = order.covers?.children || 0;
+  const { adults, children } = chargedCovers(order);
   const copertoCents = copertoTotalCents(order);
   return {
     restaurantName: menu?.restaurantName || "",

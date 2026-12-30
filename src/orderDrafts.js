@@ -48,6 +48,7 @@ export function withDishes(draft, dishes, { newId, costs = {} }) {
       lineId: newId(), menuItemId: item.id, name: item.name, price: item.price, cost: costs?.[item.id] || null,
       categoryId: category.id, categoryName: category.name, quantity, notes,
       ...(item.kitchenTicket === false ? { kitchenTicket: false } : {}), // vale anche se poi il tavolo passa a un altro menù
+      ...(item.coversIncluded ? { coversIncluded: true } : {}),
     });
   }
   return next;

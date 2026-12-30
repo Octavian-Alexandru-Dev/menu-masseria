@@ -4,12 +4,13 @@ import React, { useState } from "react";
 import { Eye, Trash2, Undo2 } from "lucide-react";
 import site from "../../site.config.js";
 import { confirmAction } from "../confirmDialog";
-import { SidePanel, SectionTitle, Field, Notice, Segmented, StatusPill, STATUS, TillButton, ToggleGroup, tillInputStyle } from "../TillUi";
+import { SidePanel, SectionTitle, Field, Notice, Segmented, StatusPill, STATUS, SwitchRow, TillButton, ToggleGroup, tillInputStyle } from "../TillUi";
 import { useSaver, changedFields, PanelHeader, SaveFooter } from "../settings/SettingsUi";
 import { SERVICES } from "../core/service";
 import { WEEKDAYS } from "../core/printTimes";
 import { MAIN_MENU, menuLink, menuStatus, parseFixedPrice, sameDays, setMenuDays, showMenu, shownMenu, showUsual } from "../core/menus";
 import MenuLink from "./MenuLink";
+import { COVERS_INCLUDED } from "./texts";
 
 const UNTIL = [{ value: "today", label: "Fino a stasera" }, { value: "", label: "Finché non lo cambio" }];
 const EVERY_SERVICE = SERVICES.map((s) => s.key);
@@ -19,7 +20,7 @@ export default function MenuPanel({ t, main, menus, variant, now, onPatchMain, o
   const id = variant?.id || MAIN_MENU;
   const rule = main.menuPlan?.days?.[id] || { days: [], services: EVERY_SERVICE };
   const [until, setUntil] = useState("today");
-  const [opened, setOpened] = useState(() => ({ name: variant?.name || "", fixedPrice: variant?.fixedPrice || "", included: variant?.included || "" }));
+  const [opened, setOpened] = useState(() => ({ name: variant?.name || "", fixedPrice: variant?.fixedPrice || "", included: variant?.included || "", coversIncluded: Boolean(variant?.coversIncluded) }));
   const [form, setForm] = useState(opened);
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   const plan = useSaver(onPatchMain); // quando si vede: subito
@@ -40,7 +41,7 @@ export default function MenuPanel({ t, main, menus, variant, now, onPatchMain, o
     const fixedPrice = parseFixedPrice(form.fixedPrice);
     if (!form.name.trim()) { own.setNotice({ tone: "error", text: "Scrivi il nome del menù." }); return; }
     if (fixedPrice === null) { own.setNotice({ tone: "error", text: "Il prezzo a persona è un numero, es. 25 o 25,50." }); return; }
-    const fields = { name: form.name.trim(), fixedPrice, included: form.included.trim() };
+    const fields = { name: form.name.trim(), fixedPrice, included: form.included.trim(), coversIncluded: Boolean(fixedPrice) && form.coversIncluded };
     if (await own.run((menu) => ({ ...menu, ...changedFields(fields, opened) }), "Salvato.")) { setOpened(fields); setForm(fields); }
   };
   const remove = async () => {
@@ -82,6 +83,7 @@ export default function MenuPanel({ t, main, menus, variant, now, onPatchMain, o
             <Field t={t} label="Prezzo fisso a persona (facoltativo)" hint="Se c'è, nella comanda compare un pulsante per metterlo in conto.">
               <input aria-label="Prezzo fisso a persona" inputMode="decimal" value={form.fixedPrice} onChange={set("fixedPrice")} style={input} placeholder="es. 25" />
             </Field>
+            {form.fixedPrice.trim() && <SwitchRow t={t} {...COVERS_INCLUDED} checked={form.coversIncluded} onChange={(coversIncluded) => setForm((f) => ({ ...f, coversIncluded }))} />}
             <Field t={t} label="Cosa comprende (facoltativo)"><input aria-label="Cosa comprende" value={form.included} maxLength={200} onChange={set("included")} style={input} /></Field>
             <TillButton t={t} variant="danger" icon={Trash2} disabled={busy} onClick={remove}>Elimina il menù</TillButton>
             <Notice notice={removal.notice} />

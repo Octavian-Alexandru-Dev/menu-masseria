@@ -41,7 +41,10 @@ export function useShownMenu(main, asked = null) {
   }, [main, id, found]);
 }
 
-/** list: undefined finché si leggono, poi [{ id, name, … }] senza il principale. */
+/**
+ * list: undefined finché si leggono, poi [{ id, name, … }] senza il principale.
+ * ready: prima, `forOrder` darebbe il principale anche a un tavolo che ne usa un altro.
+ */
 export function useMenus(main) {
   const now = useServiceNow();
   const [list, setList] = useState(undefined);
@@ -54,6 +57,6 @@ export function useMenus(main) {
       const variant = byId(orderMenuId(order, main, now));
       return { id: variant?.id || MAIN_MENU, menu: asMenu(main, variant, { order: true }) };
     };
-    return { list, all, byId, now, forOrder };
+    return { list, ready: list !== undefined, all, byId, now, forOrder };
   }, [main, list, now]);
 }

@@ -289,7 +289,7 @@ export const menuTools = {
       }
     }
     return ctx.ok({
-      menu: which.name, ...(menu.fixedPrice ? { prezzoFisso: `€ ${menu.fixedPrice} a persona`, comprende: menu.included || "" } : {}),
+      menu: which.name, ...(menu.fixedPrice ? { prezzoFisso: `€ ${menu.fixedPrice} a persona`, comprende: menu.included || "", copertoCompreso: Boolean(menu.coversIncluded) } : {}),
       totale: out.length, piatti: out.slice(0, 40),
       categorie: (menu.categories || []).map((x) => ({ id: x.id, nome: x.name, sottotitolo: x.subtitle || "", visibile: x.visible !== false, piatti: (x.items || []).length })),
     });

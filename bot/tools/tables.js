@@ -49,7 +49,7 @@ async function prepareLines(ctx, righe, order = null) {
     return buildOrderLine({
       ...common, menuItemId: item.id, name: item.name,
       price: cents == null ? item.price : formatCentsAsPrice(cents),
-      categoryId: category.id, categoryName: category.name, cost: costs[item.id] ?? null,
+      categoryId: category.id, categoryName: category.name, cost: costs[item.id] ?? null, coversIncluded: item.coversIncluded,
       originalPrice: changed ? item.price : null,
       priceNote: changed ? String(r.motivo || "").trim() || (cents === 0 ? "Offerto" : "Prezzo concordato") : null,
     }, sentAt);
