@@ -7,6 +7,7 @@
 import React, { useState } from "react";
 import { ArrowLeftRight, Minus, Users, Gift, Percent, RotateCcw, Repeat, Trash2, Check, Keyboard, Printer, Play, ChevronRight } from "lucide-react";
 import { formatCentsAsPrice, parsePriceToCents, BackButton, tableIdentity } from "./shared";
+import { useCan } from "./usePermissions";
 import { setOrderMenu, updateCovers, orderTotalCents, copertoTotalCents, markReceiptPrinted, confirmFinalReceipt } from "./orders";
 import { formatTime } from "./sala-shared";
 import { coversLabel } from "./reservationsData";
@@ -73,6 +74,7 @@ export function LineEditor({ t, menu, line, sent, locked, onSave, onRemove, onRe
   const [customDigits, setCustomDigits] = useState(null); // null = keypad closed
   const [saving, setSaving] = useState(false);
   const quickNotes = quickNotesFor(line, menu);
+  const changesPrice = useCan()("tables.discount");
 
   const menuCents = parsePriceToCents(menuPrice);
   const unitCents = parsePriceToCents(price);
@@ -172,7 +174,7 @@ export function LineEditor({ t, menu, line, sent, locked, onSave, onRemove, onRe
             </span>
           </div>
           {priceNote && price !== menuPrice && <StatusPill color={STATUS.info} style={{ marginBottom: 8 }}>{priceNote}</StatusPill>}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
+          <div style={{ display: changesPrice ? "grid" : "none", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
             <button type="button" disabled={locked} aria-pressed={price === menuPrice} onClick={() => setPriceCents(menuCents, null)} className="mdp-btn" style={option(price === menuPrice)}>
               <RotateCcw size={16} /> Pieno
             </button>

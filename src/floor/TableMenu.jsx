@@ -2,6 +2,7 @@
 // toccandone uno prenotato) e contiene tutto quello che ci si può fare. Solo
 // presentazione: le voci sono in core/tableMenu.js, le azioni in FloorScreen.jsx.
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCan } from "../usePermissions";
 import { ArrowLeftRight, CalendarDays, Check, EyeOff, Hash, Play, Plus, RotateCw, Scissors, Trash2, UserMinus, Users, Utensils, X } from "lucide-react";
 import { TABLE_LOOK } from "../FloorMap";
 import { coversLabel } from "../core/reservations";
@@ -41,7 +42,8 @@ export default function TableMenu({ t, floor, number, rectOf, onAction, onNumber
   const here = partiesAt(parties, number);
   const party = here[0] || null;
   const block = floor.blockOf(number);
-  const actions = tableActions({ party: party?.kind || null, live, today, joined: floor.unitOf(number).length > 1 });
+  const can = useCan();
+  const actions = tableActions({ party: party?.kind || null, live, today, joined: floor.unitOf(number).length > 1 }, can);
 
   // Accanto al tavolo, sotto se ci sta, e sempre tutta dentro la mappa.
   useLayoutEffect(() => {

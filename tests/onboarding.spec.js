@@ -244,9 +244,9 @@ test("tolto l'accesso, si cancella anche l'elenco dei video visti", async ({ pag
   const account = await newStaff({ name: `Uscente ${Date.now()}` });
   await markWelcomedRemotely(account.uid, { giro: 1 });
   await enter(page, TEST_ADMIN);
-  await navTo(page, "Menù");
-  await page.getByRole("button", { name: "Impostazioni" }).click();
-  await page.getByRole("button", { name: /^Personale/ }).click();
+  await navTo(page, "Personale");
+  await page.getByRole("button", { name: "Persone", exact: true }).click();
+  await page.getByRole("button", { name: "Aggiungi o togli una persona" }).click();
   await page.getByRole("button", { name: `Togli accesso a ${account.name}` }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Togli accesso" }).click();
   await expect(page.getByRole("button", { name: `Togli accesso a ${account.name}` })).toHaveCount(0);

@@ -861,7 +861,7 @@ test("«Togli dalla sala»: un tavolo libero sparisce solo per oggi, si annulla 
   await expect.poll(async () => (await savedDay())?.tables?.["206"]).toMatchObject({ x: 500, y: 200, removed: false });
 });
 
-const people = (page) => page.getByRole("button", { name: /^Persona/ });
+const people = (page) => page.getByRole("button", { name: /^Persona\b/ });
 // La persona numero `i` portata al lato corto di destra del tavolo (i tavoli di prova sono orizzontali).
 async function toTheHead(page, i, n) {
   const box = await table(page, n).boundingBox();

@@ -40,6 +40,9 @@ export const SPECS_BY_FILE = {
   "src/useFloor.js": FLOOR, "src/floorPlanData.js": [...FLOOR, "firestore-rules"], "src/seatingData.js": [...FLOOR, "reservations"],
   "src/core/floorPlan.js": FLOOR, "src/core/seating.js": [...FLOOR, ...SALA], "src/core/prospetto.js": FLOOR, "src/core/roomPrint.js": [...FLOOR, "escpos"], "src/core/bitmap.js": [...FLOOR, "escpos"],
   "src/core/tables.js": [...FLOOR, ...SALA, "bot-contract"], "src/core/service.js": [...FLOOR, ...SALA],
+  // Personale: ore, turni, permessi, password.
+  "src/StaffSection.jsx": ["staff-hours", "phone-app", "till-sala"], "src/staff/": ["staff-hours", "till-sala"], "src/core/shifts.js": ["staff-hours"], "src/shiftsData.js": ["staff-hours", "firestore-rules"],
+  "src/useStaffHours.js": ["staff-hours"], "src/passwordData.js": ["staff-hours"], "src/core/permissions.js": ["staff-hours", ...PHONE_STAFF, "till-sala"], "src/usePermissions.js": ["staff-hours", ...PHONE_STAFF, "till-sala"],
   "src/lazyScreen.js": ["app-crash"], "src/AppErrorBoundary.jsx": ["app-crash"],
   "src/ClientView.jsx": ["client-view", "menus"],
   "src/menuViews.js": ["client-view", "stats-dashboard"],

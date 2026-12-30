@@ -30,7 +30,7 @@
 import React, { useState, useEffect, useRef, Suspense } from "react";
 import { lazyScreen } from "./lazyScreen";
 import {
-  Plus, Users, Clock, Utensils, CalendarDays, History, LayoutGrid, BookOpen, BarChart3,
+  Plus, Users, Clock, Utensils, CalendarDays, History, LayoutGrid, BookOpen, BarChart3, UsersRound,
   Send, Lock, Printer, LogOut, Map as MapIcon, Power,
 } from "lucide-react";
 import {
@@ -60,11 +60,13 @@ import { isAdminRole } from "./staffData";
 import { useTillLock, TillLockScreen } from "./TillLock";
 import { GuideButton, TutorialGuide } from "./TutorialGuide";
 import { useTutorials } from "./useTutorials";
+import { useCan } from "./usePermissions";
 
 const TillHistory = lazyScreen(() => import("./TillHistory"));
 const TillReservations = lazyScreen(() => import("./TillReservations"));
 const TillMenu = lazyScreen(() => import("./TillMenu"));
 const TillStats = lazyScreen(() => import("./TillStats"));
+const StaffSection = lazyScreen(() => import("./StaffSection"));
 
 function useClock() {
   const [now, setNow] = useState(() => new Date());
@@ -94,16 +96,16 @@ function CloseButton({ openTables }) {
 
 function TopBar({ t, session, tab, onTab, openCount, withAdmin, onLock, onGuide }) {
   const now = useClock();
+  const can = useCan();
   const [waitingRequests, setWaitingRequests] = useState(0); // clienti che aspettano una risposta
   useEffect(() => subscribeWaitingRequests(setWaitingRequests, (err) => console.error("[till] Errore lettura richieste:", err)), []);
   const tabs = [
     { key: "floor", label: "Tavoli", icon: LayoutGrid, badge: openCount },
-    { key: "reservations", label: "Prenotazioni", icon: CalendarDays, badge: waitingRequests },
-    { key: "history", label: "Storico", icon: History },
-    ...(withAdmin ? [
-      { key: "menu", label: "Menù", icon: BookOpen },
-      { key: "stats", label: "Statistiche", icon: BarChart3 },
-    ] : []),
+    ...(can("bookings.view") ? [{ key: "reservations", label: "Prenotazioni", icon: CalendarDays, badge: waitingRequests }] : []),
+    ...(can("history.view") ? [{ key: "history", label: "Storico", icon: History }] : []),
+    ...(withAdmin ? [{ key: "menu", label: "Menù", icon: BookOpen }] : []),
+    ...(can("stats.view") ? [{ key: "stats", label: "Statistiche", icon: BarChart3 }] : []),
+    { key: "staff", label: "Personale", icon: UsersRound },
   ];
   return (
     <div style={{
@@ -549,6 +551,7 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
   const [guideOpen, setGuideOpen] = useState(false);
   const { plan, view: floorView, setView: setFloorView, restoreView } = useFloorPlan();
   const withAdmin = Boolean(admin);
+  const can = useCan();
   const guide = useTutorials({ uid: session.user.uid, isAdmin: withAdmin, device: "till" });
   const [tab, setTab] = useState(() => (!withAdmin && (initialTab === "menu" || initialTab === "stats") ? "floor" : initialTab)); // floor | reservations | history | menu | stats
   const [openOrderId, setOpenOrderId] = useState(null);
@@ -635,7 +638,13 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
         </Suspense>
       )}
 
-      {tab === "stats" && withAdmin && (
+      {tab === "staff" && (
+        <Suspense fallback={loading}>
+          <StaffSection t={t} session={session} />
+        </Suspense>
+      )}
+
+      {tab === "stats" && can("stats.view") && (
         <Suspense fallback={loading}>
           <TillStats t={t} />
         </Suspense>

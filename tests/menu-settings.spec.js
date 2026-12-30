@@ -25,9 +25,19 @@ async function openSettings(page, item, account = TEST_ADMIN) {
   return sheet(page, item);
 }
 
+// Le persone stanno nella loro sezione, non più nelle impostazioni del menù.
+async function openPeople(page, account = TEST_ADMIN) {
+  await page.goto("/?area=staff");
+  await staffLogin(page, account);
+  await navTo(page, "Personale");
+  await page.getByRole("button", { name: "Persone", exact: true }).click();
+  await page.getByRole("button", { name: "Aggiungi o togli una persona" }).click();
+  return sheet(page, "Personale");
+}
+
 test("l'elenco delle impostazioni porta a ogni pagina e si torna indietro", async ({ page }) => {
   const hub = await openSettings(page);
-  for (const item of ["Locale e grafica", "Coperto e ricerca", "Link e social", "Traduzioni", "Personale", "Stampa del menù", "Backup"]) {
+  for (const item of ["Locale e grafica", "Coperto e ricerca", "Link e social", "Traduzioni", "Stampa del menù", "Backup"]) {
     await hub.getByRole("button", { name: new RegExp(`^${item}`) }).click();
     const panel = sheet(page, item);
     await expect(panel).toBeVisible();
@@ -142,7 +152,7 @@ test("Traduzioni: un testo si corregge a mano e la lingua si elimina dopo confer
 test("Personale: il proprietario dà a un account esistente il ruolo di amministratore dal suo UID e lo toglie dopo conferma", async ({ page }) => {
   const uid = `test-uid-${Date.now()}`;
   try {
-    const panel = await openSettings(page, "Personale", TEST_OWNER);
+    const panel = await openPeople(page, TEST_OWNER);
     await expect(panel.getByRole("region", { name: "Proprietario" })).toContainText("Proprietario di test (tu)", { timeout: 10_000 });
     await panel.getByRole("group", { name: "Tipo di account" }).getByRole("button", { name: "Account esistente" }).click();
     await panel.getByRole("textbox", { name: "UID" }).fill(uid);
@@ -166,7 +176,7 @@ test("Personale: si crea un account nuovo con nome utente e password, l'admin re
   const email = usernameEmail(username);
   const password = "Prova123!";
   try {
-    const panel = await openSettings(page, "Personale");
+    const panel = await openPeople(page);
     // "Nuovo account" è la scelta di partenza: niente più UID da Firebase Console.
     await expect(panel.getByRole("group", { name: "Tipo di account" }).getByRole("button", { name: "Nuovo account" })).toHaveAttribute("aria-pressed", "true");
     await expect(panel.getByRole("textbox", { name: "UID" })).toHaveCount(0);
@@ -231,7 +241,7 @@ test("Personale: si crea un account nuovo con nome utente e password, l'admin re
 test("Personale: un nome utente già usato dà errore e non aggiunge nessuno; il proprio accesso non si può togliere", async ({ page }) => {
   const username = `doppio-${Date.now()}`;
   try {
-    const panel = await openSettings(page, "Personale");
+    const panel = await openPeople(page);
     const list = panel.getByRole("list", { name: "Persone con accesso" });
     await expect(list).toContainText("Admin di test", { timeout: 10_000 });
 
@@ -265,7 +275,7 @@ test("Personale: un nome utente già usato dà errore e non aggiunge nessuno; il
 });
 
 test("Personale: un amministratore aggiunge solo camerieri e non tocca il proprietario né gli altri amministratori", async ({ page }) => {
-  const panel = await openSettings(page, "Personale");
+  const panel = await openPeople(page);
   const list = panel.getByRole("list", { name: "Persone con accesso" });
   await expect(list).toContainText("Proprietario di test · Proprietario", { timeout: 10_000 });
   const owner = panel.getByRole("region", { name: "Proprietario" });
@@ -280,7 +290,7 @@ test("Personale: un amministratore aggiunge solo camerieri e non tocca il propri
 });
 
 test("Personale: il proprietario sceglie tra Cameriere e Amministratore, toglie gli amministratori e può passare la proprietà (poi annulla)", async ({ page }) => {
-  const panel = await openSettings(page, "Personale", TEST_OWNER);
+  const panel = await openPeople(page, TEST_OWNER);
   const list = panel.getByRole("list", { name: "Persone con accesso" });
   await expect(list).toContainText("Admin di test", { timeout: 10_000 });
   await expect(list.getByRole("button", { name: "Togli accesso a Admin di test" })).toBeVisible();
@@ -354,7 +364,7 @@ test("Blocco cassa: senza PIN non si attiva; PIN da tastierino (mai in chiaro), 
 
 test("Personale sul telefono: nessuno scorrimento laterale, 'Crea account' in basso e grande", async ({ page }) => {
   // Come proprietario: è l'unico con la scelta del ruolo (Cameriere/Amministratore).
-  const panel = await openSettings(page, "Personale", TEST_OWNER);
+  const panel = await openPeople(page, TEST_OWNER);
   await expect(panel.getByRole("list", { name: "Persone con accesso" })).toContainText("Admin di test", { timeout: 10_000 });
   const overflow = await page.evaluate(() => globalThis.document.documentElement.scrollWidth - globalThis.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);

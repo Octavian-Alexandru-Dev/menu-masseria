@@ -16,9 +16,9 @@ test.describe.configure({ mode: "serial" });
 async function openPersonale(page) {
   await page.goto("/?area=staff");
   await staffLogin(page, TEST_ADMIN);
-  await navTo(page, "Menù");
-  await page.getByRole("button", { name: "Impostazioni", exact: true }).click();
-  await sheet(page, "Impostazioni del menù").getByRole("button", { name: /^Personale/ }).click();
+  await navTo(page, "Personale");
+  await page.getByRole("button", { name: "Persone", exact: true }).click();
+  await page.getByRole("button", { name: "Aggiungi o togli una persona" }).click();
   return sheet(page, "Personale");
 }
 

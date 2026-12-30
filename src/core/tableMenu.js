@@ -20,11 +20,12 @@ export const TABLE_ACTIONS = [
   { key: "number", label: "Cambia numero", when: () => true },
   { key: "split", label: "Separa", when: (s) => s.joined },
   { key: "unseat", label: "Togli dal tavolo", when: booked },
-  { key: "cancel", label: "Cancella il tavolo", danger: true, when: order },
+  { key: "cancel", label: "Cancella il tavolo", danger: true, when: order, needs: "tables.cancel" },
   { key: "remove", label: "Togli dalla sala", danger: true, when: nobody },
 ];
 
-export const tableActions = (situation) => TABLE_ACTIONS.filter((a) => a.when(situation));
+/** can: cosa può fare chi guarda (core/permissions.js). */
+export const tableActions = (situation, can = () => true) => TABLE_ACTIONS.filter((a) => a.when(situation) && (!a.needs || can(a.needs)));
 
 /**
  * Cancellare una comanda aperta: vuota si fa subito (si annulla), con dei piatti

@@ -1,6 +1,6 @@
 // The staff area on a phone (or any browser outside the till): one app with
 // its sections in a bottom navigation bar — Tavoli · Prenotazioni · Storico
-// and, for admins, Menù · Statistiche. The same sections as the till's
+// · Personale and, for admins, Menù · Statistiche. The same sections as the till's
 // TillSala.jsx: Prenotazioni, Storico, Menù and Statistiche are the very
 // same screens (TillReservations/TillHistory/TillMenu/TillStats), laid out
 // in one column on a phone; Tavoli has its own phone layout (Waiter.jsx).
@@ -22,13 +22,14 @@
 // Back button and a reload stay where they were.
 import React, { useState, useEffect, Suspense } from "react";
 import { lazyScreen } from "./lazyScreen";
-import { LayoutGrid, CalendarDays, History, BookOpen, BarChart3, LogOut, ZoomIn, ClipboardCheck, Sparkles, CircleUser, CirclePlay, FileText } from "lucide-react";
+import { LayoutGrid, CalendarDays, History, BookOpen, BarChart3, UsersRound, LogOut, ZoomIn, ClipboardCheck, Sparkles, CircleUser, CirclePlay, FileText } from "lucide-react";
 import { THEMES, GlobalStyle, currentShiftLabel, useUrlState, scrollBehavior, BackButton } from "./shared";
 import { staffLogout, logoutHiddenAtTill } from "./staffSession";
 import { subscribeOpenOrders } from "./orders";
 import { ZOOM_LEVELS, zoomLabel, getSavedZoom, saveZoom, applyZoom, zoomSupported } from "./displayZoom";
 import { FONT, TOUCH, TillButton, SidePanel, Segmented, SectionTitle, useCompactLayout, useSheetOpen } from "./TillUi";
 import { isAdminRole } from "./staffData";
+import { useCan } from "./usePermissions";
 import { subscribeWaitingRequests } from "./customerRequestsData";
 import { haccpLink } from "./haccpLink";
 import { assistantLink } from "./assistantLink";
@@ -45,6 +46,7 @@ const TillReservations = lazyScreen(() => import("./TillReservations"));
 const TillHistory = lazyScreen(() => import("./TillHistory"));
 const TillMenu = lazyScreen(() => import("./TillMenu"));
 const TillStats = lazyScreen(() => import("./TillStats"));
+const StaffSection = lazyScreen(() => import("./StaffSection"));
 
 export const TOP_BAR_HEIGHT = 60;
 export const BOTTOM_NAV_HEIGHT = 68;
@@ -199,7 +201,7 @@ function BottomNav({ t, sections, current, onChoose }) {
       position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 40, background: t.card, borderTop: `1px solid ${t.line}`,
       paddingBottom: "env(safe-area-inset-bottom)", fontFamily: FONT,
     }}>
-      <div style={{ display: "grid", gridTemplateColumns: `repeat(${sections.length}, 1fr)`, height: BOTTOM_NAV_HEIGHT, maxWidth: 640, margin: "0 auto" }}>
+      <div style={{ display: "grid", gridTemplateColumns: sections.length > 5 ? `repeat(${sections.length}, minmax(0, auto))` : `repeat(${sections.length}, 1fr)`, height: BOTTOM_NAV_HEIGHT, maxWidth: 640, margin: "0 auto" }}>
         {sections.map((s) => {
           const active = s.key === current;
           return (
@@ -209,7 +211,7 @@ function BottomNav({ t, sections, current, onChoose }) {
               color: active ? t.ink : t.inkSoft, fontFamily: FONT, WebkitTapHighlightColor: "transparent",
             }}>
               <span style={{
-                position: "relative", width: 60, height: 32, borderRadius: 16, display: "flex", alignItems: "center", justifyContent: "center",
+                position: "relative", width: "min(60px, 100%)", height: 32, borderRadius: 16, display: "flex", alignItems: "center", justifyContent: "center",
                 background: active ? `${t.primary}1f` : "transparent", transition: "background .15s",
               }}>
                 <s.icon size={22} strokeWidth={active ? 2.4 : 2} color={active ? t.primary : t.inkSoft} />
@@ -221,7 +223,7 @@ function BottomNav({ t, sections, current, onChoose }) {
                   }}>{s.badge}</span>
                 )}
               </span>
-              <span style={{ fontSize: 12, fontWeight: active ? 700 : 500, letterSpacing: -0.1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>
+              <span style={{ fontSize: sections.length > 5 ? 11.5 : 12, fontWeight: active ? 700 : 500, letterSpacing: sections.length > 5 ? -0.3 : -0.1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>
                 {s.label}
               </span>
             </button>
@@ -237,6 +239,7 @@ function BottomNav({ t, sections, current, onChoose }) {
 export default function PhoneApp({ menu, session, admin = null, initialSection = "waiter" }) {
   const t = THEMES[menu?.theme] || THEMES.minimal;
   const isAdmin = isAdminRole(session.role);
+  const can = useCan();
   const [section, setSection] = useUrlState("sezione", initialSection);
   const [immersive, setImmersive] = useState(false);
   // From Prenotazioni to Tavoli: { type: "avvia", reservation } or { type: "open", orderId }.
@@ -266,10 +269,11 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
 
   const sections = [
     { key: "waiter", label: "Tavoli", title: "Tavoli", icon: LayoutGrid, badge: openTables },
-    { key: "reservations", label: "Prenotazioni", title: "Prenotazioni", icon: CalendarDays, badge: waitingRequests },
-    { key: "history", label: "Storico", title: "Storico", icon: History },
+    ...(can("bookings.view") ? [{ key: "reservations", label: "Prenotazioni", title: "Prenotazioni", icon: CalendarDays, badge: waitingRequests }] : []),
+    ...(can("history.view") ? [{ key: "history", label: "Storico", title: "Storico", icon: History }] : []),
     ...(admin ? [{ key: "admin", label: "Menù", title: "Menù", icon: BookOpen }] : []),
-    ...(isAdmin ? [{ key: "stats", label: "Statistiche", title: "Statistiche", icon: BarChart3 }] : []),
+    ...(can("stats.view") ? [{ key: "stats", label: "Statistiche", title: "Statistiche", icon: BarChart3 }] : []),
+    { key: "staff", label: "Personale", title: "Personale", icon: UsersRound },
   ];
   const current = sections.find((s) => s.key === section) || sections[0];
   // Pulsante fisso dell'assistente (assistantWidget.js): sopra la barra in
@@ -312,6 +316,8 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
     content = <TillMenu t={t} menu={menu} admin={admin} />;
   } else if (current.key === "stats") {
     content = <TillStats t={t} />;
+  } else if (current.key === "staff") {
+    content = <StaffSection t={t} session={session} />;
   } else {
     content = <WaiterPanel menu={menu} session={session} setImmersive={setImmersive} setBottomSpace={(px) => setBottomSpace(px ?? FAB_SPACE)} setCovered={setCovered} request={tableRequest} onRequestHandled={() => setTableRequest(null)} onOpenReservation={openReservation}
       onSection={chooseByVoice} askAssistant={() => { askAssistant(session.user?.email); }} onGuide={openGuide} />;

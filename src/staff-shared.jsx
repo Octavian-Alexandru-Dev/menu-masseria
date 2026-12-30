@@ -114,7 +114,7 @@ export function StaffLoginScreen({ title, subtitle, theme }) {
 
 // The card the staff screens before the app (login, messages) sit in: same
 // look as the rest of the staff area (TillUi.jsx).
-function StaffCard({ t, children }) {
+export function StaffCard({ t, children }) {
   return (
     <div className="mdp-root" style={{ minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: t.bg, fontFamily: FONT, color: t.ink }}>
       <GlobalStyle t={t} />
@@ -125,7 +125,7 @@ function StaffCard({ t, children }) {
   );
 }
 
-function CardTitle({ t, title, subtitle }) {
+export function CardTitle({ t, title, subtitle }) {
   return (
     <div style={{ textAlign: "center", display: "grid", gap: 6, justifyItems: "center" }}>
       <Logo width={110} />
