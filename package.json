@@ -17,6 +17,7 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:changed": "node scripts/test-e2e-changed.js",
     "lint": "eslint .",
+    "prova": "node scripts/staging.js",
     "demo:gifs": "node scripts/make-demo-gifs.js",
     "ore": "node scripts/work-hours.js",
     "errori": "node scripts/local-errors.js",

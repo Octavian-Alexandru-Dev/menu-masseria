@@ -51,15 +51,16 @@
     {
       "id": "ambiente-di-prova",
       "topic": "app",
-      "stage": "next",
+      "stage": "doing",
       "size": "L",
       "title": "Ambiente di prova sempre acceso",
       "what": "Una copia dell'app sul computer di casa, sempre aggiornata, con dati finti.",
       "why": "Le novità si provano come se fossero vere, e gli errori si trovano prima che arrivino ai camerieri.",
       "steps": [
-        "Si sviluppa sul portatile",
-        "Il computer di casa prende l'ultima versione",
-        "Girano i test, e si prova a mano",
+        "Il programma che la tiene aggiornata è pronto",
+        "Si sceglie il computer di casa e lo si prepara",
+        "Prende da solo l'ultima versione, e si prova dal telefono",
+        "Si aggiungono i test completi",
         "Se va tutto bene si pubblica"
       ],
       "updated": "2026-12-30"

@@ -952,6 +952,7 @@ campi (niente zoom automatico su iOS); nessuno scorrimento laterale a
 | Pulsante dell'assistente nascosto nelle pagine intere (coprirebbe «Salva») | `tests/assistant-widget.spec.js` |
 | «Segnala»: testo e voce (rifare, inviare, riascoltare), risposta di chi sviluppa; cosa chiedono di più; telefono e cassa | `tests/app-health.spec.js`, `tests/till-sala.spec.js` |
 | Errori dell'app: raccolti da soli, contati, risolti, riaperti se tornano; niente dati personali; ripartenza da sola di una schermata rotta | `tests/app-health.spec.js`, `tests/app-crash.spec.js` |
+| Ambiente di prova sempre acceso: rifiuta le cartelle dove si lavora, segue `main`, versione che non si costruisce, librerie che mancano, pagina vuota o regole guaste = resta quella di prima con il perché, ripresa dopo un'interruzione, spegnimento; Docker e npm finti | `tests/staging.spec.js` |
 | «Come va l'app»: cosa vedono cameriere, amministratore e sviluppatore; cose da fare; ore (file sbagliato, conferma, riepilogo del mese) e accessi | `tests/app-health.spec.js` |
 | Un solo accesso: arrivo da un'altra app, da fuori (si chiede), codice scaduto, servizio spento, «Entra con l'account del menù», uscita comune; alla cassa il codice non vale | `tests/app-access.spec.js`; servizio in Automation-BOT `test/account.test.js`, `e2e/access.spec.js` |
 | Password: dimenticata (dal login, dal codice di chi gestisce, collegamento già usato), cambiata dal profilo, uscita da tutti i dispositivi | `tests/account.spec.js`, `tests/staff-hours.spec.js` |

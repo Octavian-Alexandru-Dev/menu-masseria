@@ -36,6 +36,9 @@ export function subscribeAcceptances(onChange, onError) {
 }
 
 async function sha256(text) {
+  // L'ambiente di prova si apre dal telefono su http, dove il browser non calcola
+  // impronte: lì la conferma è finta come il resto. Sul sito (https) si calcola sempre.
+  if (USE_EMULATOR && !globalThis.crypto?.subtle) return "0".repeat(64);
   const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }

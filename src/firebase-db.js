@@ -4,6 +4,7 @@
 // Admin access (firebase/auth, much heavier) lives in firebase-auth.js
 // and is only downloaded when someone clicks "Gestione menù".
 import { WITHOUT_STORAGE } from "./browserStorage"; // first: may hide a hung IndexedDB
+import { emulatorHost } from "./emulatorHost";
 import { initializeApp } from "firebase/app";
 import {
   initializeFirestore,
@@ -76,5 +77,6 @@ if (USE_EMULATOR) {
   // 127.0.0.1, not localhost: Firestore's requests carry the cookies of the host
   // they go to, and localhost collects those of every local project. Past 8 KB
   // the emulator leaves the CORS header out and the browser discards its answers.
-  connectFirestoreEmulator(db, "127.0.0.1", Number(import.meta.env.VITE_EMULATOR_FIRESTORE_PORT) || 8080);
+  // From a phone on the home network it's the computer that served the page.
+  connectFirestoreEmulator(db, emulatorHost(globalThis.location?.hostname, "127.0.0.1"), Number(import.meta.env.VITE_EMULATOR_FIRESTORE_PORT) || 8080);
 }
