@@ -248,6 +248,37 @@
         "Si rileggono quando si vuole dal Profilo"
       ],
       "updated": "2026-12-30"
+    },
+    {
+      "id": "richieste-dal-tavolo",
+      "topic": "orders",
+      "stage": "idea",
+      "size": "L",
+      "title": "Richieste dei clienti dal tavolo",
+      "what": "Il cliente inquadra il codice del suo tavolo e chiede il cameriere, il conto o altro da bere.",
+      "why": "Meno attese e meno giri a vuoto; in cucina non va niente senza il sì del personale.",
+      "steps": [
+        "Il cliente inquadra il codice sul tavolo",
+        "Sceglie cosa chiedere",
+        "La richiesta arriva su telefoni e cassa",
+        "Il cameriere accetta, e parte la comanda"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "arrivo-dei-clienti",
+      "topic": "bookings",
+      "stage": "idea",
+      "size": "M",
+      "title": "Sono arrivato",
+      "what": "Un tablet all'ingresso dove chi ha prenotato dice che è arrivato.",
+      "why": "Nessuno aspetta senza che la sala lo sappia, e si vede subito il tavolo.",
+      "steps": [
+        "Il cliente tocca il suo nome",
+        "La sala riceve l'avviso",
+        "Il tablet mostra il tavolo"
+      ],
+      "updated": "2026-12-30"
     }
   ]
 }

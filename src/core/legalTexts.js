@@ -107,7 +107,7 @@ export const LEGAL_DOCUMENTS = [
       { title: "Chi può vederli", text: [
         "I colleghi con accesso all'app vedono il nome di chi ha aperto un tavolo o scritto una prenotazione o una nota. Gli amministratori vedono anche l'elenco degli account, chi ha confermato questi documenti e quali video della guida ha completato ognuno.",
         "Le segnalazioni le leggono gli amministratori e chi sviluppa l'app. Le registrazioni a voce le sente solo chi sviluppa.",
-        "Fornitori che trattano i dati per far funzionare l'app: Google (accesso, database e sito), Cloudflare (riconosce la rete del locale senza conservare l'indirizzo, conserva la tua email personale e le scelte sui riassunti), Resend (spedisce le email) GitHub (il file dell'app Android) e, se usi l'assistente, anche il fornitore del modello di intelligenza artificiale (Google o Groq). I dati non vengono venduti.",
+        "Fornitori che trattano i dati per far funzionare l'app: Google (accesso, database e sito), Cloudflare (riconosce la rete del locale senza conservare l'indirizzo, conserva la tua email personale e le scelte sui riassunti, manda i video della guida), Resend (spedisce le email), GitHub (il file dell'app Android) e, se usi l'assistente, anche il fornitore del modello di intelligenza artificiale (Google o Groq). I dati non vengono venduti.",
       ] },
       { title: "Dove si trovano", text: [
         `Il database si trova in centri dati di Google: ${l.dataRegion}. Il servizio di accesso di Google (Firebase Authentication) lavora da centri dati negli Stati Uniti. Il trasferimento fuori dall'Unione europea si basa sulla decisione di adeguatezza UE-USA (Data Privacy Framework), a cui Google aderisce.`,

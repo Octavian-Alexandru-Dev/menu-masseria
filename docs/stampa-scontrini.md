@@ -937,6 +937,7 @@ campi (niente zoom automatico su iOS); nessuno scorrimento laterale a
 | Assistente: tavoli uniti occupati, trovati da ogni numero, copiati dalla prenotazione | `tests/bot-contract.spec.js` |
 | Primo accesso: due conferme separate e mai già spuntate, testo intero, prova salvata, uscita senza confermare, testo cambiato riproposto; da Profilo si riaprono; chi amministra vede chi ha confermato | `tests/onboarding.spec.js` |
 | Video guida: benvenuto una volta sola, video per ruolo e per dispositivo, «Visto» che resta, rivedi e prossimo, video non disponibile; «Guida» da ogni sezione e da dentro un tavolo senza perdere i piatti scelti, con il video di quella schermata; alla cassa nella barra in alto, e nessuna richiesta all'account condiviso | `tests/onboarding.spec.js` |
+| Video della guida scaricati dall'assistente; se non risponde, dalla copia sul sito, riprendendo da dov'era | `onboarding.spec.js` |
 | Video guida spenti (`features` in `site.config.js`): niente «Guida», benvenuto e Formazione, su telefono e cassa; accesi da una parte sola | `onboarding.spec.js` |
 | Formazione: chi amministra vede quanti video ha visto ognuno e quali mancano (secondo il ruolo, anche «da rivedere»), aggiornato da solo; niente su chi non ha confermato l'informativa; tolto l'accesso l'elenco si cancella | `tests/onboarding.spec.js` |
 | Regole: conferme solo proprie, con l'ora del server, mai cambiate o tolte; video visti scritti solo dalla persona, letti da lei e da chi amministra, non da un collega | `tests/firestore-rules.spec.js` |

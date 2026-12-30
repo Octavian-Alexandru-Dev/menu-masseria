@@ -12,7 +12,7 @@ import { GUIDE_FEATURE, featureOn } from "../src/core/features.js";
 import { LEGAL_DOCUMENTS } from "../src/core/legalTexts.js";
 import { legalReady, missingLegalData, pendingDocuments } from "../src/core/legal.js";
 import { VIDEOS_BY_FILE, videosOf, videosTouchedBy } from "../demo/tutorials/sources.js";
-import { DEVICES, TUTORIALS, nextTutorial, suggestedTutorial, tutorialFiles, tutorialsFor } from "../src/core/tutorials.js";
+import { DEVICES, TUTORIALS, nextTutorial, suggestedTutorial, tutorialFiles, tutorialsFor, videoSources } from "../src/core/tutorials.js";
 import site from "../site.config.js";
 
 // Il primo accesso di una persona nuova: documenti da confermare, poi la video
@@ -137,6 +137,8 @@ test("da Profilo si riaprono zoom e documenti; un amministratore vede chi ha con
 
 // Il browser dei test non legge l'MP4: al suo posto un WebM di 5 secondi.
 const playableVideos = (page) => page.route("**/tutorial/**/*.mp4", (route) => route.fulfill({ path: "tests/fixtures/tutorial.webm", contentType: "video/webm" }));
+// I video si scaricano da qui (playwright.config.js > VITE_TUTORIAL_VIDEO_URL), non dal sito del menù.
+const elsewhere = (file) => `http://video.test/media${file}`;
 const guideOf = (page) => page.getByRole("dialog", { name: "Video guida" });
 const guideButton = (page) => page.getByRole("button", { name: "Guida", exact: true });
 const tile = (page, video) => guideOf(page).getByRole("button", { name: video.title }).first();
@@ -152,7 +154,7 @@ test("video guida: si parte dal primo, i video da amministratore non si vedono, 
 
   await guideOf(page).getByRole("button", { name: `Guarda: ${videos[0].title}` }).click();
   const player = page.getByRole("dialog", { name: videos[0].title });
-  await expect(player.locator("video")).toHaveAttribute("src", tutorialFiles(videos[0], "phone").video);
+  await expect(player.locator("video")).toHaveAttribute("src", elsewhere(tutorialFiles(videos[0], "phone").video));
   // I sottotitoli stanno sotto il video, per non coprire quello che mostra.
   await expect(player.getByTestId("tutorial-caption")).toBeVisible();
   await expect.poll(() => player.locator("video").evaluate((v) => v.ended), { timeout: 15_000 }).toBe(true);
@@ -263,6 +265,24 @@ test("un video che non si carica lo dice, e si può tornare all'elenco", async (
   await expect(guideOf(page)).toBeVisible();
 });
 
+test("se l'indirizzo dei video non risponde, il video parte dalla copia sul sito del menù", async ({ page }) => {
+  await playableVideos(page);
+  await page.route("http://video.test/**", (route) => route.abort());
+  await enter(page, TEST_WAITER);
+  await guideButton(page).click();
+  await tile(page, TUTORIALS[0]).click();
+  const video = page.locator("video");
+  await expect(video).toHaveAttribute("src", tutorialFiles(TUTORIALS[0], "phone").video);
+  await expect.poll(() => video.evaluate((v) => v.currentTime)).toBeGreaterThan(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("indirizzi di un video: prima la copia altrove, poi questo sito; senza copia solo questo sito", () => {
+  const here = tutorialFiles(TUTORIALS[0], "till").video;
+  expect(videoSources(TUTORIALS[0], "till", "https://altrove.it/media/")).toEqual([`https://altrove.it/media${here}`, here]);
+  expect(videoSources(TUTORIALS[0], "till", "")).toEqual([here]);
+});
+
 // Interruttori (site.config.js > features): nei test i video sono accesi, qui si
 // guarda l'app com'è quando sono spenti o accesi da una parte sola.
 const withFeatures = (page, names) => page.addInitScript((value) => localStorage.setItem("mdp.features", value), names);
@@ -300,7 +320,7 @@ test.describe("cassa", () => {
     await guideButton(page).click();
     await guideOf(page).getByRole("button", { name: "Guarda: Le prenotazioni" }).click();
     const video = page.locator("video");
-    await expect(video).toHaveAttribute("src", "/tutorial/till/05-prenotazioni.mp4");
+    await expect(video).toHaveAttribute("src", elsewhere("/tutorial/till/05-prenotazioni.mp4"));
     await expect.poll(() => video.evaluate((v) => v.currentTime)).toBeGreaterThan(0);
     await page.getByRole("button", { name: "Video", exact: true }).click();
     await guideOf(page).getByRole("button", { name: "Indietro", exact: true }).click();

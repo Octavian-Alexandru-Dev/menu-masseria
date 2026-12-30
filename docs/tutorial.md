@@ -35,6 +35,15 @@ npm run tutorials -- --app-only      # senza la versione per sito e social
 | `public/tutorial/{phone,till}/` | Risultato per l'app: `.mp4`, `.vtt`, `.jpg`, numerati nell'ordine dell'elenco (`01-giro.mp4`) |
 | `demo/social/` | Versione per sito e social, con musica (non va in git) |
 
+**Da dove si scaricano.** Pesano molto per il traffico gratuito del sito (360 MB
+al giorno), quindi l'app li prende dall'assistente su Cloudflare
+(`site.config.js` > `tutorialVideoUrl`, `src/tutorialVideos.js`), che li copia da
+`public/tutorial/` a ogni sua pubblicazione; se non risponde, si usa la copia sul
+sito. Per questo **dopo aver pubblicato un video nuovo si ripubblica anche
+l'assistente** (`gh workflow run deploy.yml -R Octavian-Alexandru-Dev/Automation-BOT`;
+altrimenti lo fa da solo di notte, e fino ad allora si vede il video vecchio).
+Copertine e sottotitoli restano sul sito. In locale si vedono sempre quelli locali.
+
 La musica è composta da `scripts/tutorial-music.py`: nessuna licenza.
 
 La registrazione usa porte sue (`MDP_EMULATOR_OFFSET`,

@@ -23,6 +23,8 @@ export default {
 
   haccpUrl: "https://haccp.masseria-della-piana.it/",
   assistantUrl: "https://automation-bot.automation-bot.workers.dev/",
+  // Da dove si scaricano i video della guida (docs/tutorial.md); "" = da questo sito.
+  tutorialVideoUrl: "https://automation-bot.automation-bot.workers.dev/media/menu",
   tillDownloadUrl: "https://www.masseria-della-piana.it/download/cassa/",
 
   // L'app Android del personale (android/, docs/app-android.md). L'app legge da

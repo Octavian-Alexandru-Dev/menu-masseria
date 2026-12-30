@@ -11,6 +11,7 @@ import { Play, Check, ArrowRight, List, RotateCcw, CirclePlay, LayoutGrid, Utens
 import { FONT, STATUS, TOUCH, TillButton, SidePanel, Notice } from "./TillUi";
 import { PanelHeader } from "./settings/SettingsUi";
 import { isSeen, suggestedTutorial, tutorialFiles } from "./core/tutorials";
+import { tutorialVideoSources } from "./tutorialVideos";
 import { DOCUMENTS } from "./legalData";
 
 const SEEN_AT = 0.9; // quasi alla fine vale come visto
@@ -49,11 +50,15 @@ function VideoTile({ t, video, number, seen, suggested, onClick }) {
 
 function Player({ t, device, video, next, onSeen, onNext, onBack }) {
   const files = tutorialFiles(video, device);
-  const [failed, setFailed] = useState(false);
+  const sources = tutorialVideoSources(video, device);
+  const [attempt, setAttempt] = useState(0); // quale indirizzo si sta provando
+  const failed = attempt >= sources.length;
+  const reached = useRef(0); // cambiando indirizzo si riprende da qui
   const [caption, setCaption] = useState("");
   const ref = useRef(null);
   const progress = (e) => {
     const { currentTime, duration } = e.currentTarget;
+    reached.current = currentTime;
     if (duration && currentTime / duration >= SEEN_AT) onSeen(video);
   };
   // I sottotitoli stanno sotto il video: sopra coprirebbero i pulsanti di cui si parla.
@@ -78,8 +83,9 @@ function Player({ t, device, video, next, onSeen, onNext, onBack }) {
       )}>
       <div style={{ display: "grid", gap: 8, justifyItems: "center" }}>
         {failed && <Notice notice={{ tone: "error", text: "Video non disponibile. Controlla la connessione e riprova." }} />}
-        <video ref={ref} src={files.video} poster={files.poster} controls autoPlay playsInline preload="auto" aria-label={video.title}
-          onTimeUpdate={progress} onError={() => setFailed(true)}
+        <video ref={ref} src={sources[Math.min(attempt, sources.length - 1)]} poster={files.poster} controls autoPlay playsInline preload="auto" aria-label={video.title}
+          onTimeUpdate={progress} onError={() => setAttempt((n) => n + 1)}
+          onLoadedMetadata={(e) => { if (attempt > 0 && reached.current > 0) e.currentTarget.currentTime = reached.current; }}
           style={{ display: "block", maxWidth: "100%", height: "calc(100dvh - 262px)", minHeight: 260, borderRadius: 14, background: "#fff", border: `1px solid ${t.line}` }}>
           <track kind="captions" src={files.captions} srcLang="it" label="Italiano" default />
         </video>

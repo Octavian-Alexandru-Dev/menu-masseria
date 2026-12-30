@@ -39,6 +39,12 @@ export function tutorialFiles(video, device) {
   return { video: `${base}.mp4`, captions: `${base}.vtt`, poster: `${base}.jpg` };
 }
 
+/** Gli indirizzi del video, dal primo da provare. elsewhere: dove sta la copia da cui si scarica di solito, o vuoto. */
+export function videoSources(video, device, elsewhere) {
+  const here = tutorialFiles(video, device).video;
+  return elsewhere ? [`${elsewhere.replace(/\/$/, "")}${here}`, here] : [here];
+}
+
 /** seen: { [id]: versione vista }. */
 export const isSeen = (video, seen) => (seen?.[video.id] || 0) >= video.version;
 

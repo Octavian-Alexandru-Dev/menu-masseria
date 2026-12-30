@@ -70,7 +70,7 @@ export const SPECS_BY_FILE = {
   "src/core/legal.js": ["onboarding"], "src/core/legalTexts.js": ["onboarding"], "src/legalData.js": ["onboarding", "firestore-rules", "staging"],
   "src/useLegal.js": ["onboarding", "staff-home"], "src/LegalScreens.jsx": ["onboarding", "menu-settings"],
   "src/core/features.js": ["onboarding"], "src/features.js": ["onboarding"],
-  "src/core/tutorials.js": ["onboarding"], "src/tutorialsData.js": ["onboarding", "firestore-rules"],
+  "src/core/tutorials.js": ["onboarding"], "src/tutorialVideos.js": ["onboarding"], "src/tutorialsData.js": ["onboarding", "firestore-rules"],
   "src/useTutorials.js": ["onboarding", "phone-app"], "src/settings/TrainingPanel.jsx": ["onboarding", "menu-settings"], "src/TutorialGuide.jsx": ["onboarding", "phone-app", "till-sala"],
   "tests/helpers/newStaff.js": ["onboarding", "menu-settings"], "tests/fixtures/tutorial.webm": ["onboarding"],
   "src/lastStaffAccount.js": ["staff-home", "admin-login", "till-client", "client-view"],
