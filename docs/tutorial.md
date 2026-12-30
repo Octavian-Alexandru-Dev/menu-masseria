@@ -101,7 +101,7 @@ Un video che mostra una strada non più vera si toglie subito dall'elenco con
 nessuno.
 
 I video sono dietro due interruttori in `site.config.js > features`:
-`guidePhone` (acceso) e `guideTill` (spento: i video della cassa sono da rigirare e non stanno in git). Spenti: niente «Guida», niente
+`guidePhone` e `guideTill` (tutti e due accesi). Spenti: niente «Guida», niente
 benvenuto, niente Formazione, e i file video non finiscono nella versione
 pubblicata. Per provarli senza accenderli a tutti: `VITE_FEATURES=guidePhone npm run
 dev` (o `all`). Un'altra funzione da accendere più avanti si fa allo stesso modo:

@@ -1,6 +1,21 @@
 {
   "items": [
     {
+      "id": "video-guida-cassa",
+      "topic": "app",
+      "stage": "done",
+      "size": "M",
+      "title": "Video guida alla cassa",
+      "what": "Nove brevi video mostrano alla cassa come si fanno le cose, come già sul telefono.",
+      "why": "Chi inizia impara da solo, anche senza leggere, e li rivede quando vuole.",
+      "steps": [
+        "Si tocca «Guida» in alto",
+        "Si sceglie il video",
+        "Si guarda e si riprova alla cassa"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "segnalazioni-ed-errori",
       "topic": "app",
       "stage": "done",

@@ -34,7 +34,7 @@ export default {
   // (più nomi separati da virgole, o "all").
   features: {
     guidePhone: true, // video della guida sul telefono: «Guida» e benvenuto al primo accesso
-    guideTill: false, // video della guida alla cassa: «Guida» nella barra in alto
+    guideTill: true, // video della guida alla cassa: «Guida» nella barra in alto
   },
 
   // Condizioni d'uso e informativa privacy del personale (src/core/legal.js,
