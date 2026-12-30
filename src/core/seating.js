@@ -9,7 +9,7 @@ import { joinedText, openOrderAt, tableList, tablesLabel, tablesOf, tablesText }
 import { isBooked } from "./reservations.js";
 import { serviceNow, serviceOfTime } from "./service.js";
 import { marksOf } from "./seatKinds.js";
-import { attachedTo, broughtTogether, gatherTables, spreadTables, tableByNumber, isOneBlock, touching } from "./floorPlan.js";
+import { attachedTo, broughtTogether, gatherTables, isOneBlock, isTidy, isTogether, spreadTables, tableByNumber, touching } from "./floorPlan.js";
 
 export const peopleOf = (covers) => (covers?.adults || 0) + (covers?.children || 0);
 
@@ -82,7 +82,7 @@ export function partyProblems(plan, parties, party) {
   if (missing.length > 0) out.push(`${missing.length > 1 ? "I tavoli" : "Il tavolo"} ${tablesText(missing)} non ${missing.length > 1 ? "sono" : "è"} nella piantina.`);
   else {
     if (maxAt(plan, party.tables) < party.people) out.push(`Posti insufficienti: ${party.people} persone, al massimo ${maxAt(plan, party.tables)}.`);
-    if (party.tables.length > 1 && !isOneBlock(plan, party.tables)) out.push(`I tavoli ${tablesText(party.tables)} sono lontani tra loro: avvicinali o separali.`);
+    if (party.tables.length > 1 && !isTogether(plan, party.tables)) out.push(`I tavoli ${tablesText(party.tables)} sono lontani tra loro: avvicinali o separali.`);
   }
   for (const other of parties) {
     if (other.key === party.key) continue;
@@ -93,6 +93,17 @@ export function partyProblems(plan, parties, party) {
 }
 
 /* --------------------------------- assegnare --------------------------------- */
+
+const freeAt = (plan, parties) => plan.tables.map((t) => t.number).filter((n) => !partyAt(parties, n));
+/**
+ * I tavoli da muovere perché quelli scelti diventino una tavolata. Una forma
+ * fatta a mano (trascinandoli uno accanto all'altro) resta com'è.
+ * everyone: tutti quelli del giorno, anche dell'altro turno (partiesOfDay)
+ */
+export function tablesToMove(plan, standard, everyone, tables) {
+  const byHand = isOneBlock(plan, tables) && tables.some((a) => tables.some((b) => a < b && broughtTogether(plan, standard, a, b)));
+  return byHand ? [] : gatherTables(plan, tables, freeAt(plan, everyone)) || [];
+}
 
 /**
  * Il tavolo (o i tavoli accostati) da proporre a un gruppo: libero per tutto il
@@ -119,7 +130,7 @@ export function suggestTables(plan, parties, party) {
         seen.add(id);
         next.push(bigger);
         const seats = bigger.reduce((s, x) => s + x.max, 0);
-        if (seats >= need && (!best || seats < best.seats)) best = { seats, tables: bigger.map((x) => x.number) };
+        if (seats >= need && isTidy(bigger) && (!best || seats < best.seats)) best = { seats, tables: bigger.map((x) => x.number) };
       }
     }
     frontier = next;
@@ -208,7 +219,7 @@ export function checkAssignment(plan, parties, party, tables) {
   }
   const max = maxAt(plan, tables);
   if (max < party.people) warnings.push(`Sono ${party.people} persone e qui ce ne stanno al massimo ${max}.`);
-  if (tables.length > 1 && gatherTables(plan, tables) === null) warnings.push(`I tavoli ${tablesText(tables)} non sono vicini e non c'è spazio per accostarli.`);
+  if (tables.length > 1 && !isOneBlock(plan, tables) && gatherTables(plan, tables, freeAt(plan, parties)) === null) warnings.push(`I tavoli ${tablesText(tables)} non sono vicini e non c'è spazio per accostarli.`);
   return { error: null, warnings };
 }
 
@@ -375,7 +386,7 @@ export function floorInfo(plan, parties, kitchenProblemsByOrder = {}, loose = []
     const alert = partyProblems(plan, parties, party).length > 0;
     out.set(t.number, {
       status, unit, party, people: split[t.number], marks: marksAt(plan, party, unit), alert, lead: unit.includes(topmost(plan, party.tables)),
-      name: party.name, detail: `${unit.reduce((s, n) => s + split[n], 0)} pers.`, time: party.time,
+      name: party.name, guests: unit.reduce((s, n) => s + split[n], 0), children: unit.includes(party.tables[0]) ? party.covers.children || 0 : 0, time: party.time,
       label: `Tavolo ${unit[0]}, ${partyName(party)}, ${peopleText(party.people)}, ${TABLE_STATES[status].one}${party.time ? ` alle ${party.time}` : ""}${joined && `, ${joined}`}${alert ? ", da controllare" : ""}`,
     });
   }

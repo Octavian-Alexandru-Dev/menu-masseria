@@ -1,10 +1,12 @@
+import fs from "node:fs";
 import { test, expect } from "./helpers/test.js";
 import { ROOM } from "./helpers/roomPlan.js";
 import { normalizePlan } from "../src/core/floorPlan.js";
 import { bestTables, coursesOf, planBooking, reasonsText, shiftText, tableForBooking } from "../src/core/tablePlanner.js";
 import { arrangeRoom } from "../src/core/roomArrangement.js";
-import { planForDay, tableByNumber, isOneBlock } from "../src/core/floorPlan.js";
-import { partiesOfDay, renumberTable } from "../src/core/seating.js";
+import { gatherTables, isOneBlock, isRow, isTidy, isTogether, planForDay, planProblems, tableByNumber, withTables } from "../src/core/floorPlan.js";
+import { bringTogether } from "../src/core/dayRoom.js";
+import { partiesOfDay, partyProblems, renumberTable, suggestGroup, tablesToMove } from "../src/core/seating.js";
 import { buildReservation } from "../src/core/reservations.js";
 
 // Il tavolo scelto da solo (src/core/tablePlanner.js): solo logica, senza
@@ -179,4 +181,64 @@ test("«Disponi i tavoli»: chi non ci sta si dice, e nessuno perde il tavolo ch
   expect(out.placed.map((x) => x.party.name)).toEqual(["Due"]);
   expect(arrange([resv("Mano", 6, [205])]).status).toBe("none");
   expect(arrange([], { room: null }).status).toBe("none");
+});
+
+/* ---- tavolate vere: mai una croce, una L o dei gradini ---- */
+
+// Una sala lunga e piena, come quella dei video: 15 tavoli, muri a L, albero e bancone.
+const BIG = normalizePlan(JSON.parse(fs.readFileSync(new URL("../demo/tutorials/room.json", import.meta.url), "utf8")));
+const at = (p, numbers) => numbers.map((n) => tableByNumber(p, n));
+
+test("qualunque gruppo e qualunque sala mezza piena: l'app fa solo tavolate dritte, o due parallele se una non ci sta", () => {
+  for (const taken of [[], [10, 11], [1, 2, 3], [5, 9, 13], [4, 8, 12, 14]]) {
+    const others = taken.map((n) => group(`t${n}`, 4, [n], { auto: false }));
+    for (const people of [8, 12, 18, 24, 27, 34, 40, 45, 50, 60]) {
+      const spot = bestTables(BIG, others, group("nuovo", people));
+      if (!spot) continue;
+      const after = bringTogether(BIG, spot.tables, others);
+      const label = `${people} persone, occupati ${taken}: ${spot.tables}`;
+      expect(planProblems(after), label).toEqual([]);
+      expect(isTogether(after, spot.tables), label).toBe(true);
+      if (isOneBlock(after, spot.tables)) expect(isTidy(at(after, spot.tables)), label).toBe(true);
+      if (people <= 40) expect(isOneBlock(after, spot.tables), label).toBe(true); // una sola, lunga
+      for (const n of taken) expect(tableByNumber(after, n), label).toEqual(tableByNumber(BIG, n)); // chi ha già il tavolo non si muove
+      expect(partyProblems(after, [], group("nuovo", people, spot.tables)).join(), label).not.toContain("lontani");
+    }
+  }
+});
+
+test("27 persone: la fila si allunga di un tavolo e resta dritta, con le sedie sui due lati", () => {
+  const spot = bestTables(BIG, [], group("nuovo", 27));
+  const tables = at(bringTogether(BIG, spot.tables, []), spot.tables);
+  expect(tables).toHaveLength(4);
+  expect(isRow(tables)).toBe(true);
+  expect(tables.every((t) => t.sides === "cc")).toBe(true);
+});
+
+test("una croce già fatta dall'app si raddrizza; quella fatta a mano resta com'è", () => {
+  // La forma della segnalazione: due tavoli di traverso in mezzo alla fila.
+  const cross = withTables(BIG, [{ ...tableByNumber(BIG, 2), x: 615, y: 570 }]);
+  const numbers = [2, 10, 11, 12];
+  expect(isOneBlock(cross, numbers)).toBe(true);
+  expect(isTidy(at(cross, numbers))).toBe(false);
+  expect(isRow(at(bringTogether(cross, numbers, []), numbers))).toBe(true);
+  expect(tablesToMove(cross, BIG, [], numbers)).toEqual([]);
+});
+
+test("per fare posto si spostano solo i tavoli vuoti, e mai da muro a muro", () => {
+  const room3 = (h) => normalizePlan({ width: 400, height: h, furniture: [], tables: [
+    { number: 1, x: 150, y: 0, w: 100, h: 200, seats: 6, max: 8 }, { number: 2, x: 150, y: 400, w: 100, h: 200, seats: 6, max: 8 }, { number: 3, x: 150, y: 250, w: 100, h: 100, seats: 2, max: 2 },
+  ] });
+  expect(gatherTables(room3(400), [1, 2], [3])).toBeNull(); // 4 metri di tavolo in 4 metri di sala
+  const moved = gatherTables(room3(1000), [1, 2], [3]);
+  expect(isRow(at(withTables(room3(1000), moved), [1, 2]))).toBe(true);
+  expect(gatherTables(room3(1000), [1, 2]).some((t) => t.number === 3)).toBe(false); // occupato: non si tocca
+});
+
+test("anche il consiglio per chi arriva adesso è una fila, non tavoli attaccati di lato", () => {
+  for (const people of [12, 18, 24]) {
+    const numbers = suggestGroup(BIG, [], group("nuovo", people));
+    expect(isTidy(at(BIG, numbers)) || !isOneBlock(BIG, numbers), String(people)).toBe(true);
+    expect(isTogether(withTables(BIG, tablesToMove(BIG, BIG, [], numbers)), numbers), String(people)).toBe(true);
+  }
 });

@@ -80,7 +80,7 @@ Con il dito: il cerchio non si annulla se il dito trema o si schiaccia (fino a
 | Lasciare un tavolo sopra un altro | Gli si mette accanto, sul lato libero più vicino |
 | Lasciarlo sopra un arredo o fuori | Torna dov'era |
 | Girare un tavolo | Dove non ci sta si sposta quanto basta |
-| Più persone dei posti | Piantina con i tavoli consigliati già scelti; si toccano (o si trascinano accanto) per cambiarli, poi «Conferma»: **se sono lontani si accostano da soli** (`gatherTables`) |
+| Più persone dei posti | Piantina con i tavoli consigliati già scelti; si toccano (o si trascinano accanto) per cambiarli, poi «Conferma»: **si mettono da soli in una tavolata** (`gatherTables`) |
 | Scegliere un tavolo che basta da solo | Fatto al primo tocco. Se è già prenotato nel turno, l'avviso e poi «Conferma» |
 | Aprire o cambiare con più tavoli | Si resta sulla piantina, con «Apri la comanda» |
 | Mettere una comanda su un tavolo con un'altra comanda | Non si può |
@@ -131,6 +131,13 @@ nella tendina del tavolo, nella nota del prospetto e nella sala stampata, dove
 sulla sedia c'è una lettera. Non cambiano i coperti: un bambino si conta sempre
 tra i coperti del gruppo.
 
+**Cosa si legge su un tavolo** (`TableText` in `FloorMap.jsx`): numero e quante
+persone, il nome, l'orario, e un'etichetta per ogni tipo di ospite con il colore e il
+disegno della sua sedia («☺ 6», «senza glutine 2»). I bambini si contano dalla
+prenotazione anche se nessuno ha segnato le sedie, una volta sola
+(`guestSummary` in `core/seatKinds.js`); gli altri tipi dai segni del gruppo. Su un
+tavolo piccolo visto da lontano restano le righe più importanti; da vicino tutte.
+
 **Arredi** (albero, bancone, mobili…). Un amministratore li tocca direttamente
 sulla piantina (solo dopo si trascinano, così non si muovono per sbaglio): trascinare, «Gira», «Modifica» (nome, misure vere, tipo),
 «Togli» (con conferma), e «Aggiungi un arredo» dal riepilogo; «Annulla» vale
@@ -154,6 +161,11 @@ economica, e i motivi che l'hanno fatta vincere restano scritti nella prenotazio
 | la fila lunga libera | serve ai gruppi: non si spezza per una coppia (ma pesa sempre meno di un tavolo da spostare) |
 | chi arriva alla stessa ora | vicini si servono in un giro solo |
 
+- **Solo tavolate vere** (`gatherTables`, `isTidy`): i tavoli si mettono testa contro
+  testa in una riga dritta, mai a croce, a L o a gradini. Se serve si spostano i
+  tavoli vuoti che danno fastidio, mai quelli occupati o prenotati quel giorno. Una fila non va mai da muro a
+  muro. Se una sola non ci sta, due parallele (`isTogether`). Una forma fatta a mano,
+  trascinando i tavoli, resta com'è (`tablesToMove`).
 - Se i tavoli scelti sono lontani si accostano da soli sulla piantina di quel giorno
   (`core/dayRoom.js`): la strada si misura dopo averli uniti.
 - La strada si misura dall'arredo di tipo **Cucina** (dove escono i piatti): se non

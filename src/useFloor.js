@@ -8,7 +8,7 @@ import { subscribeFloorPlan, subscribeFloorDay, saveDayTables, saveFurniture, re
 import { changeTables, reverseArrangement, saveArrangement, saveGuestMarks, seatingErrorText } from "./seatingData";
 import { cancelOpenOrder, restoreOrder } from "./cancelOrderData";
 import { fits, furnitureById, furnitureProblem, dayEntry, planForDay, removedTables, sameEntry, standardForDay, sameFurniture, tableByNumber, withFurniture } from "./core/floorPlan";
-import { floorInfo, freeGroups, partiesAt, partiesOf, partiesOfDay, partyAt, renumberTable, usualNumbers } from "./core/seating";
+import { floorInfo, freeGroups, partiesAt, partiesOf, partiesOfDay, partyAt, renumberTable, tablesToMove, usualNumbers } from "./core/seating";
 import { seatKinds } from "./core/seatKinds";
 import { arrangeRoom } from "./core/roomArrangement";
 import { autoTablesOn } from "./core/tablePlanner";
@@ -168,6 +168,8 @@ export function useFloor({ plan: room, sala, menu }) {
     try { await saveDayTables(day, Object.fromEntries(step.moves.map(({ n, before }) => [n, before]))); return null; } catch (err) { return failed(err); }
   };
   const renumber = (n, to) => renumberTable({ plan, removed, parties: everyone, unit: unitOf(n), n, to });
+  /** I tavoli da spostare perché questi diventino una tavolata. */
+  const gather = (tables) => tablesToMove(plan, standard, everyone, tables);
   const reset = async () => {
     clearUndo();
     const seats = usualNumbers(standard, everyone);
@@ -178,5 +180,5 @@ export function useFloor({ plan: room, sala, menu }) {
   // Prenotazioni e tavoli del giorno sono arrivati: prima non si può dire quali tavoli sono liberi.
   const ready = booked.day === day && moves.day === day;
 
-  return { ready, kinds: seatKinds(menu), plan, standard, parties, reservations, info, apart, loose, blockOf, freeBlock, unitOf, day, service, today, live, look, moved: Object.keys(dayDoc?.tables || {}).length > 0, removed, renumber, apply, canArrange: autoTablesOn(menu), suggest, arrange, cancelOrder, putFurniture, undo, canUndo: undoCount > 0, reset };
+  return { ready, kinds: seatKinds(menu), plan, standard, parties, reservations, info, apart, loose, blockOf, freeBlock, unitOf, day, service, today, live, look, moved: Object.keys(dayDoc?.tables || {}).length > 0, removed, renumber, gather, apply, canArrange: autoTablesOn(menu), suggest, arrange, cancelOrder, putFurniture, undo, canUndo: undoCount > 0, reset };
 }

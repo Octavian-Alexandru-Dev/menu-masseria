@@ -12,7 +12,7 @@
 // si trascina attorno al suo tavolo (`people`). Un tocco prende il tavolo più vicino entro
 // HIT px: a sala intera, su un telefono, un tavolo è alto meno di un dito.
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Clock, Maximize2, Minus, NotebookPen, Plus, Receipt, Utensils } from "lucide-react";
+import { Clock, Maximize2, Minus, NotebookPen, Plus, Receipt, Users, Utensils } from "lucide-react";
 import { FONT, STATUS, TOUCH } from "./TillUi";
 import { SEAT_COLORS, kindsOf } from "./core/seatKinds";
 import { SeatIcon } from "./floor/seatIcons";
@@ -128,44 +128,71 @@ function Seat({ s, look, kinds, held, selected }) {
 }
 const seatLabel = (s, kinds) => (s.taken ? ["Persona", ...kinds.map((k) => k.name)].join(", ") : "Sedia vuota");
 
-// Cosa c'è scritto su un tavolo: da lontano numero e nome, da vicino anche
-// persone e orario.
+// Cosa c'è scritto su un tavolo, dall'alto: numero e persone, il nome, l'orario,
+// e quanti bambini, celiaci… (il colore e il disegno della loro sedia). Se non ci
+// sta tutto restano le righe più importanti (`rank`), nello stesso ordine.
+const LINE_GAP = 4;
+const wide = (value, size) => String(value).length * size * 0.62;
+function nameLines(name, room) {
+  if (name.length <= room) return [name];
+  const cut = name.lastIndexOf(" ", room);
+  const at = cut > 2 ? cut : room;
+  const rest = name.slice(at).trim();
+  return [name.slice(0, at).replace(/[ ,]+$/, ""), rest.length > room ? `${rest.slice(0, room - 1)}…` : rest];
+}
 function TableText({ number, t, info, k, px, text }) {
   const look = TABLE_LOOK[info.status] || TABLE_LOOK.free;
-  const cx = t.x + t.w / 2;
-  const cy = t.y + t.h / 2;
-  const wPx = t.w * k;
-  const hPx = t.h * k;
+  const [cx, cy, wPx, hPx] = [t.x + t.w / 2, t.y + t.h / 2, t.w * k, t.h * k];
   const f = Math.min(1.4, Math.max(1, k / 0.6));
-  const line = (y, value, size, weight = 700) => {
-    const w = String(value).length * size * 0.62 + 10;
+  // Un pezzo: { w, draw(x, y) } con x il suo bordo sinistro, tutto in px dal centro.
+  const words = (value, size, weight = 700) => ({ w: wide(value, size), draw: (x, y) => text(cx + px(x + wide(value, size) / 2), y, value, size, look.ink, weight) });
+  const icon = 13 * f;
+  const people = info.guests > 0 && { w: icon + 3 + wide(info.guests, 14 * f), draw: (x, y) => <><Users x={cx + px(x)} y={y - px(icon / 2)} width={px(icon)} height={px(icon)} color={look.ink} strokeWidth={2.6} />{text(cx + px(x + icon + 3 + wide(info.guests, 14 * f) / 2), y, info.guests, 14 * f, look.ink, 800)}</> };
+  const chip = (kind) => {
+    const w = icon + 9 + wide(kind.count, 12 * f);
+    return { w, draw: (x, y) => <><rect x={cx + px(x)} y={y - px(icon / 2 + 2)} width={px(w)} height={px(icon + 4)} rx={px(5)} fill={SEAT_COLORS[kind.color].hex} stroke="#fff" strokeWidth={px(1)} /><SeatIcon icon={kind.icon} x={cx + px(x + 3)} y={y - px(icon / 2)} width={px(icon)} height={px(icon)} color="#fff" strokeWidth={2.4} />{text(cx + px(x + icon + 5 + wide(kind.count, 12 * f) / 2), y, kind.count, 12 * f, "#fff", 800)}</> };
+  };
+  const SPACE = 5;
+  const lengthOf = (parts) => parts.reduce((s, p) => s + p.w, 0) + SPACE * (parts.length - 1);
+  const fitsIn = (parts) => lengthOf(parts) <= wPx - 6;
+  const lines = [];
+  const add = (parts, size, rank) => lines.push({ parts, size, rank });
+  const title = words(number, 19 * f, 800);
+  if (people && fitsIn([title, people])) add([title, people], 19 * f, 0);
+  else { add([title], 19 * f, 0); if (people) add([people], 14 * f, 1); }
+  const [first, second] = info.name ? nameLines(info.name, Math.max(11, Math.floor((wPx - 8) / (12 * f * 0.62)))) : [];
+  if (first) add([words(first, 12 * f)], 12 * f, 2);
+  if (second) add([words(second, 12 * f)], 12 * f, 50);
+  for (const extra of [info.detail, info.time]) if (extra && wide(extra, 11.5 * f) <= wPx) add([words(extra, 11.5 * f, 600)], 11.5 * f, 40);
+  let row = [];
+  const chips = [];
+  for (const one of (info.summary || []).map(chip)) { if (row.length > 0 && !fitsIn([...row, one])) { chips.push(row); row = []; } row.push(one); }
+  if (row.length > 0) chips.push(row);
+  chips.forEach((parts, i) => add(parts, icon + 4, 3 + i));
+
+  const height = (list) => list.reduce((s, l) => s + l.size, 0) + LINE_GAP * (list.length - 1);
+  const kept = [];
+  for (const line of [...lines].sort((a, b) => a.rank - b.rank)) if (kept.length === 0 || height([...kept, line]) <= hPx - 2) kept.push(line);
+  const shown = lines.filter((l) => kept.includes(l));
+  let y = cy - px(height(shown) / 2);
+  return shown.map(({ parts, size }, i) => {
+    const at = y + px(size / 2);
+    y += px(size + LINE_GAP);
+    const w = lengthOf(parts);
+    let x = -w / 2;
     return (
-      <g key={`${y}${value}`}>
-        {w > wPx + 2 && <rect x={cx - px(w) / 2} y={y - px(size * 0.75)} width={px(w)} height={px(size * 1.5)} rx={px(5)} fill={look.bg} stroke={look.line} strokeWidth={px(1)} />}
-        {text(cx, y, value, size, look.ink, weight)}
+      <g key={i}>
+        {w > wPx - 2 && <rect x={cx - px(w / 2 + 5)} y={at - px(size * 0.7)} width={px(w + 10)} height={px(size * 1.4)} rx={px(5)} fill={look.bg} stroke={look.line} strokeWidth={px(1)} />}
+        {parts.map((p, j) => { const left = x; x += p.w + SPACE; return <g key={j}>{p.draw(left, at)}</g>; })}
       </g>
     );
-  };
-  const lines = [[String(number), 19 * f, 800]];
-  if (info.name) lines.push([info.name.length > 11 ? `${info.name.slice(0, 10)}…` : info.name, 12 * f, 700]);
-  // Persone e orario solo se ci stanno: da lontano basta il nome (e i pallini).
-  for (const extra of [info.detail, info.time]) if (extra && extra.length * 11.5 * f * 0.62 + 8 <= wPx) lines.push([extra, 11.5 * f, 600]);
-  // Tante righe quante ce ne stanno in altezza, mai sotto una misura leggibile.
-  const gap = 3;
-  let shown = lines.length;
-  const height = (n) => lines.slice(0, n).reduce((s, l) => s + l[1], 0) + gap * (n - 1);
-  while (shown > 1 && height(shown) > hPx - 2) shown -= 1;
-  let y = cy - px(height(shown) / 2);
-  return lines.slice(0, shown).map(([value, size, weight]) => {
-    const at = y + px(size / 2);
-    y += px(size + gap);
-    return line(at, value, size, weight);
   });
 }
 
 /**
  * plan        pianta da disegnare
- * infoOf(n)   { status, name, detail, time, people, label, alert, dim, selected, lead, unit }
+ * infoOf(n)   { status, name, detail, guests, summary, time, people, label, alert, dim, selected, lead, unit }
+ *             guests: quante persone; summary: quanti di ogni tipo (core/seatKinds.js > guestSummary)
  *             unit: i numeri che insieme sono un tavolo solo (il primo si legge)
  * links       [[numeri]] tavoli separati di uno stesso gruppo, legati da una linea
  * draggable   true, o (target) => booleano: cosa si trascina

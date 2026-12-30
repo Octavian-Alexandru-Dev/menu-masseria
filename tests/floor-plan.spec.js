@@ -1025,6 +1025,18 @@ async function dragItem(page, name, dxCm, dyCm, scale) {
   await page.mouse.up();
 }
 
+test("sul tavolo si legge tutto in un colpo d'occhio: numero, quante persone, nome, orario, bambini e celiaci", async ({ page }) => {
+  await book("Sala Colpo Docchio", { adults: 13, children: 4, time: "13:00", tables: [201, 202, 203], guestMarks: ["celiac", "child", "celiac"] });
+  await open(page);
+  await page.getByRole("button", { name: "Pranzo", exact: true }).click();
+  const map = page.getByTestId("floor-map");
+  await expect(table(page, 201)).toHaveAccessibleName(/17 persone.*alle 13:00.*Bambino ×4, Celiaco ×2$/);
+  for (const text of ["201", "17", "13:00", "4", "2"]) await expect(map.getByText(text, { exact: true })).toBeVisible();
+  await expect(map.getByText(/^Sala Colpo/)).toBeVisible();
+  // Un tavolo basso e largo: numero e persone restano anche da lontano.
+  expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);
+});
+
 test("arredi dalla piantina (amministratore): l'albero si tocca, si sposta e si toglie; anche il bancone si muove e si gira", async ({ page }) => {
   await open(page, TEST_ADMIN);
   const scale = await scaleOf(page);

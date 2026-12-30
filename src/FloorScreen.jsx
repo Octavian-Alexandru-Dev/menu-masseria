@@ -46,9 +46,10 @@ import { serviceLabel } from "./core/service";
 import { cancelQuestion } from "./core/tableMenu";
 import { pendingDishes } from "./orderDrafts";
 import {
-  broughtTogether, furnitureById, furnitureName, furnitureProblem, gatherTables, isOneBlock, addSeat, markSeat, movedFurniture, moveSeat, moveTables, newFurniture, putBack, removeSeat, rotateFurniture,
+  broughtTogether, furnitureById, furnitureName, furnitureProblem, isOneBlock, addSeat, markSeat, movedFurniture, moveSeat, moveTables, newFurniture, putBack, removeSeat, rotateFurniture,
   rotateTables, seatsAround, tableByNumber, withFurniture, withTables,
 } from "./core/floorPlan";
+import { guestSummary, summaryText } from "./core/seatKinds";
 import { arrivingParty, bookedText, bookingsAt, checkAssignment, dropEffect, freeGroups, maxAt, partyAt, partyName, partyProblems, seatsText, withMarksAt, splitUnit, suggestGroup, tapWhileChoosing } from "./core/seating";
 import { FONT, SIDE_PANEL_WIDTH, Notice, useCompactLayout } from "./TillUi";
 import { isAdminRole } from "./staffData";
@@ -148,7 +149,7 @@ export default function FloorScreen({
     const mine = { late: false };
     opening.current = mine;
     setBusy(true);
-    const close = gatherTables(plan, tables) || [];
+    const close = floor.gather(tables);
     const id = await onSeat(them, tables);
     setBusy(false);
     // Avviando una prenotazione il motivo lo dà già sala.startError.
@@ -166,7 +167,7 @@ export default function FloorScreen({
     go(VIEW);
     const text = seatsText([{ party: them, tables }]);
     say("ok", text);
-    await change({ tables: gatherTables(plan, tables) || [], seats: [{ party: them, tables }] }, text);
+    await change({ tables: floor.gather(tables), seats: [{ party: them, tables }] }, text);
     setBusy(false);
     if (moving) onMoved();
   };
@@ -414,9 +415,14 @@ export default function FloorScreen({
 
   const table = mode.table && tableByNumber(plan, mode.table) ? mode.table : null;
   const selected = choosing ? picked : table ? floor.blockOf(table) : [];
+  // Chi c'è, in breve: bambini, celiaci… scritto sul tavolo e letto ad alta voce.
+  const withSummary = (i) => {
+    const summary = i.party ? guestSummary(floor.kinds, i.marks, i.children) : [];
+    return summary.length > 0 ? { ...i, summary, label: `${i.label}, ${summaryText(summary)}` } : i;
+  };
   const infoOf = (n) => {
-    if (proposal?.info) return proposal.info.get(n) || { status: "free", label: `Tavolo ${n}` };
-    const i = info.get(n) || { status: "free", label: `Tavolo ${n}` };
+    const i = withSummary((proposal?.info || info).get(n) || { status: "free", label: `Tavolo ${n}` });
+    if (proposal?.info) return i;
     return { ...i, selected: selected.includes(n), dim: choosing && !selected.includes(n) && Boolean(i.party) && i.party.key !== party?.key };
   };
 

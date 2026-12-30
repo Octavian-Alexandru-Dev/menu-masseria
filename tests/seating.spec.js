@@ -18,7 +18,7 @@ import { buildKitchenTicketPayload } from "../src/core/kitchenTicket.js";
 import { buildRoomPayload, drawRoom } from "../src/core/roomPrint.js";
 import { cancelQuestion, tableActions } from "../src/core/tableMenu.js";
 import { buildOpenOrder, firstFreeTable } from "../src/core/openOrder.js";
-import { DEFAULT_SEAT_KINDS, assignMarks, countKinds, kindLetters, kindsOf, markWith, marksText, parseSeatKinds, seatKinds } from "../src/core/seatKinds.js";
+import { DEFAULT_SEAT_KINDS, assignMarks, countKinds, guestSummary, kindLetters, kindsOf, markWith, marksText, parseSeatKinds, seatKinds, summaryText } from "../src/core/seatKinds.js";
 
 // Dinamiche della sala (src/core/): solo logica, senza browser. La schermata è
 // in floor-plan.spec.js.
@@ -98,7 +98,7 @@ test("tavoli uniti: un tavolo solo, che si sposta intero; «Separa» lo divide, 
   expect(unitOf(plan, parties, [], 202)).toEqual([201, 202]);
   expect(unitOf(plan, parties, [], 203)).toEqual([203]);
   const info = floorInfo(plan, parties).get(202);
-  expect(info).toMatchObject({ unit: [201, 202], detail: "12 pers.", people: 6 });
+  expect(info).toMatchObject({ unit: [201, 202], guests: 12, people: 6 });
   expect(info.label).toMatch(/^Tavolo 201, Russo, 12 persone.*2 tavoli uniti/);
   expect(drop(parties, [201, 202], -100, -100).seats).toEqual([]);
   expect(drop(lunch([], [order("Costa", 2, [206])]), [206], 0, 150).seats).toEqual([]);
@@ -193,6 +193,17 @@ test("nuovo tavolo: si passa dalla piantina solo se serve", () => {
   expect(step(0, 0).map).toBe(false);
   expect(step(999, 18).map).toBe(false); // non è in pianta: non si sa
   expect(step(204, 18, null).map).toBe(false); // sala non configurata: come prima
+});
+
+test("il riassunto sul tavolo: i bambini prenotati si contano anche senza un segno sulla sedia, una volta sola", () => {
+  const kinds = seatKinds({});
+  const said = (marks, children) => summaryText(guestSummary(kinds, marks, children));
+  expect(said([], 0)).toBe("");
+  expect(said([], 7)).toBe("Bambino ×7");
+  expect(said(["celiac", "child", "child+celiac"], 7)).toBe("Bambino ×7, Celiaco ×2");
+  expect(said(["highchair", "vegan"], 3)).toBe("Bambino ×2, Seggiolone ×1, Vegano ×1"); // il seggiolone è uno dei tre
+  expect(said(["child", "child"], 1)).toBe("Bambino ×2"); // segnati di più: contano i segni
+  expect(guestSummary([], [], 2)[0]).toMatchObject({ icon: "child", count: 2 }); // tipo tolto dalle impostazioni
 });
 
 test("persone per tavolo in proporzione ai posti, e cosa non torna", () => {

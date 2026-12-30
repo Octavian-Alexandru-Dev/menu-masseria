@@ -3,7 +3,7 @@
 // salvare in floorDays/{giorno} e chi cambia numero; lo usano le prenotazioni
 // (tablePlanner.js) e «Disponi i tavoli» (roomArrangement.js). Le regole, in
 // parole: docs/sala-piantina.md, «Numeri in ordine».
-import { attachedTo, dayEntry, gatherTables, isOneBlock, normalizePlan, planForDay, removedTables, sameEntry, standardForDay, tableByNumber, withTables } from "./floorPlan.js";
+import { attachedTo, dayEntry, gatherTables, normalizePlan, planForDay, removedTables, sameEntry, standardForDay, tableByNumber, withTables } from "./floorPlan.js";
 import { freeGroups } from "./seating.js";
 import { tableList } from "./tables.js";
 
@@ -12,9 +12,9 @@ const SERIES = 100; // 1, 2, 3… e 201, 202… sono due serie: ognuna riparte d
 
 /** Accosta i tavoli di un gruppo, se sono lontani e se nessun altro li usa quel giorno (a pranzo sono ancora lì). */
 export function bringTogether(plan, tables, groups) {
-  if (tables.length < 2 || isOneBlock(plan, tables)) return plan;
-  if (groups.some((g) => g.tables.some((n) => tables.includes(n)))) return plan;
-  return withTables(plan, gatherTables(plan, tables) || []);
+  const used = new Set(groups.flatMap((g) => g.tables));
+  if (tables.length < 2 || tables.some((n) => used.has(n))) return plan;
+  return withTables(plan, gatherTables(plan, tables, plan.tables.map((t) => t.number).filter((n) => !used.has(n))) || []);
 }
 
 /** I tavoli che non si vedono: uniti a un altro, che dà il numero a tutti. */

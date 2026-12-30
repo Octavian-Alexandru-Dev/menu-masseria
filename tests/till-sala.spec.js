@@ -15,7 +15,8 @@ import { swipeLeft } from "./helpers/swipe";
 import { holdWrites } from "./helpers/slowWrites";
 import { setTillLockRemotely, resetTillLockRemotely } from "./helpers/staffRoles";
 import { findReservationByName, seedReservation } from "./helpers/reservations";
-import { deleteOrder, openOrders, deleteOrdersByName, installRoom, ordersByName, removeRoom, savedDay, savedRoom, seedOrder, setMenuFields, today } from "./helpers/roomPlan";
+import { ROOM, deleteOrder, openOrders, deleteOrdersByName, installRoom, ordersByName, removeRoom, savedDay, savedRoom, seedOrder, setMenuFields, today } from "./helpers/roomPlan";
+import { isRow, normalizePlan, planForDay, tableByNumber } from "../src/core/floorPlan.js";
 import { deleteStaffNotesByPrefix } from "./helpers/staffNotes";
 import { findNewsByTitle, deleteNewsByTitlePrefix } from "./helpers/siteNews";
 import { deleteRequestsByName, inDays, requestByName, seedRequest } from "./helpers/customerRequests";
@@ -1287,6 +1288,24 @@ test("piantina alla cassa: gli arredi si toccano, si aggiungono e si tolgono (ad
     await side.getByRole("button", { name: "Aggiungi", exact: true }).click();
     await expect.poll(async () => (await savedRoom()).furniture.map((f) => f.name)).toEqual(["Bancone", "Credenza"]);
   } finally { await removeRoom(); }
+});
+
+test("piantina alla cassa: per un gruppo grande i tavoli diventano una tavolata dritta, con il riassunto di chi c'è", async ({ page }) => {
+  const name = `Sala tavolata ${Date.now()}`;
+  try {
+    await installRoom();
+    await seedReservation(name, { time: "", date: today(), adults: 20, children: 5, guestMarks: ["celiac"] });
+    await openTill(page);
+    const side = page.getByRole("region", { name: "Dettagli della sala" });
+    await side.getByRole("button", { name: "Disponi i tavoli" }).click();
+    await side.getByRole("button", { name: "Usa questa" }).click();
+    await expect.poll(async () => (await findReservationByName(name))?.tables?.length).toBe(4);
+    await expect(page.getByRole("button", { name: new RegExp(`${name}, 25 persone.*Bambino ×5, Celiaco ×1$`) })).toBeVisible();
+    const { tables } = await findReservationByName(name);
+    const day = await savedDay();
+    const plan = planForDay(normalizePlan(ROOM), day);
+    expect(isRow(tables.map((n) => tableByNumber(plan, n)))).toBe(true);
+  } finally { await deleteTestReservationByName(name); await removeRoom(); }
 });
 
 test("piantina alla cassa: una persona si trascina a capotavola, dalla tendina e anche direttamente sulla mappa", async ({ page }) => {

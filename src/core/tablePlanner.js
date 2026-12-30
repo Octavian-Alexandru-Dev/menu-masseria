@@ -4,7 +4,7 @@
 // meno, e i motivi sono quelli che l'hanno fatta vincere. Puro: lo usano l'app e
 // l'assistente. Le regole, in parole: docs/sala-piantina.md, «Il tavolo scelto
 // da solo».
-import { boxOf, gatherTables, normalizePlan, planForDay, touching } from "./floorPlan.js";
+import { boxOf, gatherTables, isTidy, normalizePlan, planForDay, touching } from "./floorPlan.js";
 import { settleDay } from "./dayRoom.js";
 import { partiesAt, partiesOf, partiesOfDay, partyName, peopleOf } from "./seating.js";
 import { serviceOfTime } from "./service.js";
@@ -104,10 +104,10 @@ const CRITERIA = [
   },
   {
     key: "move",
-    cost: ({ pieces, block }) => (pieces.length > 1 ? block.length - Math.max(...pieces.map((p) => p.length)) : 0) * WORK.moveTable,
-    why: ({ pieces, block }) => {
+    cost: ({ moves }) => moves * WORK.moveTable,
+    why: ({ moves, block }) => {
       if (block.length === 1) return "";
-      return pieces.length === 1 ? "sono già accostati: niente da spostare" : "vanno accostati: sono i più comodi da unire";
+      return moves === 0 ? "sono già accostati: niente da spostare" : "vanno accostati: sono i più comodi da unire";
     },
   },
   {
@@ -134,15 +134,17 @@ const CRITERIA = [
   },
 ];
 
-// close: gli stessi tavoli, una volta accostati (la strada dei piatti è quella).
-function facts(plan, free, parties, party, block, courses, close = block) {
+const apartIn = (block) => block.length - Math.max(...piecesOf(block).map((p) => p.length));
+// close: gli stessi tavoli, una volta accostati (la strada dei piatti è quella) ·
+// moves: quanti tavoli si spostano, contando quelli vuoti da togliere di mezzo.
+function facts(plan, free, parties, party, block, courses, { close = block, moves = apartIn(block) } = {}) {
   const box = centre(boxOf(close));
   const kitchens = plan.furniture.filter((f) => f.kind === "kitchen");
   const same = party.time ? parties.filter((p) => p.key !== party.key && p.time === party.time) : [];
   const near = same.map((p) => ({ party: p, tables: plan.tables.filter((t) => p.tables.includes(t.number)) })).filter((x) => x.tables.length > 0)
     .map((x) => ({ party: x.party, cm: Math.min(...x.tables.flatMap((t) => close.map((b) => gapCm(t, b)))) })).sort((a, b) => a.cm - b.cm)[0];
   return {
-    block, people: party.people, courses, seats: sum(block, "seats"), pieces: piecesOf(block),
+    block, people: party.people, courses, seats: sum(block, "seats"), moves,
     kitchenCm: kitchens.length > 0 ? Math.min(...kitchens.map((k) => gapCm(k, box))) : null,
     rowBefore: longestRow(free), rowAfter: longestRow(free.filter((t) => !block.includes(t))), friend: near || null,
   };
@@ -163,14 +165,14 @@ function costAt(plan, parties, party, courses) {
 export function bestTables(plan, parties, party, { courses = DEFAULT_COURSES } = {}) {
   if (!plan || party.people < 1) return null;
   const free = plan.tables.filter((t) => partiesAt(parties, t.number).every((p) => p.key === party.key));
-  const rateBlock = (block, close) => { const f = facts(plan, free, parties, party, block, courses, close); return { f, costs: rate(f) }; };
-  const found = options(free, party.people).map((block) => ({ block, joined: piecesOf(block).length === 1 }));
+  const rateBlock = (block, after) => { const f = facts(plan, free, parties, party, block, courses, after); return { f, costs: rate(f) }; };
+  const found = options(free, party.people).map((block) => ({ block, joined: piecesOf(block).length === 1 && (block.length === 1 || isTidy(block)) }));
   const apart = found.filter((o) => !o.joined).map(({ block }) => ({ block, guess: total(rateBlock(block).costs) })).sort((a, b) => a.guess - b.guess);
   const gathered = [];
   for (const { block } of apart) {
     if (gathered.length === TRIED_APART) break;
-    const moved = gatherTables(plan, numbersOf(block));
-    if (moved) gathered.push(rateBlock(block, block.map((t) => moved.find((m) => m.number === t.number) || t)));
+    const moved = gatherTables(plan, numbersOf(block), numbersOf(free));
+    if (moved) gathered.push(rateBlock(block, { close: block.map((t) => moved.find((m) => m.number === t.number) || t), moves: moved.length }));
   }
   const rated = [...found.filter((o) => o.joined).map(({ block }) => rateBlock(block)), ...gathered].sort((a, b) => total(a.costs) - total(b.costs) || a.f.block.length - b.f.block.length || a.f.block[0].number - b.f.block[0].number);
   if (rated.length === 0) return null;

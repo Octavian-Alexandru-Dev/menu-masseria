@@ -16,6 +16,37 @@
       "updated": "2026-12-30"
     },
     {
+      "id": "tavolate-dritte",
+      "topic": "tables",
+      "stage": "done",
+      "size": "M",
+      "title": "Tavolate dritte e tavoli che si leggono",
+      "what": "Per i gruppi grandi l'app fa file dritte, e sul tavolo si legge chi arriva.",
+      "why": "La disposizione si può usare davvero, e bambini e celiaci si vedono in un colpo d'occhio.",
+      "steps": [
+        "Arriva una prenotazione per tante persone",
+        "L'app mette i tavoli in una fila unica",
+        "Se non ci sta, ne fa due vicine",
+        "Sul tavolo: persone, nome, orario, bambini e celiaci"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "diete-in-prenotazione",
+      "topic": "bookings",
+      "stage": "idea",
+      "size": "S",
+      "title": "Celiaci e vegetariani nella prenotazione",
+      "what": "Quando si prenota si dice quanti celiaci, vegetariani o seggioloni ci sono.",
+      "why": "Si sa prima, senza dover toccare le sedie una per una.",
+      "steps": [
+        "Si scrive la prenotazione",
+        "Si tocca quanti sono, per ogni tipo",
+        "Il numero compare subito sul tavolo"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "segnalazioni-ed-errori",
       "topic": "app",
       "stage": "done",

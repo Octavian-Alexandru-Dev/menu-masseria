@@ -62,6 +62,26 @@ export const countKinds = (kinds, marks) => kinds.map((kind) => ({ kind, count: 
 /** "Seggiolone, Vegetariano ×2" */
 export const marksText = (kinds, marks) => countKinds(kinds, marks).map(({ kind, count }) => (count > 1 ? `${kind.name} ×${count}` : kind.name)).join(", ");
 
+// I disegni che vogliono dire «è un bambino»: contano tra i bambini prenotati.
+const CHILD_ICONS = ["child", "highchair", "baby"];
+/**
+ * Il riassunto da scrivere sul tavolo: quanti di ogni tipo, e i bambini detti
+ * prenotando anche se nessuno ha ancora segnato su quale sedia stanno.
+ * → [{ id, name, color, icon, count }], prima i bambini
+ */
+export function guestSummary(kinds, marks, children = 0) {
+  const counted = countKinds(kinds, marks).map(({ kind, count }) => ({ ...kind, count }));
+  const young = (k) => CHILD_ICONS.includes(k.icon);
+  const missing = children - marks.filter((m) => kindsOf(kinds, m).some(young)).length;
+  if (missing > 0) {
+    const child = counted.find((k) => k.icon === "child");
+    if (child) child.count += missing;
+    else counted.unshift({ ...(kinds.find((k) => k.icon === "child") || { id: "child", name: "Bambino", color: "blue", icon: "child" }), count: missing });
+  }
+  return [...counted.filter(young), ...counted.filter((k) => !young(k))];
+}
+export const summaryText = (summary) => summary.map((k) => `${k.name} ×${k.count}`).join(", ");
+
 /** Una lettera diversa per ogni tipo, per la carta: { id: "V" }. */
 export function kindLetters(kinds) {
   const used = new Set();

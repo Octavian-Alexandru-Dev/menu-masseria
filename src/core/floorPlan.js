@@ -265,37 +265,152 @@ export function rotateTables(plan, numbers) {
   return tables ? { tables, ok: true } : { tables: turnedBlock, ok: false };
 }
 
-/**
- * Accosta tavoli lontani in un blocco unico, muovendoli il meno possibile e, se
- * si può, in fila (testa contro testa) e staccati dagli altri.
- * → i tavoli mossi ([] se sono già accostati), o null se non c'è spazio.
- */
-export function gatherTables(plan, numbers) {
-  if (numbers.length < 2 || isOneBlock(plan, numbers)) return [];
-  const all = numbers.map((n) => tableByNumber(plan, n)).filter(Boolean);
-  const others = plan.tables.filter((t) => !numbers.includes(t.number));
-  const away = (a, b) => Math.hypot(a.x + a.w / 2 - b.x - b.w / 2, a.y + a.h / 2 - b.y - b.h / 2);
-  const around = (anchor) => {
-    const placed = [anchor];
-    let cost = 0;
-    for (const t of all.filter((x) => x !== anchor).sort((a, b) => away(a, anchor) - away(b, anchor))) {
-      const shapes = t.w === t.h ? [t] : [t, turned(t)];
-      const options = placed.flatMap((o) => shapes.flatMap((r) => [[o.x, o.y - r.h], [o.x, o.y + o.h], [o.x - r.w, o.y], [o.x + o.w, o.y]].map(([x, y]) => {
-        const spot = { ...r, x, y };
-        const inLine = isHorizontal(o) ? y === o.y && r.h === o.h : x === o.x && r.w === o.w;
-        const flush = r.w === o.w && r.h === o.h; // almeno lati uguali: un rettangolo, non una L
-        return { spot, price: away(spot, t) + (inLine ? 0 : flush ? 200 : 450) + (others.some((q) => touching(q, spot)) ? 400 : 0) };
-      }))).filter(({ spot }) => fits(plan, spot, numbers) && !placed.some((q) => overlaps(q, spot))).sort((a, b) => a.price - b.price);
-      if (options.length === 0) return null;
-      placed.push(options[0].spot);
-      cost += options[0].price;
-    }
-    return { placed: placed.slice(1), cost };
-  };
-  return all.map(around).filter(Boolean).sort((a, b) => a.cost - b.cost)[0]?.placed || null;
+/* ------------------------------- tavolate dritte ------------------------------- */
+
+const AXES = [{ at: "x", size: "w", side: "y", depth: "h" }, { at: "y", size: "h", side: "x", depth: "w" }];
+/** Una tavolata vera: tavoli testa contro testa, in una riga sola. */
+export function isRow(tables) {
+  const box = boxOf(tables);
+  return AXES.some(({ size, depth }) => box[depth] <= Math.max(...tables.map((t) => t[depth])) + TOUCH_GAP
+    && box[size] <= tables.reduce((s, t) => s + t[size], 0) + TOUCH_GAP * (tables.length - 1) && tables.every((t) => t[size] >= t[depth]));
+}
+/** Una forma a cui ci si siede davvero: una tavolata, o due tavoli affiancati per il lungo. Mai una croce, una L o dei gradini. */
+export function isTidy(tables) {
+  const box = boxOf(tables);
+  return isRow(tables) || (tables.length === 2 && touching(...tables) && tables.reduce((s, t) => s + t.w * t.h, 0) > box.w * box.h * 0.95);
+}
+const ROWS_APART = [130, 300]; // cm tra due tavolate dello stesso gruppo: ci si siede e si passa
+const tablesAt = (plan, numbers) => numbers.map((n) => tableByNumber(plan, n)).filter(Boolean);
+/** Insieme: un blocco solo, o due tavolate una accanto all'altra (una sola non ci stava). */
+export function isTogether(plan, numbers) {
+  if (isOneBlock(plan, numbers)) return true;
+  if (tablesAt(plan, numbers).length < numbers.length) return false;
+  const first = attachedTo(plan, numbers, numbers[0]);
+  const second = numbers.filter((n) => !first.includes(n));
+  if (first.length < 2 || second.length < 2 || !isOneBlock(plan, second)) return false;
+  const [a, b] = [first, second].map((list) => tablesAt(plan, list));
+  if (!isRow(a) || !isRow(b)) return false;
+  const [p, q] = [boxOf(a), boxOf(b)];
+  return AXES.some(({ at, size, side, depth }) => p[size] > p[depth] && q[size] > q[depth] && Math.min(p[at] + p[size], q[at] + q[size]) > Math.max(p[at], q[at])
+    && Math.max(p[side] - q[side] - q[depth], q[side] - p[side] - p[depth]) <= ROWS_APART[1]);
 }
 
 const ROOMY = 60; // cm: tra due tavoli separati ci si deve poter sedere
+const grown = (r, cm) => ({ x: r.x - cm, y: r.y - cm, w: r.w + 2 * cm, h: r.h + 2 * cm });
+// Quanto pesa ogni cosa, nella stessa misura dei centimetri da spostare.
+const PRICE = { move: 300, turn: 100, clear: 900, touch: 400, elbow: 200, wall: 600, narrow: 300 };
+const PASSAGE = 110; // cm: almeno da un lato della tavolata si deve passare con i piatti
+const AROUND_END = 80; // cm: per girare attorno a una testa
+const ROW_STEP = 20; // cm: ogni quanto si prova
+
+/** Il punto libero più vicino per un tavolo che dà fastidio, senza attaccarlo a nessuno. */
+function nearestSpot(plan, t) {
+  const others = plan.tables.filter((o) => o.number !== t.number);
+  let best = null;
+  for (let x = 0; x + t.w <= plan.width; x += 20) for (let y = 0; y + t.h <= plan.height; y += 20) {
+    const away = Math.hypot(x - t.x, y - t.y);
+    const spot = { ...t, x, y };
+    if ((!best || away < best.away) && !others.some((o) => overlaps(grown(spot, ROOMY), o)) && fits(plan, spot, [t.number])) best = { spot, away };
+  }
+  return best?.spot || null;
+}
+
+/**
+ * Il posto migliore per mettere dei tavoli in una tavolata sola: ogni direzione e
+ * ogni punto della sala, spostandoli il meno possibile. `free`: i tavoli vuoti,
+ * che si possono togliere di mezzo. beside: un'altra tavolata a cui stare accanto.
+ * → { moved: tutti i tavoli spostati, cost }, o null
+ */
+function placeRow(plan, tables, free, beside = null) {
+  const numbers = tables.map((t) => t.number);
+  const others = plan.tables.filter((o) => !numbers.includes(o.number));
+  const seatable = seatFree({ ...plan, tables: [] });
+  const wasAt = new Map(tables.map((t) => [t.number, t]));
+  // Prima solo quanto si sposta (si fa in un attimo): da lì si parte dal più vicino.
+  const tries = AXES.filter(({ size, depth }) => !beside || beside[size] >= beside[depth]).flatMap((axis) => {
+    const { at, size, side, depth } = axis;
+    const row = tables.map((t) => (t[size] >= t[depth] ? { t, turn: 0 } : { t: turned(t), turn: PRICE.turn }))
+      .sort((a, b) => a.t[at] + a.t[size] / 2 - b.t[at] - b.t[size] / 2 || a.t.number - b.t.number);
+    let length = 0;
+    const parts = row.map(({ t, turn }) => { const was = wasAt.get(t.number); const before = length; length += t[size]; return { t, turn, before, along: was[at] + was[size] / 2, across: was[side] + was[depth] / 2 }; });
+    const [roomLong, roomWide] = at === "x" ? [plan.width, plan.height] : [plan.height, plan.width];
+    const steps = (to) => Array.from({ length: Math.max(0, Math.floor(to / ROW_STEP) + 1) }, (_, i) => i * ROW_STEP);
+    // Oltre alla griglia, dove almeno un tavolo resta fermo: di solito è il posto giusto.
+    const starts = [...new Set([...steps(roomLong - length), ...parts.map(({ t, before }) => t[at] - before)])];
+    const middles = [...new Set([...steps(roomWide), ...parts.map((p) => p.across)])];
+    return middles.flatMap((middle) => starts.map((start) => ({
+      axis, parts, length, start, middle,
+      base: parts.reduce((sum, { t, turn, before, along, across }) => { const away = Math.hypot(start + before + t[size] / 2 - along, middle - across); return sum + (away > 0 || turn ? PRICE.move + away + turn : 0); }, 0),
+    })));
+  }).sort((a, b) => a.base - b.base);
+
+  let best = null;
+  for (const { axis: { at, size, side, depth }, parts, length, start, middle, base } of tries) {
+    if (best && base >= best.cost) break;
+    const spots = parts.map(({ t, before }) => ({ ...t, [at]: start + before, [side]: middle - t[depth] / 2 }));
+    const box = boxOf(spots);
+    if (beside) {
+      const gap = Math.max(box[side] - beside[side] - beside[depth], beside[side] - box[side] - box[depth]);
+      if (gap < ROWS_APART[0] || gap > ROWS_APART[1] || Math.min(box[at] + box[size], beside[at] + beside[size]) - Math.max(box[at], beside[at]) < length / 2) continue;
+    }
+    const inWay = others.filter((o) => overlaps(box, o));
+    if (inWay.some((o) => !free.includes(o.number)) || !spots.every((t) => fits(plan, t, [...numbers, ...free]))) continue;
+    // Da muro a muro taglierebbe la sala in due: almeno da una testa si deve girare.
+    const ends = (cm) => [start - cm, start + length + cm].map((end) => seatable({ [at]: end, [side]: middle }));
+    if (!ends(AROUND_END).some(Boolean)) continue;
+    let cost = base + inWay.length * PRICE.clear + ends(SEAT_OFFSET).filter((ok) => !ok).length * PRICE.elbow; // anche a capotavola ci si siede
+    for (const t of spots) {
+      const beyond = (cm) => [-cm, t[depth] + cm].map((off) => seatable({ [at]: t[at] + t[size] / 2, [side]: t[side] + off }));
+      cost += beyond(SEAT_OFFSET).filter((ok) => !ok).length * PRICE.wall + (beyond(PASSAGE).some(Boolean) ? 0 : PRICE.narrow);
+    }
+    for (const o of others) if (!inWay.includes(o) && overlaps(grown(box, ROOMY), o)) cost += touching(box, o) ? PRICE.touch : PRICE.elbow;
+    if (best && cost >= best.cost) continue;
+    let next = withTables(plan, spots);
+    const cleared = [];
+    for (const o of inWay) {
+      const spot = nearestSpot(next, o);
+      if (!spot) break;
+      next = withTables(next, [spot]);
+      cleared.push(spot);
+    }
+    if (cleared.length < inWay.length) continue;
+    best = { cost, moved: [...spots.filter((t) => ["x", "y", "w", "h"].some((k) => wasAt.get(t.number)[k] !== t[k])), ...cleared] };
+  }
+  return best;
+}
+
+// Contro il muro un tavolo ha le sedie da un lato solo: in una tavolata le ha da tutti e due.
+const bothSides = (t) => ({ ...t, sides: "cc" });
+
+/**
+ * Mette dei tavoli insieme come si farebbe in sala: una tavolata dritta, testa
+ * contro testa; se così lunga non ci sta, due una accanto all'altra. Mai una
+ * croce o una L. `free`: tavoli vuoti che si possono spostare per fare posto.
+ * → tutti i tavoli mossi ([] se vanno già bene), o null se non c'è spazio.
+ */
+export function gatherTables(plan, numbers, free = []) {
+  const tables = tablesAt(plan, numbers);
+  if (tables.length < 2) return [];
+  if (isOneBlock(plan, numbers) ? isTidy(tables) : isTogether(plan, numbers)) return [];
+  const idle = free.filter((n) => !numbers.includes(n));
+  const asGroup = (moved) => moved.map((t) => (numbers.includes(t.number) ? bothSides(t) : t));
+  const one = placeRow(plan, tables, idle);
+  if (one) return asGroup(one.moved);
+  if (tables.length < 4) return null;
+  const halves = AXES.flatMap(({ at }) => {
+    const sorted = [...tables].sort((a, b) => a[at] - b[at] || a.number - b.number);
+    const first = placeRow(plan, sorted.slice(0, Math.ceil(sorted.length / 2)), idle);
+    if (!first) return [];
+    const next = withTables(plan, first.moved);
+    const kept = sorted.slice(0, Math.ceil(sorted.length / 2)).map((t) => tableByNumber(next, t.number));
+    const second = placeRow(next, sorted.slice(Math.ceil(sorted.length / 2)), idle, boxOf(kept));
+    if (!second) return [];
+    const last = new Map([...first.moved, ...second.moved].map((t) => [t.number, t]));
+    return [{ cost: first.cost + second.cost, moved: [...last.values()] }];
+  }).sort((a, b) => a.cost - b.cost);
+  return halves[0] ? asGroup(halves[0].moved) : null;
+}
+
 /**
  * Divide tavoli uniti: il primo resta dov'è, gli altri restano dove sono (se
  * erano già separati), tornano al posto della sala standard, o vanno nel punto
