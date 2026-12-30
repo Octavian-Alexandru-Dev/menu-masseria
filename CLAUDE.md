@@ -171,14 +171,13 @@ Vale in ogni cartella e worktree del progetto. Si punta a finire: **meglio chied
 > 4. **Chi trova modifiche altrui si adatta**: le prende per buone, porta il proprio lavoro sopra le loro (anche cambiando un po' il proprio), riesegue i test sulla versione unita. Non le annulla e non le riscrive a modo suo.
 > 5. **Restano da chiedere prima**: cancellare o sovrascrivere lavoro non proprio, fermare processi avviati da altri, pubblicare su `main` (va in produzione) o fare deploy, modificare dati veri, spendere crediti. Qui le scuse non riparano.
 
-# Working directory — regola obbligatoria
+# Cartelle e più agenti — regola obbligatoria
 
-Su questo progetto lavorano spesso più sessioni di Claude Code insieme. **Quando più agenti modificano il codice in parallelo, ognuno lavora in un proprio git worktree**, mai due nella stessa cartella.
+I progetti della masseria stanno insieme in `~/Desktop/Github/masseria/`: `menu` (questo), `haccp`, `assistente`, `sensori`, `coordinamento`, `archivio`. **Chi sta lavorando dove si legge in `masseria/STATO.md`.**
 
-> 1. **Prima della prima modifica**: `ListAgents`, `git worktree list` e `git status`. Se un'altra sessione sta lavorando qui, o ci sono modifiche non tue, crea il tuo worktree; se sei da solo e la cartella è pulita, resta dove sei.
-> 2. **Crearlo** accanto al repo, da `main` aggiornato: `git fetch && git worktree add ../masseria-menu-<argomento> -b <argomento> origin/main`, poi `ln -s ../masseria-menu-firebase/node_modules node_modules` (se cambi le dipendenze, `npm ci` al posto del collegamento).
-> 3. **Porte proprie**: test, demo e video con `MDP_EMULATOR_OFFSET` diverso per ogni worktree (200, 400, 600…; `tests/helpers/emulatorPorts.js`), chiesto alle altre sessioni se non è chiaro quale sia libero. Mai spegnere emulatori, server o processi avviati da altri.
-> 4. **Sottoagenti che scrivono codice in parallelo**: `isolation: "worktree"` per ognuno. Chi legge soltanto non ne ha bisogno.
-> 5. **Prima di pubblicare**: porta la branch sopra `origin/main`, risolvi i conflitti tenendo il lavoro di entrambi e riesegui i test sulla versione unita. Dopo una pubblicazione avvisa le altre sessioni (`SendMessage`) dei file in comune.
-> 6. **A lavoro pubblicato**: `git worktree remove` solo del proprio, dopo aver controllato che non resti niente di non salvato. All'utente di' sempre in quale cartella si trova il lavoro finché non è pubblicato.
-> 7. File che sembrano estranei o avanzi (soprattutto non tracciati): non cancellarli né ripristinarli senza aver guardato `git log` e chiesto; possono essere il lavoro in corso di un'altra sessione.
+> 1. **Una cartella per progetto, un ramo solo (`main`), un agente che scrive alla volta.** Gli altri leggono. Lo regola il semaforo: `node ../coordinamento/semaforo.mjs prendi "cosa faccio"`; regole e comandi in `masseria/coordinamento/README.md`. Il semaforo rosso non si aggira: si scrive all'altra sessione o si fa altro.
+> 2. **Un argomento alla volta, chiuso prima di aprirne un altro**: modifiche, test, commit su `main` in locale, note. Niente rami né copie lasciati in giro.
+> 3. **Il push su `main` pubblica sul sito vero**: solo con il sì dell'utente per quella pubblicazione.
+> 4. **Copia del progetto solo se servono davvero due lavori insieme**: `git worktree add ../lavori/menu-<argomento> -b <argomento>`, poi `ln -s ../../menu/node_modules node_modules`. Porte proprie con `MDP_EMULATOR_OFFSET` (200, 400…). Si unisce in `main` e si toglie (`git worktree remove`, `git branch -d`) nello stesso intervento. Vale anche per i sottoagenti che scrivono.
+> 5. **Lavori pesanti uno alla volta su tutto il Mac** (suite, emulatori, video): `node ../coordinamento/semaforo.mjs turno "suite menù" -- npm run test:e2e`. Finita la prova si spegne quello che si è acceso, e solo quello.
+> 6. **Prima di unire o chiudere** si guardano le modifiche non salvate, gli stash e i file fuori da git (`git status --ignored`): `demo/.recordings/archive` non si cancella mai. File che sembrano avanzi: si chiede, non si cancellano.
