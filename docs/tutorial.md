@@ -160,6 +160,7 @@ cui è cambiata una frase.
 
 ```bash
 MDP_VOICE=giusy MDP_VOICE_SPEED=1 npm run tutorials -- --app-only --phone <id>
+npm run tutorials -- --app-only --final-voice --till   # definitiva dove c'è, di prova per le frasi che mancano
 ```
 
 Le battute stanno in `demo/.recordings/archive/voice/`, fuori da git: si conservano, perché

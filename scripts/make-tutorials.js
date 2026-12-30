@@ -77,14 +77,17 @@ const cache = VOICES;
 fs.mkdirSync(cache, { recursive: true });
 const TRIAL = `${VOICE} ${SPEED}`;
 const wav = (text, voice = TRIAL) => path.join(cache, `${createHash("sha256").update(`${voice}\n${text}`).digest("hex").slice(0, 20)}.wav`);
+// --final-voice: la voce definitiva per le frasi che ce l'hanno già, quella di prova per le altre.
+const FINAL = "giusy 1";
+const voiceFor = (text) => (has("--final-voice") && fs.existsSync(wav(text, FINAL)) ? FINAL : TRIAL);
 // Di chi è la voce di una ripresa: quelle conservate prima di questa regola non lo dicono.
-const voiceOf = (timeline) => timeline.voice || (timeline.lines.every((l) => fs.existsSync(wav(l.say, "giusy 1"))) ? "giusy 1" : TRIAL);
+const voiceOf = (timeline) => timeline.voice || (timeline.lines.every((l) => fs.existsSync(wav(l.say, FINAL))) ? FINAL : TRIAL);
 const stamp = (t) => new Date(Math.max(0, t) * 1000).toISOString().slice(11, 23);
 const clockTime = (t) => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, "0")}`;
 const CUE_MAX = 64; // caratteri di un sottotitolo
 if (patching) { await patch(); process.exit(process.exitCode || 0); }
 const lines = [...new Set(wanted.flatMap((w) => w.steps.map((s) => s.say)))];
-const missing = rehearse ? [] : lines.map((text) => ({ text, file: wav(text) })).filter((l) => !fs.existsSync(l.file));
+const missing = rehearse ? [] : lines.map((text) => ({ text, file: wav(text, voiceFor(text)) })).filter((l) => !fs.existsSync(l.file));
 if (missing.length) {
   console.log(`Voce: ${missing.length} frasi…`);
   const run = spawnSync(path.join(VOICE_DIR, "venv/bin/python"), [path.join(ROOT, "scripts/tutorial-voice.py"), VOICE_DIR, VOICE, SPEED], { input: JSON.stringify(missing), stdio: ["pipe", "inherit", "inherit"] });
@@ -92,7 +95,7 @@ if (missing.length) {
 }
 const editOnly = has("--edit-only");
 for (const { name, steps } of editOnly ? [] : wanted) {
-  const durations = steps.map((s) => (rehearse ? s.say.length / 14 : seconds(wav(s.say))));
+  const durations = steps.map((s) => (rehearse ? s.say.length / 14 : seconds(wav(s.say, voiceFor(s.say)))));
   fs.rmSync(path.join(WORK, name), { recursive: true, force: true });
   fs.mkdirSync(path.join(WORK, name), { recursive: true });
   fs.writeFileSync(path.join(WORK, name, "voice.json"), JSON.stringify({ durations }));
@@ -279,7 +282,12 @@ for (const w of wanted) {
   const timeline = JSON.parse(fs.readFileSync(file, "utf8"));
   const base = path.join(OUT, w.device, tutorialFileName(w.video));
   fs.mkdirSync(path.dirname(base), { recursive: true });
-  if (!editOnly) timeline.voice = TRIAL;
+  if (!editOnly) {
+    timeline.voice = has("--final-voice") ? FINAL : TRIAL;
+    for (const l of timeline.lines) l.voice = voiceFor(l.say);
+    const trial = timeline.lines.filter((l) => l.voice !== timeline.voice);
+    if (trial.length) console.log(`${w.name}: con la voce di prova ${trial.map((l) => `«${l.say}»`).join(" ")}`);
+  }
   if (!has("--social-only")) {
     await encodeApp(browser, w, timeline, path.dirname(file), base);
     if (!editOnly) { // la ripresa si conserva: la prossima volta basta rifare un pezzo

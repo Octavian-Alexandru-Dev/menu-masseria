@@ -2,7 +2,7 @@
 // due persone inventate. Tutto sull'emulatore, che si butta a fine registrazione.
 import fs from "node:fs";
 import path from "node:path";
-import { collection, deleteDoc, doc, getDocs, query, setDoc, Timestamp, where } from "firebase/firestore";
+import { collection, deleteDoc, doc, getDocs, query, setDoc, Timestamp, updateDoc, where } from "firebase/firestore";
 import { adminDb } from "../../tests/helpers/emulatorApp.js";
 import { FIRESTORE_URL } from "../../tests/helpers/emulatorPorts.js";
 import { createNewStaff, markWelcomedRemotely, writeAcceptances } from "../../tests/helpers/newStaff.js";
@@ -70,6 +70,9 @@ export async function setStage(shift = 0) {
   }
   const closed = await getDocs(query(collection(db, "orders"), where("status", "in", ["closed", "auto_closed"])));
   await Promise.all(closed.docs.map((d) => rename(`orders/${d.id}`, "waiterName", "Luca")));
+  // Le comande chiuse di prova sono di «oggi» e «ieri» veri: si spostano al giorno del video, o lo Storico mostra un domani.
+  const moved = (t) => Timestamp.fromMillis(t.toMillis() + clock);
+  if (clock) await Promise.all(closed.docs.map((d) => updateDoc(d.ref, { openedAt: moved(d.data().openedAt), closedAt: moved(d.data().closedAt) })));
   const open = await getDocs(query(collection(db, "orders"), where("status", "==", "open")));
   for (const kind of ["reservations", "staffNotes", "printJobs"]) await Promise.all((await getDocs(collection(db, kind))).docs.map((d) => deleteDoc(d.ref)));
   await Promise.all(open.docs.map((d) => deleteDoc(d.ref)));
