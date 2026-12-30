@@ -80,6 +80,7 @@ export const LEGAL_DOCUMENTS = [
         "Passaggio tra le app: per non farti riscrivere la password, quando passi da un'app all'altra si crea un codice che dura un minuto.",
         "Entrata automatica, solo se la accendi: quando l'app è aperta, controlla se il telefono è sulla stessa rete del locale. Nel database resta soltanto l'orario di entrata e di uscita. L'ultima volta che eri al locale resta sul tuo telefono, e serve a chiederti a che ora sei uscito.",
         "Segnalazioni: quello che scrivi o registri a voce in «Segnala», con il tuo nome, la data e il tipo di dispositivo. Il microfono si accende solo quando lo tocchi.",
+        "Comandi a voce, solo mentre tieni premuto il pulsante: a trasformare la voce in testo è il servizio del tuo telefono o del browser, di solito di Google o Apple. L'app non conserva la registrazione.",
         "Errori dell'app: quando qualcosa si rompe l'app salva da sola il messaggio tecnico, la schermata, il tipo di dispositivo e il ruolo. Non il tuo nome.",
         "Accesso: Google registra l'indirizzo IP e il tipo di dispositivo per proteggere gli account.",
         "Guida: quali video hai completato con il tuo account. Non registriamo quando li guardi, per quanto tempo o quante volte. Se li guardi alla cassa, che ha un account condiviso, non risulta chi li ha visti.",
@@ -107,16 +108,16 @@ export const LEGAL_DOCUMENTS = [
         "Fornitori che trattano i dati per far funzionare l'app: Google (accesso, database e sito), Cloudflare (riconosce la rete del locale senza conservare l'indirizzo, conserva la tua email personale e le scelte sui riassunti), Resend (spedisce le email) e, se usi l'assistente, anche il fornitore del modello di intelligenza artificiale (Google o Groq). I dati non vengono venduti.",
       ] },
       { title: "Dove si trovano", text: [
-        `Il database si trova in ${l.dataRegion}. Il servizio di accesso di Google (Firebase Authentication) lavora da centri dati negli Stati Uniti. Il trasferimento si basa sulla decisione di adeguatezza UE-USA (Data Privacy Framework), a cui Google aderisce.`,
+        `Il database si trova in centri dati di Google: ${l.dataRegion}. Il servizio di accesso di Google (Firebase Authentication) lavora da centri dati negli Stati Uniti. Il trasferimento fuori dall'Unione europea si basa sulla decisione di adeguatezza UE-USA (Data Privacy Framework), a cui Google aderisce.`,
       ] },
       { title: "Per quanto tempo", text: [
         "L'account resta finché lavori qui. Google conserva gli indirizzi IP degli accessi per alcune settimane.",
-        "[DA DECIDERE: per quanto tempo si conservano turni e ore.]",
+        "Turni e ore, con la paga oraria se inserita: fino a 5 anni, come i documenti del rapporto di lavoro.",
         "La registrazione a voce di una segnalazione si cancella dopo 60 giorni da quando è chiusa. Gli errori dell'app che non si ripetono si cancellano dopo 180 giorni.",
         "L'email personale e le scelte sui riassunti restano finché non le togli. I passaggi da un'app all'altra si cancellano dopo 90 giorni.",
         "L'elenco dei video completati si cancella quando ti viene tolto l'accesso.",
-        "[DA DECIDERE: per quanto tempo le comande chiuse e le prenotazioni conservano il nome di chi le ha inserite.]",
-        "[DA DECIDERE: per quanto tempo si conserva la prova di questa lettura dopo la fine del rapporto di lavoro.]",
+        "Il tuo nome sulle comande chiuse e sulle prenotazioni si cancella dopo 12 mesi. Restano solo i numeri del servizio.",
+        "La prova che hai letto questi testi: fino a 5 anni dopo la fine del rapporto di lavoro.",
       ] },
       { title: "I tuoi diritti", text: [
         `Puoi chiedere di vedere i tuoi dati, correggerli, cancellarli, limitarne l'uso, riceverne una copia o opporti a un trattamento, scrivendo a ${l.controller.email}. La risposta arriva entro un mese.`,

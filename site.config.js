@@ -50,6 +50,6 @@ export default {
       email: "fattoriadellapiana@pec.it", // a chi scrivere per la privacy: la PEC della loro informativa
     },
     provider: { name: null, email: null }, // chi fornisce l'app
-    dataRegion: null, // dove sta il database (Firebase Console > Firestore > Località)
+    dataRegion: "Stati Uniti", // nam5; dove sta il database (Firebase Console > Firestore > Località)
   },
 };

@@ -231,6 +231,22 @@
         "O arriva da sola per email"
       ],
       "updated": "2026-12-30"
+    },
+    {
+      "id": "condizioni-privacy",
+      "topic": "app",
+      "stage": "doing",
+      "size": "M",
+      "title": "Condizioni d'uso e privacy",
+      "what": "Al primo accesso ognuno legge come si usa l'app e quali suoi dati vengono usati.",
+      "why": "Chi lavora sa cosa viene registrato e per quanto tempo.",
+      "steps": [
+        "Si apre l'app dal telefono",
+        "Si leggono i due testi",
+        "Si confermano con un tocco",
+        "Si rileggono quando si vuole dal Profilo"
+      ],
+      "updated": "2026-12-30"
     }
   ]
 }

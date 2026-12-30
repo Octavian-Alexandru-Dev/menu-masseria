@@ -5,11 +5,11 @@ import { TEST_WAITER } from "./test-env";
 import { PHONE, navTo } from "./helpers/phone";
 import { staffLogin } from "./helpers/staffLogin";
 import { waiterDb } from "./helpers/emulatorApp.js";
-import { seedReservation, findReservationByName } from "./helpers/reservations";
+import { seedReservation, findReservationByName, readReservation } from "./helpers/reservations";
 import { cleanupDoneOn } from "./helpers/dataRetention";
 import { deleteTestReservationByName } from "./firestore-cleanup";
 import { aggregateOrders } from "../src/core/salesStats.js";
-import { anonymousOrder, guestDates, orderExpired, RETENTION_DAYS } from "../src/core/retention.js";
+import { anonymousOrder, guestDates, orderExpired, RETENTION_DAYS, staffNameDates } from "../src/core/retention.js";
 import { dateKey } from "../src/core/reservations.js";
 
 // Dati dei clienti dopo 30 giorni (src/core/retention.js, src/dataRetention.js):
@@ -51,6 +51,28 @@ test("delle prenotazioni si rileggono solo i giorni scaduti dall'ultima pulizia"
   const now = new Date(2026, 11, 30, 13);
   expect(guestDates(now, "2026-12-29")).toEqual({ from: "2026-11-22", before: "2026-11-30" });
   expect(guestDates(now, "2000-01-01").from < "2000-01-01").toBe(true); // la prima volta, tutte
+});
+
+test("dopo un anno comande e prenotazioni non dicono più chi del personale le ha fatte; prima sì", async ({ page }) => {
+  const now = new Date(2026, 11, 30, 13);
+  expect(staffNameDates(now, "2026-12-29")).toEqual({ from: new Date(2025, 11, 22), before: new Date(2025, 11, 30) });
+  const db = await waiterDb();
+  const marker = unique("Anno");
+  const order = (key, days) => ({ ref: doc(db, "orders", `${marker}-${key}`), data: { ...closedOrder("Marco", daysAgo(days)), expireAt: null } });
+  const [old, recent] = [order("vecchia", 400), order("recente", 300)];
+  const by = { uid: "u1", name: "Marco" };
+  await Promise.all([old, recent].map(({ ref, data }) => setDoc(ref, data)));
+  await seedReservation(marker, { date: dateKey(daysAgo(400)), status: "started", createdBy: by, confirmedBy: by });
+  const { id } = await findReservationByName(marker);
+  await cleanupDoneOn("2000-01-01");
+  try {
+    await openTables(page);
+    await expect.poll(async () => (await getDoc(old.ref)).data()).toMatchObject({ waiterName: "", waiterUid: null, tableNumber: 41, receipt: { totalCents: 2300 } });
+    await expect.poll(() => readReservation(id)).toMatchObject({ createdBy: null, confirmedBy: null, name: "" });
+    expect((await getDoc(recent.ref)).data().waiterName).toBe("Marco");
+  } finally {
+    await Promise.all([old.ref, recent.ref, doc(db, "reservations", id)].map((ref) => deleteDoc(ref).catch(() => {})));
+  }
 });
 
 test("la pulizia la fa un dispositivo solo al giorno: gli altri non rileggono niente", async ({ page }) => {

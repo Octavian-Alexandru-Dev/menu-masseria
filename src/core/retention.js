@@ -37,3 +37,13 @@ export const FORGOTTEN_GUEST = { name: "", phone: "", notes: "", guestMarks: [],
 export function guestExpired(reservation, now) {
   return Boolean(reservation?.date && (reservation.name || reservation.phone || reservation.notes)) && reservation.date < dateKey(retentionStart(now));
 }
+
+/* Il nome di chi ha servito o scritto: dopo STAFF_NAME_MONTHS resta il lavoro fatto, non da chi. */
+export const STAFF_NAME_MONTHS = 12;
+/** I giorni di cui togliere i nomi oggi, se l'ultima pulizia è stata `lastDay`: { from, before } (Date, `before` escluso). */
+export function staffNameDates(now, lastDay) {
+  const [y, m, d] = lastDay.split("-").map(Number);
+  return { from: new Date(y, m - 1 - STAFF_NAME_MONTHS, d - LOOK_BACK_DAYS), before: new Date(now.getFullYear(), now.getMonth() - STAFF_NAME_MONTHS, now.getDate()) };
+}
+export const FORGOTTEN_WAITER = { waiterUid: null, waiterName: "" };
+export const FORGOTTEN_AUTHORS = { createdBy: null, confirmedBy: null, cancelledBy: null };

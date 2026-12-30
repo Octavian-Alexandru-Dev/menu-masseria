@@ -85,7 +85,7 @@ Per questo nelle condizioni del personale quelle clausole non ci sono.
    consulente del lavoro prima di accenderla.
 5. **Scadenza dei dati dei clienti: fatta.** Dopo 30 giorni nome, telefono, note e segni
    spariscono da prenotazioni, comande e piantina (`src/core/retention.js`); restano i
-   numeri per le statistiche. Il nome del cameriere resta ancora senza termine (§4, 4).
+   numeri per le statistiche. Il nome del cameriere sparisce dopo 12 mesi.
 6. **«Togli accesso» non elimina l'account** Firebase (nome utente e password
    restano). → Va cancellato dalla Firebase Console finché non lo fa l'app.
 7. **Google Fonts** dal server di Google, sul menù pubblico: invia l'IP dei
@@ -98,10 +98,10 @@ Per questo nelle condizioni del personale quelle clausole non ci sono.
 | 1 | Chi è il titolare, con quale sede legale e indirizzo email per la privacy? | La Cooperativa, P.IVA 01425780804, Contrada Sovereto snc, Candidoni; PEC fattoriadellapiana@pec.it. Sede da confermare con una visura |
 | 2 | Chi fornisce l'app, e in che veste (persona fisica, ditta, dipendente)? | — Cambia contratto e nomina |
 | 3 | L'app sarà venduta ad altri ristoranti? | Se sì, il contratto va pensato per più clienti |
-| 4 | Per quanto tenere il nome del cameriere sulle comande? | 12 mesi, poi anonimo. Clienti: deciso, 30 giorni |
-| 5 | Per quanto tenere le conferme dopo la fine del rapporto? | 5 anni: da verificare con il consulente |
+| 4 | Per quanto tenere il nome del cameriere sulle comande? | **Deciso: 12 mesi, poi anonimo** (`src/core/retention.js`). Clienti: 30 giorni |
+| 5 | Per quanto tenere le conferme dopo la fine del rapporto? | 5 anni, come turni e ore: scritto nei testi, da verificare con il consulente. La cancellazione è a mano |
 | 6 | Le vendite per cameriere servono davvero? | Toglierle, se nessuno le usa |
-| 7 | Località del database Firestore? | Firebase Console → Firestore. La guida suggerisce `eur3` |
+| 7 | Località del database Firestore? | **Stati Uniti** (`nam5`, verificato il 30/12/2026): lo dice l'informativa. Non si può spostare: per averlo in Europa serve un database nuovo e una migrazione |
 | 8 | C'è un DPO? Un registro dei trattamenti? | Da chiedere alla Cooperativa |
 | 9 | Lavorano minorenni? | Se sì, testo e regole da adattare |
 

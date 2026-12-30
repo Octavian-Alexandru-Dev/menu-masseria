@@ -1,4 +1,4 @@
-// Pulizia giornaliera dei dati dei clienti (regole in core/retention.js). Nessun
+// Pulizia giornaliera dei dati dei clienti, e dei nomi del personale dopo un anno (regole in core/retention.js). Nessun
 // processo sul server: la fa il primo dispositivo che apre l'area staff, uno solo
 // per tutto il locale, così non si rileggono gli stessi dati da ogni telefono.
 // L'ultimo giorno fatto sta in printRuns/pulizia-dati, come per le stampe
@@ -6,14 +6,14 @@
 import { doc, runTransaction, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "./firebase-db";
 import { serverNow } from "./firebase-auth";
-import { forgetExpiredOrders } from "./orders";
-import { deleteExpiredReservations, forgetExpiredGuests } from "./reservationsData";
+import { forgetExpiredOrders, forgetWaiters } from "./orders";
+import { deleteExpiredReservations, forgetAuthors, forgetExpiredGuests } from "./reservationsData";
 import { cleanupExpiredRequests } from "./customerRequestsData";
 import { deleteOldFloorDays } from "./floorPlanData";
 import { dateKey } from "./core/reservations.js";
 
 const STORAGE_KEY = "mdp-daily-cleanup";
-const TASKS = [deleteExpiredReservations, forgetExpiredGuests, forgetExpiredOrders, deleteOldFloorDays, cleanupExpiredRequests];
+const TASKS = [deleteExpiredReservations, forgetExpiredGuests, forgetExpiredOrders, deleteOldFloorDays, cleanupExpiredRequests, forgetWaiters, forgetAuthors];
 const NEVER = "2000-01-01";
 const runRef = () => doc(db, "printRuns", "pulizia-dati");
 const mark = (day) => ({ day, at: serverTimestamp() });

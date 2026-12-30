@@ -232,6 +232,7 @@ orari, tavolo e cameriere.
   la comanda non si rilegge più. `expireAt: null` è di una comanda aperta, o chiusa prima
   che la scadenza esistesse: la pulizia recupera anche quelle.
 - Lo Storico mostra solo gli ultimi 30 giorni.
+- Dopo 12 mesi sparisce anche il nome di chi ha servito (`forgetWaiters`).
 
 ### 6.2 Chiusura automatica dopo 24 ore — controllo lato client
 

@@ -11,7 +11,7 @@ import {
 import { db } from "./firebase-db";
 import { buildOrderLine as buildOrderLineCore } from "./core/orderLine.js";
 import { buildOpenOrder } from "./core/openOrder.js";
-import { anonymousOrder, orderExpired, orderExpiry, retentionStart } from "./core/retention.js";
+import { anonymousOrder, FORGOTTEN_WAITER, orderExpired, orderExpiry, retentionStart, staffNameDates } from "./core/retention.js";
 import { updateAll } from "./firestoreBatch";
 
 export const ORDERS_COLLECTION = "orders";
@@ -229,6 +229,13 @@ export async function forgetExpiredOrders(now) {
     const removed = Object.fromEntries(Object.keys(d.data()).filter((k) => !(k in kept)).map((k) => [k, deleteField()]));
     return { ref: d.ref, data: { ...kept, ...removed } };
   }));
+}
+
+/** Dopo un anno (core/retention.js) le comande chiuse non dicono più chi le ha servite. */
+export async function forgetWaiters(now, lastDay) {
+  const { from, before } = staffNameDates(now, lastDay);
+  const snap = await getDocs(query(ordersRef(), where("closedAt", ">=", Timestamp.fromDate(from)), where("closedAt", "<", Timestamp.fromDate(before))));
+  await updateAll(snap.docs.filter((d) => d.data().waiterName || d.data().waiterUid).map(({ ref }) => ({ ref, data: FORGOTTEN_WAITER })));
 }
 
 /** Il menù di un tavolo (core/menus.js), quando non è quello del momento: lo vedono tutti i colleghi. */

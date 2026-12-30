@@ -15,7 +15,7 @@ import { readChanges, SeatingError } from "./seatingData";
 import { buildReservation, dateKey, isBooked } from "./core/reservations.js";
 import { changesOf } from "./core/tablePlanner.js";
 import { updateAll } from "./firestoreBatch";
-import { FORGOTTEN_GUEST, guestDates, guestExpired } from "./core/retention.js";
+import { FORGOTTEN_AUTHORS, FORGOTTEN_GUEST, guestDates, guestExpired, staffNameDates } from "./core/retention.js";
 
 // Logica pura (date, coperti, stato, forma del documento): in
 // core/reservations.js, condivisa con il bot.
@@ -172,4 +172,11 @@ export async function forgetExpiredGuests(now, lastDay) {
   const { from, before } = guestDates(now, lastDay);
   const snap = await getDocs(query(reservationsRef(), where("date", ">=", from), where("date", "<", before)));
   await updateAll(snap.docs.filter((d) => guestExpired(d.data(), now)).map(({ ref }) => ({ ref, data: FORGOTTEN_GUEST })));
+}
+
+/** Dopo un anno le prenotazioni non dicono più chi le ha scritte, confermate o annullate. */
+export async function forgetAuthors(now, lastDay) {
+  const { from, before } = staffNameDates(now, lastDay);
+  const snap = await getDocs(query(reservationsRef(), where("date", ">=", dateKey(from)), where("date", "<", dateKey(before))));
+  await updateAll(snap.docs.filter((d) => Object.keys(FORGOTTEN_AUTHORS).some((k) => d.data()[k])).map(({ ref }) => ({ ref, data: FORGOTTEN_AUTHORS })));
 }
