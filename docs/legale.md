@@ -83,9 +83,11 @@ Per questo nelle condizioni del personale quelle clausole non ci sono.
    (2016) ha chiesto che resti possibile timbrare in un altro modo e di non conservare
    la posizione: l'app fa così, è facoltativa e salva solo l'orario. → Conferma del
    consulente del lavoro prima di accenderla.
-5. **Nessuna scadenza.** Le comande chiuse e le prenotazioni avviate restano per
-   sempre, con nome del cameriere, nome e telefono del cliente. → Fissare un
-   termine e rendere anonimi i dati dopo.
+5. **Scadenza solo in parte.** Telefono e note delle prenotazioni si cancellano 30
+   giorni dopo la data prenotata (`docs/prenotazioni.md` §7). Le comande chiuse
+   restano per sempre, con nome del cameriere, nome del cliente e note (anche
+   quelle copiate dalla prenotazione, che possono parlare di allergie). → Fissare
+   un termine e rendere anonimi i dati dopo.
 6. **«Togli accesso» non elimina l'account** Firebase (nome utente e password
    restano). → Va cancellato dalla Firebase Console finché non lo fa l'app.
 7. **Google Fonts** dal server di Google, sul menù pubblico: invia l'IP dei

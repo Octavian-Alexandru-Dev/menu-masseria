@@ -39,8 +39,9 @@ con quali garanzie].
 e la accetta o la rifiuta sempre qualcuno del personale.
 
 **Per quanto tempo.** Le richieste raccolte dall'assistente si cancellano dopo 30
-giorni. Telefono e note delle prenotazioni: [DA DECIDERE; proposta: 30 giorni dopo la
-data prenotata].
+giorni. Telefono e note delle prenotazioni si
+cancellano 30 giorni dopo la data prenotata. [DA DECIDERE: per quanto tempo restano il
+nome e le note riportate nella comanda, che oggi non scadono.]
 
 **I tuoi diritti.** Puoi chiederci di vedere, correggere o cancellare i tuoi dati, di
 limitarne l'uso, di averne una copia o di opporti, scrivendo a [DA DECIDERE: email].
@@ -52,9 +53,9 @@ L'informativa completa è sul nostro sito.»
 
 ## Prima di pubblicarla
 
-1. **La scadenza dev'essere vera.** Oggi le richieste scadono dopo 30 giorni
-   (`REQUEST_RETENTION_DAYS`), ma telefono e note delle prenotazioni avviate restano
-   per sempre: prima va fatta la cancellazione automatica.
+1. **La scadenza dev'essere vera.** Richieste (`REQUEST_RETENTION_DAYS`), telefono e
+   note delle prenotazioni (`CONTACT_RETENTION_DAYS`) scadono dopo 30 giorni. Manca un
+   termine per le comande, dove all'avvio si copiano nome e note.
 2. Dati del titolare in `site.config.js > legal` (sede, email).
 3. Piano a pagamento per Gemini, verifica di Groq, elenco dei fornitori.
 4. Poi: pagina sul sito, collegata dove si prenota e nel primo messaggio

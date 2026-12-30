@@ -24,7 +24,7 @@ export const TUTORIALS = [
   { id: "piantina", version: 1, audience: "staff", icon: "move", title: "Spostare e unire i tavoli", description: "Trascinare con il dito, e tornare indietro" },
   { id: "note-sala", version: 1, audience: "staff", icon: "note", title: "Un messaggio ai colleghi", description: "Lo vedono tutti, sui telefoni e alla cassa" },
   { id: "menu", version: 1, audience: "admin", screen: "menu", icon: "menu", title: "Cambiare il menù", description: "Prezzo, e piatti finiti" },
-  { id: "personale", version: 1, audience: "admin", icon: "person", title: "Far entrare un collega", description: "Nome utente e password", paused: true },
+  { id: "personale", version: 1, audience: "admin", icon: "person", title: "Far entrare un collega", description: "Nome utente e password" },
 ];
 
 export function tutorialsFor({ isAdmin }) {

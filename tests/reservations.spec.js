@@ -4,6 +4,7 @@ import { deleteTestReservationByName, deleteTestOrderByTableNumber } from "./fir
 import { PHONE, navTo, sheet } from "./helpers/phone";
 import { seedLegacyPendingReservation, seedReservation, findReservationByName } from "./helpers/reservations";
 import { swipeLeft } from "./helpers/swipe";
+import { dateKey } from "../src/core/reservations.js";
 
 // Prenotazioni dal telefono (TillReservations.jsx, la stessa schermata della
 // cassa in una colonna): calendario del mese con prenotazioni e coperti per
@@ -92,6 +93,22 @@ test.describe("Prenotazioni", () => {
 
     await navTo(page, "Tavoli");
     await expect(page.getByRole("button", { name: `Avvia prenotazione di ${name}` })).toBeVisible({ timeout: 10_000 });
+  });
+
+  test("telefono e note si cancellano da soli 30 giorni dopo la data prenotata, anche delle avviate; prima restano", async ({ page }) => {
+    const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return dateKey(d); };
+    const contact = { phone: "3331234567", notes: "Allergia alle noci" };
+    const [started, cancelled, recent, coming] = [randomName(), randomName(), randomName(), randomName()];
+    createdNames.push(started, cancelled, recent, coming);
+    await seedReservation(started, { ...contact, date: daysAgo(31), status: "started", adults: 5 });
+    await seedReservation(cancelled, { ...contact, phone: "", date: daysAgo(90), status: "cancelled" });
+    await seedReservation(recent, { ...contact, date: daysAgo(29), status: "started" });
+    await seedReservation(coming, { ...contact, date: daysAgo(-40) });
+    await login(page);
+    await expect.poll(async () => { const r = await findReservationByName(started); return [r.phone, r.notes]; }).toEqual(["", ""]);
+    await expect.poll(async () => (await findReservationByName(cancelled)).notes).toBe("");
+    expect(await findReservationByName(started)).toMatchObject({ name: started, status: "started", covers: { adults: 5, children: 0 } });
+    for (const name of [recent, coming]) expect(await findReservationByName(name)).toMatchObject(contact);
   });
 
   test("il modulo richiede il nome prima di poter salvare", async ({ page }) => {

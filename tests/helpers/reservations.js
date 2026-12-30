@@ -15,10 +15,10 @@ function todayKey() {
 // quelle salvate prima che le prenotazioni nascessero già confermate:
 // l'interfaccia non può più crearle, ma nel progetto reale ne restano, e
 // devono comparire come tutte le altre.
-export async function seedReservation(name, { time = "21:00", adults = 2, children = 0, status = "confirmed", tableNumber = null, tables = null, notes = "", date = todayKey(), tablesAuto = false } = {}) {
+export async function seedReservation(name, { time = "21:00", adults = 2, children = 0, status = "confirmed", tableNumber = null, tables = null, notes = "", phone = "", date = todayKey(), tablesAuto = false } = {}) {
   const db = await waiterDb();
   await addDoc(collection(db, "reservations"), {
-    date, time, name, phone: "", notes, ...(tables ? tableFields(tables) : { tableNumber }), // solo il numero: come i documenti di prima dei tavoli uniti
+    date, time, name, phone, notes, ...(tables ? tableFields(tables) : { tableNumber }), // solo il numero: come i documenti di prima dei tavoli uniti
     ...(tablesAuto ? { tablesAuto: true, tablesWhy: "" } : {}), // messa dall'app
     covers: { adults, children },
     status,

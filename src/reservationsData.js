@@ -8,11 +8,12 @@ import {
   orderBy, runTransaction, serverTimestamp, Timestamp,
 } from "firebase/firestore";
 import { db } from "./firebase-db";
+import { auth } from "./firebase-auth";
 import { ORDERS_COLLECTION } from "./orders";
 import { buildOpenOrder } from "./core/openOrder.js";
 import { tableFields, tablesOf } from "./core/tables.js";
 import { readChanges, SeatingError } from "./seatingData";
-import { buildReservation, dateKey, isBooked } from "./core/reservations.js";
+import { buildReservation, contactExpired, dateKey, FORGOTTEN_CONTACT, isBooked } from "./core/reservations.js";
 import { changesOf } from "./core/tablePlanner.js";
 
 // Logica pura (date, coperti, stato, forma del documento): in
@@ -156,6 +157,20 @@ export async function autoFlagNoShows(reservationsInView) {
 
 // Deletion after 30 days of reservations in a terminal state, same
 // lazy/localStorage mechanism as runDailyExpiredOrdersCleanup in orders.js.
+// Telefono e note, 30 giorni dopo la data prenotata (core/reservations.js), anche
+// delle prenotazioni avviate, che non scadono. "Oggi" è l'ora del server scritta
+// nell'accesso: un telefono con la data sbagliata non cancella contatti che servono.
+// Due ricerche su chi ha ancora un telefono o una nota: niente storico da rileggere.
+async function forgetExpiredContacts() {
+  const { issuedAtTime } = await auth.currentUser.getIdTokenResult();
+  const now = new Date(issuedAtTime);
+  const snaps = await Promise.all(["phone", "notes"].map((field) => getDocs(query(reservationsRef(), where(field, ">", "")))));
+  const expired = new Map(snaps.flatMap((s) => s.docs).filter((d) => contactExpired(d.data(), now)).map((d) => [d.id, d.ref]));
+  await Promise.all([...expired.values()].map((ref) => updateDoc(ref, FORGOTTEN_CONTACT).catch((err) => {
+    if (err.code !== "not-found") console.error(`[reservations] Telefono e note non cancellati per ${ref.id}:`, err);
+  })));
+}
+
 const CLEANUP_STORAGE_KEY = "mdp-reservations-last-cleanup";
 
 export async function runDailyExpiredReservationsCleanup() {
@@ -171,6 +186,7 @@ export async function runDailyExpiredReservationsCleanup() {
     await Promise.all(snap.docs.map((d) => deleteDoc(d.ref).catch((err) => {
       console.error(`[reservations] Cancellazione scaduta fallita per ${d.id}:`, err);
     })));
+    await forgetExpiredContacts();
     try { localStorage.setItem(CLEANUP_STORAGE_KEY, dateKey()); } catch { /* ignore */ }
   } catch (err) {
     console.error("[reservations] Pulizia prenotazioni scadute fallita:", err);

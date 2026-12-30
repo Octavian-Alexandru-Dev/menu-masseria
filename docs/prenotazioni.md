@@ -184,6 +184,11 @@ Stesso meccanismo "pigro" lato client di `orders.js` (§6 di
 - Le prenotazioni in stato terminale vengono cancellate 30 giorni dopo
   (`runDailyExpiredReservationsCleanup`, richiamata sia dalle Prenotazioni,
   `TillReservations.jsx`, sia dalla Sala, `sala-shared.jsx`).
+- **Telefono e note** si cancellano 30 giorni dopo la data prenotata, da ogni
+  prenotazione, anche avviata (`CONTACT_RETENTION_DAYS` in `core/reservations.js`,
+  stessa pulizia giornaliera). Restano nome, coperti e tavolo. "Oggi" è l'ora del
+  server nell'accesso, non quella del dispositivo. Le note copiate nella comanda
+  all'avvio restano nella comanda.
 
 ---
 

@@ -34,6 +34,16 @@ export function isBooked(reservation) {
   return reservation?.status === "confirmed" || reservation?.status === "pending";
 }
 
+// Telefono e note del cliente servono solo fino alla visita: dopo questi giorni
+// dalla data prenotata si cancellano (docs/informativa-clienti.md). Restano
+// nome, coperti e tavolo.
+export const CONTACT_RETENTION_DAYS = 30;
+export const FORGOTTEN_CONTACT = { phone: "", notes: "" };
+export function contactExpired(reservation, now) {
+  if (!reservation?.date || !(reservation.phone || reservation.notes)) return false;
+  return reservation.date < dateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - CONTACT_RETENTION_DAYS));
+}
+
 // Forma del documento di una prenotazione nuova. `serverTime`: il segnaposto
 // dell'ora del server di chi scrive (serverTimestamp() nell'app, quello del
 // bot nel bot). Salvata già "confirmed": il personale scrive solo
