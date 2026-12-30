@@ -403,6 +403,26 @@ test("per fare posto a un gruppo grande sposta chi aveva messo l'app, e lo dice;
   await expect.poll(async () => (await findReservationByName("Sala Riva"))?.tables).toEqual([]);
 });
 
+test("la risposta del server si perde ma la prenotazione è salvata: niente «riprova», e non se ne creano due", async ({ page }) => {
+  await installRoom(withKitchen);
+  await book("Sala Greco", { adults: 2, tables: [202], date: tomorrow(), time: "20:00", tablesAuto: true });
+  await open(page);
+  const form = await newBooking(page, { name: "Sala Conti", adults: 18 });
+  await expect(form.getByLabel("Tavolo", { exact: true })).toHaveText("201");
+  let lost = 0;
+  await page.route(/documents:commit/, async (route) => {
+    if (lost > 0) { await route.continue(); return; }
+    lost += 1;
+    await route.fetch(); // arriva al server…
+    await route.abort(); // …ma il telefono non lo sa
+  });
+  await form.getByRole("button", { name: "Salva prenotazione" }).click();
+  await expect(sheet(page, "Dettaglio prenotazione")).toContainText("Sala Conti", { timeout: 15_000 });
+  expect(lost).toBe(1);
+  await seatedAt("Sala Conti").toEqual([201, 205, 206]);
+  await seatedAt("Sala Greco").toEqual([204]);
+});
+
 test("«Disponi i tavoli»: dà un posto a tutti in un tocco, si vede prima di usarla e si annulla", async ({ page }) => {
   await installRoom(withKitchen);
   await book("Sala Conti", { adults: 12, tables: [], time: "" });

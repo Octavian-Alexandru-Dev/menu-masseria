@@ -15,7 +15,7 @@ import { readChanges, SeatingError } from "./seatingData";
 import { buildReservation, dateKey, isBooked } from "./core/reservations.js";
 import { changesOf } from "./core/tablePlanner.js";
 import { updateAll } from "./firestoreBatch";
-import { FORGOTTEN_GUEST, guestExpired } from "./core/retention.js";
+import { FORGOTTEN_GUEST, guestDates, guestExpired } from "./core/retention.js";
 
 // Logica pura (date, coperti, stato, forma del documento): in
 // core/reservations.js, condivisa con il bot.
@@ -52,6 +52,9 @@ export async function createReservation(args, spot = null) {
   if (alone(spot)) return addDoc(reservationsRef(), data);
   const ref = doc(reservationsRef());
   await runTransaction(db, async (tx) => {
+    // Se la risposta del server si perde, Firestore riprova: era già salvata, e i
+    // tavoli «cambiati nel frattempo» sono quelli cambiati da questo stesso salvataggio.
+    if ((await tx.get(ref)).exists()) return;
     const applyChanges = await readChanges(tx, args.date, spot);
     tx.set(ref, data);
     applyChanges();
@@ -158,15 +161,15 @@ export async function autoFlagNoShows(reservationsInView) {
 
 // Pulizia giornaliera (dataRetention.js): le prenotazioni annullate o mancate si
 // eliminano 30 giorni dopo.
-export async function deleteExpiredReservations() {
-  const snap = await getDocs(query(reservationsRef(), where("expireAt", "<=", Timestamp.now())));
+export async function deleteExpiredReservations(now) {
+  const snap = await getDocs(query(reservationsRef(), where("expireAt", "<=", Timestamp.fromDate(now))));
   await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
 }
 
-// Le altre restano nel calendario senza il cliente (core/retention.js). Si cerca chi
-// ha ancora un nome, un telefono o una nota: niente storico da rileggere ogni giorno.
-export async function forgetExpiredGuests(now) {
-  const snaps = await Promise.all(["name", "phone", "notes"].map((field) => getDocs(query(reservationsRef(), where(field, ">", "")))));
-  const expired = new Map(snaps.flatMap((s) => s.docs).filter((d) => guestExpired(d.data(), now)).map((d) => [d.id, d.ref]));
-  await updateAll([...expired.values()].map((ref) => ({ ref, data: FORGOTTEN_GUEST })));
+// Le altre restano nel calendario senza il cliente (core/retention.js). Si rileggono
+// solo i giorni scaduti dall'ultima pulizia, non tutto lo storico.
+export async function forgetExpiredGuests(now, lastDay) {
+  const { from, before } = guestDates(now, lastDay);
+  const snap = await getDocs(query(reservationsRef(), where("date", ">=", from), where("date", "<", before)));
+  await updateAll(snap.docs.filter((d) => guestExpired(d.data(), now)).map(({ ref }) => ({ ref, data: FORGOTTEN_GUEST })));
 }

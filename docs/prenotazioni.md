@@ -185,8 +185,10 @@ Stesso meccanismo "pigro" lato client di `orders.js` (§6 di
 - Le altre restano nel calendario, ma 30 giorni dopo la data prenotata perdono nome,
   telefono, note e segni degli ospiti (`core/retention.js`). Restano coperti e tavolo.
 
-Tutto parte da `runDailyCleanup` (`dataRetention.js`), una volta al giorno per
-dispositivo, aprendo la Sala o le Prenotazioni. "Oggi" è l'ora del server nell'accesso,
+Tutto parte da `runDailyCleanup` (`dataRetention.js`), aprendo la Sala o le
+Prenotazioni: la fa un dispositivo solo al giorno per tutto il locale (il segno è in
+`printRuns/pulizia-dati`) e rilegge solo i giorni scaduti dall'ultima volta. Se non
+riesce, ci prova il prossimo dispositivo che apre. "Oggi" è l'ora del server nell'accesso,
 non quella del dispositivo. La stessa pulizia vale per comande
 (`docs/comande-camerieri.md` §6.1), piantina dei giorni passati e richieste dei clienti.
 

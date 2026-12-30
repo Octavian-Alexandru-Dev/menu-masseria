@@ -27,6 +27,12 @@ export function anonymousOrder(order) {
 }
 
 /* Prenotazioni: contano dalla data prenotata. */
+const LOOK_BACK_DAYS = 7; // una prenotazione scritta in ritardo per un giorno già ripulito
+/** Le date da ripulire oggi, se l'ultima volta è stata `lastDay`: { from, before } ("AAAA-MM-GG", `before` escluso). */
+export function guestDates(now, lastDay) {
+  const [y, m, d] = lastDay.split("-").map(Number);
+  return { from: dateKey(new Date(y, m - 1, d - RETENTION_DAYS - LOOK_BACK_DAYS)), before: dateKey(retentionStart(now)) };
+}
 export const FORGOTTEN_GUEST = { name: "", phone: "", notes: "", guestMarks: [], conversationId: null };
 export function guestExpired(reservation, now) {
   return Boolean(reservation?.date && (reservation.name || reservation.phone || reservation.notes)) && reservation.date < dateKey(retentionStart(now));

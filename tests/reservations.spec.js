@@ -1,3 +1,4 @@
+import { cleanupDoneOn } from "./helpers/dataRetention.js";
 import { test, expect } from "./helpers/test.js";
 import { TEST_WAITER, TEST_ADMIN } from "./test-env";
 import { deleteTestReservationByName, deleteTestOrderByTableNumber } from "./firestore-cleanup";
@@ -105,6 +106,7 @@ test.describe("Prenotazioni", () => {
     await seedReservation(recent, { ...contact, date: daysAgo(29), status: "started" });
     await seedReservation(coming, { ...contact, date: daysAgo(-40) });
     const { id } = await findReservationByName(started);
+    await cleanupDoneOn("2000-01-01"); // mai fatta
     await login(page);
     await expect.poll(() => readReservation(id)).toMatchObject({ name: "", phone: "", notes: "", status: "started", covers: { adults: 5, children: 0 } });
     await expect.poll(() => findReservationByName(cancelled)).toBeNull();

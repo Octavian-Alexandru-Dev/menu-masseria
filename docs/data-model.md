@@ -78,6 +78,8 @@ admin can write.
   keep their id, so costs and stats still match.
 - `fixedPrice`: `"30,00"` per person, or `""`. With a fixed price a dish at `"0,00"`
   is included. `included`: what it covers, as text. `createdAt`.
+- `coversIncluded`: true when the fixed price also covers the cover charge; it is copied
+  onto the order line (`items[].coversIncluded`), each one removing one cover from the bill.
 
 ## `menuCosts/data` (single document)
 
@@ -186,6 +188,8 @@ no automatic print.
   (`src/core/dailyReports.js`), `tasks` = the hand-written to-do list,
   `printerId` `""` = the till's, `since` (ms) = when days/time were chosen, so a
   time already past that day doesn't print at once.
+- `printRuns/pulizia-dati`, same shape: last day the 30-day cleanup of guest data ran
+  (`src/dataRetention.js`), so one device a day does it for the whole restaurant.
 - `printRuns/{scheduleId}` `{ day: "YYYY-MM-DD", at }`: last day printed,
   written in the same transaction that queues the job (`auto-{id}-{day}`).
 

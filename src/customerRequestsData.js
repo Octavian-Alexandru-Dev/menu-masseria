@@ -76,8 +76,8 @@ export function closeRequest(id, status, by) {
 export const markNotified = (id, how, by) => updateDoc(requestRef(id), { notified: how, handledBy: by });
 
 /** Toglie le richieste scadute (dati personali: 30 giorni). Pulizia giornaliera, dataRetention.js. */
-export async function cleanupExpiredRequests() {
-  const snap = await getDocs(query(requestsRef(), where("expireAt", "<=", Timestamp.now())));
+export async function cleanupExpiredRequests(now) {
+  const snap = await getDocs(query(requestsRef(), where("expireAt", "<=", Timestamp.fromDate(now))));
   await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
 }
 

@@ -81,7 +81,7 @@ export const SPECS_BY_FILE = {
   "src/TillSala.jsx": TILL,
   "src/OrderUi.jsx": SALA,
   "src/sala-shared.jsx": ["voice-commands", ...SALA],
-  "src/core/retention.js": ["data-retention", "reservations", "order-history"], "src/dataRetention.js": ["data-retention", "reservations", "customer-requests"], "src/firestoreBatch.js": ["data-retention"],
+  "src/core/retention.js": ["data-retention", "reservations", "order-history"], "src/dataRetention.js": ["data-retention", "reservations", "customer-requests"], "src/firestoreBatch.js": ["data-retention"], "tests/helpers/dataRetention.js": ["data-retention", "reservations"],
   "src/orders.js": ["data-retention", ...SALA, "order-history", "stats-dashboard", "bot-contract"],
   // Comandi a voce, assistente dei clienti (docs/canali-clienti.md).
   "src/VoiceCommand.jsx": ["voice-commands"], "src/useSpeech.js": ["voice-commands"], "src/core/voiceCommands.js": ["voice-commands"],

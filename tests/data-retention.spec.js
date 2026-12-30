@@ -6,9 +6,10 @@ import { PHONE, navTo } from "./helpers/phone";
 import { staffLogin } from "./helpers/staffLogin";
 import { waiterDb } from "./helpers/emulatorApp.js";
 import { seedReservation, findReservationByName } from "./helpers/reservations";
+import { cleanupDoneOn } from "./helpers/dataRetention";
 import { deleteTestReservationByName } from "./firestore-cleanup";
 import { aggregateOrders } from "../src/core/salesStats.js";
-import { anonymousOrder, orderExpired, RETENTION_DAYS } from "../src/core/retention.js";
+import { anonymousOrder, guestDates, orderExpired, RETENTION_DAYS } from "../src/core/retention.js";
 import { dateKey } from "../src/core/reservations.js";
 
 // Dati dei clienti dopo 30 giorni (src/core/retention.js, src/dataRetention.js):
@@ -46,6 +47,27 @@ test("una comanda senza il cliente dà le stesse statistiche, e niente di person
   expect(orderExpired({ ...order, closedAt: null }, new Date())).toBe(false);
 });
 
+test("delle prenotazioni si rileggono solo i giorni scaduti dall'ultima pulizia", () => {
+  const now = new Date(2026, 11, 30, 13);
+  expect(guestDates(now, "2026-12-29")).toEqual({ from: "2026-11-22", before: "2026-11-30" });
+  expect(guestDates(now, "2000-01-01").from < "2000-01-01").toBe(true); // la prima volta, tutte
+});
+
+test("la pulizia la fa un dispositivo solo al giorno: gli altri non rileggono niente", async ({ page }) => {
+  const db = await waiterDb();
+  const id = unique("Fatta");
+  await setDoc(doc(db, "orders", id), closedOrder(id, daysAgo(40)));
+  await cleanupDoneOn(dateKey());
+  try {
+    await openTables(page);
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("mdp-daily-cleanup"))).toBe(dateKey());
+    await navTo(page, "Storico");
+    await expect(page.getByText(/Le comande restano qui 30 giorni/).or(page.getByRole("button", { name: /carica altre/i }))).toBeVisible();
+    await navTo(page, "Prenotazioni");
+    expect((await getDoc(doc(db, "orders", id))).data().tableName).toBe("Famiglia Rossi");
+  } finally { await deleteDoc(doc(db, "orders", id)); }
+});
+
 test("dopo 30 giorni comande, prenotazioni e piantina perdono i dati del cliente; le recenti no, e lo Storico mostra solo quelle", async ({ page }) => {
   const db = await waiterDb();
   const marker = unique("Scad");
@@ -60,6 +82,7 @@ test("dopo 30 giorni comande, prenotazioni e piantina perdono i dati del cliente
   const { uid } = getAuth(db.app).currentUser;
   const seats = { tables: { 41: { x: 1, y: 1, places: [{ x: 1, y: 1, mark: "allergy" }] } }, updatedAt: serverTimestamp(), updatedBy: { uid } };
   for (const day of [oldDay, recentDay]) await setDoc(day, seats);
+  await cleanupDoneOn("2000-01-01"); // mai fatta
   await seedReservation(marker, { date: dateKey(daysAgo(31)), status: "started", adults: 5, phone: "3331234567", notes: "Allergia alle noci" });
   try {
     await openTables(page);
@@ -74,6 +97,7 @@ test("dopo 30 giorni comande, prenotazioni e piantina perdono i dati del cliente
     await expect.poll(async () => (await getDoc(oldDay)).exists()).toBe(false);
     expect((await getDoc(recentDay)).exists()).toBe(true);
     await expect.poll(() => findReservationByName(marker)).toBeNull();
+    expect((await getDoc(doc(db, "printRuns", "pulizia-dati"))).data().day).toBe(dateKey()); // gli altri dispositivi oggi non la rifanno
 
     await navTo(page, "Storico");
     const list = page.getByRole("region", { name: "Comande chiuse" });
