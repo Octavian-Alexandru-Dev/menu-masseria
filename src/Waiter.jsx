@@ -119,7 +119,7 @@ export function WaiterPanel({ menu, session, setImmersive = () => {}, setBottomS
   const seatGuests = async ({ fields, reservation }, tables) => {
     const id = await openOrStart({ ...fields, tableNumber: tables[0], tables }, reservation);
     if (id) setArriving(null);
-    if (arriving.spoken) showOpened(id, arriving.spoken); // i piatti già detti a voce
+    if (arriving?.spoken) showOpened(id, arriving.spoken); // i piatti già detti a voce
     return id;
   };
   const cancelArriving = () => {
