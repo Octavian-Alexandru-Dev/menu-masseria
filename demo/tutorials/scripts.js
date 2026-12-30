@@ -50,7 +50,7 @@ const giro = (till) => [
     step("E se voglio aprire un tavolo, per vedere a che punto è? |Lo tocchi, e si apre la sua pagina.", (ui, a) => ui.tap(spot(ui, TABLES.occupied), a)),
     step("Poi, per tornare alla sala, |tocca la freccia in alto a sinistra.", (ui, a) => ui.tap(button(ui, "Tavoli", { exact: true }).first(), a)),
   ),
-  paragraph(step("E dove trovo tutto il resto?"), step(till ? "Alla cassa, nella barra in alto." : "Sul telefono, nella barra in basso."), step("|Il calendario è per le prenotazioni, e |l'orologio è per i conti già chiusi.", async (ui, a, b) => {
+  paragraph(step("E dove trovo tutto il resto?"), step(till ? "Alla cassa, nella barra in alto." : "Sul telefono, nella barra in basso."), step("|Il disegno delle persone è per i tuoi turni.", (ui, a) => ui.tap(nav(ui, "Personale"), a)), step("|Il calendario è per le prenotazioni, e |l'orologio è per i conti già chiusi.", async (ui, a, b) => {
     await ui.tap(nav(ui, "Prenotazioni"), a);
     await ui.tap(nav(ui, "Storico"), b);
   })),

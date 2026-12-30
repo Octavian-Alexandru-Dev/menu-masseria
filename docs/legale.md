@@ -60,7 +60,7 @@ Per questo nelle condizioni del personale quelle clausole non ci sono.
    Groq, che conserva i dati negli Stati Uniti.
 2. **Manca l'informativa per i clienti** che prenotano (nome, telefono, note):
    né il menù né il sito ne hanno una. → Pagina sul sito, richiamata dal modulo
-   di prenotazione e disponibile a voce.
+   di prenotazione e disponibile a voce. Bozza: `docs/informativa-clienti.md`.
 3. **Allergie = dati sulla salute (art. 9).** Oggi stanno in un campo di testo
    libero. → Decidere la base giuridica (consenso del cliente quando le
    comunica) e cancellarle presto.

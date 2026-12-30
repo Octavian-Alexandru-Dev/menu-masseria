@@ -13,6 +13,8 @@ import { backThen } from "./patch.js";
 import { compareScreens } from "./screens.js";
 import { person, setStage } from "./stage.js";
 
+const READY = 45_000; // la prima apertura, prima di registrare: su un Mac carico può volerci tanto
+
 const OUT = process.env.TUTORIALS_DIR || path.resolve(import.meta.dirname, "../.recordings/tutorials");
 const BEFORE = process.env.TUTORIALS_BEFORE; // riprese di prima, di cui si rifà un pezzo (patch.js)
 const CHECK = Boolean(process.env.TUTORIALS_CHECK); // si confronta soltanto, senza riprendere
@@ -34,7 +36,7 @@ for (const device of Object.keys(DEVICES)) {
         if (shift) await shiftClock(till, shift);
         await installDesktopBridgeMock(till, { savedLogin: TEST_WAITER });
         await till.goto("/?area=staff");
-        await expect(till.getByRole("navigation", { name: "Sezioni della sala" })).toBeVisible();
+        await expect(till.getByRole("navigation", { name: "Sezioni della sala" })).toBeVisible({ timeout: READY });
       }
       const page = await browser.newPage({ viewport: DEVICES[device].size, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
       if (shift) await shiftClock(page, shift);
@@ -42,7 +44,7 @@ for (const device of Object.keys(DEVICES)) {
       if (device === "till") await installDesktopBridgeMock(page, { savedLogin: who });
       await page.goto("/?area=staff");
       if (device === "phone") await staffLogin(page, who);
-      await expect(page.getByRole("button", { name: /^Tavolo 1,/ })).toBeVisible();
+      await expect(page.getByRole("button", { name: /^Tavolo 1,/ })).toBeVisible({ timeout: READY });
       await expect(page.getByRole("button", { name: new RegExp(`^Tavolo ${TABLES.booked}, Famiglia Bianchi`) })).toBeVisible();
       await page.evaluate(() => globalThis.document.fonts.ready);
       await page.waitForTimeout(1500);
