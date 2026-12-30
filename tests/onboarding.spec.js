@@ -370,6 +370,8 @@ test("ogni video ha file, copertina e sottotitoli, e pesa poco per la rete del t
   }
   expect(nextTutorial(TUTORIALS, { [TUTORIALS[0].id]: 1 }).id).toBe(TUTORIALS[1].id);
   expect(nextTutorial(TUTORIALS, Object.fromEntries(TUTORIALS.map((v) => [v.id, v.version])))).toBeNull();
+  // Un video che mostra una strada superata non si propone a nessuno.
+  expect(tutorialsFor({ isAdmin: true })).toEqual(TUTORIALS.filter((v) => !v.paused));
   expect(suggestedTutorial(TUTORIALS, {}, "reservations").screen).toBe("reservations");
   expect(suggestedTutorial(TUTORIALS, {}, "stats").id).toBe(TUTORIALS[0].id);
 });

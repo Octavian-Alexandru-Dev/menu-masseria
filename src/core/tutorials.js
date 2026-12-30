@@ -11,7 +11,8 @@
 // proprietario e amministratori. `screen`: la schermata di cui parla, per
 // proporlo a chi apre la guida da lì. `icon`: nome dell'icona, la stessa del
 // pulsante dell'app (chi non legge riconosce quella). `version`: si aumenta
-// quando il video cambia tanto da doverlo rivedere.
+// quando il video cambia tanto da doverlo rivedere. `paused`: mostra una strada
+// che nell'app non c'è più; non si vede finché non è rifatto.
 export const DEVICES = ["phone", "till"];
 
 export const TUTORIALS = [
@@ -23,11 +24,11 @@ export const TUTORIALS = [
   { id: "piantina", version: 1, audience: "staff", icon: "move", title: "Spostare e unire i tavoli", description: "Trascinare con il dito, e tornare indietro" },
   { id: "note-sala", version: 1, audience: "staff", icon: "note", title: "Un messaggio ai colleghi", description: "Lo vedono tutti, sui telefoni e alla cassa" },
   { id: "menu", version: 1, audience: "admin", screen: "menu", icon: "menu", title: "Cambiare il menù", description: "Prezzo, e piatti finiti" },
-  { id: "personale", version: 1, audience: "admin", icon: "person", title: "Far entrare un collega", description: "Nome utente e password" },
+  { id: "personale", version: 1, audience: "admin", icon: "person", title: "Far entrare un collega", description: "Nome utente e password", paused: true },
 ];
 
 export function tutorialsFor({ isAdmin }) {
-  return TUTORIALS.filter((v) => v.audience === "staff" || isAdmin);
+  return TUTORIALS.filter((v) => !v.paused && (v.audience === "staff" || isAdmin));
 }
 
 /** Nome dei file di un video: il numero è il posto in TUTORIALS, così anche in una cartella stanno nell'ordine in cui si guardano ("01-giro"). */

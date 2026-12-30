@@ -256,7 +256,7 @@ script a mano come descritto sopra.
 ## Domande frequenti
 
 **Posso aggiungere altri utenti (camerieri, altri amministratori)?**
-Sì, direttamente dall'app: **Menù → Impostazioni → Personale → Nuovo
+Sì, direttamente dall'app: **Personale → Persone → Aggiungi o togli una persona → Nuovo
 account**, scegli nome, **nome utente** (es. `marco`: niente email) e
 password, poi **Crea account**. La persona entra subito scrivendo il nome
 utente e la password nella schermata di accesso. "Togli accesso" le toglie il ruolo (l'account

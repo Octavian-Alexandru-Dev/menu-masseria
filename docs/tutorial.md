@@ -96,6 +96,11 @@ manca, l'anteprima usa la voce di prova e `--approve` si rifiuta.
 
 ## Accendere e spegnere
 
+Un video che mostra una strada non più vera si toglie subito dall'elenco con
+`paused: true` in `src/core/tutorials.js`, e si rimette quando è rifatto. Oggi:
+«Far entrare un collega» (la strada è passata nella sezione Personale; il copione
+è già corretto).
+
 I video sono dietro due interruttori in `site.config.js > features`:
 `guidePhone` (acceso) e `guideTill` (spento: i video della cassa sono da rigirare e non stanno in git). Spenti: niente «Guida», niente
 benvenuto, niente Formazione, e i file video non finiscono nella versione

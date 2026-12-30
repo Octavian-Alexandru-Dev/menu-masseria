@@ -273,10 +273,10 @@ const personale = (till) => [
   paragraph(step("Oggi comincia una collega nuova. Come la faccio entrare nell'app?")),
   paragraph(
     ...(till
-      ? [step("Alla cassa, |tocchi il libro in alto,", (ui, a) => ui.tap(nav(ui, "Menù"), a))]
-      : [step("Sul telefono, |tocchi il libro in basso,", (ui, a) => ui.tap(nav(ui, "Menù"), a))]),
-    step("poi |le impostazioni,", (ui, a) => ui.tap(button(ui, "Impostazioni"), a)),
-    step("e |il disegno delle persone. Qui c'è l'elenco di chi può già entrare.", (ui, a) => ui.tap(button(ui, /^Personale/), a)),
+      ? [step("Alla cassa, |tocchi il disegno delle persone, in alto,", (ui, a) => ui.tap(nav(ui, "Personale"), a))]
+      : [step("Sul telefono, |tocchi il disegno delle persone, in basso a destra,", (ui, a) => ui.tap(nav(ui, "Personale"), a))]),
+    step("e poi |Persone. Qui c'è l'elenco di chi può già entrare.", (ui, a) => ui.tap(button(ui, "Persone", { exact: true }), a)),
+    step("Per aggiungerne una, |tocchi il pulsante con il più.", (ui, a) => ui.tap(button(ui, "Aggiungi o togli una persona"), a)),
   ),
   paragraph(
     step("E che cosa le serve? Tre cose. |Il suo nome. |Un nome utente, corto e facile da ricordare.", async (ui, a, b) => {
