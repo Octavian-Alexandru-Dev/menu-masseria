@@ -45,6 +45,10 @@ export const LEGAL_DOCUMENTS = [
         "I brevi video della sezione «Guida» spiegano come si usa l'app: guardali quando inizi a lavorare qui e quando ne esce uno nuovo.",
         "Gli amministratori vedono quali video hai completato dal tuo account, per organizzare la formazione e capire chi ha bisogno di una mano. L'informativa privacy spiega i dettagli.",
       ] },
+      { title: "L'entrata automatica", text: [
+        "Se il locale la usa e tu la accendi, aprendo l'app con il Wi-Fi del locale la tua entrata si segna da sola. È una comodità: puoi rifiutarla o spegnerla quando vuoi, e segnare entrata e uscita con un tocco dal telefono o dalla cassa. Non cambia niente per te.",
+        "Controlla che gli orari siano giusti. Un'entrata sbagliata si toglie subito dall'app; dopo, chiedi a un amministratore di correggerla.",
+      ] },
       { title: "Se l'app non funziona", text: [
         "L'app dipende dalla connessione e da servizi esterni, quindi può non essere disponibile. In quel caso si prendono le comande su carta e si avvisa un amministratore.",
       ] },
@@ -71,7 +75,8 @@ export const LEGAL_DOCUMENTS = [
       { title: "Quali dati", text: [
         "Account: nome, nome utente, ruolo e password (la password è conservata cifrata da Google, nessuno può leggerla).",
         "Attività: i tavoli che apri, le prenotazioni e le note che scrivi vengono salvati con il tuo nome, la data e l'ora.",
-        "Orari: i turni previsti, le entrate e le uscite che segni e le ore che ne risultano, con chi le ha corrette. La paga oraria, se viene inserita, la vede solo chi ha il permesso.",
+        "Orari: i turni previsti, le entrate e le uscite che segni e le ore che ne risultano, con chi le ha corrette e se l'entrata si è segnata da sola. La paga oraria, se viene inserita, la vede solo chi ha il permesso.",
+        "Entrata automatica, solo se la accendi: quando l'app è aperta, controlla se il telefono è sulla stessa rete del locale. Nel database resta soltanto l'orario di entrata e di uscita. L'ultima volta che eri al locale resta sul tuo telefono, e serve a chiederti a che ora sei uscito.",
         "Segnalazioni: quello che scrivi o registri a voce in «Segnala», con il tuo nome, la data e il tipo di dispositivo. Il microfono si accende solo quando lo tocchi.",
         "Errori dell'app: quando qualcosa si rompe l'app salva da sola il messaggio tecnico, la schermata, il tipo di dispositivo e il ruolo. Non il tuo nome.",
         "Accesso: Google registra l'indirizzo IP e il tipo di dispositivo per proteggere gli account.",
@@ -91,12 +96,13 @@ export const LEGAL_DOCUMENTS = [
       { title: "Statistiche e controllo del lavoro", text: [
         "Le vendite si possono raggruppare anche per la persona che ha aperto il tavolo. Servono a organizzare il servizio, non a controllare a distanza il lavoro o a valutare le singole persone.",
         "Anche l'elenco dei video completati serve solo alla formazione: non a valutare il tuo lavoro né a prendere provvedimenti.",
-        "L'app non prende decisioni automatiche su di te e non rileva la tua posizione.",
+        "L'app non rileva la tua posizione, non cerca i dispositivi collegati alla rete e non ti segue durante il lavoro. L'entrata automatica dice solo se il telefono è sulla rete del locale, e solo mentre l'app è aperta.",
+        "L'app non prende decisioni automatiche su di te: un'entrata segnata da sola si può sempre correggere.",
       ] },
       { title: "Chi può vederli", text: [
         "I colleghi con accesso all'app vedono il nome di chi ha aperto un tavolo o scritto una prenotazione o una nota. Gli amministratori vedono anche l'elenco degli account, chi ha confermato questi documenti e quali video della guida ha completato ognuno.",
         "Le segnalazioni le leggono gli amministratori e chi sviluppa l'app. Le registrazioni a voce le sente solo chi sviluppa.",
-        "Fornitori che trattano i dati per far funzionare l'app: Google (accesso, database e sito) e, se usi l'assistente, Cloudflare e il fornitore del modello di intelligenza artificiale (Google o Groq). I dati non vengono venduti.",
+        "Fornitori che trattano i dati per far funzionare l'app: Google (accesso, database e sito) Cloudflare (riconosce la rete del locale, senza conservare l'indirizzo) e, se usi l'assistente, anche il fornitore del modello di intelligenza artificiale (Google o Groq). I dati non vengono venduti.",
       ] },
       { title: "Dove si trovano", text: [
         `Il database si trova in ${l.dataRegion}. Il servizio di accesso di Google (Firebase Authentication) lavora da centri dati negli Stati Uniti. Il trasferimento si basa sulla decisione di adeguatezza UE-USA (Data Privacy Framework), a cui Google aderisce.`,

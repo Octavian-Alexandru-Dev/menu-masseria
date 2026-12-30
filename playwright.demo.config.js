@@ -1,5 +1,11 @@
+import process from "node:process";
 import { defineConfig } from "@playwright/test";
 import base from "./playwright.config.js";
+import { APP_URL } from "./tests/helpers/appUrl.js";
+
+// Video e demo usano il progetto di base, preparato dai loro copioni: niente
+// database per worker (playwright.config.js lo accende quando viene importato).
+delete process.env.MDP_E2E_ISOLATE;
 
 // Registrazione delle GIF dimostrative del README (non sono test: vedi
 // demo/README.md). Stesso emulatore e stesso server Vite della suite E2E
@@ -21,7 +27,7 @@ export default defineConfig({
   reporter: "list",
   timeout: 60_000,
   use: {
-    baseURL: base.use.baseURL,
+    baseURL: APP_URL,
     locale: "it-IT",
     timezoneId: "Europe/Rome",
   },

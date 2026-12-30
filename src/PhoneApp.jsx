@@ -29,6 +29,7 @@ import { subscribeOpenOrders } from "./orders";
 import { ZOOM_LEVELS, zoomLabel, getSavedZoom, saveZoom, applyZoom, zoomSupported } from "./displayZoom";
 import { FONT, TOUCH, TillButton, SidePanel, Segmented, SectionTitle, useCompactLayout, useSheetOpen } from "./TillUi";
 import { DEVELOPER_ROLE, isAdminRole } from "./staffData";
+import ArrivalCard from "./ArrivalCard";
 import { useNewSignals } from "./useAppHealth";
 import { useCan } from "./usePermissions";
 import { subscribeWaitingRequests } from "./customerRequestsData";
@@ -264,6 +265,7 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
   const [bottomSpace, setBottomSpace] = useState(FAB_SPACE);
   const sheetOpen = useSheetOpen(); // «Salva» in fondo: il pulsante lo coprirebbe
   const [covered, setCovered] = useState(false); // una tendina aperta sulla piantina: il pulsante ne coprirebbe le voci
+  const [arrivalOpen, setArrivalOpen] = useState(false); // il cartellino dell'entrata automatica
   const compact = useCompactLayout();
   useStaffAppMeta(t);
 
@@ -286,7 +288,7 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
   // Pulsante fisso dell'assistente (assistantWidget.js): sopra la barra in
   // basso e, in Tavoli, sopra "Nuovo tavolo"; nascosto dentro un tavolo, dove
   // la barra d'azione in basso occupa tutta la larghezza.
-  useAssistantWidget({ user: session.user, t, bottom: BOTTOM_NAV_HEIGHT + 16 + (current.key === "waiter" ? bottomSpace : 0), hidden: immersive || covered || sheetOpen || page !== null });
+  useAssistantWidget({ user: session.user, t, bottom: BOTTOM_NAV_HEIGHT + 16 + (current.key === "waiter" ? bottomSpace : 0), hidden: immersive || covered || sheetOpen || page !== null || arrivalOpen });
 
   const choose = (key) => {
     if (key === current.key) { window.scrollTo({ top: 0, behavior: scrollBehavior() }); return; }
@@ -348,6 +350,7 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
         <Suspense fallback={loading}>{content}</Suspense>
       </main>
       {!immersive && <BottomNav t={t} sections={sections} current={current.key} onChoose={choose} />}
+      <ArrivalCard t={t} person={{ uid: session.user.uid, name: session.name }} bottom={BOTTOM_NAV_HEIGHT + 12} hidden={immersive || covered || sheetOpen || page !== null} onOpenChange={setArrivalOpen} />
       {page === "more" && <MorePage t={t} backLabel={current.title} seesHealth={can("app.view")} newSignals={newSignals} onOpen={setPage} onClose={() => setPage(null)} />}
       <Suspense fallback={null}>
         {page === "feedback" && <FeedbackPage t={t} session={session} backLabel="Profilo" onBack={() => setPage("more")} />}

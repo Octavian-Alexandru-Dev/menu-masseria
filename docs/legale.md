@@ -74,6 +74,12 @@ Per questo nelle condizioni del personale quelle clausole non ci sono.
    dopo che la persona ha confermato l'informativa e la cancella con
    l'accesso. La bozza dichiara che serve solo a formare, non a valutare né a
    sanzionare: dev'essere vero. → Farlo confermare al consulente del lavoro.
+   **Entrata automatica** (Wi-Fi del locale, `docs/personale.md`): gli strumenti che
+   registrano gli accessi e le presenze non richiedono l'accordo sindacale (art. 4,
+   comma 2), ma serve comunque un'informativa chiara. Sul telefono personale il Garante
+   (2016) ha chiesto che resti possibile timbrare in un altro modo e di non conservare
+   la posizione: l'app fa così, è facoltativa e salva solo l'orario. → Conferma del
+   consulente del lavoro prima di accenderla.
 5. **Nessuna scadenza.** Le comande chiuse e le prenotazioni avviate restano per
    sempre, con nome del cameriere, nome e telefono del cliente. → Fissare un
    termine e rendere anonimi i dati dopo.

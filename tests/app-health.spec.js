@@ -211,7 +211,7 @@ test.describe("dal telefono", () => {
     await expect(request.getByRole("button", { name: "Prenotazioni", exact: true })).toHaveAttribute("aria-pressed", "true");
     await request.getByLabel("Risposta").fill("Buona idea, arriva presto.");
     await request.getByRole("button", { name: "Ci stiamo lavorando" }).click();
-    await request.getByLabel("Cosa da fare che la soddisfa").selectOption({ index: 2 });
+    await request.getByLabel("Cosa da fare che la soddisfa").selectOption(JSON.parse(fs.readFileSync("roadmap.json", "utf8")).items.find((i) => i.stage === "next").id);
     await request.getByRole("button", { name: "Salva" }).click();
     await expect(request.getByText(/^Salvato/)).toBeVisible();
     await request.getByRole("button", { name: "Richieste" }).click();
@@ -231,6 +231,8 @@ test.describe("dal telefono", () => {
         const context = new globalThis.AudioContext(), tone = context.createOscillator(), out = context.createMediaStreamDestination();
         tone.connect(out);
         tone.start();
+        globalThis.__tone = { context, tone }; // tenuto vivo: altrimenti il browser lo butta e il suono si ferma
+        while (context.currentTime === 0) await new Promise((r) => { setTimeout(r, 20); }); // il suono è partito davvero
         return out.stream;
       };
     });

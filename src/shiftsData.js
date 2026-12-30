@@ -36,18 +36,20 @@ export const savePay = (uid, hourlyCents) => setDoc(doc(db, "staffPay", uid), { 
 
 export class ClockError extends Error { forPeople = true; }
 
-/** Entra: premuto su due telefoni insieme vale una volta sola. */
-export const clockIn = ({ uid, name }) => runTransaction(db, async (tx) => {
+/** Entra: premuto su due telefoni insieme vale una volta sola. source: "wifi" se l'ha segnata l'app da sola. */
+export const clockIn = ({ uid, name, source = null }) => runTransaction(db, async (tx) => {
   if ((await tx.get(clockRef(uid))).exists()) throw new ClockError(`${name} è già al lavoro.`);
-  tx.set(clockRef(uid), { uid, name, start: serverTimestamp(), shift: doc(collection(db, "shifts")).id });
+  tx.set(clockRef(uid), { uid, name, start: serverTimestamp(), shift: doc(collection(db, "shifts")).id, ...(source && { source }) });
 });
-/** Esce: nasce il turno fatto e si libera l'orologio, insieme o niente. */
-export const clockOut = ({ uid, name }) => runTransaction(db, async (tx) => {
+/** Toglie la propria entrata segnata da sola, nei primi minuti (canUndo in core/arrival.js). */
+export const undoClockIn = (uid) => deleteDoc(clockRef(uid));
+/** Esce: nasce il turno fatto e si libera l'orologio, insieme o niente. at: era uscito prima, senza segnarlo. */
+export const clockOut = ({ uid, name }, at = null) => runTransaction(db, async (tx) => {
   const snap = await tx.get(clockRef(uid));
   if (!snap.exists()) throw new ClockError(`${name} risulta già uscito.`);
-  const { start, shift } = snap.data();
+  const { start, shift, source = "clock" } = snap.data();
   const day = workDay(start.toDate());
-  tx.set(doc(db, "shifts", shift), { uid, name, day, month: day.slice(0, 7), start, end: serverTimestamp(), breakMinutes: 0, note: "", source: "clock", updatedAt: serverTimestamp(), updatedBy: me() });
+  tx.set(doc(db, "shifts", shift), { uid, name, day, month: day.slice(0, 7), start, end: at || serverTimestamp(), breakMinutes: 0, note: "", source, updatedAt: serverTimestamp(), updatedBy: me() });
   tx.delete(clockRef(uid));
 });
 

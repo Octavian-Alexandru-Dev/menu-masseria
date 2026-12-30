@@ -17,6 +17,38 @@
       "updated": "2026-12-30"
     },
     {
+      "id": "entrata-automatica",
+      "topic": "staff",
+      "stage": "doing",
+      "size": "M",
+      "title": "Entrata automatica",
+      "what": "Chi arriva al locale e apre l'app risulta entrato, senza toccare niente.",
+      "why": "Un pensiero in meno per chi lavora, e ore più precise.",
+      "steps": [
+        "La cassa riconosce il Wi-Fi del locale",
+        "Il telefono si collega alla stessa rete",
+        "L'entrata si segna da sola",
+        "Se è sbagliata si annulla con un tocco"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "un-solo-accesso",
+      "topic": "app",
+      "stage": "doing",
+      "size": "L",
+      "title": "Un solo accesso",
+      "what": "Si entra una volta e si passa tra sala, HACCP e assistente senza password.",
+      "why": "Sembra un'app sola, e nessuno perde tempo a rientrare.",
+      "steps": [
+        "Si entra nell'app della sala",
+        "Si tocca HACCP o Assistente",
+        "Si è già dentro",
+        "Password dimenticata: si recupera da soli"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "ambiente-di-prova",
       "topic": "app",
       "stage": "next",

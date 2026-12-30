@@ -1,8 +1,8 @@
 // Turni e ore del personale. Puro: conti, grafici e testi; letture e scritture
 // in src/shiftsData.js. Gli istanti sono Date (o Timestamp di Firestore).
 //
-//   shifts/{id}       ore fatte: { uid, name, day, month, start, end, breakMinutes, source: "clock" | "manual", note }
-//   shiftClocks/{uid} chi è al lavoro adesso: { uid, name, start, shift: id che avrà in shifts }
+//   shifts/{id}       ore fatte: { uid, name, day, month, start, end, breakMinutes, source: "clock" | "wifi" (entrata segnata da sola, core/arrival.js) | "manual", note }
+//   shiftClocks/{uid} chi è al lavoro adesso: { uid, name, start, shift: id che avrà in shifts, source?: "wifi" }
 //   rota/{id}         turni previsti: { uid, day, from: "18:00", to: "23:30" }
 //   staffPay/{uid}    { hourlyCents }
 import { dayKeyOf, shiftDay } from "./service.js";

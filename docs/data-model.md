@@ -291,8 +291,9 @@ there.
 
 Staff hours (`src/core/shifts.js`, `docs/personale.md`).
 
-- `shiftClocks/{uid}`: who is at work now, `{ uid, name, start, shift }` (`shift` = id it will get in `shifts`).
-- `shifts/{id}`: hours worked, `{ uid, name, day, month, start, end, breakMinutes, note, source: "clock"|"manual", updatedAt, updatedBy }`.
+- `shiftClocks/{uid}`: who is at work now, `{ uid, name, start, shift, source? }` (`shift` = id it will get in `shifts`; `source: "wifi"` = clocked in by itself, `src/core/arrival.js`: the person can delete it within 10 minutes).
+- `config/workplace`: `{ enabled }` (admins). `config/workplaceNetwork`: `{ v4?, v6?, at }`, code of the restaurant's network written by the till (`src/workplaceData.js`; keyed hash from the assistant's `GET /api/rete`, never the address).
+- `shifts/{id}`: hours worked, `{ uid, name, day, month, start, end, breakMinutes, note, source: "clock"|"wifi"|"manual", updatedAt, updatedBy }`.
 - `rota/{id}`: planned shifts, `{ uid, name, day, from: "18:00", to: "23:30" }`.
 - `staffPay/{uid}`: `{ hourlyCents, updatedAt, updatedBy }`, only for who has `staff.pay`.
 - `staff/{uid}` also holds `allowed`/`denied` (`src/core/permissions.js`: differences from the role) and `mustChangePassword`.

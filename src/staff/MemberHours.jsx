@@ -85,6 +85,7 @@ export default function MemberHours({ t, person, onBack, sheet }) {
                 {(s.note || s.breakMinutes > 0) && <span style={{ display: "block", fontSize: 14, color: t.inkSoft }}>{[s.breakMinutes > 0 && `pausa ${s.breakMinutes} min`, s.note].filter(Boolean).join(" · ")}</span>}
               </span>
               {s.source === "manual" && <StatusPill color={STATUS.info}>A mano</StatusPill>}
+              {s.source === "wifi" && <StatusPill color={STATUS.ok}>Da sola</StatusPill>}
               <span style={{ fontSize: 17, fontWeight: 700, whiteSpace: "nowrap" }}>{hoursText(workedMinutes(s))}</span>
               {can("staff.edit") && <Pencil size={18} color={t.inkSoft} aria-hidden="true" />}
             </>
