@@ -4,6 +4,7 @@ import MenuApp from "./MenuApp.jsx";
 import AppErrorBoundary from "./AppErrorBoundary.jsx";
 import { initDisplayZoom } from "./displayZoom";
 import { USE_EMULATOR } from "./firebase-db";
+import { inAndroidApp } from "./androidApp";
 
 // The zoom saved on this device (phones/tablets), before the first render.
 initDisplayZoom();
@@ -17,10 +18,18 @@ if (import.meta.env.DEV && !USE_EMULATOR) {
   document.body.append(banner);
 }
 
-ReactDOM.createRoot(document.getElementById("root")).render(
+const render = () => ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <AppErrorBoundary>
       <MenuApp />
     </AppErrorBoundary>
   </React.StrictMode>
 );
+
+// Nell'app Android prima si collega il telefono (voce, stampa, tasto
+// indietro); se non riesce, la pagina si apre lo stesso.
+if (inAndroidApp()) {
+  import("./androidWeb").then((m) => m.installAndroidApp())
+    .catch((err) => console.error("[app Android] Collegamento non riuscito:", err))
+    .then(render);
+} else render();

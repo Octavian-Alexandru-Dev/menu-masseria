@@ -45,6 +45,9 @@ export const SPECS_BY_FILE = {
   // Accesso unico tra le app, password, email e riassunti.
   "src/core/appAccess.js": ["app-access"], "src/appAccess.js": ["app-access", "haccp-link", "assistant-widget", "staff-home"], "src/useAppAccess.js": ["app-access", "staff-home", "account"], "src/accountData.js": ["account", "app-access", "staff-hours"],
   "src/account/": ["account", "app-access", "staff-hours"], "src/shareText.js": ["account", "staff-hours"], "src/core/emailReports.js": ["account", "bot-contract"], "bot/reports.js": ["bot-contract"], "src/StaffCard.jsx": ["staff-home", "admin-login", "account"],
+  // App Android del personale (il guscio ha i suoi test in Kotlin, workflow android.yml).
+  "src/core/androidApp.js": ["android-app"], "src/androidApp.js": ["android-app", "voice-commands", "app-health"], "src/androidWeb.js": ["android-app"], "src/useAndroidRelease.js": ["android-app", "phone-app"], "src/AndroidAppPage.jsx": ["android-app"], "tests/helpers/androidApp.js": ["android-app"],
+  "src/backStack.js": ["android-app", "phone-app", "floor-plan", "till-sala"], "src/vibrate.js": ["android-app", "floor-plan"], "src/useKeepAwake.js": ["android-app", "waiter-order"], "src/saveFile.js": ["android-app", "menu-settings", "floor-plan", "menus", "staff-hours"], ".github/workflows/android.yml": ["android-app"],
   // Personale: ore, turni, permessi, password.
   "src/StaffSection.jsx": ["staff-hours", "phone-app", "till-sala"], "src/staff/": ["staff-hours", "till-sala"], "src/core/shifts.js": ["staff-hours"], "src/shiftsData.js": ["staff-hours", "firestore-rules"],
   "src/useStaffHours.js": ["staff-hours"], "src/passwordData.js": ["staff-hours", "account"], "src/core/permissions.js": ["staff-hours", ...PHONE_STAFF, "till-sala"], "src/usePermissions.js": ["staff-hours", ...PHONE_STAFF, "till-sala"],
@@ -155,7 +158,7 @@ export const SPECS_BY_FILE = {
 
 // Più ogni file Markdown (*.md), ovunque.
 export const IGNORED = [
-  "docs/", ".gitignore", ".github/", ".githooks/", ".vscode/", ".claude/", "landing/", "demo/", "menu.json",
+  "docs/", ".gitignore", ".github/", ".githooks/", ".vscode/", ".claude/", "landing/", "android/", "demo/", "menu.json",
   ".env.example", ".bws-token.example", ".ftp-credentials.example", ".firebaserc", "playwright.demo.config.js",
   "scripts/make-demo-gifs.js", "scripts/make-tutorials.js", "scripts/tutorial-voice.py", "scripts/tutorial-music.py", "scripts/tutorials-stale.js", "playwright.tutorials.config.js", "scripts/export-seed-data.sh", "scripts/ftp-deploy-landing.sh", "scripts/bws-env.sh",
   "scripts/test-e2e-changed.js", "scripts/remote.sh", "public/", "eslint.config.js",

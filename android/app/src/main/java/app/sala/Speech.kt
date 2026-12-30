@@ -1,0 +1,94 @@
+package app.sala
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import androidx.core.content.ContextCompat
+
+/**
+ * Ascolta una frase, solo dopo che la pagina lo ha chiesto (il pulsante
+ * premuto). Il permesso si chiede la prima volta: quando arriva il pulsante è
+ * già stato lasciato, quindi non si ascolta e si dice di riprovare.
+ */
+class Speech(
+    private val context: Context,
+    private val askPermission: () -> Unit,
+    private val tell: (type: String, data: Array<out Pair<String, Any>>) -> Unit,
+) : RecognitionListener {
+    private var recognizer: SpeechRecognizer? = null
+
+    fun start(language: String) {
+        cancel()
+        when {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED -> askPermission()
+            !SpeechRecognizer.isRecognitionAvailable(context) -> fail(SpeechErrors.NOT_AVAILABLE)
+            else -> listen(language)
+        }
+    }
+
+    fun permissionAnswered(granted: Boolean) = fail(if (granted) SpeechErrors.PERMISSION_GRANTED else SpeechErrors.NOT_ALLOWED)
+
+    /** Il pulsante è stato lasciato: si aspetta il testo di ciò che è stato detto. */
+    fun stop() { recognizer?.stopListening() }
+
+    /** Si smette subito e si butta via. */
+    fun cancel() {
+        recognizer?.apply { cancel(); destroy() }
+        recognizer = null
+    }
+
+    /** L'app non si vede più: il microfono si spegne e la pagina lo sa. */
+    fun interrupt() {
+        if (recognizer == null) return
+        cancel()
+        send("speech.end")
+    }
+
+    private fun listen(language: String) {
+        val request = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
+            .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        recognizer = SpeechRecognizer.createSpeechRecognizer(context).also {
+            it.setRecognitionListener(this)
+            it.startListening(request)
+        }
+    }
+
+    private fun send(type: String, vararg data: Pair<String, Any>) = tell(type, data)
+
+    private fun fail(error: String) {
+        cancel()
+        send("speech.error", "error" to error)
+        send("speech.end")
+    }
+
+    private fun Bundle?.firstText(): String =
+        this?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+
+    override fun onPartialResults(partialResults: Bundle?) {
+        partialResults.firstText().takeIf { it.isNotBlank() }?.let { send("speech.partial", "text" to it) }
+    }
+
+    override fun onResults(results: Bundle?) {
+        val text = results.firstText()
+        cancel()
+        if (text.isNotBlank()) send("speech.result", "text" to text)
+        send("speech.end")
+    }
+
+    override fun onError(error: Int) = fail(SpeechErrors.webName(error))
+
+    override fun onReadyForSpeech(params: Bundle?) = Unit
+    override fun onBeginningOfSpeech() = Unit
+    override fun onRmsChanged(rmsdB: Float) = Unit
+    override fun onBufferReceived(buffer: ByteArray?) = Unit
+    override fun onEndOfSpeech() = Unit
+    override fun onEvent(eventType: Int, params: Bundle?) = Unit
+}

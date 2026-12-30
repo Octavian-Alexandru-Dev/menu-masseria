@@ -1,5 +1,6 @@
 // Su quale versione e quale dispositivo gira l'app: accompagna segnalazioni ed
 // errori. La versione la scrive vite.config.js al momento della pubblicazione.
+import { androidVersion } from "./androidApp";
 import { getDesktopBridge } from "./desktop";
 import { USE_EMULATOR } from "./firebase-db";
 
@@ -13,6 +14,7 @@ const find = (list, ua) => list.find(([re]) => re.test(ua))?.[1] || "altro";
 
 export function deviceName() {
   const ua = typeof navigator === "undefined" ? "" : navigator.userAgent;
+  if (androidVersion() !== null) return `App Android ${androidVersion()}`.trim();
   return getDesktopBridge() ? "Cassa" : `${find(SYSTEMS, ua)} · ${find(BROWSERS, ua)}`;
 }
 /** La sezione aperta (?sezione=…), senza altro dell'indirizzo. */

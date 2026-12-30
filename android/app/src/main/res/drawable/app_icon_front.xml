@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- L'icona del sito (public/staff-icon-512.png) dentro la parte sempre visibile, qualunque forma dia il telefono. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/app_logo"
+    android:inset="17%" />

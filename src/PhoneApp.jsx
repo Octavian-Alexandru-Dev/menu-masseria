@@ -43,6 +43,9 @@ import { LegalPanel } from "./LegalScreens";
 import { useTutorials } from "./useTutorials";
 import { shouldWelcome } from "./core/tutorials";
 import { DOCUMENTS } from "./legalData";
+import { tellAndroid } from "./androidApp";
+import { useAndroidRelease } from "./useAndroidRelease";
+import { AndroidAppPage, AndroidAppRow } from "./AndroidAppPage";
 
 const WaiterPanel = lazyScreen(() => import("./Waiter").then((m) => ({ default: m.WaiterPanel })));
 const TillReservations = lazyScreen(() => import("./TillReservations"));
@@ -72,6 +75,7 @@ function useStaffAppMeta(t) {
       document.head.appendChild(el);
       added.push(el);
     };
+    tellAndroid("bars", { color: t.card }); // le barre del telefono, dentro l'app Android
     if (!document.querySelector('link[rel="manifest"]')) add("link", { rel: "manifest", href: "/staff.webmanifest" });
     add("meta", { name: "theme-color", content: t.card });
     add("meta", { name: "apple-mobile-web-app-capable", content: "yes" });
@@ -202,11 +206,12 @@ function ZoomPage({ t, backLabel, onClose, onSaved }) {
 }
 
 // Quello che serve ogni tanto. "Esci" sta qui, lontano dai tocchi per sbaglio.
-function MorePage({ t, backLabel, seesHealth, newSignals, onOpen, onClose }) {
+function MorePage({ t, backLabel, seesHealth, newSignals, androidOffer, onOpen, onClose }) {
   return (
     <SidePanel t={t} sheet label="Profilo" header={<PanelHeader t={t} title="Profilo" onBack={onClose} backLabel={backLabel} />}>
       <div style={{ display: "grid", gap: 10, paddingTop: 6 }}>
         {seesHealth && <HubRow t={t} icon={Activity} label="Come va l'app" description="Errori, richieste, cosa arriverà, ore di lavoro" badge={newSignals > 0 ? `${newSignals} novità` : null} onClick={() => onOpen("health")} />}
+        {androidOffer && <AndroidAppRow t={t} offer={androidOffer} onClick={() => onOpen("android")} />}
         <HubRow t={t} icon={Newspaper} label="Riassunti" description="Com'è oggi e com'è andata la settimana, da leggere o mandare" onClick={() => onOpen("reports")} />
         <HubRow t={t} icon={KeyRound} label="Il mio account" description="La tua password, la tua email" onClick={() => onOpen("account")} />
         <HubRow t={t} icon={MessageCircle} label="Segnala" description="Qualcosa non va, una domanda, un'idea: anche a voce" onClick={() => onOpen("feedback")} />
@@ -264,6 +269,7 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
   const isAdmin = isAdminRole(session.role);
   const newSignals = useNewSignals(session.role === DEVELOPER_ROLE);
   const can = useCan();
+  const androidOffer = useAndroidRelease();
   const [section, setSection] = useUrlState("sezione", initialSection);
   const [immersive, setImmersive] = useState(false);
   // From Prenotazioni to Tavoli: { type: "avvia", reservation } or { type: "open", orderId }.
@@ -272,7 +278,7 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
   const [reservationToOpen, setReservationToOpen] = useState(null);
   const [openTables, setOpenTables] = useState(0);
   const [waitingRequests, setWaitingRequests] = useState(0); // clienti che aspettano una risposta
-  const [page, setPage] = useState(null); // null | "more" | "welcome" | "guide" | "zoom" | "legal"
+  const [page, setPage] = useState(null); // null | "more" | "welcome" | "guide" | "zoom" | "legal" | "android" …
   const guide = useTutorials({ uid: session.user.uid, isAdmin, device: "phone" });
   const openGuide = guide.enabled ? () => setPage("guide") : null;
   // Primo accesso: la guida si apre da sola, una volta.
@@ -367,13 +373,14 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
       </main>
       {!immersive && <BottomNav t={t} sections={sections} current={current.key} onChoose={choose} />}
       <ArrivalCard t={t} person={{ uid: session.user.uid, name: session.name }} bottom={BOTTOM_NAV_HEIGHT + 12} hidden={immersive || covered || sheetOpen || page !== null} onOpenChange={setArrivalOpen} />
-      {page === "more" && <MorePage t={t} backLabel={current.title} seesHealth={can("app.view")} newSignals={newSignals} onOpen={setPage} onClose={() => setPage(null)} />}
+      {page === "more" && <MorePage t={t} backLabel={current.title} seesHealth={can("app.view")} newSignals={newSignals} androidOffer={androidOffer} onOpen={setPage} onClose={() => setPage(null)} />}
       <Suspense fallback={null}>
         {page === "feedback" && <FeedbackPage t={t} session={session} backLabel="Profilo" onBack={() => setPage("more")} />}
         {page === "health" && can("app.view") && <AppHealth t={t} session={session} backLabel="Profilo" onBack={() => setPage("more")} />}
         {page === "account" && <AccountPage t={t} session={session} backLabel="Profilo" onBack={() => setPage("more")} />}
         {page === "reports" && <ReportsPage t={t} backLabel="Profilo" onBack={() => setPage("more")} onAccount={() => setPage("account")} />}
       </Suspense>
+      {page === "android" && androidOffer && <AndroidAppPage t={t} offer={androidOffer} backLabel="Profilo" onBack={() => setPage("more")} />}
       {page === "zoom" && <ZoomPage t={t} backLabel="Profilo" onClose={() => setPage("more")} onSaved={() => setPage(null)} />}
       {page === "legal" && <LegalPanel t={t} sheet isAdmin={isAdmin} backLabel="Profilo" onBack={() => setPage("more")} />}
       {page === "guide" && <TutorialGuide t={t} device="phone" guide={guide} screen={immersive ? "order" : GUIDE_SCREEN[current.key]} onBack={() => setPage(null)} />}

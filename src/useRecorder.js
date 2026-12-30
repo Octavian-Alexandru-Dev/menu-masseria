@@ -2,10 +2,10 @@
 // microfono si accende solo dopo il tocco e si spegne sempre alla fine.
 import { useEffect, useRef, useState } from "react";
 import { AUDIO_BITS_PER_SECOND, AUDIO_MAX_BYTES, AUDIO_MAX_SECONDS } from "./core/feedback.js";
+import { microphoneBlockedText } from "./androidApp";
 
 export const recorderSupported = () => typeof window !== "undefined" && Boolean(window.MediaRecorder && navigator.mediaDevices?.getUserMedia);
 const ERRORS = {
-  NotAllowedError: "Il microfono è bloccato: consentilo nelle impostazioni del browser per questo sito.",
   NotFoundError: "Nessun microfono trovato.",
 };
 // Android e computer: Opus; iPhone: AAC. Il primo che il dispositivo sa fare.
@@ -37,7 +37,7 @@ export function useRecorder() {
       me.recorder = new MediaRecorder(me.stream, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: AUDIO_BITS_PER_SECOND });
     } catch (err) {
       me.stream?.getTracks().forEach((track) => track.stop());
-      if (session.current === me) { session.current = null; setAsking(false); setError(ERRORS[err?.name] || "La registrazione non è partita. Puoi scrivere qui sotto."); }
+      if (session.current === me) { session.current = null; setAsking(false); setError((err?.name === "NotAllowedError" && microphoneBlockedText()) || ERRORS[err?.name] || "La registrazione non è partita. Puoi scrivere qui sotto."); }
       return;
     }
     setAsking(false);

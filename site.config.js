@@ -25,6 +25,18 @@ export default {
   assistantUrl: "https://automation-bot.automation-bot.workers.dev/",
   tillDownloadUrl: "https://www.masseria-della-piana.it/download/cassa/",
 
+  // L'app Android del personale (android/, docs/app-android.md). L'app legge da
+  // qui anche gli indirizzi, il titolo e l'icona (public/staff-icon-512.png).
+  // applicationId: MAI cambiarlo dopo la prima installazione, per il telefono
+  // sarebbe un'altra app.
+  androidApp: {
+    applicationId: "it.fattoriadellapiana.sala",
+    name: "Sala",
+    repo: "Octavian-Alexandru-Dev/menu-masseria", // dove sta l'APK: la release con questo tag
+    releaseTag: "app-android",
+    fileName: "sala.apk",
+  },
+
   // Dominio finto dietro ai nomi utente del personale (src/staffUsername.js).
   // MAI cambiarlo con account già creati: non riuscirebbero più a entrare.
   usernameDomain: "staff.masseria.local",

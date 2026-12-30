@@ -4,15 +4,14 @@ import React, { useMemo, useState } from "react";
 import { Download } from "lucide-react";
 import { STATUS, Segmented, TillButton } from "../TillUi";
 import { useCan } from "../usePermissions";
+import { saveFile } from "../saveFile";
 import { useNow, usePay, useRevenue, useRota, useShifts } from "../useStaffHours";
 import { PERIODS, hoursCsv, hoursReport, hoursText, periodDays, workDay } from "../core/shifts.js";
 import { Card, CostChart, CrowdMap, PeopleHours, Tile, Tiles, euro } from "./StaffCharts";
 import MemberHours from "./MemberHours";
 
 function download(name, text) {
-  const url = URL.createObjectURL(new Blob([`\uFEFF${text}`], { type: "text/csv;charset=utf-8" }));
-  Object.assign(document.createElement("a"), { href: url, download: name }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  saveFile(name, new Blob([`\uFEFF${text}`], { type: "text/csv;charset=utf-8" }));
 }
 
 export default function HoursView({ t, session, people, openPanel, closePanel }) {

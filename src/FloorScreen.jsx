@@ -44,6 +44,7 @@ import { StaffNotesStrip } from "./StaffNotes";
 import { confirmAction } from "./confirmDialog";
 import { serviceLabel } from "./core/service";
 import { cancelQuestion } from "./core/tableMenu";
+import { useBack } from "./backStack";
 import { pendingDishes } from "./orderDrafts";
 import {
   broughtTogether, furnitureById, furnitureName, furnitureProblem, isOneBlock, addSeat, markSeat, movedFurniture, moveSeat, moveTables, newFurniture, putBack, removeSeat, rotateFurniture,
@@ -143,6 +144,7 @@ export default function FloorScreen({
     setGuests(null);
     go(VIEW);
   };
+  useBack(cancel, mode.type !== VIEW.type);
   /** Chi arriva: si apre la comanda. Un tavolo solo (anche già unito), si va a ordinare; se se ne sono scelti di più, si resta a guardare la sala. */
   const seatNew = async (them, tables) => {
     const single = tables.join() === floor.unitOf(tables[0]).join();
