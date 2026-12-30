@@ -2983,6 +2983,7 @@
   },
   "tablePlanning": {
     "auto": true,
-    "courses": 4
+    "courses": 4,
+    "numbers": true
   }
 }

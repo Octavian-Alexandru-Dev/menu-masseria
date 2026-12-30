@@ -51,6 +51,6 @@ export default [
     languageOptions: { ecmaVersion: 2022, sourceType: "script", globals: globals.browser },
   },
   {
-    ignores: ["dist/**", ".e2e-dist/**", "node_modules/**", "seed-data/**", "desktop-client/dist/**", "desktop-client/node_modules/**", "landing/**"],
+    ignores: ["demo/.voice/**", "demo/.recordings/**", "dist/**", ".e2e-dist/**", "node_modules/**", "seed-data/**", "desktop-client/dist/**", "desktop-client/node_modules/**", "landing/**"],
   },
 ];

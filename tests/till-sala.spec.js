@@ -1331,6 +1331,27 @@ test("piantina alla cassa: nuovo tavolo per 9, il tastierino guida a sceglierne 
   }
 });
 
+test("«Disponi i tavoli» alla cassa: la proposta si vede, si usa e si annulla", async ({ page }) => {
+  const name = `Cassa Disponi ${Date.now()}`;
+  try {
+    await installRoom();
+    await seedReservation(name, { time: "", adults: 12, tables: [] });
+    await openTill(page);
+    await floorReady(page);
+    const side = page.getByRole("region", { name: "Dettagli della sala" });
+    await side.getByRole("button", { name: /^Disponi i tavoli/ }).click();
+    await expect(side.getByRole("list", { name: "Chi va dove" }).getByRole("listitem").filter({ hasText: name })).toContainText("2 tavoli uniti");
+    expect((await findReservationByName(name)).tables).toEqual([]);
+    await side.getByRole("button", { name: "Usa questa" }).click();
+    await expect.poll(async () => (await findReservationByName(name)).tables?.length).toBe(2);
+    await page.getByRole("button", { name: /Annulla/ }).first().click();
+    await expect.poll(async () => (await findReservationByName(name)).tables).toEqual([]);
+  } finally {
+    await deleteTestReservationByName(name);
+    await removeRoom();
+  }
+});
+
 test("piantina alla cassa: si trascina e si unisce senza chiedere, si annulla; tavolo e numero di persone aprono la comanda, che si può spostare", async ({ page }) => {
   let id = null;
   try {
@@ -1344,7 +1365,7 @@ test("piantina alla cassa: si trascina e si unisce senza chiedere, si annulla; t
     await page.mouse.down();
     await page.mouse.move(to.x + to.width + 40, to.y + to.height / 2, { steps: 6 });
     await page.mouse.up();
-    await expect(table(204)).toHaveAccessibleName(/unito: 204 \+ 206/);
+    await expect(table(204)).toHaveAccessibleName(/2 tavoli uniti/);
     await expect(table(206)).toHaveCount(0); // è un tavolo solo
     await table(204).click({ button: "right" }); // con il mouse, anche il tasto destro
     await page.getByRole("dialog", { name: "Tavolo 204" }).getByRole("button", { name: "Separa" }).click();
@@ -1512,7 +1533,7 @@ test("richieste dei clienti alla cassa: elenco e dettaglio affiancati, accettata
     await expect(page.getByRole("region", { name: "Richieste dei clienti" })).toBeVisible();
     await expect(detail).toContainText("Gruppo grande: decidi tu.");
     await detail.getByRole("button", { name: "Accetta la prenotazione" }).click();
-    await expect.poll(() => findReservationByName(name)).toMatchObject({ date: inDays(20), covers: { adults: 9 }, tablesAuto: true, tables: [201, 202] });
+    await expect.poll(() => findReservationByName(name)).toMatchObject({ date: inDays(20), covers: { adults: 9 }, tablesAuto: true, tables: [201, 206] }); // due tavoli uniti: il 203 diventa 202, e così via
     expect((await requestByName(name)).handledBy.name).toBeTruthy();
     await page.getByRole("button", { name: "Calendario" }).click();
     await expect(page.getByRole("button", { name: "Nuova prenotazione" })).toBeVisible();

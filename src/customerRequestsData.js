@@ -8,7 +8,7 @@ import { db } from "./firebase-db";
 import { buildReservation, isBooked } from "./core/reservations.js";
 import { isNewRequest, requestToReservation } from "./core/customerRequests.js";
 import { cancelledFields, reservationRef, reservationsRef } from "./reservationsData";
-import { readShifts } from "./seatingData";
+import { readChanges } from "./seatingData";
 import { chosenFields } from "./core/tablePlanner.js";
 
 const requestsRef = () => collection(db, "customerRequests");
@@ -45,9 +45,9 @@ export function acceptBooking(id, by, table = null) {
   return runTransaction(db, async (tx) => {
     const snap = await freshRequest(tx, id);
     const request = snap.data();
-    const move = request.test ? null : await readShifts(tx, table?.shifts || []);
+    const applyChanges = request.test ? null : await readChanges(tx, request.date, table);
     if (!request.test) tx.set(reservation, buildReservation({ ...requestToReservation(request), ...chosenFields(table), createdByUid: by.uid, createdByName: by.name }, serverTimestamp()));
-    move?.();
+    applyChanges?.();
     tx.update(snap.ref, decided("accepted", by, { reservationId: request.test ? null : reservation.id }));
     return request.test ? null : reservation.id;
   });

@@ -2,6 +2,9 @@ import { test, expect } from "@playwright/test";
 import { ROOM } from "./helpers/roomPlan.js";
 import { normalizePlan } from "../src/core/floorPlan.js";
 import { bestTables, coursesOf, planBooking, reasonsText, shiftText, tableForBooking } from "../src/core/tablePlanner.js";
+import { arrangeRoom } from "../src/core/roomArrangement.js";
+import { planForDay, tableByNumber, isOneBlock } from "../src/core/floorPlan.js";
+import { partiesOfDay, renumberTable } from "../src/core/seating.js";
 import { buildReservation } from "../src/core/reservations.js";
 
 // Il tavolo scelto da solo (src/core/tablePlanner.js): solo logica, senza
@@ -61,7 +64,7 @@ test("chi arriva alla stessa ora sta vicino, così si serve in un giro solo", ()
 
 test("ogni scelta ha i suoi motivi, in parole", () => {
   expect(bestTables(plan, [], group("nuovo", 2)).reasons).toEqual([
-    "2 posti per 2: nessuno sprecato", "a circa 8 metri dalla cucina", "lascia libera la fila 201 + 202 + 203 per un gruppo grande",
+    "2 posti per 2: nessuno sprecato", "a circa 8 metri dalla cucina", "lascia libera la fila più lunga per un gruppo grande",
   ]);
   expect(reasonsText(bestTables(plan, [], group("nuovo", 12)).reasons)).toBe("12 posti per 12: nessuno sprecato; sono già accostati: niente da spostare; a circa 4 metri dalla cucina, il più vicino tra quelli adatti.");
   expect(reasonsText([])).toBe("");
@@ -115,4 +118,65 @@ test("nella prenotazione resta scritto che l'ha scelto l'app, e perché; a mano 
   const base = { date: "2026-12-30", time: "20:00", name: "Rossi", covers: { adults: 2 }, createdByUid: "u", createdByName: "n" };
   expect(buildReservation({ ...base, tables: [206], tablesAuto: true, tablesWhy: "Perché sì." }, "t")).toMatchObject({ tableNumber: 206, tables: [206], tablesAuto: true, tablesWhy: "Perché sì." });
   expect(buildReservation({ ...base, tableNumber: 206 }, "t")).not.toHaveProperty("tablesAuto");
+});
+
+/* ---- numeri in fila e disposizione di tutto il turno (core/dayRoom.js, core/roomArrangement.js) ---- */
+const DATE = "2026-12-30";
+const LATER = { day: "2026-12-01", service: "lunch" };
+const resv = (id, adults, tables = [], more = {}) => ({ id, name: id, date: DATE, time: "20:00", status: "confirmed", covers: { adults, children: 0 }, tableNumber: tables[0] ?? null, tables, ...more });
+const bookFor = (adults, more = {}) => tableForBooking({ menu: {}, room, now: LATER, booking: { id: null, name: "Nuovo", date: DATE, time: "20:00", covers: { adults, children: 0 } }, ...more });
+const numbers = (p) => p.tables.map((t) => [t.number, t.from ?? t.number]);
+
+test("unendo dei tavoli i numeri che si leggono restano in fila, nell'ordine di sempre; chi ha già prenotato segue il suo tavolo", () => {
+  const spot = bookFor(12, { reservations: [resv("Pranzo", 5, [204], { time: "13:00" }), resv("Cena", 2, [206])] });
+  expect(spot.tables).toEqual([202, 206]); // 202 e 203, uniti
+  expect(numbers(spot.plan)).toEqual([[201, 201], [202, 202], [203, 204], [204, 205], [205, 206], [206, 203]]);
+  expect(spot.renamed.map((x) => [x.party.name, x.tables])).toEqual([["Pranzo", [203]], ["Cena", [205]]]);
+  expect(planForDay(normalizePlan(room), { tables: spot.day.tables }).tables.map((t) => [t.number, t.from ?? t.number]).sort((a, b) => a[0] - b[0])).toEqual(numbers(spot.plan)); // quello che si salva è quello che si vede
+  // Nessuno da unire: non cambia niente.
+  expect(bookFor(2)).toMatchObject({ tables: [206], renamed: [], day: null });
+});
+
+test("i numeri restano come sono: spento nelle impostazioni, con delle comande aperte, o se li ha scelti una persona", () => {
+  expect(bookFor(12, { menu: { tablePlanning: { numbers: false } } })).toMatchObject({ tables: [202, 203], day: null });
+  const open = { id: "o", status: "open", tableName: "Seduti", covers: { adults: 2 }, tableNumber: 206, tables: [206], items: [] };
+  expect(bookFor(12, { orders: [open], now: { day: DATE, service: "dinner" } })).toMatchObject({ tables: [202, 203], renamed: [], day: null });
+  const { tables } = renumberTable({ plan, parties: [], n: 204, to: 40 });
+  const spot = bookFor(12, { dayDoc: { tables: Object.fromEntries(tables.map((t) => [t.number, t])) } });
+  expect(numbers(spot.plan)).toEqual([[40, 204], [201, 201], [202, 202], [203, 205], [204, 206], [205, 203]]);
+});
+
+test("i tavoli lontani si accostano davvero, tranne se quel giorno li usa anche qualcun altro", () => {
+  const row = resv("fila", 18, [201, 202, 203]);
+  const near = bookFor(12, { reservations: [row], menu: { tablePlanning: { numbers: false } } });
+  expect(near.tables).toEqual([204, 205]);
+  expect(isOneBlock(near.plan, near.tables)).toBe(true);
+  expect(Object.keys(near.day.tables).length).toBeGreaterThan(0);
+  const lunch = resv("Pranzo", 5, [204], { time: "13:00" });
+  const apart = bookFor(12, { reservations: [row, lunch], menu: { tablePlanning: { numbers: false } } });
+  expect(apart).toMatchObject({ tables: [204, 205], day: null });
+});
+
+const arrange = (reservations, more = {}) => arrangeRoom({ menu: {}, room, reservations, now: LATER, day: DATE, service: "dinner", ...more });
+
+test("«Disponi i tavoli»: un posto a chi non ce l'ha, chi è stato messo da una persona non si muove, e rifarla non cambia niente", () => {
+  const list = [resv("Grandi", 12), resv("Due", 2), resv("Mano", 6, [205]), resv("Pranzo", 2, [], { time: "13:00" })];
+  const out = arrange(list);
+  expect(out.status).toBe("ok");
+  expect(out.placed.map((x) => x.party.name).sort()).toEqual(["Due", "Grandi"]);
+  expect(out.placed.every((x) => x.reasons.length > 0)).toBe(true);
+  const at = Object.fromEntries(out.parties.map((p) => [p.name, p.tables.map((n) => tableByNumber(out.plan, n).from ?? n).sort()]));
+  expect(at).toEqual({ Grandi: [202, 203], Due: [206], Mano: [205] });
+  expect(new Set(out.parties.flatMap((p) => p.tables)).size).toBe(4); // nessun tavolo due volte
+  const after = list.map((r) => { const c = [...out.shifts, ...out.renamed].find((x) => x.party.id === r.id); return c ? { ...r, tables: c.tables, tableNumber: c.tables[0], tablesAuto: Boolean(c.reasons) } : r; });
+  expect(arrange(after, { dayDoc: { tables: out.day.tables } }).status).toBe("same");
+  expect(partiesOfDay({ reservations: after }).find((p) => p.name === "Pranzo").tables).toEqual([]); // è di un altro turno
+});
+
+test("«Disponi i tavoli»: chi non ci sta si dice, e nessuno perde il tavolo che aveva", () => {
+  const out = arrange([resv("Enormi", 60), resv("Due", 2)]);
+  expect(out.left.map((p) => p.name)).toEqual(["Enormi"]);
+  expect(out.placed.map((x) => x.party.name)).toEqual(["Due"]);
+  expect(arrange([resv("Mano", 6, [205])]).status).toBe("none");
+  expect(arrange([], { room: null }).status).toBe("none");
 });

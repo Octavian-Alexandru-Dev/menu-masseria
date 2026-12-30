@@ -92,17 +92,21 @@ test.describe("Interfaccia comune del bot", () => {
     const small = { id: "r0", date: "2026-11-28", time: "20:30", name: "Neri", status: "confirmed", covers: { adults: 2, children: 0 }, tableNumber: 202, tables: [202], tablesAuto: true };
     const ask = (collections, more = {}) => plugin.handlers.menu_prenotazione_prepara({ data: "2026-11-28", ora: "20:30", nome: "Rossi", adulti: 18, ...more }, fakeCtx({ "config/floorPlan": ROOM, ...collections }));
     const res = await ask({ reservations: [small] });
-    expect(res.draft.summary).toContain("tavolo 201 + 202 + 203");
+    expect(res.draft.summary).toContain("tavolo 201 (3 tavoli uniti)");
     expect(res.draft.preview.perche).toContain("Sono già accostati".toLowerCase());
-    expect(res.draft.warnings).toContain("Per fare posto cambia tavolo: Neri dal 202 al 206.");
-    expect(res.data.tavoloScelto).toMatchObject({ tavolo: "201 + 202 + 203", spostati: ["Neri dal 202 al 206"] });
-    const [created, moved] = res.draft.writes;
-    expect(created.data).toMatchObject({ tableNumber: 201, tables: [201, 202, 203], tablesAuto: true });
-    expect(moved).toMatchObject({ op: "update", path: "reservations/r0", ifUpdateTime: "t1", data: { tables: [206], tablesAuto: true } });
+    expect(res.draft.warnings).toContain("Per fare posto cambia tavolo: Neri dal 202 al 204.");
+    expect(res.data.tavoloScelto).toMatchObject({ tavolo: "201 (3 tavoli uniti)", spostati: ["Neri dal 202 al 204"], numeriCambiati: [] });
+    const [created, moved, day] = res.draft.writes;
+    expect(created.data).toMatchObject({ tableNumber: 201, tables: [201, 205, 206], tablesAuto: true });
+    expect(moved).toMatchObject({ op: "update", path: "reservations/r0", ifUpdateTime: "t1", data: { tables: [204], tablesAuto: true } });
+    expect(day).toMatchObject({ op: "create", path: "floorDays/2026-11-28", data: { tables: { 204: { from: 206 }, 205: { from: 202 } }, updatedBy: { uid: "w1" } } });
     expect(moved.fields.sort()).toEqual(["tableNumber", "tables", "tablesAuto", "tablesWhy"]);
 
     const byHand = await ask({ reservations: [{ ...small, tablesAuto: false }] });
-    expect(byHand.draft.writes).toHaveLength(1);
+    // Chi è stato messo a mano resta dov'è: si scrivono la prenotazione nuova e i numeri della sala.
+    expect(byHand.draft.writes.map((w) => w.path)).toEqual(["reservations/id1", "floorDays/2026-11-28"]);
+    expect(byHand.draft.writes[0].data.tables).not.toContain(202);
+    expect(Object.keys(byHand.draft.writes[1].data.tables)).not.toContain("202");
     const said = await ask({}, { adulti: 2, tavolo: 205 });
     expect(said.draft.writes[0].data).toMatchObject({ tableNumber: 205 });
     expect(said.draft.writes[0].data).not.toHaveProperty("tablesAuto");

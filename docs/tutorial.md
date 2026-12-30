@@ -13,7 +13,7 @@ solo come si chiama. Prima di ogni tocco il resto dello schermo si scurisce.
 Non sono girati a mano: uno script usa l'app sull'emulatore, con il menù vero
 (`menu.json`) e la sala vera (`demo/tutorials/room.json`); persone, prenotazioni
 e comande sono inventate, mai prese dal sito. Se cambia l'interfaccia si
-rifanno con un comando.
+rifà, con un comando, solo il pezzo che la mostra.
 
 ```bash
 npm run tutorials -- --rehearse      # prova generale: dice se un copione non torna più
@@ -29,6 +29,7 @@ npm run tutorials -- --app-only      # senza la versione per sito e social
 | `demo/tutorials/director.js` | Registrazione, riflettore, dito |
 | `demo/tutorials/stage.js`, `room.json` | La sala, con prenotazioni e persone di esempio |
 | `demo/tutorials/compose.js`, `.html` | Apertura, chiusura, cornice, zoom |
+| `demo/tutorials/patch.js`, `screens.js`, `archive.js` | Rifare solo un pezzo: scelta delle scene, confronto dello schermo, riprese conservate |
 | `demo/tutorials/sources.js` | Quale schermata si vede in quale video |
 | `scripts/make-tutorials.js` | Voce → registrazione → montaggio |
 | `public/tutorial/{phone,till}/` | Risultato per l'app: `.mp4`, `.vtt`, `.jpg`, numerati nell'ordine dell'elenco (`01-giro.mp4`) |
@@ -49,6 +50,49 @@ proporre e come: regola "Video guida" in `CLAUDE.md`.
 `npm run tutorials -- --rename` rinumera i file (e `tutorials:stale` da quel
 commit li considera appena girati: controllarlo prima). Se un video cambia tanto da
 doverlo rivedere, si aumenta la sua `version`.
+
+## Rifare solo un pezzo
+
+Quando cambia una parte dell'app si rifanno solo le scene che la mostrano; il
+resto del video resta la ripresa di prima. Una **scena** è un `paragraph` del
+copione, numerata da 1. Quando farlo e cosa controllare: regola «Video guida» in
+`CLAUDE.md`.
+
+```bash
+npm run tutorials -- --check comanda                # quali scene non corrispondono più all'app
+npm run tutorials -- --patch comanda                # rigira quelle e prepara l'anteprima
+npm run tutorials -- --patch comanda --scenes=3,4   # anche le scene 3 e 4
+npm run tutorials -- --approve comanda              # va bene: diventa il video della guida
+```
+
+1. Si confronta il copione con la vecchia ripresa: testo o gesti cambiati, scena
+   da rigirare. Una scena tolta dal copione sparisce, una nuova si inserisce.
+2. L'app esegue tutto il copione in fretta e lo schermo si confronta con la
+   vecchia ripresa alla fine di ogni battuta. Si rigira anche la scena in cui si
+   vede un'altra schermata, o in cui il punto che si tocca è altrove; così un pezzo
+   nuovo continua finché lo schermo torna uguale a prima. Un pulsante in più lì
+   attorno (**contorno**) si segnala soltanto: la scena si tiene, a meno di
+   chiederla. Le immagini a confronto sono in
+   `demo/.recordings/patch/<dispositivo>/<id>/differenze/`.
+3. Si girano solo quelle scene (le altre si eseguono in fretta, senza riprenderle,
+   per arrivare allo stesso punto), con il giorno e l'ora della vecchia ripresa, così
+   calendario e orologi non saltano, e si cuciono con una dissolvenza breve.
+4. Escono `anteprima.mp4`, i soli secondi rifatti con un po' di prima e di dopo, e
+   `video.mp4`, intero. I file in `public/` cambiano solo con `--approve`.
+
+**Cosa non vede il controllo.** Ciò che appare e sparisce a metà di una battuta
+(una finestra aperta e richiusa), e un'icona o un nome cambiati nello stesso
+posto (li segnala come contorno): si indicano con `--scenes`.
+
+**L'archivio.** Riprese originali e voci stanno in `demo/.recordings/archive`,
+nella cartella principale del progetto per tutti i worktree e fuori da git
+(`MDP_FOOTAGE_DIR` per un altro posto). Ogni ripresa intera ci finisce da sola;
+l'ultima versione prima di un'approvazione resta in `frames-prima`. Se si perde,
+i video vanno rifatti da zero: conviene farne una copia.
+
+**La voce** delle sole scene nuove: `node demo/voice/prompts.js <id>:3,4`, poi
+`python demo/voice/split.py <id>:3,4 <file.mp3>` e di nuovo `--patch`. Finché
+manca, l'anteprima usa la voce di prova e `--approve` si rifiuta.
 
 ## Accendere e spegnere
 
@@ -114,5 +158,5 @@ cui è cambiata una frase.
 MDP_VOICE=giusy MDP_VOICE_SPEED=1 npm run tutorials -- --app-only --phone <id>
 ```
 
-Le battute stanno in `demo/.recordings/voice/`, fuori da git: si conservano, perché
+Le battute stanno in `demo/.recordings/archive/voice/`, fuori da git: si conservano, perché
 rifarle costa crediti.

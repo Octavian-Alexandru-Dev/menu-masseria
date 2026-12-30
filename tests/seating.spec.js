@@ -86,7 +86,7 @@ test("attaccare un tavolo lo unisce, senza chiedere: a chi c'è già, o tra tavo
   const loose = drop([], [205], 5, -190);
   expect(loose.seats).toEqual([]);
   expect(freeGroups(loose.after, plan, [])).toEqual([[204, 205]]);
-  expect(floorInfo(loose.after, [], {}, [[204, 205]]).get(205)).toMatchObject({ unit: [204, 205], detail: "12 posti", label: "Tavolo 204, libero, 12 posti, unito: 204 + 205" });
+  expect(floorInfo(loose.after, [], {}, [[204, 205]]).get(205)).toMatchObject({ unit: [204, 205], detail: "12 posti", label: "Tavolo 204, libero, 12 posti, 2 tavoli uniti" });
   // Un tavolo libero già unito porta con sé il suo compagno.
   expect(drop(lunch([reservation("Conti", 9, [206])]), [206], -240, -100, loose.after).seats).toEqual([["Conti", [204, 205, 206]]]);
   // In fila così ci stanno sempre: finché non li si muove non sono un tavolo solo.
@@ -99,7 +99,7 @@ test("tavoli uniti: un tavolo solo, che si sposta intero; «Separa» lo divide, 
   expect(unitOf(plan, parties, [], 203)).toEqual([203]);
   const info = floorInfo(plan, parties).get(202);
   expect(info).toMatchObject({ unit: [201, 202], detail: "12 pers.", people: 6 });
-  expect(info.label).toMatch(/^Tavolo 201, Russo, 12 persone.*unito: 201 \+ 202/);
+  expect(info.label).toMatch(/^Tavolo 201, Russo, 12 persone.*2 tavoli uniti/);
   expect(drop(parties, [201, 202], -100, -100).seats).toEqual([]);
   expect(drop(lunch([], [order("Costa", 2, [206])]), [206], 0, 150).seats).toEqual([]);
   // Già così nella sala standard: si dividono i clienti, i tavoli non si muovono.
@@ -563,7 +563,7 @@ test("la sala sullo scontrino: disegno in scala largo quanto la carta, occupati 
   const info = floorInfo(after, parties, {}, freeGroups(after, plan, parties));
   const payload = buildRoomPayload({ plan: after, info, parties, serviceLabel: "Pranzo", dayLabel: "lun 28 dic", printedBy: "Prova" });
   expect(payload.tables.map((t) => t.number)).toEqual([201, 202, 203, 204, 206]);
-  expect(payload.rows).toEqual([{ number: 204, people: 9, name: "Greco", time: "13:00", joined: "unito: 204 + 205", note: "1 celiaco" }]);
+  expect(payload.rows).toEqual([{ number: 204, people: 9, name: "Greco", time: "13:00", joined: "2 tavoli uniti", note: "1 celiaco" }]);
   JSON.parse(JSON.stringify(payload), (k, v) => { if (Array.isArray(v)) expect(v.some(Array.isArray)).toBe(false); return v; }); // Firestore: niente liste dentro liste
   const map = drawRoom(payload, 512);
   expect(map.width).toBe(512);
@@ -574,7 +574,7 @@ test("la sala sullo scontrino: disegno in scala largo quanto la carta, occupati 
   const wide = drawRoom({ ...payload, bounds: { ...bounds, w: bounds.w * 2 } }, 512);
   expect([wide.width, wide.height > 900]).toEqual([512, true]); // una sala larga si stampa per il lungo
   const text = Array.from(buildRoomTicket(payload), (b) => String.fromCharCode(b)).join("");
-  for (const s of ["SALA", "13 PERSONE", "T204", "Greco - 9 pers. - 13:00", "unito: 204 + 205", "1 celiaco", "SENZA TAVOLO", "Ferrari - 4 pers.", "\x1dv0"]) expect(text).toContain(s);
+  for (const s of ["SALA", "13 PERSONE", "T204", "Greco - 9 pers. - 13:00", "2 tavoli uniti", "1 celiaco", "SENZA TAVOLO", "Ferrari - 4 pers.", "\x1dv0"]) expect(text).toContain(s);
 });
 
 test("tavoli uniti: il contorno è uno solo, il punto in mezzo (dove sta il numero) è coperto; separati o solo di spigolo no", () => {

@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import { menuEdits } from "../menuEdit";
 import { quickDiscounts, parseDiscounts, reservationSlotSettings, slotTimes, voiceCommandsOn } from "../core/orderingOptions";
-import { autoTablesOn, coursesOf, MAX_COURSES } from "../core/tablePlanner";
+import { autoTablesOn, coursesOf, MAX_COURSES, tableNumbersOn } from "../core/tablePlanner";
 import { SidePanel, SectionTitle, Field, Segmented, Stepper, SwitchRow, tillInputStyle } from "../TillUi";
 import { useSaver, changedFields, PanelHeader, SaveFooter } from "./SettingsUi";
 
@@ -12,7 +12,7 @@ export default function OrderingPanel({ t, menu, onPatch, onBack, sheet }) {
   const values = () => {
     const s = reservationSlotSettings(menu);
     return {
-      discounts: quickDiscounts(menu).join(", "), step: s.stepMinutes, voice: voiceCommandsOn(menu), autoTables: autoTablesOn(menu), courses: coursesOf(menu),
+      discounts: quickDiscounts(menu).join(", "), step: s.stepMinutes, voice: voiceCommandsOn(menu), autoTables: autoTablesOn(menu), courses: coursesOf(menu), numbers: tableNumbersOn(menu),
       lunchFrom: s.lunch?.from || "", lunchTo: s.lunch?.to || "", dinnerFrom: s.dinner?.from || "", dinnerTo: s.dinner?.to || "",
     };
   };
@@ -30,12 +30,12 @@ export default function OrderingPanel({ t, menu, onPatch, onBack, sheet }) {
       return;
     }
     const changed = changedFields(form, opened);
-    const { discounts: discountsChanged, voice: voiceChanged, autoTables: autoChanged, courses: coursesChanged, ...slotsChanged } = changed;
+    const { discounts: discountsChanged, voice: voiceChanged, autoTables: autoChanged, courses: coursesChanged, numbers: numbersChanged, ...slotsChanged } = changed;
     if (Object.keys(changed).length === 0) { saver.setNotice({ tone: "info", text: "Nessuna modifica da salvare." }); return; }
     const edit = menuEdits.updateFields({
       ...(discountsChanged !== undefined ? { quickDiscounts: discounts } : null),
       ...(voiceChanged !== undefined ? { voiceCommands: voiceChanged } : null),
-      ...(autoChanged !== undefined || coursesChanged !== undefined ? { tablePlanning: { auto: form.autoTables, courses: form.courses } } : null),
+      ...(autoChanged !== undefined || coursesChanged !== undefined || numbersChanged !== undefined ? { tablePlanning: { auto: form.autoTables, courses: form.courses, numbers: form.numbers } } : null),
       ...(Object.keys(slotsChanged).length > 0 ? {
         reservationSlots: { lunch: { from: form.lunchFrom, to: form.lunchTo }, dinner: { from: form.dinnerFrom, to: form.dinnerTo }, stepMinutes: form.step },
       } : null),
@@ -76,6 +76,10 @@ export default function OrderingPanel({ t, menu, onPatch, onBack, sheet }) {
           <SwitchRow t={t} label="Scegli il tavolo da solo" checked={form.autoTables} onChange={set("autoTables")}
             description="A ogni prenotazione l'app (e l'assistente) propone il tavolo che fa lavorare meno, e dice perché. Quello scelto da una persona non si tocca. Serve la sala disegnata, con la «Cucina» dove escono i piatti." />
           {form.autoTables && <Stepper t={t} label="Portate servite di solito" min={1} value={form.courses} onChange={(n) => set("courses")(Math.min(MAX_COURSES, n))} />}
+          {form.autoTables && (
+            <SwitchRow t={t} label="Numeri dei tavoli in fila" checked={form.numbers} onChange={set("numbers")}
+              description="Unendo due tavoli un numero sparisce: quelli dopo scalano, così non ne manca nessuno. Vale solo per quel giorno, e mai mentre ci sono tavoli aperti." />
+          )}
         </div>
         <SwitchRow t={t} label="Comandi a voce" checked={form.voice} onChange={set("voice")}
           description="Sul telefono, un pulsante per ordinare parlando («due margherite al tavolo 5»). Ascolta solo mentre lo si usa; la voce la trascrive il browser (Google o Apple). Alla cassa non c'è." />

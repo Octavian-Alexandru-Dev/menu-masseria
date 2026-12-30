@@ -236,8 +236,8 @@ export function renumberTable({ plan, removed = [], parties, unit = [], n, to })
     error: null,
     swap: Boolean(other),
     tables: [
-      { ...table, number: to, from: table.from ?? n },
-      other ? { ...other, number: n, from: other.from ?? to } : { ...table, number: n, from: null, removed: true },
+      { ...table, number: to, from: table.from ?? n, named: to !== (table.from ?? n) },
+      other ? { ...other, number: n, from: other.from ?? to, named: n !== (other.from ?? to) } : { ...table, number: n, from: null, removed: true },
     ],
     seats: withNumbers(parties, (x) => (x === n ? to : x === to && other ? n : x)),
   };

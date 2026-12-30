@@ -5,11 +5,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { subscribeReservationsForDate } from "./reservationsData";
 import { subscribeFloorPlan, subscribeFloorDay, saveDayTables, saveFurniture, resetFloorDay } from "./floorPlanData";
-import { changeTables, saveGuestMarks, seatingErrorText } from "./seatingData";
+import { changeTables, reverseArrangement, saveArrangement, saveGuestMarks, seatingErrorText } from "./seatingData";
 import { cancelOpenOrder, restoreOrder } from "./cancelOrderData";
 import { fits, furnitureById, furnitureProblem, dayEntry, planForDay, removedTables, sameEntry, standardForDay, sameFurniture, tableByNumber, withFurniture } from "./core/floorPlan";
 import { floorInfo, freeGroups, partiesAt, partiesOf, partiesOfDay, partyAt, renumberTable, usualNumbers } from "./core/seating";
 import { seatKinds } from "./core/seatKinds";
+import { arrangeRoom } from "./core/roomArrangement";
+import { autoTablesOn } from "./core/tablePlanner";
 import { tableList, tablesOf } from "./core/tables";
 
 const VIEW_KEY = "mdp.floorView"; // "map" | "list", su questo dispositivo
@@ -132,10 +134,22 @@ export function useFloor({ plan: room, sala, menu }) {
     if (tablesOf(cancelled.data).some((n) => partiesAt(parties, n).some((p) => p.kind === "order"))) return "Nel frattempo a quel tavolo si è seduto qualcun altro: non annullo.";
     try { await restoreOrder(cancelled); return null; } catch (err) { return seatingErrorText(err); }
   };
+  /** «Disponi i tavoli» (core/roomArrangement.js): la proposta per questo turno, con cosa disegnare. */
+  const suggest = () => {
+    const proposal = arrangeRoom({ menu, room, dayDoc, reservations, orders, now, day, service });
+    return { ...proposal, info: proposal.plan && floorInfo(proposal.plan, proposal.parties, {}, freeGroups(proposal.plan, proposal.standard, proposal.parties)) };
+  };
+  const arrange = async (proposal) => {
+    try { await saveArrangement(day, proposal); } catch (err) { return seatingErrorText(err); }
+    undoStack.current.push({ arranged: proposal });
+    setUndoCount(undoStack.current.length);
+    return null;
+  };
   const undo = async () => {
     const step = undoStack.current.pop();
     setUndoCount(undoStack.current.length);
     if (!step) return null;
+    if (step.arranged) { try { await saveArrangement(day, reverseArrangement(step.arranged)); return null; } catch (err) { clearUndo(); return seatingErrorText(err); } }
     if (step.cancelled) return undoCancel(step.cancelled);
     if (step.id) return undoFurniture(step);
     // Un numero che prima non c'era sparisce e basta.
@@ -164,5 +178,5 @@ export function useFloor({ plan: room, sala, menu }) {
   // Prenotazioni e tavoli del giorno sono arrivati: prima non si può dire quali tavoli sono liberi.
   const ready = booked.day === day && moves.day === day;
 
-  return { ready, kinds: seatKinds(menu), plan, standard, parties, reservations, info, apart, loose, blockOf, freeBlock, unitOf, day, service, today, live, look, moved: Object.keys(dayDoc?.tables || {}).length > 0, removed, renumber, apply, cancelOrder, putFurniture, undo, canUndo: undoCount > 0, reset };
+  return { ready, kinds: seatKinds(menu), plan, standard, parties, reservations, info, apart, loose, blockOf, freeBlock, unitOf, day, service, today, live, look, moved: Object.keys(dayDoc?.tables || {}).length > 0, removed, renumber, apply, canArrange: autoTablesOn(menu), suggest, arrange, cancelOrder, putFurniture, undo, canUndo: undoCount > 0, reset };
 }

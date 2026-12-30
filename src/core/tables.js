@@ -34,8 +34,10 @@ export function tablesLabel(doc) {
   const [number] = tablesOf(doc);
   return number ? `Tavolo ${number}` : "";
 }
-/** "unito: 10 + 11", per chi deve sapere di quali tavoli è fatto; "" se è uno solo. */
-export const joinedText = (tables) => (tables.length > 1 ? `unito: ${tablesText(tables)}` : "");
+/** "2 tavoli uniti", "" se è uno solo. Quali non si dice: chi lavora legge un numero solo. */
+export const joinedText = (tables) => (tables.length > 1 ? `${tables.length} tavoli uniti` : "");
+/** "10", o "10 (2 tavoli uniti)". */
+export const numberText = (tables) => (tables.length > 1 ? `${tables[0]} (${joinedText(tables)})` : String(tables[0] ?? ""));
 
 /** La comanda aperta che occupa uno di questi tavoli (esclusa `exceptId`), o null. */
 export function openOrderAt(orders, tables, exceptId = null) {

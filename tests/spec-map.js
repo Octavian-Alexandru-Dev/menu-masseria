@@ -81,6 +81,7 @@ export const SPECS_BY_FILE = {
   "src/core/menus.js": ["menus", "client-view", "print-menu", ...SALA, "admin-menu-costs", "bot-contract"], "src/menusData.js": ["menus"], "src/useMenus.js": ["menus", "client-view", "waiter-order", "till-sala"],
   "src/menus/": ["menus", "admin-menu-costs", "till-sala"], "tests/helpers/menus.js": ["menus"],
   "src/core/tablePlanner.js": ["table-planner", ...FLOOR, "reservations", "customer-requests", "bot-contract", "ordering-options"],
+  "src/core/dayRoom.js": ["table-planner", ...FLOOR, "reservations", "customer-requests", "bot-contract"], "src/core/roomArrangement.js": ["table-planner", "floor-plan", "till-sala"],
   "src/autoTables.js": ["reservations", "customer-requests", "floor-plan", "till-sala"], "src/BookingTable.jsx": ["reservations", "floor-plan", "till-sala"],
   "src/TillReservations.jsx": ["customer-requests", "reservations", "till-sala", "floor-plan"],
   "src/reservationsData.js": ["customer-requests", "reservations", "till-sala", "bot-contract", "floor-plan"],
@@ -134,6 +135,7 @@ export const SPECS_BY_FILE = {
   "desktop-client/": ["desktop-client", "till-client"],
   "public/staff.webmanifest": ["phone-app"],
   "src/displayZoom.js": ["phone-app"],
+  "demo/tutorials/patch.js": ["tutorial-patch"], "demo/tutorials/scripts.js": ["tutorial-patch", "onboarding"],
 };
 
 // Più ogni file Markdown (*.md), ovunque.

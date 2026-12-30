@@ -2,7 +2,7 @@
 // tavolo libero, quante persone, scelta dei tavoli, arredi. Solo presentazione: le
 // decisioni sono in core/seating.js, le azioni le riceve.
 import React, { useState } from "react";
-import { Baby, Check, ChevronLeft, ChevronRight, ClipboardList, List, Maximize2, Move, Pencil, Plus, Pointer, RotateCw, Timer, Trash2, Undo2, User, Users, X } from "lucide-react";
+import { Baby, Check, ChevronLeft, ChevronRight, ClipboardList, List, Maximize2, Move, Pencil, Plus, Pointer, RotateCw, Timer, Trash2, Undo2, User, Users, Wand2, X } from "lucide-react";
 import { TABLE_LOOK } from "../FloorMap";
 import FurnitureForm from "../FurnitureForm";
 import RoomPrintButton from "./RoomPrintButton";
@@ -131,12 +131,15 @@ export function TodoList({ t, todo, go, carryProps }) {
 }
 
 // Telefono: chi aspetta un tavolo, sotto la mappa. I primi due, gli altri dietro «+N».
-export function Tray({ t, todo, go, carryProps }) {
+export function Tray({ t, todo, go, carryProps, canArrange }) {
   if (todo.length === 0) return null;
-  const shown = todo.length > 3 ? todo.slice(0, 2) : todo.slice(0, 3);
+  const shown = todo.length > 3 ? todo.slice(0, canArrange ? 1 : 2) : todo.slice(0, canArrange ? 2 : 3);
   const chip = { minHeight: 52, minWidth: 0, borderRadius: 12, padding: "4px 10px", background: t.card, color: t.ink, cursor: "pointer", fontFamily: FONT, textAlign: "left" };
   return (
     <section aria-label="Da sistemare" style={{ display: "flex", gap: 6, padding: "6px 10px", background: t.bg, borderTop: `1px solid ${t.line}` }}>
+      {canArrange && todo.some((x) => x.assign) && (
+        <button type="button" className="mdp-btn" aria-label="Disponi i tavoli da solo" onClick={() => go({ type: "arrange" })} style={{ ...chip, border: "none", background: t.primary, color: t.bg, display: "flex", alignItems: "center", gap: 6, fontSize: 15, fontWeight: 700 }}><Wand2 size={22} aria-hidden="true" />Disponi</button>
+      )}
       {shown.map((x) => (
         <button key={x.party.key} type="button" className="mdp-btn" aria-label={`${partyName(x.party)}, ${people(x.party.people)}: ${x.assign ? "scegli il tavolo" : "da controllare"}`} onClick={() => go(todoTarget(x))} {...(x.assign ? carryProps(x.party) : null)}
           style={{ ...chip, touchAction: x.assign ? "none" : undefined, userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", flex: "1 1 0", display: "flex", alignItems: "center", gap: 8, border: `2px solid ${x.warn ? STATUS.danger : STATUS.waiting}` }}>
@@ -183,6 +186,7 @@ export function Overview({ t, compact, floor, todo, go, carryProps, printedBy, o
         {floor.live && <TillButton t={t} variant="primary" size={56} icon={Plus} style={grow} onClick={() => go({ type: "new" })}>Nuovo tavolo</TillButton>}
         <TillButton t={t} size={56} icon={ClipboardList} style={grow} onClick={() => go({ type: "prospetto" })}>Prospetto</TillButton>
       </div>
+      {floor.canArrange && floor.parties.some((p) => p.kind === "reservation") && <TillButton t={t} size={56} icon={Wand2} onClick={() => go({ type: "arrange" })}>Disponi i tavoli</TillButton>}
       <RoomPrintButton t={t} floor={floor} dayLabel={dayLabel(floor.day)} printedBy={printedBy} />
       <div style={actions}>
         {onAddFurniture && <TillButton t={t} size={52} icon={Plus} style={grow} onClick={onAddFurniture}>Aggiungi un arredo</TillButton>}

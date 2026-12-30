@@ -28,5 +28,5 @@ if (stale.length === 0) console.log("Video della guida: tutti aggiornati.");
 else {
   console.log("Video della guida con schermate cambiate da quando sono stati girati:");
   for (const v of stale) console.log(`  ${v.id} («${v.title}»)  ←  ${v.files.join(", ")}`);
-  console.log(`Se la scena è cambiata davvero: npm run tutorials -- --app-only ${stale.map((v) => v.id).join(" ")}`);
+  console.log(`Quali scene sono cambiate davvero: npm run tutorials -- --check ${stale.map((v) => v.id).join(" ")}`);
 }

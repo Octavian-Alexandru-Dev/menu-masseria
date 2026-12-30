@@ -8,6 +8,7 @@
 // Ogni fotogramma è una foto di compose.html all'istante t, passata a ffmpeg.
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { DISSOLVE, frameAt } from "./patch.js";
 
 export const FPS = 30;
 export const INTRO = 1.9;
@@ -67,10 +68,14 @@ export async function* composeFrames(browser, { format, dir, timeline, captions,
     globalThis.__show = async (s) => {
       const shot = doc.querySelector("#shot");
       if (s.src && shot.dataset.src !== s.src) { shot.dataset.src = s.src; shot.src = s.src; await shot.decode(); }
+      const next = doc.querySelector("#next"); // dissolvenza dove si cuciono due riprese (patch.js)
+      if (s.next && next.dataset.src !== s.next) { next.dataset.src = s.next; next.src = s.next; await next.decode(); }
+      next.style.opacity = s.next ? s.blend : 0;
       const box = doc.querySelector("#screen").getBoundingClientRect();
       const { z, x, y } = s.camera;
       const shift = (centre, size) => Math.min(0, Math.max(size * (1 - z), size / 2 - centre * size * z));
       shot.style.transform = `translate(${shift(x, box.width)}px, ${shift(y, box.height)}px) scale(${z})`;
+      next.style.transform = shot.style.transform;
       doc.querySelector("#caption").textContent = s.caption;
       for (const [id, opacity, rise] of [["intro", s.intro, s.rise], ["outro", s.outro, 0]]) {
         const el = doc.querySelector(`#${id}`);
@@ -81,7 +86,7 @@ export async function* composeFrames(browser, { format, dir, timeline, captions,
     };
   }, { format, title, subtitle, closing, logo: pathToFileURL(logo).href });
 
-  const { begin, end, frames, taps } = timeline;
+  const { begin, end, frames, taps, seams = [] } = timeline;
   const length = (end - begin) / 1000;
   const body = Math.round(length * FPS);
   const look = camera(taps, body, zoom);
@@ -94,7 +99,9 @@ export async function* composeFrames(browser, { format, dir, timeline, captions,
     const rec = clamp(t - INTRO, 0, length);
     while (frames[at + 1] && frames[at + 1].t <= begin + rec * 1000) at++;
     const cam = look(clamp(Math.round(rec * FPS), 0, body - 1));
+    const seam = seams.find((s) => rec >= s - DISSOLVE && rec < s);
     const state = {
+      ...(seam !== undefined && { next: pathToFileURL(path.join(dir, frameAt(timeline, seam).file)).href, blend: Number(ease((rec - seam + DISSOLVE) / DISSOLVE).toFixed(3)) }),
       src: pathToFileURL(path.join(dir, frames[at].file)).href,
       camera: { z: Number(cam.z.toFixed(5)), x: Number(cam.x.toFixed(5)), y: Number(cam.y.toFixed(5)) },
       caption: captions.find((c) => rec >= c.from && rec < c.to)?.text || "",

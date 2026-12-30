@@ -7,7 +7,7 @@ import { ordersRef } from "./orders";
 import { serviceNow } from "./core/service.js";
 import { autoTablesOn, tableForBooking } from "./core/tablePlanner.js";
 
-const OFF = { status: "off", tables: [], reasons: [], shifts: [] };
+const OFF = { status: "off", tables: [], reasons: [], shifts: [], renamed: [], day: null, plan: null, standard: null, parties: [] };
 const docs = (snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 
 /** booking: { id?, name, date, time, covers } → la proposta di tableForBooking. Se non si riesce a leggere, nessuna proposta. */

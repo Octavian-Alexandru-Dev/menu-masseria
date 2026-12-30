@@ -41,7 +41,7 @@
       "examples": ["chi ha prenotato stasera?", "quante persone abbiamo sabato?"],
       "inputSchema": { "type": "object", "properties": { "data": { "type": "string", "description": "Giorno AAAA-MM-GG (predefinito: oggi)." }, "al": { "type": "string", "description": "Ultimo giorno AAAA-MM-GG per un intervallo che parte da 'data'." } } } },
     { "name": "menu_prenotazione_prepara", "kind": "draft", "roles": ["owner", "admin", "waiter"], "status": "implemented",
-      "description": "Prepara una prenotazione nuova, salvata già confermata come quelle prese dalla cassa. Se non viene detto un tavolo lo sceglie da sola, il migliore per tutto il turno, e in tavoloScelto dice perché: riporta tavolo e motivo in una frase, e chi cambia tavolo per fare posto.",
+      "description": "Prepara una prenotazione nuova, salvata già confermata come quelle prese dalla cassa. Se non viene detto un tavolo lo sceglie da sola, il migliore per tutto il turno, e in tavoloScelto dice perché: riporta tavolo e motivo in una frase, chi cambia tavolo per fare posto e chi cambia solo numero (numeriCambiati).",
       "examples": ["prenota Rossi per domani alle 20, 4 persone", "tavolo per 2 adulti e un bambino sabato alle 13 a nome Bianchi"],
       "inputSchema": { "type": "object", "required": ["data", "ora", "nome", "adulti"], "properties": { "data": { "type": "string", "description": "AAAA-MM-GG" }, "ora": { "type": "string", "description": "HH:MM" }, "nome": { "type": "string" }, "adulti": { "type": "integer" }, "bambini": { "type": "integer" }, "telefono": { "type": "string" }, "note": { "type": "string" }, "tavolo": { "type": "integer" } } } },
     { "name": "menu_disdetta_prepara", "kind": "draft", "roles": ["owner", "admin", "waiter"], "status": "planned",

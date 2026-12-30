@@ -30,7 +30,8 @@ async function rename(ref, field, value) {
   if (!res.ok) throw new Error(`${ref}: ${res.status}`);
 }
 
-const minutesAgo = (m) => Timestamp.fromMillis(Date.now() - m * 60_000);
+let clock = 0; // ms di differenza con l'ora vera, per rifare un pezzo di una vecchia ripresa
+const minutesAgo = (m) => Timestamp.fromMillis(Date.now() + clock - m * 60_000);
 const dishes = MENU.categories.flatMap((c) => c.items.map((item) => ({ item, category: c })));
 function line([name, quantity], i, sentAgo) {
   const { item, category } = dishes.find((d) => d.item.name.startsWith(name));
@@ -54,7 +55,8 @@ export async function person(as) {
   return people[as];
 }
 
-export async function setStage() {
+export async function setStage(shift = 0) {
+  clock = shift;
   const db = await adminDb();
   const { uid, name } = { ...(await person(WAITER)), name: PEOPLE[WAITER].name };
   await setDoc(doc(db, "menu", "data"), MENU);
@@ -73,7 +75,7 @@ export async function setStage() {
   await Promise.all(open.docs.map((d) => deleteDoc(d.ref)));
   await installRoom(ROOM);
 
-  const { day, service } = serviceNow();
+  const { day, service } = serviceNow(new Date(Date.now() + clock));
   await Promise.all(ORDERS.map((o) => setDoc(doc(db, "orders", o.id), buildOpenOrder({
     tables: o.tables, adults: o.adults, waiterUid: uid, waiterName: name, items: o.items.map((x, i) => line(x, i, o.opened - 5)),
   }, minutesAgo(o.opened)))));

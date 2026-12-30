@@ -17,7 +17,7 @@
 // in its detail (enforced by firestore.rules too).
 import React, { useState, useEffect } from "react";
 import { reservationSlots } from "./core/orderingOptions";
-import { tableFields, tablesLabel, tablesOf, tablesText } from "./core/tables";
+import { tableFields, joinedText, tablesLabel, tablesOf } from "./core/tables";
 import { ChevronLeft, ChevronRight, Plus, Check, X, Play, Pencil, Phone, Users, CalendarDays, Trash2, Inbox } from "lucide-react";
 import {
   subscribeReservationsForRange, subscribeReservationsForDate, dateKey, coversLabel, autoFlagNoShows, isBooked,
@@ -232,8 +232,8 @@ function ReservationForm({ t, menu, initial, defaultDate, busy, error, onCancel,
         {isEdit && !proposing && tablesOf(initial).length > 1 && (
           <div role="note" style={{ fontSize: 15, color: t.inkSoft, lineHeight: 1.4 }}>
             {tableNumber === initial.tableNumber
-              ? `Tavoli uniti: ${tablesText(tablesOf(initial))}. Si cambiano dalla piantina, in Tavoli.`
-              : `Era ai tavoli uniti ${tablesText(tablesOf(initial))}: salvando resta solo ${tableNumber ? `al tavolo ${tableNumber}` : "da assegnare"}.`}
+              ? `Sono ${joinedText(tablesOf(initial))}: si cambiano dalla piantina, in Tavoli.`
+              : `Erano ${joinedText(tablesOf(initial))}: salvando resta solo ${tableNumber ? `al tavolo ${tableNumber}` : "da assegnare"}.`}
           </div>
         )}
         <label style={label}>
@@ -371,14 +371,13 @@ export default function TillReservations({ t, menu, session, initialReservation 
   // booking: il tavolo lo sceglie l'app, ricalcolato adesso (nel frattempo un collega può averlo preso).
   const save = (typed, booking = null) => run(async () => {
     const spot = booking && await proposeTable(menu, booking);
-    const shifts = spot?.shifts || [];
     const fields = spot ? { ...typed, ...(panel.mode === "edit" ? BY_HAND : null), ...chosenFields(spot), ...tableFields(spot.tables) } : typed;
     if (panel.mode === "edit") {
-      await updateReservation(panel.r.id, fields, shifts);
+      await updateReservation(panel.r.id, fields, spot);
       selectDate(fields.date);
       setPanel({ mode: "detail", id: panel.r.id });
     } else {
-      const ref = await createReservation({ ...fields, createdByUid: session.user.uid, createdByName: session.name }, shifts);
+      const ref = await createReservation({ ...fields, createdByUid: session.user.uid, createdByName: session.name }, spot);
       selectDate(fields.date);
       setPanel({ mode: "detail", id: ref.id });
     }

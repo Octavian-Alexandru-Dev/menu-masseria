@@ -53,6 +53,7 @@ export function normalizePlan(raw) {
       number: num(t.number, 0), x: num(t.x, 0), y: num(t.y, 0), w, h, vertical: w === h && Boolean(t.vertical),
       seats, max: Math.max(seats, num(t.max, seats)), sides: /^[bc-]{2}$/.test(t.sides) ? t.sides.replace(/b/g, "c") : "cc", places: places(t.places), fixed: Boolean(t.fixed),
       ...(num(t.from, 0) > 0 && t.from !== t.number ? { from: t.from } : null), // solo per quel giorno: il suo numero di sempre
+      ...(t.named ? { named: true } : null), // il numero di quel giorno l'ha scelto una persona
     };
   }).filter((t) => Number.isInteger(t.number) && t.number > 0 && !seen.has(t.number) && seen.add(t.number));
   const walls = Array.isArray(raw.walls) && raw.walls.length >= 3 ? raw.walls.map(point) : rectWalls(width, height);
@@ -82,11 +83,12 @@ const samePlaces = (a, b) => JSON.stringify(places(a)) === JSON.stringify(places
 /**
  * Quello che si salva di un tavolo mosso (i posti restano quelli della sala standard).
  * from: quale tavolo della sala standard porta quel giorno questo numero (di
- * solito lui stesso; null: nessuno, il suo ha cambiato numero).
+ * solito lui stesso; null: nessuno, il suo ha cambiato numero). named: quel
+ * numero l'ha scelto una persona («Cambia numero»): l'app non lo cambia.
  */
-export const dayEntry = (table) => ({ ...Object.fromEntries(DAY_FIELDS.filter((k) => table[k] !== undefined).map((k) => [k, table[k]])), places: places(table.places), fixed: Boolean(table.fixed), removed: Boolean(table.removed), from: table.from === undefined ? table.number : table.from });
+export const dayEntry = (table) => ({ ...Object.fromEntries(DAY_FIELDS.filter((k) => table[k] !== undefined).map((k) => [k, table[k]])), places: places(table.places), fixed: Boolean(table.fixed), removed: Boolean(table.removed), named: Boolean(table.named), from: table.from === undefined ? table.number : table.from });
 /** Due voci del giorno dicono la stessa cosa? (null: il tavolo è al posto standard) */
-export const sameEntry = (a, b) => Boolean(a) === Boolean(b) && (!a || (DAY_FIELDS.every((k) => a[k] === b[k]) && Boolean(a.removed) === Boolean(b.removed) && Boolean(a.fixed) === Boolean(b.fixed) && a.from === b.from && samePlaces(a.places, b.places)));
+export const sameEntry = (a, b) => Boolean(a) === Boolean(b) && (!a || (DAY_FIELDS.every((k) => a[k] === b[k]) && Boolean(a.removed) === Boolean(b.removed) && Boolean(a.fixed) === Boolean(b.fixed) && Boolean(a.named) === Boolean(b.named) && a.from === b.from && samePlaces(a.places, b.places)));
 
 /** La sala standard con i numeri di quel giorno: [{ table, entry: come si salva, o undefined }]. */
 function numbered(plan, day) {

@@ -2,11 +2,13 @@
 // comanda aperta. Le decisioni (cosa succede separando, unendo, assegnando)
 // sono in core/seating.js; qui si scrive solo se nel frattempo nessun altro
 // dispositivo ha cambiato la stessa cosa.
-import { doc, runTransaction, updateDoc } from "firebase/firestore";
+import { doc, runTransaction, serverTimestamp, updateDoc } from "firebase/firestore";
 import { db } from "./firebase-db";
+import { auth } from "./firebase-auth";
+import { sameDayTables } from "./core/dayRoom.js";
 import { isBooked } from "./core/reservations.js";
 import { tablesOf, tableFields } from "./core/tables.js";
-import { autoFields, BY_HAND } from "./core/tablePlanner.js";
+import { BY_HAND, changeFields, changesOf } from "./core/tablePlanner.js";
 
 /** Errore con un messaggio già pronto per il personale. */
 export class SeatingError extends Error { forPeople = true; }
@@ -37,19 +39,40 @@ export function changeTables(changes) {
   });
 }
 
+const CHANGED = "Nel frattempo un collega ha cambiato i tavoli: riprova.";
+
 /**
- * Altre prenotazioni che cambiano tavolo per fare posto a una nuova
- * (core/tablePlanner.js), dentro la transazione di chi la salva. Le letture
- * vanno prima delle scritture: restituisce la funzione che scrive.
+ * Quello che una proposta (core/tablePlanner.js, core/roomArrangement.js) cambia
+ * oltre alla prenotazione che si salva: chi cambia tavolo o numero, e la sala di
+ * quel giorno. Dentro la transazione di chi la salva; le letture vanno prima
+ * delle scritture: restituisce la funzione che scrive.
  */
-export async function readShifts(tx, shifts) {
-  const snaps = await Promise.all(shifts.map(({ party }) => tx.get(doc(db, COLLECTION.reservation, party.id))));
-  shifts.forEach(({ party }, i) => {
+export async function readChanges(tx, date, spot) {
+  const changes = changesOf(spot);
+  const dayRef = spot?.day ? doc(db, "floorDays", date) : null;
+  const [room, ...snaps] = await Promise.all([dayRef && tx.get(dayRef), ...changes.map(({ party }) => tx.get(doc(db, COLLECTION.reservation, party.id)))]);
+  if (room && !sameDayTables(room.data()?.tables || {}, spot.day.before)) throw new SeatingError(CHANGED);
+  changes.forEach(({ party }, i) => {
     const now = snaps[i].data();
-    if (!now || !isBooked(now) || !now.tablesAuto || tablesOf(now).join() !== party.tables.join()) throw new SeatingError("Nel frattempo un collega ha cambiato i tavoli: riprova.");
+    if (!now || !isBooked(now) || Boolean(now.tablesAuto) !== Boolean(party.doc.tablesAuto) || tablesOf(now).join() !== party.tables.join()) throw new SeatingError(CHANGED);
   });
-  return () => shifts.forEach(({ tables, reasons }, i) => tx.update(snaps[i].ref, { ...tableFields(tables), ...autoFields(reasons) }));
+  return () => {
+    changes.forEach((change, i) => tx.update(snaps[i].ref, change.fields || changeFields(change)));
+    if (dayRef) tx.set(dayRef, { tables: spot.day.tables, updatedAt: serverTimestamp(), updatedBy: { uid: auth.currentUser?.uid || null } });
+  };
 }
+
+/** «Disponi i tavoli»: tutta la proposta insieme, o niente. */
+export const saveArrangement = (date, spot) => runTransaction(db, async (tx) => (await readChanges(tx, date, spot))());
+
+/** La proposta al contrario, per «Annulla». */
+export const reverseArrangement = (spot) => ({
+  day: spot.day && { before: spot.day.tables, tables: spot.day.before }, shifts: [],
+  renamed: changesOf(spot).map(({ party, tables, reasons }) => ({
+    party: { ...party, tables, doc: { ...party.doc, tablesAuto: reasons ? true : party.doc.tablesAuto } }, tables: party.tables,
+    fields: { ...tableFields(party.tables), tablesAuto: Boolean(party.doc.tablesAuto), tablesWhy: party.doc.tablesWhy || "" },
+  })),
+});
 
 /** Chi sono le persone di un gruppo (core/seatKinds.js). Si vede subito, prima della risposta del server. */
 export const saveGuestMarks = (party, guestMarks) => updateDoc(doc(db, COLLECTION[party.kind], party.id), { guestMarks });

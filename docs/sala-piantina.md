@@ -149,11 +149,13 @@ economica, e i motivi che l'hanno fatta vincere restano scritti nella prenotazio
 | Conta | Perché |
 |---|---|
 | la misura giusta | un posto vuoto non si può dare ad altri; stare stretti solo se non c'è di meglio |
-| meno tavoli da spostare | accostarli e rimetterli a posto è il lavoro più lungo |
+| meno tavoli da spostare | accostarli e rimetterli a posto è il lavoro più lungo (`WORK.moveTable`) |
 | la strada dalla cucina | più persone e più portate, più viaggi |
 | la fila lunga libera | serve ai gruppi: non si spezza per una coppia (ma pesa sempre meno di un tavolo da spostare) |
 | chi arriva alla stessa ora | vicini si servono in un giro solo |
 
+- Se i tavoli scelti sono lontani si accostano da soli sulla piantina di quel giorno
+  (`core/dayRoom.js`): la strada si misura dopo averli uniti.
 - La strada si misura dall'arredo di tipo **Cucina** (dove escono i piatti): se non
   c'è, quel motivo non conta.
 - Per fare posto può spostare solo prenotazioni messe dall'app, mai quelle scelte da
@@ -161,6 +163,27 @@ economica, e i motivi che l'hanno fatta vincere restano scritti nella prenotazio
 - Se non c'è posto la prenotazione si salva senza tavolo, con l'avviso.
 - Impostazioni › Ordini e prenotazioni: «Scegli il tavolo da solo» e «Portate
   servite di solito» (più portate, più conta stare vicino alla cucina).
+
+### Numeri in fila
+
+Un gruppo di tavoli uniti ha un numero solo, il più piccolo; gli altri sparirebbero
+lasciando dei buchi (1, 4, 5…). Quando l'app sistema la sala, i tavoli che si vedono
+prendono numeri di seguito, nel solito ordine, e quelli nascosti dentro un gruppo
+prendono gli ultimi (`settleDay` in `core/dayRoom.js`).
+
+- Vale solo per quel giorno (`floorDays`): la sala standard non cambia.
+- Le prenotazioni seguono il loro tavolo: cambia il numero, non il posto.
+- Mai mentre ci sono comande aperte quel giorno: piatti e conti hanno già un numero.
+- Un numero scelto da una persona («Cambia numero», `named`) non si tocca. Ogni serie
+  (1–99, 201–299…) si conta per conto suo.
+- Si spegne in Impostazioni › Ordini e prenotazioni: «Numeri dei tavoli in fila».
+
+### «Disponi i tavoli»
+
+Nel riepilogo della piantina: propone la disposizione migliore per tutte le
+prenotazioni del turno (`core/roomArrangement.js`). La mappa la fa vedere prima; non
+cambia niente finché non si tocca «Usa questa», e poi c'è «Annulla». Non sposta chi è
+seduto né chi è stato messo a mano; dice per chi non c'è posto.
 
 ## Prospetto
 
@@ -195,7 +218,9 @@ JSON da scaricare o caricare. I muri non rettangolari si definiscono nel file
 | Decisioni (assegnare, unire, separare, avvisi) | `src/core/seating.js` |
 | Geometria e forma dei dati | `src/core/floorPlan.js` |
 | Tavoli di un documento | `src/core/tables.js` |
-| Tavolo scelto da solo | `src/core/tablePlanner.js`, `autoTables.js`, `BookingTable.jsx` |
+| Tavolo scelto da solo | `src/core/tablePlanner.js`, `autoTables.js`, `BookingTable.jsx`, `floor/RoomSketch.jsx` |
+| Tavoli accostati e numeri in fila | `src/core/dayRoom.js` |
+| «Disponi i tavoli» | `src/core/roomArrangement.js`, `floor/ArrangePanel.jsx`, `seatingData.js` › `saveArrangement` |
 | Prospetto | `src/core/prospetto.js`, `escpos.js` › `buildProspettoTicket` |
 | Letture e scritture | `floorPlanData.js`, `seatingData.js`, `reservationsData.js` › `startReservation` |
 | Stato della schermata | `useFloor.js` |

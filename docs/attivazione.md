@@ -82,7 +82,7 @@ Backup › Ripristina da un backup**, che sostituisce tutto il menù. Il formato
 | `coperto` | `{ adults, children }`, prezzi come `"2,50"` | nessun coperto |
 | `quickDiscounts` | sconti rapidi, es. `[10, 20, 50]` | 10, 20, 50 |
 | `reservationSlots` | orari di pranzo e cena e ogni quanti minuti | 12:30–14:30, 20:00–22:30, ogni 15 |
-| `tablePlanning` | `{ auto, courses }`: tavolo scelto dall'app per le prenotazioni, portate servite di solito | acceso, 3 portate |
+| `tablePlanning` | `{ auto, courses, numbers }`: tavolo scelto dall'app per le prenotazioni, portate servite di solito, numeri dei tavoli rimessi in fila quando se ne uniscono | acceso, 3 portate, in fila |
 | `preparations` | quante cose preparare a persona | nessuna nel prospetto |
 | `reviewLinks`, `socialLinks` | link, ognuno con `visible` | non si vedono |
 | `translations` | tutti i testi in `en`, `es`, `de`, `fr` | si legge l'italiano |

@@ -28,16 +28,18 @@
 //   new        «Nuovo tavolo»: quante persone, poi si sceglie dove
 //   assign     cambiare tavolo a un gruppo (key), toccandolo
 //   place      far sedere chi è appena arrivato
+//   arrange    la disposizione proposta per il turno, da usare o lasciare
 //   menu       il riepilogo (sul telefono; alla cassa è sempre in vista)
 //   item       un arredo toccato · furniture  le sue misure (solo amministratori)
 //   prospetto  il foglio per la cucina
 // Qui solo presentazione: decisioni in core/seating.js, dati in useFloor.js.
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Undo2, Users, Utensils } from "lucide-react";
 import FloorMap from "./FloorMap";
 import ProspettoPanel from "./ProspettoPanel";
 import { ChoosePanel, DayBar, FurnitureEditPanel, FurniturePanel, GuestPad, ModeBar, FreeTablePanel, Overview, PanelTitle, PeoplePanel, Tray, dayLabel, dayText, todoOf } from "./floor/FloorPanels";
 import TableMenu from "./floor/TableMenu";
+import ArrangePanel from "./floor/ArrangePanel";
 import { StaffNotesStrip } from "./StaffNotes";
 import { confirmAction } from "./confirmDialog";
 import { serviceLabel } from "./core/service";
@@ -53,7 +55,7 @@ import { isAdminRole } from "./staffData";
 import { useFloor } from "./useFloor";
 
 const VIEW = { type: "view" };
-const MODE_TEXT = { assign: "Tocca il tavolo", place: "Tocca il tavolo", people: "Persone e sedie", item: "Arredi", furniture: "Arredi" };
+const MODE_TEXT = { assign: "Tocca il tavolo", place: "Tocca il tavolo", people: "Persone e sedie", arrange: "Disposizione consigliata", item: "Arredi", furniture: "Arredi" };
 const NOTICE_MS = 6000;
 const OPENING_MS = 1500; // quanto si aspetta la pagina della comanda prima di offrire «Apri la comanda»
 const ZOOM_BUTTONS = 184; // px: alla cassa + e − stanno a sinistra
@@ -344,6 +346,18 @@ export default function FloorScreen({
     say("ok", `Tavolo ${back.number} di nuovo in sala.`);
     change({ tables: [back] });
   };
+  /* ---- la disposizione consigliata ---- */
+  // Se intanto cambia qualcosa (un collega, una prenotazione nuova) si ricalcola.
+  const arranging = mode.type === "arrange" && floor.ready;
+  const proposal = useMemo(() => (arranging ? floor.suggest() : null), [arranging, plan, parties.map((p) => `${p.key}:${p.tables}:${p.people}:${p.time}`).join("|"), floor.day, floor.service]); // eslint-disable-line react-hooks/exhaustive-deps
+  const useProposal = async () => {
+    setBusy(true);
+    const error = await floor.arrange(proposal);
+    setBusy(false);
+    if (error) { problem(error); return; }
+    go(VIEW);
+    say("ok", "Tavoli disposti.");
+  };
   const undo = () => { setNotice(null); floor.undo().then(problem); };
   const reset = async () => {
     const apart = parties.filter((p) => p.tables.length > 1 && !isOneBlock(standard, p.tables));
@@ -372,7 +386,7 @@ export default function FloorScreen({
 
   /* ---- toccare ---- */
   const onTap = (target) => {
-    if (mode.type === "furniture" || busy) return;
+    if (mode.type === "furniture" || arranging || busy) return;
     if (peopleAt) { const at = target?.person >= 0 ? seats[target.person] : null; chooseSeat(at && { x: at.x, y: at.y }); return; }
     if (choosing) {
       if (!target?.table || !party) return;
@@ -390,7 +404,7 @@ export default function FloorScreen({
     if (here?.kind === "order") onOpenOrder(here.id);
     else go({ type: here ? "table" : "card", table: target.table });
   };
-  const quiet = choosing || peopleAt || mode.type === "furniture"; // mentre si sceglie vale solo toccare (e trascinare i tavoli)
+  const quiet = arranging || choosing || peopleAt || mode.type === "furniture"; // mentre si sceglie vale solo toccare (e trascinare i tavoli)
   const onHold = (target) => { if (!busy && floor.ready) go({ type: "table", table: target.table }); };
   const onDouble = (target) => {
     if (busy || !floor.ready) return;
@@ -401,6 +415,7 @@ export default function FloorScreen({
   const table = mode.table && tableByNumber(plan, mode.table) ? mode.table : null;
   const selected = choosing ? picked : table ? floor.blockOf(table) : [];
   const infoOf = (n) => {
+    if (proposal?.info) return proposal.info.get(n) || { status: "free", label: `Tavolo ${n}` };
     const i = info.get(n) || { status: "free", label: `Tavolo ${n}` };
     return { ...i, selected: selected.includes(n), dim: choosing && !selected.includes(n) && Boolean(i.party) && i.party.key !== party?.key };
   };
@@ -441,6 +456,7 @@ export default function FloorScreen({
     new: () => <><PanelTitle t={t} title="Quanti sono?" onClose={() => go(VIEW)} /><GuestPad t={t} fits={Math.max(0, ...plan.tables.map((x) => x.max))} busy={busy} onPick={onGuests(null)} onDetails={(children) => onNew({ children, joined: floor.loose })} /></>,
     assign: party && (() => <ChoosePanel t={t} floor={floor} party={party} tables={picked} busy={busy} onCancel={cancel} onConfirm={() => seat(picked)} />),
     place: party && (() => <ChoosePanel t={t} floor={floor} party={party} tables={picked} busy={busy} onCancel={cancel} onConfirm={() => seat(picked)} />),
+    arrange: proposal && (() => <ArrangePanel t={t} proposal={proposal} busy={busy} onUse={useProposal} onClose={() => go(VIEW)} />),
     item: item && (() => (
       <FurniturePanel t={t} floor={floor} item={item} onRotate={() => putFurniture(rotateFurniture(item))} onEdit={() => go({ type: "furniture", draft: item })} onRemove={removeFurniture} onUndo={undo} onDone={() => go(VIEW)} />
     )),
@@ -457,9 +473,9 @@ export default function FloorScreen({
   const main = { ...round, padding: "0 16px 0 12px", background: t.primary, color: t.bg, whiteSpace: "nowrap" };
   const map = (
     <div style={{ flex: 1, minHeight: 0, minWidth: 0, position: "relative", display: "flex" }}>
-      <FloorMap plan={draft ? withFurniture(plan, draft.id, draft) : plan} infoOf={infoOf} links={choosing && picked.length > floor.unitOf(picked[0]).length ? [...floor.apart, picked] : floor.apart}
-        draggable={(target) => (target.furniture ? target.furniture === (draft?.id || item?.id) : !busy && floor.ready && !draft)} zoomButtons={!compact} loading={!floor.ready}
-        pickFurniture={canFurnish && !choosing} pickOnly={draft?.id} selectedFurniture={draft?.id || item?.id} onMove={onMove} onDrop={onDrop} onTap={onTap} onHold={quiet ? null : onHold} onDouble={quiet ? null : onDouble}
+      <FloorMap plan={proposal?.plan || (draft ? withFurniture(plan, draft.id, draft) : plan)} infoOf={infoOf} links={arranging ? [] : choosing && picked.length > floor.unitOf(picked[0]).length ? [...floor.apart, picked] : floor.apart}
+        draggable={(target) => (target.furniture ? target.furniture === (draft?.id || item?.id) : !busy && floor.ready && !draft && !arranging)} zoomButtons={!compact} loading={!floor.ready}
+        pickFurniture={canFurnish && !choosing && !arranging} pickOnly={draft?.id} selectedFurniture={draft?.id || item?.id} onMove={onMove} onDrop={onDrop} onTap={onTap} onHold={quiet ? null : onHold} onDouble={quiet ? null : onDouble}
         people={!quiet && !busy && floor.ready} peopleAt={floor.ready ? peopleAt : null} kinds={floor.kinds} selectedSeat={peopleAt ? mode.seat : null}
         canLift={(target) => !quiet && !busy && floor.ready && Boolean(partyAt(parties, target.table))} onLift={onLift} onCarry={onCarry} onCarryEnd={onCarryEnd} highlight={carry?.over} apiRef={mapApi} focus={choosing || table ? selected : []}
         insetLeft={compact ? 0 : 66} label={`Piantina, ${serviceLabel(floor.service).toLowerCase()} di ${dayText(floor.day, floor.today).toLowerCase()}`} />
@@ -497,7 +513,7 @@ export default function FloorScreen({
             <section aria-label="Dettagli della sala" style={{ overflowY: "auto", overscrollBehavior: "contain", padding: "12px 14px", display: "grid", gap: 10, background: t.bg, borderTop: `1px solid ${t.line}`, boxShadow: "0 -6px 18px rgba(0,0,0,.08)", boxSizing: "border-box" }}>
               {message && <Notice notice={message} />}{panel()}
             </section>
-          ) : <Tray t={t} todo={todo} go={go} carryProps={carryProps} />}
+          ) : <Tray t={t} todo={todo} go={go} carryProps={carryProps} canArrange={floor.canArrange} />}
         </div>
         {prospetto}
       </div>

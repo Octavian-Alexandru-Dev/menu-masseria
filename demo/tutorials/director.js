@@ -3,6 +3,7 @@
 // il montaggio lo fa scripts/make-tutorials.js.
 import fs from "node:fs";
 import path from "node:path";
+import { gesture } from "./patch.js";
 
 // Ogni dispositivo è impaginato com'è davvero e registrato più fitto: la
 // registrazione prende i pixel CSS, quindi la finestra è più grande e la
@@ -14,6 +15,15 @@ export const DEVICES = {
 const GAP = 300; // pausa tra una battuta e la successiva dello stesso paragrafo (ms)
 const ANSWER = 600; // dopo una domanda, prima della risposta
 const BREATH = 1000; // e tra un paragrafo e l'altro
+
+/** Sposta l'orologio della pagina (patch.js, `backThen`). */
+export const shiftClock = (page, ms) => page.addInitScript((offset) => {
+  const Real = globalThis.Date;
+  globalThis.Date = class extends Real {
+    constructor(...args) { super(...(args.length ? args : [Real.now() + offset])); }
+    static now() { return Real.now() + offset; }
+  };
+}, ms);
 
 export async function preparePage(page, device) {
   await page.addInitScript((layoutWidth) => {
@@ -72,7 +82,7 @@ export async function preparePage(page, device) {
 
 function createUi(page, clock) {
   const until = async (at, before = 0) => {
-    if (at === undefined) return;
+    if (at === undefined || clock.quick) return;
     const wait = clock.start + at * clock.duration - before - Date.now();
     if (wait > 0) await page.waitForTimeout(wait);
   };
@@ -93,12 +103,13 @@ function createUi(page, clock) {
   };
   const focus = async ({ x, y }) => {
     const [width, height] = await page.evaluate(() => [globalThis.innerWidth, globalThis.innerHeight]);
-    clock.taps.push({ t: Date.now(), x: x / width, y: y / height }); // per l'inquadratura (compose.js)
+    clock.taps.push({ t: Date.now(), x: x / width, y: y / height, step: clock.step }); // per l'inquadratura (compose.js)
   };
   const middle = (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
   // La luce arriva SPOT ms prima del tocco; `spot: false` per i tocchi a raffica.
   const SPOT = 950;
   const tap = async (locator, { at, spot = true } = {}) => {
+    if (clock.quick) { await focus(middle(await area(locator))); await locator.click(); return; }
     await until(at, spot ? SPOT : 0);
     const r = await area(locator);
     const p = middle(r);
@@ -115,6 +126,7 @@ function createUi(page, clock) {
     page, tap,
     /** Mostra un punto senza toccarlo, per tutto il tempo indicato (parte di frase). */
     point: async (locator, { at, until: end = 1 } = {}) => {
+      if (clock.quick) { await focus(middle(await area(locator))); return; } // deve esserci comunque: se manca, la scena non è più vera
       await until(at);
       const r = await area(locator);
       await focus(middle(r));
@@ -164,8 +176,12 @@ function createUi(page, clock) {
   };
 }
 
-/** durations: secondi di voce per frase. Scrive i fotogrammi in `outDir` e il loro tempo in timeline.json. */
-export async function record(page, device, steps, durations, outDir) {
+/**
+ * durations: secondi di voce per frase. Scrive i fotogrammi in `outDir` e il loro tempo in timeline.json.
+ * `live`: le battute da girare davvero; le altre si eseguono in fretta, solo per arrivare
+ * allo stesso punto (patch.js). `onStep(i)`: dopo ogni battuta eseguita in fretta.
+ */
+export async function record(page, device, steps, durations, outDir, { live = null, onStep = null, onStart = null } = {}) {
   fs.mkdirSync(outDir, { recursive: true });
   const frames = [];
   const writes = [];
@@ -183,11 +199,15 @@ export async function record(page, device, steps, durations, outDir) {
   const ui = createUi(page, clock);
   const lines = [];
   await page.waitForTimeout(500);
+  await onStart?.();
   for (const [i, step] of steps.entries()) {
+    clock.quick = Boolean(live) && !live.includes(i);
+    clock.step = i;
     clock.start = Date.now();
     clock.duration = durations[i] * 1000;
-    lines.push({ say: step.say, start: (clock.start - begin) / 1000, duration: durations[i] });
+    lines.push({ say: step.say, start: (clock.start - begin) / 1000, duration: durations[i], gesture: gesture(step) });
     await step.act?.(ui);
+    if (clock.quick) { await page.waitForTimeout(500); await onStep?.(i); continue; }
     await page.waitForTimeout(Math.max(0, clock.start + clock.duration - Date.now()) + (step.last ? BREATH : step.say.endsWith("?") ? ANSWER : GAP));
   }
   await page.waitForTimeout(900);

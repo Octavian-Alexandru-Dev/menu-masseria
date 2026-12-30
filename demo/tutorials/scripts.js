@@ -18,7 +18,7 @@ function step(text, act) {
   const parts = text.split("|");
   const say = parts.join("");
   const marks = parts.slice(0, -1).map((_, i) => ({ at: parts.slice(0, i + 1).join("").length / say.length }));
-  return { say, act: act && ((ui) => act(ui, ...marks)) };
+  return { say, source: String(act || ""), act: act && ((ui) => act(ui, ...marks)) }; // source: patch.js riconosce i gesti cambiati
 }
 /** Battute dello stesso discorso: si dicono di seguito, e il respiro lungo viene alla fine (director.js). */
 const paragraph = (...steps) => steps.map((s, i) => ({ ...s, last: i === steps.length - 1 }));
@@ -162,6 +162,10 @@ const prenotazioni = (till) => [
       await ui.tap(button(ui, "Aumenta adulti"), a);
       for (const t of [(a.at + b.at) / 2, b.at]) await ui.tap(button(ui, "Aumenta adulti"), { at: t, spot: false });
     }),
+  ),
+  paragraph(
+    step("E dove li faccio sedere? |Ci pensa l'app: sceglie il tavolo giusto, e ti scrive anche il perché.", (ui, a) => ui.point(ui.page.getByRole("group", { name: "Scelta del tavolo" }), a)),
+    step("Ne preferisci un altro? |Lo cambi qui, con il meno e il più.", (ui, a) => ui.point(button(ui, "Aumenta tavolo"), a)),
   ),
   paragraph(step("È tutto giusto? Allora |tocchi il pulsante nero in basso, e la prenotazione è salvata.", (ui, a) => ui.tap(button(ui, "Salva prenotazione"), a))),
   paragraph(step("Più tardi si apre la porta: buonasera, siamo i Bianchi, avevamo prenotato. Qual è il loro tavolo?")),

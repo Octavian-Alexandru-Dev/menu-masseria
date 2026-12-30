@@ -24,7 +24,7 @@ by `MenuApp.jsx`.
 | `reservationSlots` | `{ lunch: { from, to }, dinner: { from, to }, stepMinutes }` | Times offered when booking (`"12:30"`; empty = no service); missing = defaults in `orderingOptions.js`. |
 | `seatKinds` | `{ id, name, color, icon }[]` | Guest types for the chairs on the floor plan (high chair, vegetarian…); `color`/`icon` are keys of `SEAT_COLORS`/`SEAT_ICONS` in `src/core/seatKinds.js`. Missing = `DEFAULT_SEAT_KINDS`; `[]` = none. |
 | `preparations` | `{ id, name, adults, children, every }[]` | What the kitchen prepares per guest, totalled in the prospetto: `adults`/`children` pieces every `every` people, rounded up per party (`src/core/prospetto.js`). Missing = none. |
-| `tablePlanning` | `{ auto, courses }` | Tables picked by the app for a booking (`src/core/tablePlanner.js`): `auto: false` = off, `courses` = dishes usually served to each guest. Missing = on, 3. |
+| `tablePlanning` | `{ auto, courses, numbers }` | Tables picked by the app for a booking (`src/core/tablePlanner.js`): `auto: false` = off, `courses` = dishes usually served to each guest, `numbers: false` = table numbers aren't put back in sequence when tables are joined. Missing = on, 3, on. |
 | `menuPlan` | `{ now: { id, until } \| null, days: { [menuId]: { days, services } } }` | Which menu customers see (`src/core/menus.js`): `now` = chosen by hand (`until` a day key, or `""` = until changed), `days` = by itself every week (0 = Sunday, `lunch`/`dinner`). Missing = this one. |
 | `categories` | array of Category (below) | Order in the array is display order. |
 | `translations` | `{ [langCode]: Translation }` | `langCode` ∈ `en, es, de, fr` (see `LANGUAGES` in `shared.jsx`); no `it` key, Italian is the source data above. |
@@ -282,10 +282,10 @@ there.
   top-left corner (`[]` = the usual seats; only set in `floorDays`); `mark` = which entry of the party's
   `guestMarks` sits there, `empty` = an empty chair; `fixed` = the chairs are exactly those in `places`. Furniture: `{ id, kind, name, x, y, w, h }`, `kind` in
   `FURNITURE_KINDS`. Missing document = no floor plan, only the table list.
-- `floorDays/{day}` (all staff): `{ tables: { [number]: { x, y, w, h, sides, places, fixed, removed, from } },
+- `floorDays/{day}` (all staff): `{ tables: { [number]: { x, y, w, h, sides, places, fixed, removed, from, named } },
   updatedAt, updatedBy }`, only the tables
   moved that day, merged one by one. `removed`: not in the room that day. `from`: which standard
-  table carries this number that day (itself, unless renumbered; `null` = nobody, its table got another number). No document = standard room.
+  table carries this number that day (itself, unless renumbered; `null` = nobody, its table got another number). `named`: the number was chosen by a person, the app never changes it. No document = standard room.
 
 ## `config/customerAssistant` and `customerRequests/{id}`
 
