@@ -265,7 +265,7 @@ test.describe("Assistente: tavoli, comande composte, incassi", () => {
     const ctx = fakeCtx({ orders });
     const res = await plugin.handlers.menu_incassi_riepilogo({ dal: "2026-11-23", al: "2026-11-29", raggruppa: "cameriere", ordina: "scontrini" }, ctx);
     expect(res.data.gruppi[0]).toMatchObject({ etichetta: "Anna", scontrini: 2, incasso: "€ 23,00" });
-    expect(manifest.tools.find((t) => t.name === "menu_incassi_riepilogo").roles).toEqual(["owner", "admin"]);
+    expect(manifest.tools.find((t) => t.name === "menu_incassi_riepilogo").roles).toEqual(["owner", "admin", "developer"]);
     expect((await plugin.handlers.menu_incassi_riepilogo({ dal: "2026-01-01", al: "2026-12-31" }, ctx).catch((e) => e)).code).toBe("INVALID_INPUT");
   });
 });

@@ -72,6 +72,8 @@ export const LEGAL_DOCUMENTS = [
         "Account: nome, nome utente, ruolo e password (la password è conservata cifrata da Google, nessuno può leggerla).",
         "Attività: i tavoli che apri, le prenotazioni e le note che scrivi vengono salvati con il tuo nome, la data e l'ora.",
         "Orari: i turni previsti, le entrate e le uscite che segni e le ore che ne risultano, con chi le ha corrette. La paga oraria, se viene inserita, la vede solo chi ha il permesso.",
+        "Segnalazioni: quello che scrivi o registri a voce in «Segnala», con il tuo nome, la data e il tipo di dispositivo. Il microfono si accende solo quando lo tocchi.",
+        "Errori dell'app: quando qualcosa si rompe l'app salva da sola il messaggio tecnico, la schermata, il tipo di dispositivo e il ruolo. Non il tuo nome.",
         "Accesso: Google registra l'indirizzo IP e il tipo di dispositivo per proteggere gli account.",
         "Guida: quali video hai completato con il tuo account. Non registriamo quando li guardi, per quanto tempo o quante volte. Se li guardi alla cassa, che ha un account condiviso, non risulta chi li ha visti.",
         "Documenti: quando hai letto questi testi e in quale versione.",
@@ -81,6 +83,7 @@ export const LEGAL_DOCUMENTS = [
         "Per farti lavorare con l'app e organizzare il servizio: esecuzione del contratto di lavoro (art. 6.1.b del GDPR).",
         "Per organizzare i turni, contare le ore e calcolare il costo del lavoro: esecuzione del contratto e obblighi di legge del datore di lavoro (art. 6.1.b e 6.1.c).",
         "Per proteggere gli account e i dati, e per risolvere errori su comande e conti: legittimo interesse del titolare (art. 6.1.f).",
+        "Per correggere gli errori dell'app e rispondere a quello che segnali: legittimo interesse del titolare ad avere uno strumento che funziona (art. 6.1.f).",
         "Per organizzare la formazione sull'app e sapere chi ha ancora bisogno di aiuto: legittimo interesse del titolare a far lavorare tutti con strumenti che conoscono (art. 6.1.f).",
         "Per dimostrare di averti informato: legittimo interesse del titolare a documentare il rispetto delle regole (art. 6.1.f).",
         "Questi dati servono per usare l'app: senza, l'account non può funzionare.",
@@ -92,6 +95,7 @@ export const LEGAL_DOCUMENTS = [
       ] },
       { title: "Chi può vederli", text: [
         "I colleghi con accesso all'app vedono il nome di chi ha aperto un tavolo o scritto una prenotazione o una nota. Gli amministratori vedono anche l'elenco degli account, chi ha confermato questi documenti e quali video della guida ha completato ognuno.",
+        "Le segnalazioni le leggono gli amministratori e chi sviluppa l'app. Le registrazioni a voce le sente solo chi sviluppa.",
         "Fornitori che trattano i dati per far funzionare l'app: Google (accesso, database e sito) e, se usi l'assistente, Cloudflare e il fornitore del modello di intelligenza artificiale (Google o Groq). I dati non vengono venduti.",
       ] },
       { title: "Dove si trovano", text: [
@@ -100,6 +104,7 @@ export const LEGAL_DOCUMENTS = [
       { title: "Per quanto tempo", text: [
         "L'account resta finché lavori qui. Google conserva gli indirizzi IP degli accessi per alcune settimane.",
         "[DA DECIDERE: per quanto tempo si conservano turni e ore.]",
+        "La registrazione a voce di una segnalazione si cancella dopo 60 giorni da quando è chiusa. Gli errori dell'app che non si ripetono si cancellano dopo 180 giorni.",
         "L'elenco dei video completati si cancella quando ti viene tolto l'accesso.",
         "[DA DECIDERE: per quanto tempo le comande chiuse e le prenotazioni conservano il nome di chi le ha inserite.]",
         "[DA DECIDERE: per quanto tempo si conserva la prova di questa lettura dopo la fine del rapporto di lavoro.]",

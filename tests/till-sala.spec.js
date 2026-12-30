@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { listRemotely, removeRemotely } from "./helpers/appHealth";
 import { collection, deleteDoc, doc, getDocs, query, where } from "firebase/firestore";
 import { TEST_WAITER, TEST_ADMIN } from "./test-env";
 import { ownerDb } from "./helpers/emulatorApp.js";
@@ -906,6 +907,29 @@ test("statistiche della cassa: periodo a tocco, numeri grandi, confronto e class
   await expect(views.getByTestId("kpi-views")).toHaveText("12", { timeout: 10_000 });
   await periods.getByRole("button", { name: "Ultimi 7 giorni" }).click();
   await expect(views.getByRole("group", { name: "Visite al menù nel tempo" }).getByRole("button")).toHaveCount(7, { timeout: 10_000 });
+});
+
+/* -------------------------- segnalazioni ed errori -------------------------- */
+
+test("dalla cassa: «Segnala» manda un messaggio e lo si rilegge; chi amministra apre «Come va l'app»", async ({ page }) => {
+  const text = `Dalla cassa ${Date.now()}`;
+  await openTillAsAdmin(page);
+  await page.getByRole("button", { name: "Segnala", exact: true }).click();
+  const feedback = page.getByRole("dialog", { name: "Segnala" });
+  await feedback.getByRole("button", { name: "Una domanda" }).click();
+  await feedback.getByRole("textbox").fill(text);
+  await feedback.getByRole("button", { name: "Invia" }).click();
+  await expect(feedback.getByRole("article").filter({ hasText: text })).toContainText("Inviata");
+  await feedback.getByRole("button", { name: /^Come va l'app/ }).click();
+  const health = page.getByRole("dialog", { name: "Come va l'app" });
+  await health.getByRole("button", { name: "Richieste", exact: true }).click();
+  await health.getByRole("button", { name: new RegExp(text) }).click();
+  await expect(page.getByRole("dialog", { name: "Richiesta" }).getByRole("button", { name: "Salva" })).toHaveCount(0); // risponde chi sviluppa
+  await page.getByRole("dialog", { name: "Richiesta" }).getByRole("button", { name: "Richieste" }).click();
+  await health.getByRole("button", { name: "Da fare", exact: true }).click();
+  await expect(health.getByRole("region", { name: "Prossime" }).getByRole("button").first()).toBeVisible();
+  const mine = (await listRemotely("feedback")).filter((f) => f.fields.text?.stringValue === text);
+  await Promise.all(mine.map((f) => removeRemotely(`feedback/${f.id}`)));
 });
 
 /* --------------------------- chiudere il programma --------------------------- */

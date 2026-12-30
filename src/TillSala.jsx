@@ -32,6 +32,7 @@ import { lazyScreen } from "./lazyScreen";
 import {
   Plus, Users, Clock, Utensils, CalendarDays, History, LayoutGrid, BookOpen, BarChart3, UsersRound,
   Send, Lock, Printer, LogOut, Map as MapIcon, Power,
+  MessageCircle,
 } from "lucide-react";
 import {
   THEMES, GlobalStyle, Logo, formatCentsAsPrice, tableIdentity, currentShiftLabel, BackButton,
@@ -56,7 +57,8 @@ import {
   TOUCH, FONT, STATUS, SIDE_PANEL_WIDTH, TillButton, Stepper, Keypad, SidePanel, SectionTitle, StatusPill, PrintStatusLine, CategoryGrid, Notice,
 } from "./TillUi";
 import { subscribeWaitingRequests } from "./customerRequestsData";
-import { isAdminRole } from "./staffData";
+import { DEVELOPER_ROLE, isAdminRole } from "./staffData";
+import { useNewSignals } from "./useAppHealth";
 import { useTillLock, TillLockScreen } from "./TillLock";
 import { GuideButton, TutorialGuide } from "./TutorialGuide";
 import { useTutorials } from "./useTutorials";
@@ -67,6 +69,8 @@ const TillReservations = lazyScreen(() => import("./TillReservations"));
 const TillMenu = lazyScreen(() => import("./TillMenu"));
 const TillStats = lazyScreen(() => import("./TillStats"));
 const StaffSection = lazyScreen(() => import("./StaffSection"));
+const FeedbackPage = lazyScreen(() => import("./FeedbackPage"));
+const AppHealth = lazyScreen(() => import("./AppHealth"));
 
 function useClock() {
   const [now, setNow] = useState(() => new Date());
@@ -94,7 +98,10 @@ function CloseButton({ openTables }) {
   );
 }
 
-function TopBar({ t, session, tab, onTab, openCount, withAdmin, onLock, onGuide }) {
+// Pulsante di servizio: icona sopra il nome, per lasciare posto alle sezioni.
+const SMALL = { flexDirection: "column", gap: 2, fontSize: 12, padding: "0 6px", minWidth: 54, flexShrink: 0 };
+
+function TopBar({ t, session, tab, onTab, openCount, withAdmin, onLock, onGuide, onFeedback, newSignals }) {
   const now = useClock();
   const can = useCan();
   const [waitingRequests, setWaitingRequests] = useState(0); // clienti che aspettano una risposta
@@ -112,7 +119,9 @@ function TopBar({ t, session, tab, onTab, openCount, withAdmin, onLock, onGuide 
       display: "flex", alignItems: "center", gap: 14, padding: "10px 16px", minHeight: 76, flexShrink: 0,
       background: t.card, borderBottom: `1px solid ${t.line}`,
     }}>
-      <Logo width={withAdmin ? 52 : 64} />
+      {/* Su uno schermo stretto prima del logo vengono le sezioni. */}
+      <style>{"@media (max-width: 1100px) { .mdp-till-logo { display: none; } }"}</style>
+      <span className="mdp-till-logo" style={{ flexShrink: 0 }}><Logo width={withAdmin ? 52 : 64} /></span>
       <nav aria-label="Sezioni della sala" style={{ display: "flex", gap: 6, minWidth: 0, overflowX: "auto" }}>
         {tabs.map((tb) => {
           const active = tab === tb.key;
@@ -142,6 +151,7 @@ function TopBar({ t, session, tab, onTab, openCount, withAdmin, onLock, onGuide 
         })}
       </nav>
       {onGuide && <GuideButton t={t} height={56} onClick={onGuide} />}
+      <TillButton t={t} icon={MessageCircle} size={56} onClick={onFeedback} aria-label={newSignals > 0 ? `Segnala, ${newSignals} novità` : undefined} style={SMALL}>Segnala{newSignals > 0 ? ` · ${newSignals}` : ""}</TillButton>
       {/* PIN lock on (Menù › Impostazioni › Blocco cassa): lock it now. */}
       {onLock && (
         <TillButton t={t} icon={Lock} size={TOUCH} onClick={onLock} style={{ fontSize: 15, flexShrink: 0 }}>Blocca</TillButton>
@@ -549,6 +559,8 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
   const notes = useStaffNotes();
   const tillLock = useTillLock();
   const [guideOpen, setGuideOpen] = useState(false);
+  const [page, setPage] = useState(null); // pagina intera: "feedback" | "health"
+  const newSignals = useNewSignals(session.role === DEVELOPER_ROLE);
   const { plan, view: floorView, setView: setFloorView, restoreView } = useFloorPlan();
   const withAdmin = Boolean(admin);
   const can = useCan();
@@ -629,7 +641,14 @@ export default function TillSala({ menu, session, initialTab = "floor", admin = 
   return (
     <div className="mdp-root" style={{ height: "100vh", display: "flex", flexDirection: "column", background: t.bg, overflow: "hidden" }}>
       <GlobalStyle t={t} />
-      <TopBar t={t} session={session} tab={tab} onTab={goTab} openCount={sala.orders.length} withAdmin={withAdmin} onLock={tillLock.active ? tillLock.lock : null} onGuide={guide.enabled ? () => setGuideOpen(true) : null} />
+      <TopBar t={t} session={session} tab={tab} onTab={goTab} openCount={sala.orders.length} withAdmin={withAdmin} onLock={tillLock.active ? tillLock.lock : null} onGuide={guide.enabled ? () => setGuideOpen(true) : null}
+        onFeedback={() => setPage("feedback")} newSignals={newSignals} />
+      {!tillLock.locked && (
+        <Suspense fallback={null}>
+          {page === "feedback" && <FeedbackPage t={t} session={session} backLabel="Indietro" onBack={() => setPage(null)} onHealth={can("app.view") ? () => setPage("health") : null} />}
+          {page === "health" && can("app.view") && <AppHealth t={t} session={session} backLabel="Segnala" onBack={() => setPage("feedback")} />}
+        </Suspense>
+      )}
       {guideOpen && !tillLock.locked && <TutorialGuide t={t} device="till" guide={guide} screen={tab === "floor" && currentOrder ? "order" : tab} onBack={() => setGuideOpen(false)} />}
 
       {tab === "menu" && withAdmin && (

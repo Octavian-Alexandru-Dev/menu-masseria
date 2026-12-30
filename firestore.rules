@@ -24,17 +24,22 @@ service cloud.firestore {
     function isStaff() {
       return request.auth != null
         && exists(/databases/$(database)/documents/staff/$(request.auth.uid))
-        && staffRole() in ['owner', 'admin', 'waiter'];
+        && staffRole() in ['owner', 'admin', 'developer', 'waiter'];
     }
     function isAdmin() {
-      return isStaff() && staffRole() in ['owner', 'admin'];
+      return isStaff() && staffRole() in ['owner', 'admin', 'developer'];
     }
     // Permessi di ognuno (src/core/permissions.js): quelli del ruolo, più
     // staff/{uid}.allowed, meno .denied. roles: chi ce l'ha di solito, come là.
     function can(key, roles) {
       let me = get(/databases/$(database)/documents/staff/$(request.auth.uid)).data;
       return isStaff() && (me.role == 'owner'
-        || (!(key in me.get('denied', [])) && (me.role in roles || key in me.get('allowed', []))));
+        || (!(key in me.get('denied', [])) && (me.role in roles || (me.role == 'developer' && 'admin' in roles) || key in me.get('allowed', []))));
+    }
+    // Chi sviluppa l'app: può quello che può un amministratore, e in più segue
+    // errori, segnalazioni e ore (docs/segnalazioni.md).
+    function isDeveloper() {
+      return isStaff() && staffRole() == 'developer';
     }
     // Aggiungere, cambiare e togliere persone: solo un amministratore a cui non è stato tolto.
     function managesPeople() {
@@ -60,7 +65,7 @@ service cloud.firestore {
         && staffRole() == 'assistant';
     }
     function rankOf(role) {
-      return role == 'owner' ? 3 : (role == 'admin' ? 2 : 1);
+      return role == 'owner' ? 3 : (role in ['admin', 'developer'] ? 2 : 1);
     }
     function myRank() {
       return isOwner() ? 3 : (isAdmin() ? 2 : 0);
@@ -104,10 +109,10 @@ service cloud.firestore {
     match /staff/{uid} {
       allow read: if (request.auth != null && request.auth.uid == uid) || isStaff();
       allow create: if managesPeople()
-        && request.resource.data.role in ['admin', 'waiter', 'assistant']
+        && request.resource.data.role in ['admin', 'developer', 'waiter', 'assistant']
         && rankOf(request.resource.data.role) < myRank();
       allow update: if (managesPeople()
-          && request.resource.data.role in ['admin', 'waiter', 'assistant']
+          && request.resource.data.role in ['admin', 'developer', 'waiter', 'assistant']
           && rankOf(request.resource.data.role) < myRank()
           && rankOf(resource.data.get('role', '')) < myRank())
         // Ho scelto la password nuova che mi era stata chiesta.
@@ -453,6 +458,82 @@ service cloud.firestore {
       allow update: if request.resource.data.keys().hasOnly(['count'])
         && request.resource.data.count == resource.data.count + 1;
       allow delete: if false;
+    }
+
+    // Le segnalazioni del personale (src/core/feedback.js, docs/segnalazioni.md):
+    // ognuno scrive e rilegge le sue; tutte le legge chi vede «Come va l'app»;
+    // stato, risposta e argomento li cambia solo chi sviluppa.
+    match /feedback/{id} {
+      allow read: if (isStaff() && resource.data.createdBy.uid == request.auth.uid) || can('app.view', ['admin']);
+      allow create: if isStaff()
+        && request.resource.data.keys().hasOnly(['kind', 'text', 'topic', 'audioSeconds', 'screen', 'device', 'version', 'status', 'reply', 'roadmapId', 'createdAt', 'updatedAt', 'createdBy'])
+        && request.resource.data.kind in ['error', 'question', 'idea']
+        && request.resource.data.text is string && request.resource.data.text.size() <= 1000
+        && request.resource.data.audioSeconds is int && request.resource.data.audioSeconds >= 0 && request.resource.data.audioSeconds <= 60
+        && (request.resource.data.text.size() > 0 || request.resource.data.audioSeconds > 0)
+        && request.resource.data.topic is string && request.resource.data.topic.size() <= 30
+        && request.resource.data.screen is string && request.resource.data.screen.size() <= 60
+        && request.resource.data.device is string && request.resource.data.device.size() <= 60
+        && request.resource.data.version is string && request.resource.data.version.size() <= 60
+        && request.resource.data.status == 'new' && request.resource.data.reply == '' && request.resource.data.roadmapId == null
+        && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time
+        && request.resource.data.createdBy.uid == request.auth.uid;
+      allow update: if isDeveloper()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reply', 'topic', 'roadmapId', 'audioSeconds', 'updatedAt'])
+        && request.resource.data.status in ['new', 'doing', 'done', 'declined']
+        && request.resource.data.reply is string && request.resource.data.reply.size() <= 1000;
+      allow delete: if isDeveloper();
+    }
+    // La voce della segnalazione con lo stesso id: la sente chi l'ha registrata
+    // e chi sviluppa, nessun altro.
+    match /feedbackAudio/{id} {
+      allow get: if (isStaff() && resource.data.uid == request.auth.uid) || isDeveloper();
+      allow create: if isStaff()
+        && request.resource.data.keys().hasOnly(['uid', 'type', 'data', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.type is string && request.resource.data.type.matches('^audio/.*')
+        && request.resource.data.data is bytes && request.resource.data.data.size() <= 900000
+        && request.resource.data.createdAt == request.time
+        && getAfter(/databases/$(database)/documents/feedback/$(id)).data.createdBy.uid == request.auth.uid;
+      allow delete: if isDeveloper();
+    }
+
+    // Gli errori dell'app (src/core/errorReports.js): li scrive da solo il
+    // dispositivo di chi lavora. Chi non può leggerli può solo crearne uno o
+    // aggiungere 1 al contatore; lo stato lo cambia chi sviluppa.
+    match /errorReports/{id} {
+      function where() {
+        let d = request.resource.data;
+        return d.screen is string && d.screen.size() <= 60 && d.device is string && d.device.size() <= 60
+          && d.version is string && d.version.size() <= 60 && d.role is string && d.role.size() <= 60
+          && d.lastSeenAt == request.time;
+      }
+      allow read: if can('app.view', ['admin']);
+      allow create: if isStaff() && id.matches('^[0-9a-f]{16}$') && where()
+        && request.resource.data.keys().hasOnly(['kind', 'message', 'stack', 'place', 'screen', 'device', 'version', 'role', 'status', 'statusAt', 'count', 'days', 'firstSeenAt', 'lastSeenAt'])
+        && request.resource.data.kind in ['crash', 'code', 'handled']
+        && request.resource.data.message is string && request.resource.data.message.size() <= 300
+        && request.resource.data.stack is string && request.resource.data.stack.size() <= 2000
+        && request.resource.data.place is string && request.resource.data.place.size() <= 300
+        && request.resource.data.status == 'new' && request.resource.data.statusAt == null
+        && request.resource.data.count == 1 && request.resource.data.days.size() == 1
+        && request.resource.data.firstSeenAt == request.time;
+      allow update: if (isStaff() && where()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['screen', 'device', 'version', 'role', 'count', 'days', 'lastSeenAt'])
+          && request.resource.data.count == resource.data.count + 1
+          && request.resource.data.days.size() <= resource.data.days.size() + 1
+          && request.resource.data.days.diff(resource.data.days).affectedKeys().size() == 1)
+        || (isDeveloper()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'statusAt', 'statusBy'])
+          && request.resource.data.status in ['new', 'doing', 'fixed'] && request.resource.data.statusAt == request.time);
+      allow delete: if isDeveloper();
+    }
+
+    // Le ore di lavoro sull'app (src/core/workLog.js): le scrive chi sviluppa;
+    // chi vede «Come va l'app» legge solo le giornate confermate.
+    match /workLog/{day} {
+      allow read: if isDeveloper() || (can('app.view', ['admin']) && resource.data.confirmed == true);
+      allow write: if isDeveloper() && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
     }
 
     // Tutto il resto è bloccato per sicurezza.

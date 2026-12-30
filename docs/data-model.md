@@ -439,3 +439,35 @@ erDiagram
     RESERVATIONS |o--o| ORDERS : "startReservation sets orderId"
     STAFF ||--o{ RESERVATIONS : "confirms/rejects"
 ```
+
+## `feedback/{id}`, `feedbackAudio/{id}` — segnalazioni del personale
+
+`src/core/feedback.js`, `src/feedbackData.js`, spiegazione in `docs/segnalazioni.md`.
+
+| Campo | Tipo | Significato |
+|---|---|---|
+| `kind` | string | `error`, `question`, `idea` |
+| `text` | string | Fino a 1000 caratteri; vuoto se c'è solo la voce |
+| `topic` | string | Una chiave di `src/core/topics.js`: proposta dall'app, corretta da chi sviluppa |
+| `audioSeconds` | int | 0 = niente voce (o già cancellata) |
+| `screen`, `device`, `version` | string | Da dove è partita |
+| `status` | string | `new`, `doing`, `done`, `declined` |
+| `reply` | string | La risposta |
+| `roadmapId` | string \| null | La cosa di `roadmap.json` che la soddisfa: così si conta chi la chiede |
+| `createdAt`, `updatedAt`, `createdBy` | timestamp, `{ uid, name }` | |
+
+`feedbackAudio/{stesso id}`: `uid`, `type`, `data` (byte, fino a 900 KB), `createdAt`.
+
+## `errorReports/{impronta}` — errori dell'app
+
+Un documento per ogni errore diverso (`src/core/errorReports.js`): `kind` (`crash`,
+`code`, `handled`), `message` e `stack` ripuliti, `place`, `count`, `days`
+(`{ "AAAA-MM-GG": quante }`), `firstSeenAt`, `lastSeenAt`; dell'ultima volta
+`screen`, `device`, `version`, `role`. `status` (`new`, `doing`, `fixed`), `statusAt`,
+`statusBy`: «È tornato» e «Non si ripete più» si calcolano, non si salvano.
+
+## `workLog/{AAAA-MM-GG}` — ore di lavoro sull'app
+
+`src/core/workLog.js`. Misurati: `minutes` (persona, stima), `agentMinutes`,
+`sessions`, `tokens` (`input`, `output`, `cache`), `done` (titoli dei commit). Decisi da
+una persona: `billedMinutes`, `note`, `confirmed`.

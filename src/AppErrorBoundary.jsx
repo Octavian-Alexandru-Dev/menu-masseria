@@ -3,13 +3,21 @@
 // sono salvati sul dispositivo (orderDrafts.js): ricaricare non li perde.
 import React from "react";
 import { FALLBACK_STYLE } from "./shared";
+import { mayReload, siteAnswers } from "./lazyScreen";
+import { reportError } from "./errorTracking";
 
 export default class AppErrorBoundary extends React.Component {
   state = { failed: false };
 
   static getDerivedStateFromError() { return { failed: true }; }
 
-  componentDidCatch(error) { console.error("[app] Schermata interrotta:", error); }
+  // Prova a rimettersi in piedi da sola: una volta al minuto, e solo se il sito
+  // risponde. Se si rompe di nuovo resta il messaggio, e «Ricarica».
+  async componentDidCatch(error) {
+    reportError("crash", error);
+    console.error("[app] Schermata interrotta:", error);
+    if (await siteAnswers() && mayReload()) window.location.reload();
+  }
 
   render() {
     if (!this.state.failed) return this.props.children;

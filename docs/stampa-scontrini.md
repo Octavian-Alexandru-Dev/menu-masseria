@@ -948,4 +948,8 @@ campi (niente zoom automatico su iOS); nessuno scorrimento laterale a
 | Assistente clienti: accessi (solo prenotazioni e richieste nuove) e strumenti pubblici (niente dati di altri) | `tests/firestore-rules.spec.js`, `tests/bot-contract.spec.js`; canali veri in Automation-BOT `test/channels.test.js` |
 | Rete lenta: aperto un tavolo e tornati indietro (o «Annulla» alla cassa), quando il server risponde si resta dove si era | `tests/waiter-order.spec.js`, `tests/till-sala.spec.js` |
 | Pulsante dell'assistente nascosto nelle pagine intere (coprirebbe «Salva») | `tests/assistant-widget.spec.js` |
+| «Segnala»: testo e voce (rifare, inviare, riascoltare), risposta di chi sviluppa; cosa chiedono di più; telefono e cassa | `tests/app-health.spec.js`, `tests/till-sala.spec.js` |
+| Errori dell'app: raccolti da soli, contati, risolti, riaperti se tornano; niente dati personali; ripartenza da sola di una schermata rotta | `tests/app-health.spec.js`, `tests/app-crash.spec.js` |
+| «Come va l'app»: cosa vedono cameriere, amministratore e sviluppatore; cose da fare; ore (file sbagliato, conferma, riepilogo del mese) e accessi | `tests/app-health.spec.js` |
+| Non coperto dai test: la registrazione su un iPhone vero, la notifica allo sviluppatore (in Automation-BOT `test/alerts.test.js`) | — |
 | Non coperto automaticamente: riconoscimento della voce reale del telefono, WhatsApp e telefono veri; stampa fisica su POSBANK (anche la leggibilità reale della comanda a doppia/tripla dimensione), ricerca in rete reale, installer NSIS e aggiornamento automatico su Windows, apertura durante l'installer (notifica + uscita), notifiche di Windows, tastiera touch/osk reale, cifratura DPAPI | Verifica manuale (§3) |

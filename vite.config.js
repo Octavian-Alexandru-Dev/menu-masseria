@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -33,6 +34,12 @@ function withoutHiddenVideos() {
     },
   };
 }
+
+// La versione pubblicata, per capire da quale arriva un errore (src/appInfo.js).
+function appVersion() {
+  try { return execFileSync("git", ["log", "-1", "--format=%cd-%h", "--date=format:%Y%m%d"], { encoding: "utf8" }).trim(); } catch { return "senza-git"; }
+}
+process.env.VITE_APP_VERSION ||= appVersion();
 
 export default defineConfig({
   plugins: [react(), siteHtml(), withoutHiddenVideos()],

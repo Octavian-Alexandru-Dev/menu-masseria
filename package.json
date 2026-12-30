@@ -18,6 +18,8 @@
     "test:e2e:changed": "node scripts/test-e2e-changed.js",
     "lint": "eslint .",
     "demo:gifs": "node scripts/make-demo-gifs.js",
+    "ore": "node scripts/work-hours.js",
+    "errori": "node scripts/local-errors.js",
     "tutorials": "node scripts/make-tutorials.js",
     "tutorials:stale": "node scripts/tutorials-stale.js"
   },

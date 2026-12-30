@@ -16,7 +16,7 @@
 // There is no kitchen area any more: the kitchen works from the tickets
 // printed at the till (kitchenTicket.js). Accounts still holding the old
 // "kitchen" role get an explanation instead of an area.
-import React, { Suspense } from "react";
+import React, { Suspense, useEffect } from "react";
 import { lazyScreen } from "./lazyScreen";
 import { useUrlState } from "./shared";
 import { StaffLoginScreen, StaffMessageScreen, StaffLoadingScreen } from "./staff-shared";
@@ -29,6 +29,8 @@ import { LegalGate } from "./LegalScreens";
 import NewPasswordScreen from "./staff/NewPasswordScreen";
 import { PermissionsProvider } from "./usePermissions";
 import { can } from "./core/permissions.js";
+import { startErrorTracking } from "./errorTracking";
+import { APP_VERSION, currentScreen, deviceName } from "./appInfo";
 
 // Each interface is loaded only when needed: a phone never downloads the
 // till's screens, and the phone app loads each section on first use.
@@ -51,6 +53,8 @@ export default function StaffHome({ menu, menuMissing = false, entrySection = "w
   const canAdmin = session.status === "ready" && isAdminRole(session.role);
   const canWaiter = session.status === "ready" && isStaffRole(session.role);
   const atTill = Boolean(getDesktopBridge()) && canWaiter;
+  // Da qui in poi l'app si accorge da sola dei suoi errori (errorTracking.js).
+  useEffect(() => (canWaiter ? startErrorTracking(() => ({ screen: currentScreen(), device: deviceName(), version: APP_VERSION, role: session.role })) : undefined), [canWaiter, session.role]);
   // Condizioni d'uso e informativa privacy, da confermare prima di entrare.
   // Non alla cassa: il suo account è condiviso, nessuno può confermare per gli
   // altri (ognuno lo fa dal proprio telefono).
