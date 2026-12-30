@@ -4,6 +4,7 @@
 // This file is only included in the bundle once someone clicks "Gestione menù".
 import { initializeApp, getApps } from "firebase/app";
 import { app, firebaseConfig, USE_EMULATOR } from "./firebase-db";
+import { emulatorHost } from "./emulatorHost";
 import {
   getAuth,
   initializeAuth,
@@ -23,9 +24,8 @@ export async function serverNow() {
 }
 
 // See firebase-db.js for the meaning of VITE_USE_FIREBASE_EMULATOR.
-if (USE_EMULATOR) {
-  connectAuthEmulator(auth, `http://localhost:${import.meta.env.VITE_EMULATOR_AUTH_PORT || 9099}`, { disableWarnings: true });
-}
+const toEmulator = (instance) => connectAuthEmulator(instance, `http://${emulatorHost(globalThis.location?.hostname, "localhost")}:${import.meta.env.VITE_EMULATOR_AUTH_PORT || 9099}`, { disableWarnings: true });
+if (USE_EMULATOR) toEmulator(auth);
 
 // A second Firebase app just for creating staff accounts (MenuSettings >
 // Personale): createUserWithEmailAndPassword signs the new user in on the
@@ -37,7 +37,7 @@ function getCreatorAuth() {
   if (!creatorAuth) {
     const creatorApp = getApps().find((a) => a.name === CREATOR_APP) || initializeApp(firebaseConfig, CREATOR_APP);
     creatorAuth = initializeAuth(creatorApp, { persistence: inMemoryPersistence });
-    if (USE_EMULATOR) connectAuthEmulator(creatorAuth, `http://localhost:${import.meta.env.VITE_EMULATOR_AUTH_PORT || 9099}`, { disableWarnings: true });
+    if (USE_EMULATOR) toEmulator(creatorAuth);
   }
   return creatorAuth;
 }

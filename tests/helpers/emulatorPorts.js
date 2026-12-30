@@ -3,11 +3,8 @@
 // dell'app, così due cartelle dello stesso progetto lavorano senza disturbarsi.
 import process from "node:process";
 
-const offset = Number(process.env.MDP_EMULATOR_OFFSET) || 0;
-export const FIRESTORE_PORT = 8080 + offset;
-export const AUTH_PORT = 9099 + offset;
-export const UI_PORT = 4000 + offset;
-export const WEB_PORT = 4173 + offset;
+export const portsFor = (offset) => ({ firestore: 8080 + offset, auth: 9099 + offset, ui: 4000 + offset, web: 4173 + offset });
+export const { firestore: FIRESTORE_PORT, auth: AUTH_PORT, ui: UI_PORT, web: WEB_PORT } = portsFor(Number(process.env.MDP_EMULATOR_OFFSET) || 0);
 export const AUTH_URL = `http://localhost:${AUTH_PORT}`;
 export const FIRESTORE_URL = `http://localhost:${FIRESTORE_PORT}`;
 // Nella suite E2E ogni worker di Playwright lavora su un progetto Firestore

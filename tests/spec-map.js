@@ -52,6 +52,8 @@ export const SPECS_BY_FILE = {
   "src/core/feedback.js": ["app-health"], "src/core/topics.js": ["app-health"], "src/core/errorReports.js": ["app-health"], "src/core/roadmap.js": ["app-health"], "src/core/workLog.js": ["app-health"], "src/core/devBrief.js": ["app-health"],
   "src/feedbackData.js": ["app-health"], "src/errorReportsData.js": ["app-health"], "src/errorTracking.js": ["app-health", "app-crash"], "src/workLogData.js": ["app-health"], "src/roadmapData.js": ["app-health"], "src/useRecorder.js": ["app-health"],
   "src/developerAlert.js": ["app-health"], "src/appInfo.js": ["app-health"], "roadmap.json": ["app-health"], "scripts/work-hours.js": ["app-health"], "scripts/local-errors.js": ["app-health"],
+  // Ambiente di prova sempre acceso.
+  "scripts/staging.js": ["staging"], "scripts/staging/": ["staging"], "src/emulatorHost.js": ["staging", "staff-home", "client-view"],
   "src/lazyScreen.js": ["app-crash"], "src/AppErrorBoundary.jsx": ["app-crash"],
   "src/ClientView.jsx": ["client-view", "menus"],
   "src/menuViews.js": ["client-view", "stats-dashboard"],
@@ -62,7 +64,7 @@ export const SPECS_BY_FILE = {
   "src/haccpLink.js": ["haccp-link"],
   "src/assistantLink.js": ["assistant-link"],
   // Primo accesso: documenti da confermare e video guida.
-  "src/core/legal.js": ["onboarding"], "src/core/legalTexts.js": ["onboarding"], "src/legalData.js": ["onboarding", "firestore-rules"],
+  "src/core/legal.js": ["onboarding"], "src/core/legalTexts.js": ["onboarding"], "src/legalData.js": ["onboarding", "firestore-rules", "staging"],
   "src/useLegal.js": ["onboarding", "staff-home"], "src/LegalScreens.jsx": ["onboarding", "menu-settings"],
   "src/core/features.js": ["onboarding"], "src/features.js": ["onboarding"],
   "src/core/tutorials.js": ["onboarding"], "src/tutorialsData.js": ["onboarding", "firestore-rules"],

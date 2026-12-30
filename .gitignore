@@ -15,6 +15,7 @@ demo/.recordings
 demo/.voice
 demo/social
 .e2e-dist
+.staging
 
 # Dati raccolti per attivare un locale (docs/attivazione.md)
 cliente/

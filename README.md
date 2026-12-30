@@ -28,6 +28,9 @@ audiences:
 - [`docs/testing.md`](docs/testing.md) (Italian) — running the E2E tests
   (only the touched part while developing, the full suite at the end) and
   the rules that keep them deterministic.
+- [`docs/ambiente-di-prova.md`](docs/ambiente-di-prova.md) (Italian) — the
+  always-on staging copy on a home computer: latest `main`, demo data, local
+  emulator (`npm run prova`).
 
 ## Live demo
 

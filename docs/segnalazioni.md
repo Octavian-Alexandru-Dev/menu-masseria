@@ -59,12 +59,12 @@ HACCP: tutta la cartella `masseria/`): solo orari, conteggi e titoli dei commit,
 `roadmap.json`, aggiornato da Claude (regola in `CLAUDE.md`). Collegando una richiesta a
 una cosa da fare si vede quante persone la chiedono, e sale in cima.
 
-## Ambienti (da costruire: «Ambiente di prova sempre acceso»)
+## Ambienti
 
 | | Dove | Dati | Errori |
 |---|---|---|---|
 | Sviluppo | portatile, una cartella per progetto | finti, emulatore | `npm run errori` |
-| Prova | un computer sempre acceso, ultima versione di `main` | finti, emulatore | «Come va l'app» di quella copia |
+| Prova | un computer di casa sempre acceso (da scegliere), ultima versione di `main`: `docs/ambiente-di-prova.md` | finti, emulatore | «Come va l'app» di quella copia; `npm run prova status` se una versione non parte |
 | Vero | sito pubblicato | veri | «Come va l'app» |
 
 La versione accompagna ogni errore; quelle in locale finiscono con «(prova)».
