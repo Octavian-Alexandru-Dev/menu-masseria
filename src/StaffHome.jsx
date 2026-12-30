@@ -16,7 +16,7 @@
 // There is no kitchen area any more: the kitchen works from the tickets
 // printed at the till (kitchenTicket.js). Accounts still holding the old
 // "kitchen" role get an explanation instead of an area.
-import React, { Suspense } from "react";
+import React, { Suspense, useEffect } from "react";
 import { lazyScreen } from "./lazyScreen";
 import { useUrlState } from "./shared";
 import { StaffLoginScreen, StaffMessageScreen, StaffLoadingScreen } from "./staff-shared";
@@ -27,8 +27,12 @@ import { isAdminRole, isStaffRole } from "./staffData";
 import { useLegalStatus } from "./useLegal";
 import { LegalGate } from "./LegalScreens";
 import NewPasswordScreen from "./staff/NewPasswordScreen";
+import AccessScreen from "./account/AccessScreens";
+import { useAppAccess } from "./useAppAccess";
 import { PermissionsProvider } from "./usePermissions";
 import { can } from "./core/permissions.js";
+import { startErrorTracking } from "./errorTracking";
+import { APP_VERSION, currentScreen, deviceName } from "./appInfo";
 
 // Each interface is loaded only when needed: a phone never downloads the
 // till's screens, and the phone app loads each section on first use.
@@ -46,16 +50,21 @@ export default function StaffHome({ menu, menuMissing = false, entrySection = "w
   // keeps it in sync itself (PhoneApp.jsx).
   const [area] = useUrlState("sezione", entrySection);
   const theme = menu?.theme;
+  const access = useAppAccess(session);
 
   // Owner and admin: the same areas (they differ only in Personale).
   const canAdmin = session.status === "ready" && isAdminRole(session.role);
   const canWaiter = session.status === "ready" && isStaffRole(session.role);
   const atTill = Boolean(getDesktopBridge()) && canWaiter;
+  // Da qui in poi l'app si accorge da sola dei suoi errori (errorTracking.js).
+  useEffect(() => (canWaiter ? startErrorTracking(() => ({ screen: currentScreen(), device: deviceName(), version: APP_VERSION, role: session.role })) : undefined), [canWaiter, session.role]);
   // Condizioni d'uso e informativa privacy, da confermare prima di entrare.
   // Non alla cassa: il suo account è condiviso, nessuno può confermare per gli
   // altri (ognuno lo fa dal proprio telefono).
   const legal = useLegalStatus(session.user?.uid, canWaiter && !atTill);
 
+  // Si arriva da un'altra nostra app, o da un collegamento per la password.
+  if (access.step) return <AccessScreen theme={theme} access={access} />;
   if (session.status === "loading") return <StaffLoadingScreen theme={theme} />;
   if (session.status === "signed-out") {
     return <StaffLoginScreen title="Area riservata" subtitle="Accedi con il tuo account del personale" theme={theme} />;

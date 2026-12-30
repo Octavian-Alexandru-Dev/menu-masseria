@@ -27,6 +27,7 @@ import { Keyboard, Maximize, Minimize, Settings, Power } from "lucide-react";
 import { canCloseTill, closeTill } from "./closeTill";
 import UpdateBanner from "./UpdateBanner";
 import { useStaffSession, tillLogout } from "./staffSession";
+import { useWorkplaceBeacon } from "./useArrival";
 import { getDesktopBridge } from "./desktop";
 import { buildReceipt, buildKitchenTicket, buildHaccpStatusTicket, buildPrinterTestTicket, buildProspettoTicket, buildReportTickets, buildRoomTicket, grayToMonoBitmap, LOGO_WIDTH_DOTS } from "./escpos";
 import {
@@ -255,6 +256,7 @@ export default function PrintStation() {
   const station = usePrintStation(bridge, active);
   useHaccpAutoPrint(active);
   usePrintSchedules(active);
+  useWorkplaceBeacon(active);
   const [menuOpen, setMenuOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(null);
   const [actionError, setActionError] = useState(null);

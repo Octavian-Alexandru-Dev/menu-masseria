@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./helpers/test.js";
 import { TEST_WAITER, TEST_ADMIN } from "./test-env";
 import { staffLogin } from "./helpers/staffLogin";
 import { PHONE, sheet } from "./helpers/phone";
@@ -6,11 +6,6 @@ import { deleteTestOrderByTableNumber } from "./firestore-cleanup";
 import { addStaffNoteRemotely, deleteStaffNotesByPrefix, findStaffNotes } from "./helpers/staffNotes";
 import { activeStaffNotes, expiredStaffNotes, normalizeStaffNote, serviceDay, STAFF_NOTE_MAX } from "../src/core/staffNotes.js";
 
-// Note per la sala (StaffNotes.jsx): messaggi liberi ai colleghi, in cima ai
-// Tavoli e dentro ogni comanda. Una nota la vedono TUTTI i dispositivi,
-// quindi anche le pagine degli altri test: per questo la spec ha una fase
-// propria (tests/stages.js). La cassa è in till-sala.spec.js.
-test.describe.configure({ mode: "serial" });
 
 const PREFIX = "Prova nota ";
 const opened = [];

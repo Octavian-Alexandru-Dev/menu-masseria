@@ -20,7 +20,7 @@ export const FULL_SUITE = [
   "package.json", "package-lock.json", "playwright.config.js", "vite.config.js", "site.config.js", "index.html",
   "firestore.rules", "firebase.json", "docker-compose.emulator.yml", "Dockerfile.emulator", "seed-data/",
   "scripts/seed-emulator.js",
-  "tests/stages.js", "tests/spec-map.js", "tests/global-setup.js", "tests/global-teardown.js", "tests/test-env.js",
+  "tests/helpers/test.js", "tests/helpers/seed.js", "tests/spec-map.js", "tests/global-setup.js", "tests/global-teardown.js", "tests/test-env.js",
   "tests/helpers/emulatorApp.js", "tests/helpers/emulatorPorts.js", "tests/helpers/appUrl.js",
   "src/main.jsx", "src/MenuApp.jsx", "src/useMenu.js", "src/menuData.js", "src/shared.jsx", "src/TillUi.jsx", "src/confirmDialog.jsx",
   "src/firebase-db.js", "src/firebase-auth.js", "src/browserStorage.js", "src/staff-shared.jsx", "src/staffSession.js", "src/staffUsername.js", "src/StaffHome.jsx",
@@ -40,9 +40,18 @@ export const SPECS_BY_FILE = {
   "src/useFloor.js": FLOOR, "src/floorPlanData.js": [...FLOOR, "firestore-rules"], "src/seatingData.js": [...FLOOR, "reservations"],
   "src/core/floorPlan.js": FLOOR, "src/core/seating.js": [...FLOOR, ...SALA], "src/core/prospetto.js": FLOOR, "src/core/roomPrint.js": [...FLOOR, "escpos"], "src/core/bitmap.js": [...FLOOR, "escpos"],
   "src/core/tables.js": [...FLOOR, ...SALA, "bot-contract"], "src/core/service.js": [...FLOOR, ...SALA],
+  // Entrata automatica dalla rete del locale.
+  "src/core/arrival.js": ["arrival"], "src/useArrival.js": ["arrival", "staff-hours"], "src/ArrivalCard.jsx": ["arrival", "phone-app"], "src/workplaceData.js": ["arrival"], "src/settings/ArrivalPanel.jsx": ["arrival"],
+  // Accesso unico tra le app, password, email e riassunti.
+  "src/core/appAccess.js": ["app-access"], "src/appAccess.js": ["app-access", "haccp-link", "assistant-widget", "staff-home"], "src/useAppAccess.js": ["app-access", "staff-home", "account"], "src/accountData.js": ["account", "app-access", "staff-hours"],
+  "src/account/": ["account", "app-access", "staff-hours"], "src/shareText.js": ["account", "staff-hours"], "src/core/emailReports.js": ["account", "bot-contract"], "bot/reports.js": ["bot-contract"], "src/StaffCard.jsx": ["staff-home", "admin-login", "account"],
   // Personale: ore, turni, permessi, password.
   "src/StaffSection.jsx": ["staff-hours", "phone-app", "till-sala"], "src/staff/": ["staff-hours", "till-sala"], "src/core/shifts.js": ["staff-hours"], "src/shiftsData.js": ["staff-hours", "firestore-rules"],
-  "src/useStaffHours.js": ["staff-hours"], "src/passwordData.js": ["staff-hours"], "src/core/permissions.js": ["staff-hours", ...PHONE_STAFF, "till-sala"], "src/usePermissions.js": ["staff-hours", ...PHONE_STAFF, "till-sala"],
+  "src/useStaffHours.js": ["staff-hours"], "src/passwordData.js": ["staff-hours", "account"], "src/core/permissions.js": ["staff-hours", ...PHONE_STAFF, "till-sala"], "src/usePermissions.js": ["staff-hours", ...PHONE_STAFF, "till-sala"],
+  "src/AppHealth.jsx": ["app-health", "till-sala"], "src/health/": ["app-health", "till-sala"], "src/FeedbackPage.jsx": ["app-health", "till-sala"], "src/useAppHealth.js": ["app-health", "phone-app"],
+  "src/core/feedback.js": ["app-health"], "src/core/topics.js": ["app-health"], "src/core/errorReports.js": ["app-health"], "src/core/roadmap.js": ["app-health"], "src/core/workLog.js": ["app-health"], "src/core/devBrief.js": ["app-health"],
+  "src/feedbackData.js": ["app-health"], "src/errorReportsData.js": ["app-health"], "src/errorTracking.js": ["app-health", "app-crash"], "src/workLogData.js": ["app-health"], "src/roadmapData.js": ["app-health"], "src/useRecorder.js": ["app-health"],
+  "src/developerAlert.js": ["app-health"], "src/appInfo.js": ["app-health"], "roadmap.json": ["app-health"], "scripts/work-hours.js": ["app-health"], "scripts/local-errors.js": ["app-health"],
   "src/lazyScreen.js": ["app-crash"], "src/AppErrorBoundary.jsx": ["app-crash"],
   "src/ClientView.jsx": ["client-view", "menus"],
   "src/menuViews.js": ["client-view", "stats-dashboard"],
@@ -146,7 +155,7 @@ export const IGNORED = [
   "docs/", ".gitignore", ".github/", ".githooks/", ".vscode/", ".claude/", "landing/", "demo/", "menu.json",
   ".env.example", ".bws-token.example", ".ftp-credentials.example", ".firebaserc", "playwright.demo.config.js",
   "scripts/make-demo-gifs.js", "scripts/make-tutorials.js", "scripts/tutorial-voice.py", "scripts/tutorial-music.py", "scripts/tutorials-stale.js", "playwright.tutorials.config.js", "scripts/export-seed-data.sh", "scripts/ftp-deploy-landing.sh", "scripts/bws-env.sh",
-  "scripts/test-e2e-changed.js", "public/", "eslint.config.js",
+  "scripts/test-e2e-changed.js", "scripts/remote.sh", "public/", "eslint.config.js",
 ];
 
 // Prima corrispondenza di `file` in una lista o mappa di percorsi ("dir/" = tutta la cartella).

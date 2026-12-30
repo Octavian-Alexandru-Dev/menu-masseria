@@ -25,6 +25,8 @@
 //    (haccpPrint.js), plus "Stampa ora";
 //  - Stampa del menù: printable version (PDF from the browser's print);
 //  - Backup: download the whole menu as JSON, restore it;
+//  - Entrata automatica (settings/ArrivalPanel.jsx): clock-in from the
+//    restaurant's network (core/arrival.js);
 //  - Formazione (settings/TrainingPanel.jsx): who has watched the guide's videos;
 //  - Condizioni e privacy (LegalScreens.jsx): here too, so the till
 //    reaches them.
@@ -50,13 +52,15 @@ import PrintPanel from "./settings/PrintPanel";
 import BackupPanel from "./settings/BackupPanel";
 import CustomerAssistantPanel from "./settings/CustomerAssistantPanel";
 import {
-  Store, Coins, Link2, Languages, Printer, DatabaseBackup, Eye, KeyRound, ClipboardCheck, Megaphone, CalendarClock, ChefHat, Map as MapIcon, AlarmClock, Network, FileText, GraduationCap, MessagesSquare, Armchair,
+  Store, Coins, Link2, Languages, Printer, DatabaseBackup, Eye, KeyRound, ClipboardCheck, Megaphone, CalendarClock, ChefHat, Map as MapIcon, AlarmClock, Network, FileText, GraduationCap, MessagesSquare, Armchair, Wifi,
 } from "lucide-react";
 import { LANGUAGES, countMissingTranslations } from "./shared";
 import { SidePanel } from "./TillUi";
 import { HubRow, PanelHeader } from "./settings/SettingsUi";
 import { LegalPanel } from "./LegalScreens";
 import TrainingPanel from "./settings/TrainingPanel";
+import ArrivalPanel from "./settings/ArrivalPanel";
+import { ARRIVAL_AVAILABLE } from "./workplaceData";
 import { DOCUMENTS } from "./legalData";
 import { GUIDE_FEATURE } from "./core/features";
 import { isOn } from "./features";
@@ -83,6 +87,7 @@ const PAGES = [
   // Solo quando i testi ci sono (legalData.js): la formazione si controlla
   // soltanto dopo averlo spiegato nell'informativa, e se i video sono accesi.
   ...(DOCUMENTS.length > 0 && Object.values(GUIDE_FEATURE).some(isOn) ? [{ key: "training", label: "Formazione", description: "Chi ha visto i video della guida", icon: GraduationCap, Panel: TrainingPanel }] : []),
+  ...(ARRIVAL_AVAILABLE ? [{ key: "arrival", label: "Entrata automatica", description: "Chi arriva al locale risulta entrato da solo", icon: Wifi, Panel: ArrivalPanel }] : []),
   ...(DOCUMENTS.length > 0 ? [{ key: "legal", label: "Condizioni e privacy", description: "I testi per il personale e chi li ha confermati", icon: FileText, Panel: LegalPanel }] : []),
 ];
 

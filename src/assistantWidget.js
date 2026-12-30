@@ -11,6 +11,7 @@
 // collegamento all'assistente a schermo intero.
 import { useEffect, useRef } from "react";
 import { ASSISTANT_URL, assistantLink } from "./assistantLink";
+import { openApp } from "./appAccess";
 
 // VITE_ASSISTANT_WIDGET_URL lo cambia (i test E2E lo puntano a un indirizzo
 // spento e lo simulano dove serve); vuoto = niente widget.
@@ -45,7 +46,7 @@ export function openAssistant(event) {
 /** Come sopra, da un'azione che non è un collegamento (es. un comando a voce non capito). */
 export function askAssistant(email) {
   if (window.Assistente?.mounted?.()) window.Assistente.open();
-  else window.location.assign(assistantLink(email));
+  else openApp("assistente", assistantLink(email));
 }
 
 // Tema scuro (Notte di Cirò): sfondo poco luminoso.

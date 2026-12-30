@@ -1,7 +1,7 @@
 // Una persona appena aggiunta al personale: account creato adesso, nessun
 // documento legale confermato, guida mai aperta. Pulizia con le credenziali
 // "owner" dell'emulatore: dall'app le conferme non si possono togliere.
-import { AUTH_URL, FIRESTORE_URL } from "./emulatorPorts.js";
+import { PROJECT_ID, AUTH_URL, DOCUMENTS_URL } from "./emulatorPorts.js";
 import { deleteApp, initializeApp } from "firebase/app";
 import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth } from "firebase/auth";
 import { collection, deleteDoc, doc, getDocs, query, setDoc, where } from "firebase/firestore";
@@ -9,13 +9,13 @@ import { adminDb, ownerDb } from "./emulatorApp.js";
 import { LEGAL_DOCUMENTS } from "../../src/core/legalTexts.js";
 import { acceptanceId } from "../../src/core/legal.js";
 
-const BASE = `${FIRESTORE_URL}/v1/projects/demo-masseria-test/databases/(default)/documents`;
+const BASE = DOCUMENTS_URL;
 const OWNER = { Authorization: "Bearer owner", "Content-Type": "application/json" };
 
 export async function createNewStaff({ role = "waiter", name = "Persona nuova" } = {}) {
   const tag = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
   const account = { email: `nuovo-${tag}@test.local`, password: "Test1234!", name };
-  const app = initializeApp({ apiKey: "demo-key", projectId: "demo-masseria-test" }, `new-${tag}`);
+  const app = initializeApp({ apiKey: "demo-key", projectId: PROJECT_ID }, `new-${tag}`);
   const auth = getAuth(app);
   connectAuthEmulator(auth, AUTH_URL, { disableWarnings: true });
   account.uid = (await createUserWithEmailAndPassword(auth, account.email, account.password)).user.uid;

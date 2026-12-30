@@ -1,0 +1,189 @@
+{
+  "items": [
+    {
+      "id": "segnalazioni-ed-errori",
+      "topic": "app",
+      "stage": "done",
+      "size": "L",
+      "title": "Segnalazioni ed errori",
+      "what": "Il personale segnala anche a voce, e l'app si accorge da sola dei suoi errori.",
+      "why": "I problemi si vedono subito e si risolvono in ordine, senza aspettare che qualcuno telefoni.",
+      "steps": [
+        "Qualcosa non va",
+        "L'app lo registra, o qualcuno lo dice a voce",
+        "Chi sviluppa riceve un avviso",
+        "Si corregge, e chi ha scritto legge la risposta"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "entrata-automatica",
+      "topic": "staff",
+      "stage": "doing",
+      "size": "M",
+      "title": "Entrata automatica",
+      "what": "Chi arriva al locale e apre l'app risulta entrato, senza toccare niente.",
+      "why": "Un pensiero in meno per chi lavora, e ore più precise.",
+      "steps": [
+        "La cassa riconosce il Wi-Fi del locale",
+        "Il telefono si collega alla stessa rete",
+        "L'entrata si segna da sola",
+        "Se è sbagliata si annulla con un tocco"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "un-solo-accesso",
+      "topic": "app",
+      "stage": "doing",
+      "size": "L",
+      "title": "Un solo accesso",
+      "what": "Si entra una volta e si passa tra sala, HACCP e assistente senza password.",
+      "why": "Sembra un'app sola, e nessuno perde tempo a rientrare.",
+      "steps": [
+        "Si entra nell'app della sala",
+        "Si tocca HACCP o Assistente",
+        "Si è già dentro",
+        "Password dimenticata: da soli, o inquadrando un codice"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "ambiente-di-prova",
+      "topic": "app",
+      "stage": "next",
+      "size": "L",
+      "title": "Ambiente di prova sempre acceso",
+      "what": "Una copia dell'app sul computer di casa, sempre aggiornata, con dati finti.",
+      "why": "Le novità si provano come se fossero vere, e gli errori si trovano prima che arrivino ai camerieri.",
+      "steps": [
+        "Si sviluppa sul portatile",
+        "Il computer di casa prende l'ultima versione",
+        "Girano i test, e si prova a mano",
+        "Se va tutto bene si pubblica"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "ore-automatiche",
+      "topic": "app",
+      "stage": "idea",
+      "size": "S",
+      "title": "Ore caricate da sole",
+      "what": "Le ore di lavoro arrivano in «Ore» ogni sera, senza caricare un file.",
+      "why": "Un passaggio in meno a fine giornata: resta solo da controllare e confermare.",
+      "steps": [
+        "Il computer conta le ore",
+        "La sera le manda all'app",
+        "Si controllano e si confermano"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "personale-e-turni",
+      "topic": "staff",
+      "stage": "done",
+      "size": "L",
+      "title": "Turni, ore e permessi",
+      "what": "Entrate e uscite, turni della settimana, ore con i costi, e cosa può fare ognuno.",
+      "why": "Le ore si contano da sole e ognuno vede solo quello che gli serve.",
+      "steps": [
+        "Chi arriva tocca «Entro»",
+        "Le ore si sommano da sole",
+        "Chi amministra vede ore e costi"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "tavolo-automatico",
+      "topic": "bookings",
+      "stage": "done",
+      "size": "L",
+      "title": "Il tavolo lo sceglie l'app",
+      "what": "A ogni prenotazione l'app dà il tavolo giusto e spiega il perché.",
+      "why": "Meno conti a mano, e meno tavoli mezzi vuoti quando la sala è piena.",
+      "steps": [
+        "Si scrive la prenotazione",
+        "L'app sceglie il tavolo, o ne unisce due",
+        "Si conferma, o si cambia con un tocco"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "coperto-nel-prezzo-fisso",
+      "topic": "menu",
+      "stage": "idea",
+      "size": "S",
+      "title": "Coperto nel prezzo fisso",
+      "what": "Nei menù a prezzo fisso si può dire che il coperto è già compreso.",
+      "why": "Il preconto torna con quello che è stato detto al cliente.",
+      "steps": [
+        "Si apre il menù a prezzo fisso",
+        "Si accende «Coperto compreso»",
+        "Il preconto non lo aggiunge più"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "app-android-unica",
+      "topic": "app",
+      "stage": "idea",
+      "size": "L",
+      "title": "Una sola app Android",
+      "what": "Sala, HACCP e assistente in una sola icona sul telefono.",
+      "why": "Una cosa sola da installare e da aggiornare.",
+      "steps": [
+        "Si installa una volta",
+        "Si apre su quello che serve",
+        "Si aggiorna da sola"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "cassa-1-6",
+      "topic": "printing",
+      "stage": "next",
+      "size": "S",
+      "title": "Cassa: ricerca delle stampanti",
+      "what": "La versione nuova del programma della cassa trova da sola le stampanti in rete.",
+      "why": "Aggiungere una stampante diventa un tocco invece di scrivere un indirizzo.",
+      "steps": [
+        "Si pubblica il programma nuovo",
+        "La cassa si aggiorna",
+        "«Cerca nella rete» le trova"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "prova-telecamera",
+      "topic": "tables",
+      "stage": "idea",
+      "size": "L",
+      "title": "Vedere i tavoli occupati",
+      "what": "Una telecamera in sala che segna da sola quali tavoli sono occupati.",
+      "why": "La piantina resta giusta anche quando nessuno ha tempo di aggiornarla.",
+      "steps": [
+        "Una prova con una sola telecamera",
+        "Si guarda quante volte indovina",
+        "Si decide se vale la spesa"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "riassunti",
+      "topic": "app",
+      "stage": "doing",
+      "size": "M",
+      "title": "Riassunti",
+      "what": "Com'è oggi e com'è andata la settimana, da leggere, mandare su WhatsApp o ricevere per email.",
+      "why": "La mattina si sa cosa aspettarsi, il lunedì cosa migliorare.",
+      "steps": [
+        "Si apre Profilo › Riassunti",
+        "Si legge la giornata o la settimana",
+        "Si manda a chi si vuole",
+        "O arriva da sola per email"
+      ],
+      "updated": "2026-12-30"
+    }
+  ]
+}

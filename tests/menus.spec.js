@@ -1,4 +1,5 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./helpers/test.js";
+import { PROJECT_ID } from "./helpers/emulatorPorts.js";
 import { initializeApp } from "firebase/app";
 import { deleteDoc, collection, connectFirestoreEmulator, doc, getDoc, getDocs, getFirestore, setDoc } from "firebase/firestore";
 import { TEST_ADMIN, TEST_WAITER } from "./test-env";
@@ -19,10 +20,6 @@ import {
 import { serviceNow } from "../src/core/service.js";
 import { buildPrintPayload } from "../src/menuPrint.js";
 
-// Più menù dello stesso locale (core/menus.js): crearli, scegliere quale vedono
-// i clienti, link e QR, ordinare con quello giusto. Cambia il menù pubblico per
-// tutti: gira da solo, in una fase sua (tests/stages.js).
-test.describe.configure({ mode: "serial" });
 
 const DISHES = [{ id: "cat-antipasti", name: "Antipasti", visible: true, items: [
   { id: "item-bruschetta", name: "Bruschetta", price: "0,00", visible: true, staffOnly: false },
@@ -111,7 +108,7 @@ test("il menù di una comanda: quello scelto per il tavolo, o quello del turno i
 
 test("regole: un cliente apre un menù dal suo indirizzo ma non ne vede l'elenco; un cameriere legge, non cambia", async () => {
   await saveMenu("domenica", SUNDAY);
-  const guest = getFirestore(initializeApp({ apiKey: "demo-key", projectId: "demo-masseria-test" }, `menus-guest-${Date.now()}`));
+  const guest = getFirestore(initializeApp({ apiKey: "demo-key", projectId: PROJECT_ID }, `menus-guest-${Date.now()}`));
   connectFirestoreEmulator(guest, "localhost", FIRESTORE_PORT);
   expect((await getDoc(doc(guest, "menus", "domenica"))).data().name).toBe("Domenica");
   await expect(getDocs(collection(guest, "menus"))).rejects.toMatchObject({ code: "permission-denied" });

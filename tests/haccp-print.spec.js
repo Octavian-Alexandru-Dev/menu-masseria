@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./helpers/test.js";
 import { TEST_ADMIN } from "./test-env";
 import { staffLogin } from "./helpers/staffLogin";
 import { PHONE, navTo, sheet } from "./helpers/phone";
@@ -84,7 +84,6 @@ test.describe("Scontrino ESC/POS", () => {
 
 test.describe("Impostazioni dal telefono", () => {
   test.use(PHONE);
-  test.describe.configure({ mode: "serial" }); // stesso documento config/haccpPrint
 
   async function openPanel(page, { login = true } = {}) {
     await page.goto("/?area=staff");

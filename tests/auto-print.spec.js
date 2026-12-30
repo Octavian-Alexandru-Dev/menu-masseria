@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./helpers/test.js";
 import { TEST_ADMIN } from "./test-env";
 import { staffLogin } from "./helpers/staffLogin";
 import { PHONE, navTo, sheet } from "./helpers/phone";
@@ -150,7 +150,6 @@ test.describe("I fogli", () => {
 
 test.describe("Impostazioni dal telefono", () => {
   test.use(PHONE);
-  test.describe.configure({ mode: "serial" }); // stessi documenti in config/
 
   test.beforeEach(() => clearAutoPrints());
   test.afterEach(() => clearAutoPrints());

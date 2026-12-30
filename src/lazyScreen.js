@@ -10,7 +10,8 @@ const ONCE_EVERY_MS = 60_000;
 const TRIES_AFTER_MS = [300, 1500, 3000];
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
-async function siteAnswers() {
+/** Il sito risponde? Prova per qualche secondo. */
+export async function siteAnswers() {
   for (const ms of TRIES_AFTER_MS) {
     await wait(ms);
     try { if ((await fetch(window.location.href, { cache: "no-store" })).ok) return true; } catch { /* ancora senza rete */ }
@@ -19,7 +20,7 @@ async function siteAnswers() {
 }
 
 /** Segna che si sta ricaricando. false: appena fatto, o non si può segnare (si ricaricherebbe all'infinito). */
-function mayReload() {
+export function mayReload() {
   try {
     if (Date.now() - Number(sessionStorage.getItem(RELOADED_KEY) || 0) < ONCE_EVERY_MS) return false;
     sessionStorage.setItem(RELOADED_KEY, String(Date.now()));

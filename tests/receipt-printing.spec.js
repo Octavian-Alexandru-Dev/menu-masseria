@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./helpers/test.js";
 import { TEST_WAITER, TEST_ADMIN } from "./test-env";
 import { staffLogin } from "./helpers/staffLogin";
 import { freshTableNumber } from "./helpers/tableNumber";
@@ -7,17 +7,6 @@ import { deleteTestOrderByTableNumber } from "./firestore-cleanup";
 import { installDesktopBridgeMock, printedTexts } from "./helpers/desktopBridge";
 import { seedPrintJob, getPrintJob, deletePrintJobsByTableLabel, describePrintJobsByTableLabel } from "./helpers/printJobs";
 
-// Stampa dei preconti sulla stampante termica della cassa (docs/stampa-scontrini.md):
-// "Stampa" nel preconto accoda una richiesta in printJobs da qualunque
-// dispositivo; la stazione di stampa (PrintStation.jsx), attiva solo dentro il
-// client Windows (window.mdpDesktop, qui simulato), la prende in carico e la
-// manda alla stampante. Il "telefono" e la "cassa" sono due contesti browser
-// separati, con login separati, come nella realtà.
-//
-// Seriale: ogni cassa simulata stampa TUTTE le richieste in coda (come quella
-// vera), quindi due test di questo file in parallelo si ruberebbero le
-// stampe a vicenda. Nessun altro file di test preme "Stampa" nel preconto.
-test.describe.configure({ mode: "serial" });
 
 // `page` è il telefono del cameriere (6"): sugli schermi larghi la comanda è
 // una colonna accanto ai piatti (tablet, vedi phone-app.spec.js), qui si

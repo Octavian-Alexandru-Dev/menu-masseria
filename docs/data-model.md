@@ -291,8 +291,9 @@ there.
 
 Staff hours (`src/core/shifts.js`, `docs/personale.md`).
 
-- `shiftClocks/{uid}`: who is at work now, `{ uid, name, start, shift }` (`shift` = id it will get in `shifts`).
-- `shifts/{id}`: hours worked, `{ uid, name, day, month, start, end, breakMinutes, note, source: "clock"|"manual", updatedAt, updatedBy }`.
+- `shiftClocks/{uid}`: who is at work now, `{ uid, name, start, shift, source? }` (`shift` = id it will get in `shifts`; `source: "wifi"` = clocked in by itself, `src/core/arrival.js`: the person can delete it within 10 minutes).
+- `config/workplace`: `{ enabled }` (admins). `config/workplaceNetwork`: `{ v4?, v6?, at }`, code of the restaurant's network written by the till (`src/workplaceData.js`; keyed hash from the assistant's `GET /api/rete`, never the address).
+- `shifts/{id}`: hours worked, `{ uid, name, day, month, start, end, breakMinutes, note, source: "clock"|"wifi"|"manual", updatedAt, updatedBy }`.
 - `rota/{id}`: planned shifts, `{ uid, name, day, from: "18:00", to: "23:30" }`.
 - `staffPay/{uid}`: `{ hourlyCents, updatedAt, updatedBy }`, only for who has `staff.pay`.
 - `staff/{uid}` also holds `allowed`/`denied` (`src/core/permissions.js`: differences from the role) and `mustChangePassword`.
@@ -439,3 +440,35 @@ erDiagram
     RESERVATIONS |o--o| ORDERS : "startReservation sets orderId"
     STAFF ||--o{ RESERVATIONS : "confirms/rejects"
 ```
+
+## `feedback/{id}`, `feedbackAudio/{id}` — segnalazioni del personale
+
+`src/core/feedback.js`, `src/feedbackData.js`, spiegazione in `docs/segnalazioni.md`.
+
+| Campo | Tipo | Significato |
+|---|---|---|
+| `kind` | string | `error`, `question`, `idea` |
+| `text` | string | Fino a 1000 caratteri; vuoto se c'è solo la voce |
+| `topic` | string | Una chiave di `src/core/topics.js`: proposta dall'app, corretta da chi sviluppa |
+| `audioSeconds` | int | 0 = niente voce (o già cancellata) |
+| `screen`, `device`, `version` | string | Da dove è partita |
+| `status` | string | `new`, `doing`, `done`, `declined` |
+| `reply` | string | La risposta |
+| `roadmapId` | string \| null | La cosa di `roadmap.json` che la soddisfa: così si conta chi la chiede |
+| `createdAt`, `updatedAt`, `createdBy` | timestamp, `{ uid, name }` | |
+
+`feedbackAudio/{stesso id}`: `uid`, `type`, `data` (byte, fino a 900 KB), `createdAt`.
+
+## `errorReports/{impronta}` — errori dell'app
+
+Un documento per ogni errore diverso (`src/core/errorReports.js`): `kind` (`crash`,
+`code`, `handled`), `message` e `stack` ripuliti, `place`, `count`, `days`
+(`{ "AAAA-MM-GG": quante }`), `firstSeenAt`, `lastSeenAt`; dell'ultima volta
+`screen`, `device`, `version`, `role`. `status` (`new`, `doing`, `fixed`), `statusAt`,
+`statusBy`: «È tornato» e «Non si ripete più» si calcolano, non si salvano.
+
+## `workLog/{AAAA-MM-GG}` — ore di lavoro sull'app
+
+`src/core/workLog.js`. Misurati: `minutes` (persona, stima), `agentMinutes`,
+`sessions`, `tokens` (`input`, `output`, `cache`), `done` (titoli dei commit). Decisi da
+una persona: `billedMinutes`, `note`, `confirmed`.

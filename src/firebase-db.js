@@ -21,10 +21,17 @@ import {
 // placeholder works (see .env.example).
 export const USE_EMULATOR = import.meta.env.VITE_USE_FIREBASE_EMULATOR === "true";
 
+// With the emulator, w<n>.localhost works on a data set of its own: the E2E
+// suite gives each parallel worker one (tests/helpers/emulatorPorts.js).
+function emulatorDataSet() {
+  const match = USE_EMULATOR && /^(w\d+)\.localhost$/.exec(globalThis.location?.hostname || "");
+  return match ? `-${match[1]}` : "";
+}
+
 export const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID + emulatorDataSet(),
   storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
   appId: import.meta.env.VITE_FIREBASE_APP_ID,

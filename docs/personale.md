@@ -15,6 +15,26 @@ Sezione «Personale», accanto a Statistiche, uguale su telefono e cassa
 - Costo = ore × costo orario. Le paghe stanno in un documento a parte (`staffPay`).
 - Incasso del giorno: conti chiusi, dal giorno in cui il tavolo è stato aperto.
 
+## Entrata automatica
+
+Chi arriva e apre l'app con il Wi-Fi del locale risulta entrato, senza toccare niente
+(`core/arrival.js`, `useArrival.js`, `ArrivalCard.jsx`).
+
+- **Come lo capisce**: la cassa scrive il codice della rete a cui è collegata
+  (`config/workplaceNetwork`), il telefono confronta il suo. Il codice lo dà l'assistente
+  (`GET /api/rete`): è cifrato e non viene conservato.
+- **Perché la cassa non cerca i telefoni**: iPhone e Android danno al Wi-Fi un indirizzo
+  finto, una pagina web non conosce il proprio, e si vedrebbero anche i telefoni dei clienti.
+- **Quando entra da sola**: da 45 minuti prima del turno previsto alla sua fine, o se quel
+  giorno nessuno ha turni previsti. Altrimenti chiede con un tocco. Mai appena finito un turno.
+- **Uscita**: il telefono non può accorgersene ad app chiusa. Alla riapertura fuori dal
+  locale propone l'ora in cui c'era ancora; mai durante il turno previsto.
+- **Scelta**: la accende un amministratore (Impostazioni › Entrata automatica) e poi ognuno
+  sul suo telefono. L'entrata sbagliata si toglie nei primi 10 minuti. Nelle ore resta «Da sola».
+- **Non funziona**: ad app chiusa, con i dati del telefono, con «Relay privato» di iCloud
+  (nasconde la rete). In quei casi resta il tocco.
+- **Finché l'informativa non è approvata** (`docs/legale.md`) sul sito vero non si può accendere.
+
 ## Permessi
 
 `src/core/permissions.js`. Il ruolo dà quelli di partenza; su ognuno se ne aggiungono
@@ -32,13 +52,16 @@ aggirarli: i dati di comande e prenotazioni servono a tutti per lavorare ai tavo
 
 - **Farla cambiare**: la persona, entrando, deve sceglierne una nuova. Non alla cassa.
   È una richiesta dell'app, non un blocco del database.
-- **Dimenticata**: Firebase lascia cambiare la password di un altro solo a un server
-  con la chiave del progetto. In prova funziona sull'emulatore (`passwordData.js`); sul
-  sito vero il pulsante non c'è finché non si fa quel servizio.
+- **La propria**: Profilo › Il mio account.
+- **Dimenticata**: dal login «Password dimenticata?», se la persona ha aggiunto la sua email. Altrimenti
+  chi gestisce il personale apre Persone › la persona › «L'ha dimenticata» e mostra un codice da
+  inquadrare: vale una volta, per un'ora. Nessuno sceglie, vede o detta la password di un altro.
+  Serve il servizio degli account (`docs/accesso-unico.md`); spento, il pulsante non c'è.
+- **Telefono perso**: Il mio account › «Esci da tutti i dispositivi».
 
 ## Da decidere prima di pubblicare
 
-- L'informativa al personale (`core/legalTexts.js`) non parla di orari di lavoro: va
-  aggiornata e confermata prima di registrarli. Sentire il consulente del lavoro.
-- Nessuna posizione viene controllata: si può timbrare anche da casa.
+- L'informativa al personale (`core/legalTexts.js`) parla di orari ed entrata automatica, ma
+  va approvata prima di registrarli. Sentire il consulente del lavoro.
+- Nessuna posizione viene controllata: con un tocco si può timbrare anche da casa.
 - Quanto tempo tenere le ore.

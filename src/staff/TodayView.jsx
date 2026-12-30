@@ -2,11 +2,13 @@
 // tutti a strisce. Chi può (staff.edit) timbra anche per un collega: alla
 // cassa, che è di tutti, è il modo normale.
 import React, { useEffect, useState } from "react";
-import { LogIn, LogOut } from "lucide-react";
-import { FONT, STATUS, Notice, TillButton } from "../TillUi";
+import { LogIn, LogOut, Undo2 } from "lucide-react";
+import { FONT, STATUS, Notice, SwitchRow, TillButton } from "../TillUi";
 import { useCan } from "../usePermissions";
 import { useClocks, useNow, usePay, useRevenue, useRota, useShifts } from "../useStaffHours";
-import { clockIn, clockOut, shiftErrorText } from "../shiftsData";
+import { clockIn, clockOut, shiftErrorText, undoClockIn } from "../shiftsData";
+import { useArrivalMemory, useWorkplaceEnabled } from "../useArrival";
+import { canUndo } from "../core/arrival.js";
 import { costCents, dayRows, hoursText, timeText, workDay, workedMinutes } from "../core/shifts.js";
 import { getDesktopBridge } from "../desktop";
 import { Avatar, Card, DayTimeline, Tile, Tiles, dayName, euro } from "./StaffCharts";
@@ -39,6 +41,26 @@ function MyClock({ me, clock, now, action }) {
         <span style={{ display: "block", fontSize: 16, marginTop: 4, lineHeight: 1.35 }}>{inside ? `Dentro dalle ${timeText(clock.start)} · ${hoursText(workedMinutes(clock, now))}` : `Sono le ${timeText(now)}: tocca quando inizi`}</span>
       </span>
     </button>
+  );
+}
+
+// Entrata automatica (core/arrival.js): togliere quella sbagliata, e decidere
+// su questo telefono se usarla.
+function MyArrival({ t, uid, clock, now, day }) {
+  const enabled = useWorkplaceEnabled();
+  const [memory, remember] = useArrivalMemory(uid);
+  const [notice, setNotice] = useState(null);
+  if (!enabled) return null;
+  const undo = async () => {
+    remember({ skipped: day });
+    try { await undoClockIn(uid); } catch (err) { setNotice({ tone: "error", text: shiftErrorText(err) }); }
+  };
+  return (
+    <>
+      <Notice notice={notice} />
+      {canUndo(clock, now) && <TillButton t={t} icon={Undo2} onClick={undo}>Non sto lavorando: togli l'entrata</TillButton>}
+      <SwitchRow t={t} label="Segna l'entrata da sola" checked={memory.choice === "yes"} onChange={(on) => remember({ choice: on ? "yes" : "no" })} description="Quando apri l'app con il Wi-Fi del locale. Vale su questo telefono." />
+    </>
   );
 }
 
@@ -94,6 +116,7 @@ export default function TodayView({ t, session, people, openPanel, closePanel })
       <Notice notice={action.notice} />
       {atTill && colleagues}
       {!atTill && <MyClock me={{ uid, name: session.name }} clock={clocks.find((c) => c.uid === uid)} now={now} action={action} />}
+      {!atTill && <MyArrival t={t} uid={uid} clock={clocks.find((c) => c.uid === uid)} now={now} day={day} />}
       {all && (
         <Tiles>
           <Tile t={t} label="Al lavoro adesso" value={clocks.length} note={clocks.map((c) => c.name.split(" ")[0]).join(", ") || "Nessuno"} />

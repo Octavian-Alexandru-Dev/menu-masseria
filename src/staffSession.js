@@ -8,6 +8,7 @@ import { getDesktopBridge } from "./desktop";
 import { getLastStaffAccount, rememberStaffAccount, forgetLastStaffAccount, rememberStaffPassword, loadStaffPassword, forgetStaffPassword } from "./lastStaffAccount";
 import { subscribeStaffMember } from "./staffData";
 import { loginEmail, loginName } from "./staffUsername";
+import { leaveSharedAccess } from "./appAccess";
 
 // Set by a deliberate, confirmed logout at the till: the login screen then
 // waits for a tap on "Accedi come …" instead of signing straight back in
@@ -128,5 +129,6 @@ export async function staffLogout() {
     if (!confirmed) return;
     manualLogoutAtTill = true;
   }
+  await leaveSharedAccess(); // anche dalle altre app, su questo dispositivo
   return signOut(auth);
 }

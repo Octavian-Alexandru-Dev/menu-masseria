@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./helpers/test.js";
 import { readFile } from "node:fs/promises";
 import { TEST_ADMIN, TEST_OWNER } from "./test-env";
 import { passFirstAccess } from "./helpers/newStaff";

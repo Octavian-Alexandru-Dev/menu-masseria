@@ -22,15 +22,18 @@
 // Back button and a reload stay where they were.
 import React, { useState, useEffect, Suspense } from "react";
 import { lazyScreen } from "./lazyScreen";
-import { LayoutGrid, CalendarDays, History, BookOpen, BarChart3, UsersRound, LogOut, ZoomIn, ClipboardCheck, Sparkles, CircleUser, CirclePlay, FileText } from "lucide-react";
+import { LayoutGrid, CalendarDays, History, BookOpen, BarChart3, UsersRound, LogOut, ZoomIn, ClipboardCheck, Sparkles, CircleUser, CirclePlay, FileText, Activity, MessageCircle, KeyRound, Newspaper } from "lucide-react";
 import { THEMES, GlobalStyle, currentShiftLabel, useUrlState, scrollBehavior, BackButton } from "./shared";
 import { staffLogout, logoutHiddenAtTill } from "./staffSession";
 import { subscribeOpenOrders } from "./orders";
 import { ZOOM_LEVELS, zoomLabel, getSavedZoom, saveZoom, applyZoom, zoomSupported } from "./displayZoom";
 import { FONT, TOUCH, TillButton, SidePanel, Segmented, SectionTitle, useCompactLayout, useSheetOpen } from "./TillUi";
-import { isAdminRole } from "./staffData";
+import { DEVELOPER_ROLE, isAdminRole } from "./staffData";
+import ArrivalCard from "./ArrivalCard";
+import { useNewSignals } from "./useAppHealth";
 import { useCan } from "./usePermissions";
 import { subscribeWaitingRequests } from "./customerRequestsData";
+import { openApp } from "./appAccess";
 import { haccpLink } from "./haccpLink";
 import { assistantLink } from "./assistantLink";
 import { askAssistant, useAssistantWidget, openAssistant } from "./assistantWidget";
@@ -47,6 +50,10 @@ const TillHistory = lazyScreen(() => import("./TillHistory"));
 const TillMenu = lazyScreen(() => import("./TillMenu"));
 const TillStats = lazyScreen(() => import("./TillStats"));
 const StaffSection = lazyScreen(() => import("./StaffSection"));
+const FeedbackPage = lazyScreen(() => import("./FeedbackPage"));
+const AppHealth = lazyScreen(() => import("./AppHealth"));
+const AccountPage = lazyScreen(() => import("./account/AccountPage"));
+const ReportsPage = lazyScreen(() => import("./account/ReportsPage"));
 
 export const TOP_BAR_HEIGHT = 60;
 export const BOTTOM_NAV_HEIGHT = 68;
@@ -85,10 +92,20 @@ const topBarButtonStyle = (t) => ({
   textDecoration: "none",
 });
 
+// Verso un'altra app senza riscrivere la password (appAccess.js); con Ctrl o
+// ⌘ resta un collegamento normale. `first`: chi può gestire il tocco prima.
+const goTo = (app, href, first) => (e) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+  first?.(e);
+  if (e.defaultPrevented) return;
+  e.preventDefault();
+  openApp(app, href);
+};
+
 // href: un collegamento a un'altra app con lo stesso aspetto dei pulsanti
 // della barra. Si apre nella stessa scheda, come cambiare sezione: dall'HACCP
 // il pulsante "Sala" riporta qui.
-function TopBarButton({ t, icon: Icon, label, onClick, href }) {
+function TopBarButton({ t, icon: Icon, label, onClick, href, badge = 0 }) {
   if (href) {
     return (
       <a href={href} onClick={onClick} className="mdp-btn" style={topBarButtonStyle(t)}>
@@ -97,13 +114,15 @@ function TopBarButton({ t, icon: Icon, label, onClick, href }) {
     );
   }
   return (
-    <button type="button" onClick={onClick} className="mdp-btn" style={topBarButtonStyle(t)}>
+    <button type="button" onClick={onClick} className="mdp-btn" style={{ ...topBarButtonStyle(t), position: "relative" }}>
       <Icon size={22} /> {label}
+      {badge > 0 && <span aria-label={`${badge} novità`} style={{ position: "absolute", top: 0, right: 4, minWidth: 20, height: 20, padding: "0 5px", boxSizing: "border-box", borderRadius: 10, display: "grid", placeItems: "center", background: t.primary, color: t.bg, fontSize: 12, fontWeight: 700 }}>{badge}</span>}
     </button>
   );
 }
 
-function TopBar({ t, title, session, onGuide, onMore }) {
+function TopBar({ t, title, session, newSignals, onGuide, onMore }) {
+  const [haccp, assistant] = [haccpLink(session.user?.email), assistantLink(session.user?.email)];
   return (
     <header style={{
       position: "sticky", top: 0, zIndex: 40, background: t.card, borderBottom: `1px solid ${t.line}`,
@@ -117,11 +136,11 @@ function TopBar({ t, title, session, onGuide, onMore }) {
           </div>
         </div>
         {/* Autocontrollo HACCP: altra app, stessi account (haccpLink.js). */}
-        <TopBarButton t={t} icon={ClipboardCheck} label="HACCP" href={haccpLink(session.user?.email)} />
+        <TopBarButton t={t} icon={ClipboardCheck} label="HACCP" href={haccp} onClick={goTo("haccp", haccp)} />
         {/* Assistente: chat che prepara comande e registrazioni (assistantLink.js). */}
-        <TopBarButton t={t} icon={Sparkles} label="Assistente" href={assistantLink(session.user?.email)} onClick={openAssistant} />
+        <TopBarButton t={t} icon={Sparkles} label="Assistente" href={assistant} onClick={goTo("assistente", assistant, openAssistant)} />
         {onGuide && <TopBarButton t={t} icon={CirclePlay} label="Guida" onClick={onGuide} />}
-        <TopBarButton t={t} icon={CircleUser} label="Profilo" onClick={onMore} />
+        <TopBarButton t={t} icon={CircleUser} label="Profilo" onClick={onMore} badge={newSignals} />
       </div>
     </header>
   );
@@ -183,10 +202,14 @@ function ZoomPage({ t, backLabel, onClose, onSaved }) {
 }
 
 // Quello che serve ogni tanto. "Esci" sta qui, lontano dai tocchi per sbaglio.
-function MorePage({ t, backLabel, onOpen, onClose }) {
+function MorePage({ t, backLabel, seesHealth, newSignals, onOpen, onClose }) {
   return (
     <SidePanel t={t} sheet label="Profilo" header={<PanelHeader t={t} title="Profilo" onBack={onClose} backLabel={backLabel} />}>
       <div style={{ display: "grid", gap: 10, paddingTop: 6 }}>
+        {seesHealth && <HubRow t={t} icon={Activity} label="Come va l'app" description="Errori, richieste, cosa arriverà, ore di lavoro" badge={newSignals > 0 ? `${newSignals} novità` : null} onClick={() => onOpen("health")} />}
+        <HubRow t={t} icon={Newspaper} label="Riassunti" description="Com'è oggi e com'è andata la settimana, da leggere o mandare" onClick={() => onOpen("reports")} />
+        <HubRow t={t} icon={KeyRound} label="Il mio account" description="La tua password, la tua email" onClick={() => onOpen("account")} />
+        <HubRow t={t} icon={MessageCircle} label="Segnala" description="Qualcosa non va, una domanda, un'idea: anche a voce" onClick={() => onOpen("feedback")} />
         <HubRow t={t} icon={ZoomIn} label="Zoom" description="Testi e pulsanti più grandi o più piccoli" onClick={() => onOpen("zoom")} />
         {DOCUMENTS.length > 0 && <HubRow t={t} icon={FileText} label="Condizioni e privacy" description="Come si usa l'app e come sono trattati i tuoi dati" onClick={() => onOpen("legal")} />}
         {!logoutHiddenAtTill() && <TillButton t={t} size={60} icon={LogOut} onClick={staffLogout} style={{ marginTop: 14 }}>Esci</TillButton>}
@@ -239,6 +262,7 @@ function BottomNav({ t, sections, current, onChoose }) {
 export default function PhoneApp({ menu, session, admin = null, initialSection = "waiter" }) {
   const t = THEMES[menu?.theme] || THEMES.minimal;
   const isAdmin = isAdminRole(session.role);
+  const newSignals = useNewSignals(session.role === DEVELOPER_ROLE);
   const can = useCan();
   const [section, setSection] = useUrlState("sezione", initialSection);
   const [immersive, setImmersive] = useState(false);
@@ -257,6 +281,7 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
   const [bottomSpace, setBottomSpace] = useState(FAB_SPACE);
   const sheetOpen = useSheetOpen(); // «Salva» in fondo: il pulsante lo coprirebbe
   const [covered, setCovered] = useState(false); // una tendina aperta sulla piantina: il pulsante ne coprirebbe le voci
+  const [arrivalOpen, setArrivalOpen] = useState(false); // il cartellino dell'entrata automatica
   const compact = useCompactLayout();
   useStaffAppMeta(t);
 
@@ -279,7 +304,7 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
   // Pulsante fisso dell'assistente (assistantWidget.js): sopra la barra in
   // basso e, in Tavoli, sopra "Nuovo tavolo"; nascosto dentro un tavolo, dove
   // la barra d'azione in basso occupa tutta la larghezza.
-  useAssistantWidget({ user: session.user, t, bottom: BOTTOM_NAV_HEIGHT + 16 + (current.key === "waiter" ? bottomSpace : 0), hidden: immersive || covered || sheetOpen || page !== null });
+  useAssistantWidget({ user: session.user, t, bottom: BOTTOM_NAV_HEIGHT + 16 + (current.key === "waiter" ? bottomSpace : 0), hidden: immersive || covered || sheetOpen || page !== null || arrivalOpen });
 
   const choose = (key) => {
     if (key === current.key) { window.scrollTo({ top: 0, behavior: scrollBehavior() }); return; }
@@ -336,12 +361,19 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
       "--mdp-bottom-nav": immersive ? "0px" : `calc(${BOTTOM_NAV_HEIGHT + 1}px + env(safe-area-inset-bottom))`,
     }}>
       <GlobalStyle t={t} />
-      {!immersive && <TopBar t={t} title={current.title} session={session} onGuide={openGuide} onMore={() => setPage("more")} />}
+      {!immersive && <TopBar t={t} title={current.title} session={session} newSignals={newSignals} onGuide={openGuide} onMore={() => setPage("more")} />}
       <main style={{ paddingBottom: "var(--mdp-bottom-nav)" }}>
         <Suspense fallback={loading}>{content}</Suspense>
       </main>
       {!immersive && <BottomNav t={t} sections={sections} current={current.key} onChoose={choose} />}
-      {page === "more" && <MorePage t={t} backLabel={current.title} onOpen={setPage} onClose={() => setPage(null)} />}
+      <ArrivalCard t={t} person={{ uid: session.user.uid, name: session.name }} bottom={BOTTOM_NAV_HEIGHT + 12} hidden={immersive || covered || sheetOpen || page !== null} onOpenChange={setArrivalOpen} />
+      {page === "more" && <MorePage t={t} backLabel={current.title} seesHealth={can("app.view")} newSignals={newSignals} onOpen={setPage} onClose={() => setPage(null)} />}
+      <Suspense fallback={null}>
+        {page === "feedback" && <FeedbackPage t={t} session={session} backLabel="Profilo" onBack={() => setPage("more")} />}
+        {page === "health" && can("app.view") && <AppHealth t={t} session={session} backLabel="Profilo" onBack={() => setPage("more")} />}
+        {page === "account" && <AccountPage t={t} session={session} backLabel="Profilo" onBack={() => setPage("more")} />}
+        {page === "reports" && <ReportsPage t={t} backLabel="Profilo" onBack={() => setPage("more")} onAccount={() => setPage("account")} />}
+      </Suspense>
       {page === "zoom" && <ZoomPage t={t} backLabel="Profilo" onClose={() => setPage("more")} onSaved={() => setPage(null)} />}
       {page === "legal" && <LegalPanel t={t} sheet isAdmin={isAdmin} backLabel="Profilo" onBack={() => setPage("more")} />}
       {page === "guide" && <TutorialGuide t={t} device="phone" guide={guide} screen={immersive ? "order" : GUIDE_SCREEN[current.key]} onBack={() => setPage(null)} />}

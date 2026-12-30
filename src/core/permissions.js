@@ -3,11 +3,23 @@
 // sempre. Puro. Un permesso nuovo è una voce di PERMISSIONS; se protegge dei
 // dati, la stessa chiave va controllata con can('…') in firestore.rules: qui si
 // decide solo cosa si vede. Le regole, in parole: docs/personale.md.
+
+// I ruoli, dal più alto. Vecchi, sconosciuti e di chi non è una persona valgono
+// come un cameriere: li toglie qualsiasi amministratore.
+const ROLE_RANK = { owner: 3, admin: 2, developer: 2, waiter: 1 };
+export const roleRank = (role) => ROLE_RANK[role] || 1;
+export const isStaffRole = (role) => Object.hasOwn(ROLE_RANK, role || "");
+/** Può quello che può un amministratore (Menù, Statistiche, eliminare per sempre…). */
+export const isAdminRole = (role) => isStaffRole(role) && roleRank(role) >= 2;
+/** Chi ha `myRole` può cambiare o togliere chi ha `targetRole`? */
+export const canManageStaff = (myRole, targetRole) => isAdminRole(myRole) && roleRank(targetRole) < roleRank(myRole);
+
 export const AREAS = [
   { key: "room", label: "Tavoli e comande" },
   { key: "bookings", label: "Prenotazioni" },
   { key: "business", label: "Menù e incassi" },
   { key: "staff", label: "Personale" },
+  { key: "app", label: "L'app" },
 ];
 
 // roles: chi ce l'ha di solito (il proprietario tutti, sempre) ·
@@ -24,6 +36,7 @@ export const PERMISSIONS = [
   { key: "staff.edit", area: "staff", label: "Fare i turni e correggere le ore", description: "Anche timbrare per un collega", roles: ["admin"], needs: "staff.hours" },
   { key: "staff.pay", area: "staff", label: "Vedere paghe e costi", description: "Quanto costa ogni persona", roles: ["admin"], needs: "staff.hours" },
   { key: "staff.accounts", area: "staff", label: "Gestire accessi e permessi", description: "Aggiungere persone, password, questi interruttori", roles: ["admin"], only: "admin" },
+  { key: "app.view", area: "app", label: "Vedere come va l'app", description: "Errori, richieste, cosa arriverà e ore di lavoro", roles: ["admin"] },
 ];
 
 // Combinazioni pronte: un tocco, poi si ritocca. Una nuova è una voce qui.
@@ -36,9 +49,11 @@ export const PROFILES = [
 
 const byKey = new Map(PERMISSIONS.map((p) => [p.key, p]));
 const list = (member, field) => (Array.isArray(member?.[field]) ? member[field] : []);
-const byRole = (role, p) => role === "owner" || p.roles.includes(role);
+// Chi sviluppa l'app può tutto quello che può un amministratore.
+const sameAs = (role) => (role === "developer" ? "admin" : role);
+const byRole = (role, p) => role === "owner" || p.roles.includes(sameAs(role));
 /** Si può dare a questa persona? (alcuni solo a un amministratore) */
-export const grantable = (member, key) => { const p = byKey.get(key); return Boolean(p) && (!p.only || p.only === member?.role || member?.role === "owner"); };
+export const grantable = (member, key) => { const p = byKey.get(key); return Boolean(p) && (!p.only || p.only === sameAs(member?.role) || member?.role === "owner"); };
 
 /** member: staff/{uid} (role, allowed, denied). */
 export function can(member, key) {

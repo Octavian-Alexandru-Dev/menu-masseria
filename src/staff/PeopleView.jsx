@@ -1,6 +1,6 @@
 // Persone: chi lavora qui, con ruolo, permessi, paga e password.
-import React, { useState } from "react";
-import { Check, ChevronRight, KeyRound, SlidersHorizontal, UserPlus } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Check, ChevronRight, KeyRound, QrCode, Send, SlidersHorizontal, UserPlus } from "lucide-react";
 import { FONT, STATUS, ChoiceChips, Field, Notice, SectionTitle, SidePanel, StatusPill, SwitchRow, TillButton, tillInputStyle } from "../TillUi";
 import { PanelHeader } from "../settings/SettingsUi";
 import StaffPanel from "../settings/StaffPanel";
@@ -8,8 +8,12 @@ import { confirmAction } from "../confirmDialog";
 import { useCan, useMember } from "../usePermissions";
 import { usePay } from "../useStaffHours";
 import { savePay, shiftErrorText } from "../shiftsData";
-import { MIN_PASSWORD_LENGTH, canManageStaff, savePermissions, staffLoginLabel, staffRoleLabel } from "../staffData";
-import { askNewPassword, canSetPasswords, setPasswordFor } from "../passwordData";
+import { canManageStaff, savePermissions, staffLoginLabel, staffRoleLabel } from "../staffData";
+import { askNewPassword } from "../passwordData";
+import { AccountServiceError, passwordLinkFor } from "../accountData";
+import { useAccountService } from "../account/useAccountService";
+import { qrPath } from "../menus/qr";
+import { shareText } from "../shareText";
 import { AREAS, PERMISSIONS, PROFILES, can as allows, canGrant, changedFromRole, profileFields, profileOf, withPermission } from "../core/permissions.js";
 import { formatCentsAsPrice, parsePriceToCents } from "../shared";
 import { Avatar } from "./StaffCharts";
@@ -35,28 +39,34 @@ function Permissions({ t, me, member, locked, run }) {
   );
 }
 
+// Il collegamento per scegliere una password nuova, da far inquadrare o da mandare.
+function PasswordLink({ t, name, link }) {
+  const qr = useMemo(() => qrPath(link), [link]);
+  return (
+    <div style={{ display: "grid", gap: 12, padding: 16, borderRadius: 14, border: `1.5px solid ${t.line}`, justifyItems: "center", textAlign: "center" }}>
+      <div style={{ fontSize: 17, fontWeight: 600, lineHeight: 1.4 }}>{name} lo inquadra con la fotocamera e sceglie la sua password.</div>
+      <svg role="img" aria-label="Codice da inquadrare" viewBox={`0 0 ${qr.size} ${qr.size}`} width="240" height="240" shapeRendering="crispEdges" style={{ background: "#fff", borderRadius: 10, maxWidth: "100%" }}><path d={qr.path} fill="#000" /></svg>
+      <div style={{ fontSize: 15, color: t.inkSoft }}>Vale una volta, per un'ora. Mandalo solo a {name}.</div>
+      <TillButton t={t} icon={Send} onClick={() => shareText(`Scegli la tua password nuova: ${link}`)} style={{ width: "100%" }}>Mandalo</TillButton>
+    </div>
+  );
+}
+
 function Password({ t, member, run }) {
-  const [password, setPassword] = useState("");
+  const service = useAccountService();
+  const [link, setLink] = useState(null);
   const waiting = member.mustChangePassword === true;
   const force = async () => {
     if (waiting) return run(() => askNewPassword(member.uid, false), "Tolto l'obbligo.");
     if (await confirmAction({ title: `Far cambiare la password a ${member.name}?`, message: "Finché non ne sceglie una nuova non potrà usare l'app.", confirmLabel: "Fai cambiare" })) return run(() => askNewPassword(member.uid), "Fatto: la dovrà cambiare subito.");
     return null;
   };
-  const give = async () => { if (await run(() => setPasswordFor(member.uid, password), "Fatto: dille la password, poi dovrà sceglierne una sua.")) setPassword(""); };
   return (
     <section aria-label="Password" style={{ display: "grid", gap: 10 }}>
       <SectionTitle t={t}>Password</SectionTitle>
       {waiting && <StatusPill color={STATUS.waiting}>Deve ancora sceglierne una nuova</StatusPill>}
+      {service.accesso && (link ? <PasswordLink t={t} name={member.name} link={link} /> : <TillButton t={t} icon={QrCode} onClick={() => run(async () => setLink(await passwordLinkFor(member.uid)))}>L'ha dimenticata</TillButton>)}
       <TillButton t={t} icon={KeyRound} onClick={force}>{waiting ? "Non serve più cambiarla" : "Falla cambiare al prossimo accesso"}</TillButton>
-      {canSetPasswords && (
-        <div style={{ display: "grid", gap: 10, padding: 14, borderRadius: 14, border: `1.5px solid ${t.line}` }}>
-          <Field t={t} label="Password provvisoria" hint={`Se l'ha dimenticata. Almeno ${MIN_PASSWORD_LENGTH} caratteri. Funziona solo in prova: sul sito vero serve un servizio in più.`}>
-            <input style={tillInputStyle(t)} value={password} onChange={(e) => setPassword(e.target.value)} autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} />
-          </Field>
-          <TillButton t={t} disabled={password.length < MIN_PASSWORD_LENGTH} onClick={give}>Dai questa password</TillButton>
-        </div>
-      )}
     </section>
   );
 }
@@ -84,7 +94,7 @@ function MemberPage({ t, uid, people, onBack, sheet }) {
   if (!member) return null;
   const run = async (write, okText = null) => {
     setNotice(null);
-    try { await write(); if (okText) setNotice({ tone: "ok", text: okText }); return true; } catch (err) { setNotice({ tone: "error", text: shiftErrorText(err) }); return false; }
+    try { await write(); if (okText) setNotice({ tone: "ok", text: okText }); return true; } catch (err) { setNotice({ tone: "error", text: err instanceof AccountServiceError ? err.message : shiftErrorText(err) }); return false; }
   };
   const manage = canManageStaff(me.role, member.role);
   return (

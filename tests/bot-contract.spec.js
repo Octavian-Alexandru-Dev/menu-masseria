@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./helpers/test.js";
 import { readFile, readdir, stat } from "node:fs/promises";
 import { validateManifest, validatePlugin } from "../bot/contract/validateManifest.js";
 import plugin from "../bot/plugin.js";
@@ -54,6 +54,17 @@ function fakeCtx(collections) {
 }
 
 test.describe("Interfaccia comune del bot", () => {
+  test("account comuni: i report e chi gestisce chi seguono i permessi dell'app", async () => {
+    const { db, clock } = fakeCtx({ staff: [{ id: "o", role: "owner" }, { id: "a", role: "admin" }, { id: "a2", role: "admin", denied: ["staff.accounts"] }, { id: "w", role: "waiter", mustChangePassword: true }], reservations: [{ id: "r", date: "2026-11-27", time: "20:00", covers: { adults: 3 }, status: "confirmed" }], customerRequests: [], orders: [] });
+    const allowed = (uid, key) => plugin.reports[key].allowed({ db, uid });
+    expect([await allowed("w", "mattino"), await allowed("w", "settimana"), await allowed("a", "settimana"), await allowed("nessuno", "mattino")]).toEqual([true, false, true, false]);
+    expect((await plugin.reports.mattino.run({ db, clock })).lines[0]).toBe("Cena: 3 persone, 1 prenotazione.");
+    expect((await plugin.reports.settimana.run({ db, clock })).lines).toHaveLength(1);
+    const manages = (uid, target) => plugin.people.canManage({ db, uid, target });
+    expect([await manages("a", "w"), await manages("a", "o"), await manages("a", "a2"), await manages("a2", "w"), await manages("w", "a"), await manages("a", "nessuno")]).toEqual([true, false, false, false, false, false]);
+    expect(await plugin.people.state({ db, uid: "w" })).toEqual({ mustChangePassword: true });
+  });
+
   test("manifest e plugin del menù rispettano l'interfaccia", () => {
     expect(validateManifest(manifest)).toEqual([]);
     expect(validatePlugin(plugin)).toEqual([]);
@@ -265,7 +276,7 @@ test.describe("Assistente: tavoli, comande composte, incassi", () => {
     const ctx = fakeCtx({ orders });
     const res = await plugin.handlers.menu_incassi_riepilogo({ dal: "2026-11-23", al: "2026-11-29", raggruppa: "cameriere", ordina: "scontrini" }, ctx);
     expect(res.data.gruppi[0]).toMatchObject({ etichetta: "Anna", scontrini: 2, incasso: "€ 23,00" });
-    expect(manifest.tools.find((t) => t.name === "menu_incassi_riepilogo").roles).toEqual(["owner", "admin"]);
+    expect(manifest.tools.find((t) => t.name === "menu_incassi_riepilogo").roles).toEqual(["owner", "admin", "developer"]);
     expect((await plugin.handlers.menu_incassi_riepilogo({ dal: "2026-01-01", al: "2026-12-31" }, ctx).catch((e) => e)).code).toBe("INVALID_INPUT");
   });
 });

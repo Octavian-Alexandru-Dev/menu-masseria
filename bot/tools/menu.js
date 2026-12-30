@@ -9,7 +9,7 @@ import { findDish, findCategory } from "../find.js";
 import { namedMenu } from "../menus.js";
 import { MAIN_MENU, menusWithDish } from "../../src/core/menus.js";
 
-const MENU_ADMINS = ["owner", "admin"];
+const MENU_ADMINS = ["owner", "admin", "developer"];
 
 const MAX_MENU_BYTES = 900_000; // come MenuApp.jsx: il limite di Firestore è 1 MiB
 

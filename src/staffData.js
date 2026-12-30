@@ -14,42 +14,31 @@ import { collection, doc, setDoc, updateDoc, onSnapshot, writeBatch } from "fire
 import { db } from "./firebase-db";
 import { auth, createAuthAccount } from "./firebase-auth";
 import { loginEmail, normalizeUsername } from "./staffUsername";
+import { isAdminRole, roleRank } from "./core/permissions.js";
+
+export { canManageStaff, isAdminRole, isStaffRole, roleRank } from "./core/permissions.js";
+
+// Chi sviluppa l'app: può tutto quello che può un amministratore, e in più
+// risponde alle segnalazioni e segue gli errori (docs/segnalazioni.md). Lo
+// assegna solo il proprietario.
+export const DEVELOPER_ROLE = "developer";
 
 // The roles that can be assigned from Personale ("owner" can't: it is
 // claimed once, then handed over — claimOwnership/transferOwnership).
 export const STAFF_ROLES = [
   { value: "waiter", label: "Cameriere" },
   { value: "admin", label: "Amministratore" },
+  { value: DEVELOPER_ROLE, label: "Sviluppatore" },
 ];
 export const OWNER_ROLE = "owner";
 // The account of the assistant that talks to customers (docs/canali-clienti.md):
 // not a person, it can't enter the app; created in Impostazioni > Assistente clienti.
 export const ASSISTANT_ROLE = "assistant";
 
-const ROLE_RANK = { owner: 3, admin: 2, waiter: 1 };
-// Old, unknown and non-person roles rank like a waiter: any admin can remove them.
-export function roleRank(role) {
-  return ROLE_RANK[role] || 1;
-}
-
-// Admin rights in the app (Menù, Statistiche, deleting for good…).
-export function isAdminRole(role) {
-  return role === "admin" || role === OWNER_ROLE;
-}
-
-export function isStaffRole(role) {
-  return role in ROLE_RANK;
-}
-
 // Roles `myRole` can give to someone.
 export function assignableRoles(myRole) {
   if (!isAdminRole(myRole)) return [];
   return STAFF_ROLES.filter((r) => roleRank(r.value) < roleRank(myRole));
-}
-
-// Whether `myRole` can change or remove someone holding `targetRole`.
-export function canManageStaff(myRole, targetRole) {
-  return isAdminRole(myRole) && roleRank(targetRole) < roleRank(myRole);
 }
 
 // Firebase Auth's own minimum.

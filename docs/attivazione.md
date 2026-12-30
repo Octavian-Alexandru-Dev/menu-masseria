@@ -114,6 +114,8 @@ Tutto in **Menù › Impostazioni**, da telefono o dalla cassa.
 
 | Pagina | Cosa mettere | Chi | Fatto quando |
 |---|---|---|---|
+| Accesso unico, password e email | Chiave di servizio e account email (`Automation-BOT/docs/account.md`, «Accenderlo») | Persona (chiavi) | da Sala a HACCP si passa senza password; «Password dimenticata?» manda l'email |
+| Entrata automatica | Impostazioni › Entrata automatica, dopo l'informativa approvata | Persona | con il Wi-Fi del locale l'app propone l'entrata |
 | Personale | **Diventa proprietario**, poi un account per ognuno e uno per la cassa | Persona (password) | ognuno entra con il suo nome utente |
 | Locale e grafica, Coperto e ricerca, Ordini e prenotazioni, Link e social, Traduzioni | già nel file: solo da controllare | AI o persona | i dati sono quelli di §1 |
 | Menù › Nuovo menù | gli altri menù: piatti, prezzo fisso, giorni ([`menu.md`](menu.md)) | AI o persona | nel giorno giusto il sito mostra quello, e il suo QR lo apre |

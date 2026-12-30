@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./helpers/test.js";
 import { TEST_ADMIN, TEST_WAITER } from "./test-env";
 import { deleteTestOrderByTableNumber } from "./firestore-cleanup";
 import { staffLogin } from "./helpers/staffLogin";
