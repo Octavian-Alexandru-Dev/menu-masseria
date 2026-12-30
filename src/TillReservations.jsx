@@ -22,8 +22,8 @@ import { ChevronLeft, ChevronRight, Plus, Check, X, Play, Pencil, Phone, Users, 
 import {
   subscribeReservationsForRange, subscribeReservationsForDate, dateKey, coversLabel, autoFlagNoShows, isBooked,
   createReservation, updateReservation, cancelReservation, deleteReservation,
-  runDailyExpiredReservationsCleanup,
 } from "./reservationsData";
+import { runDailyCleanup } from "./dataRetention";
 import { confirmAction } from "./confirmDialog";
 import { BackButton } from "./shared";
 import { FONT, STATUS, TOUCH, SIDE_PANEL_WIDTH, TillButton, Stepper, SidePanel, SectionTitle, StatusPill, SwipeAction, useCompactLayout } from "./TillUi";
@@ -322,7 +322,7 @@ export default function TillReservations({ t, menu, session, initialReservation 
   const [waiting, setWaiting] = useState(0);
   useEffect(() => subscribeWaitingRequests(setWaiting, (err) => console.error("[till] Lettura richieste fallita:", err)), []);
 
-  useEffect(() => { runDailyExpiredReservationsCleanup(); }, []);
+  useEffect(() => { runDailyCleanup(); }, []);
 
   useEffect(() => {
     const start = dateKey(month);

@@ -144,7 +144,7 @@ orders/{orderId}
   status: "open" | "closed" | "auto_closed"
   openedAt: Timestamp
   closedAt: Timestamp | null
-  expireAt: null               // sempre null dalle comande chiuse non scadono più (§6.1, §12)
+  expireAt: Timestamp | null    // 30 giorni dopo la chiusura; tolto quando la comanda è ripulita (§6.1)
 
   items: [
     {
@@ -207,7 +207,7 @@ tempo reale sul proprio schermo.
    sono uscite, senza dover tornare in cucina a chiedere.
 5. **Chiusura**: il cameriere chiude il tavolo manualmente (mostra il totale
    e l'elenco ordinato, nessuna stampa/pagamento) → `status: "closed"`,
-   `closedAt: now`, `expireAt: null` (nessuna scadenza, §6.1).
+   `closedAt: now`, `expireAt` 30 giorni dopo (§6.1).
 6. **Chiusura automatica di sicurezza**: se una comanda resta `"open"` da più
    di 24 ore, viene chiusa automaticamente (§6) con `status: "auto_closed"`
    invece di `"closed"`, per poterla distinguere in futuro se servisse capire
@@ -220,29 +220,18 @@ tempo reale sul proprio schermo.
 Due meccanismi distinti, scelti per restare **interamente gratuiti** (nessun
 upgrade al piano Firebase a consumo):
 
-### 6.1 Nessuna cancellazione delle comande chiuse (storico permanente)
+### 6.1 Dopo 30 giorni la comanda chiusa perde il cliente
 
-In origine le comande chiuse venivano cancellate 30 giorni dopo la chiusura
-(pulizia lato client su `expireAt`, per restare sul piano gratuito Spark
-senza dover attivare una policy TTL nativa, che richiede il piano a consumo
-Blaze). Questo meccanismo è stato **rimosso** (§12): le comande chiuse restano
-per sempre, perché sono la base dati della Dashboard statistiche (analisi
-vendite/incassi su range temporali arbitrari, anche a distanza di anni).
+Le statistiche, le ore del personale e l'assistente leggono le comande una per una, anche
+dopo mesi: per questo non si eliminano. 30 giorni dopo la chiusura `forgetExpiredOrders`
+(`orders.js`, regole in `core/retention.js`) toglie nome, note, note dei piatti, segni
+degli ospiti, copia del preconto e legame con la chat. Restano piatti, prezzi, coperti,
+orari, tavolo e cameriere.
 
-- `closeOrder()` e `autoCloseStaleOrders()` scrivono ora `expireAt: null`
-  invece di calcolare una data di scadenza; il campo resta nello schema solo
-  per compatibilità con i documenti scritti prima di questo cambiamento (che
-  avevano un `expireAt` valorizzato, oggi semplicemente ignorato).
-- Impatto sui costi valutato trascurabile alla scala del locale (poche
-  decine di tavoli/giorno): crescita di storage nell'ordine di pochi MB/anno,
-  ben entro il GB gratuito del piano Spark; le query della dashboard restano
-  entro le quote gratuite di lettura giornaliere finché evitano di rileggere
-  l'intero storico ad ogni interazione (cache lato client per range già
-  caricato).
-- Se in futuro il volume di comande crescesse di ordini di grandezza, va
-  rivalutato lo storage/i costi di lettura, eventualmente introducendo
-  aggregati permanenti separati (es. un riepilogo per giorno) invece di
-  leggere sempre le comande grezze.
+- La chiusura scrive `expireAt` = 30 giorni dopo; a pulizia fatta il campo sparisce, così
+  la comanda non si rilegge più. `expireAt: null` è di una comanda aperta, o chiusa prima
+  che la scadenza esistesse: la pulizia recupera anche quelle.
+- Lo Storico mostra solo gli ultimi 30 giorni.
 
 ### 6.2 Chiusura automatica dopo 24 ore — controllo lato client
 

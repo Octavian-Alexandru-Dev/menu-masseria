@@ -1,7 +1,7 @@
 // Prenotazioni scritte e lette direttamente su Firestore (emulatore), senza
 // passare dall'interfaccia. La pulizia è deleteTestReservationByName
 // (tests/firestore-cleanup.js).
-import { collection, addDoc, getDocs, query, where, serverTimestamp } from "firebase/firestore";
+import { collection, addDoc, doc, getDoc, getDocs, query, where, serverTimestamp } from "firebase/firestore";
 import { waiterDb } from "./emulatorApp.js";
 import { tableFields } from "../../src/core/tables.js";
 
@@ -39,3 +39,5 @@ export async function findReservationByName(name) {
   const snap = await getDocs(query(collection(db, "reservations"), where("name", "==", name)));
   return snap.empty ? null : { id: snap.docs[0].id, ...snap.docs[0].data() };
 }
+
+export const readReservation = async (id) => (await getDoc(doc(await waiterDb(), "reservations", id))).data();

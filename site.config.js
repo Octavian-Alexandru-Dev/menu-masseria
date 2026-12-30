@@ -46,8 +46,8 @@ export default {
     controller: { // titolare del trattamento: chi gestisce il ristorante
       name: "Cooperativa Fattoria della Piana Società Agricola",
       vatID: "01425780804",
-      address: null, // sede legale
-      email: null, // a chi scrivere per la privacy
+      address: "Contrada Sovereto snc, 89020 Candidoni (RC)", // sede legale (registro IVA europeo): da confermare con una visura
+      email: "fattoriadellapiana@pec.it", // a chi scrivere per la privacy: la PEC della loro informativa
     },
     provider: { name: null, email: null }, // chi fornisce l'app
     dataRegion: null, // dove sta il database (Firebase Console > Firestore > Località)

@@ -12,8 +12,8 @@ giorno, l'ora e quante persone siete. Li usiamo solo per la tua prenotazione, no
 per farti pubblicità, e non li vendiamo a nessuno.
 
 **Chi decide come si usano i tuoi dati.** Il titolare del trattamento è Cooperativa
-Fattoria della Piana Società Agricola, P.IVA 01425780804, [DA DECIDERE: sede legale],
-email [DA DECIDERE].
+Fattoria della Piana Società Agricola, P.IVA 01425780804, con sede in Contrada
+Sovereto snc, 89020 Candidoni (RC), PEC fattoriadellapiana@pec.it.
 
 **Quali dati.** Nome, telefono, giorno, ora, numero di adulti e bambini, le note che
 ci lasci e il tavolo assegnato. Se scrivi all'assistente, anche il contenuto della
@@ -39,12 +39,13 @@ con quali garanzie].
 e la accetta o la rifiuta sempre qualcuno del personale.
 
 **Per quanto tempo.** Le richieste raccolte dall'assistente si cancellano dopo 30
-giorni. Telefono e note delle prenotazioni si
-cancellano 30 giorni dopo la data prenotata. [DA DECIDERE: per quanto tempo restano il
-nome e le note riportate nella comanda, che oggi non scadono.]
+giorni. 30 giorni dopo la tua visita cancelliamo
+nome, telefono, note e ogni segno su allergie o esigenze, dalla prenotazione e dal conto
+del tavolo. Restano solo numeri che non ti riguardano più: piatti, prezzi, orari.
 
 **I tuoi diritti.** Puoi chiederci di vedere, correggere o cancellare i tuoi dati, di
-limitarne l'uso, di averne una copia o di opporti, scrivendo a [DA DECIDERE: email].
+limitarne l'uso, di averne una copia o di opporti, scrivendo a
+fattoriadellapiana@pec.it.
 Se hai dato un consenso, puoi ritirarlo quando vuoi. Puoi anche rivolgerti al Garante
 per la protezione dei dati personali (garanteprivacy.it).
 
@@ -53,10 +54,11 @@ L'informativa completa è sul nostro sito.»
 
 ## Prima di pubblicarla
 
-1. **La scadenza dev'essere vera.** Richieste (`REQUEST_RETENTION_DAYS`), telefono e
-   note delle prenotazioni (`CONTACT_RETENTION_DAYS`) scadono dopo 30 giorni. Manca un
-   termine per le comande, dove all'avvio si copiano nome e note.
-2. Dati del titolare in `site.config.js > legal` (sede, email).
+1. **La scadenza dev'essere vera.** Lo è: `src/core/retention.js` e
+   `REQUEST_RETENTION_DAYS`. La pulizia gira quando il personale apre l'app: se il
+   locale resta chiuso, i dati aspettano la riapertura.
+2. Sede legale da confermare con una visura: il negozio online della cooperativa, in
+   una pagina, indica Via Nazionale 66, Reggio Calabria. Chiedere anche se c'è un DPO.
 3. Piano a pagamento per Gemini, verifica di Groq, elenco dei fornitori.
 4. Poi: pagina sul sito, collegata dove si prenota e nel primo messaggio
    dell'assistente.

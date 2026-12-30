@@ -83,11 +83,9 @@ Per questo nelle condizioni del personale quelle clausole non ci sono.
    (2016) ha chiesto che resti possibile timbrare in un altro modo e di non conservare
    la posizione: l'app fa così, è facoltativa e salva solo l'orario. → Conferma del
    consulente del lavoro prima di accenderla.
-5. **Scadenza solo in parte.** Telefono e note delle prenotazioni si cancellano 30
-   giorni dopo la data prenotata (`docs/prenotazioni.md` §7). Le comande chiuse
-   restano per sempre, con nome del cameriere, nome del cliente e note (anche
-   quelle copiate dalla prenotazione, che possono parlare di allergie). → Fissare
-   un termine e rendere anonimi i dati dopo.
+5. **Scadenza dei dati dei clienti: fatta.** Dopo 30 giorni nome, telefono, note e segni
+   spariscono da prenotazioni, comande e piantina (`src/core/retention.js`); restano i
+   numeri per le statistiche. Il nome del cameriere resta ancora senza termine (§4, 4).
 6. **«Togli accesso» non elimina l'account** Firebase (nome utente e password
    restano). → Va cancellato dalla Firebase Console finché non lo fa l'app.
 7. **Google Fonts** dal server di Google, sul menù pubblico: invia l'IP dei
@@ -97,10 +95,10 @@ Per questo nelle condizioni del personale quelle clausole non ci sono.
 
 | # | Domanda | Proposta |
 |---|---|---|
-| 1 | Chi è il titolare, con quale sede legale e indirizzo email per la privacy? | La Cooperativa, P.IVA 01425780804 |
+| 1 | Chi è il titolare, con quale sede legale e indirizzo email per la privacy? | La Cooperativa, P.IVA 01425780804, Contrada Sovereto snc, Candidoni; PEC fattoriadellapiana@pec.it. Sede da confermare con una visura |
 | 2 | Chi fornisce l'app, e in che veste (persona fisica, ditta, dipendente)? | — Cambia contratto e nomina |
 | 3 | L'app sarà venduta ad altri ristoranti? | Se sì, il contratto va pensato per più clienti |
-| 4 | Per quanto tenere comande e prenotazioni con i nomi? | Telefono e note del cliente: 30 giorni. Nome del cameriere: 12 mesi, poi anonimo |
+| 4 | Per quanto tenere il nome del cameriere sulle comande? | 12 mesi, poi anonimo. Clienti: deciso, 30 giorni |
 | 5 | Per quanto tenere le conferme dopo la fine del rapporto? | 5 anni: da verificare con il consulente |
 | 6 | Le vendite per cameriere servono davvero? | Toglierle, se nessuno le usa |
 | 7 | Località del database Firestore? | Firebase Console → Firestore. La guida suggerisce `eur3` |

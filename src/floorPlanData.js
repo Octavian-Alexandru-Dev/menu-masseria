@@ -2,9 +2,11 @@
 //  - config/floorPlan: la sala standard e gli arredi, li cambia un amministratore;
 //  - floorDays/{AAAA-MM-GG}: i soli tavoli mossi quel giorno, li muove tutto il
 //    personale. Il giorno dopo il documento non c'è: si riparte dalla standard.
-import { deleteDoc, deleteField, doc, onSnapshot, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
+import { collection, deleteDoc, deleteField, doc, documentId, getDocs, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where } from "firebase/firestore";
 import { db } from "./firebase-db";
 import { auth } from "./firebase-auth";
+import { dateKey } from "./core/reservations.js";
+import { retentionStart } from "./core/retention.js";
 import { dayEntry, normalizePlan, serializePlan } from "./core/floorPlan.js";
 
 const planRef = () => doc(db, "config", "floorPlan");
@@ -28,3 +30,8 @@ export function saveDayTables(day, entries) {
   return setDoc(dayRef(day), { tables, updatedAt: serverTimestamp(), updatedBy: { uid: auth.currentUser?.uid || null } }, { merge: true });
 }
 export const resetFloorDay = (day) => deleteDoc(dayRef(day));
+/** Le sale dei giorni passati da più di 30 giorni: dicono anche chi sedeva dove (allergie, seggiolone…). */
+export async function deleteOldFloorDays(now) {
+  const snap = await getDocs(query(collection(db, "floorDays"), where(documentId(), "<", dateKey(retentionStart(now)))));
+  await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
+}

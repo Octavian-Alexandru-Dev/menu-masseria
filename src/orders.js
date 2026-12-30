@@ -6,11 +6,13 @@
 import {
   collection, doc, addDoc, updateDoc, deleteDoc, getDocs, onSnapshot, query, where,
   orderBy, limit, startAfter, writeBatch,
-  arrayUnion, serverTimestamp, Timestamp,
+  arrayUnion, deleteField, serverTimestamp, Timestamp,
 } from "firebase/firestore";
 import { db } from "./firebase-db";
 import { buildOrderLine as buildOrderLineCore } from "./core/orderLine.js";
 import { buildOpenOrder } from "./core/openOrder.js";
+import { anonymousOrder, orderExpired, orderExpiry, retentionStart } from "./core/retention.js";
+import { updateAll } from "./firestoreBatch";
 
 export const ORDERS_COLLECTION = "orders";
 
@@ -96,13 +98,13 @@ export async function updateCovers(orderId, { adults, children }) {
   return updateDoc(orderRef(orderId), { covers: { adults: adults || 0, children: children || 0 } });
 }
 
-// Closed orders no longer expire: they remain the permanent history the
-// statistics Dashboard is built on (src/Stats.jsx, src/statsData.js).
+// expireAt: dopo 30 giorni la comanda perde i dati del cliente e resta solo per
+// le statistiche (forgetExpiredOrders).
 export async function closeOrder(orderId) {
   return updateDoc(orderRef(orderId), {
     status: "closed",
     closedAt: serverTimestamp(),
-    expireAt: null,
+    expireAt: Timestamp.fromDate(orderExpiry(new Date())),
   });
 }
 
@@ -152,7 +154,7 @@ export async function autoCloseStaleOrders(openOrders) {
       updateDoc(orderRef(o.id), {
         status: "auto_closed",
         closedAt: serverTimestamp(),
-        expireAt: null,
+        expireAt: Timestamp.fromDate(orderExpiry(new Date())),
       }).catch((err) => {
         console.error(`[orders] Chiusura automatica fallita per ${o.id}:`, err);
       })
@@ -166,22 +168,24 @@ export { itemsTotalCents, copertoTotalCents, orderTotalCents } from "./core/orde
 import { orderTotalCents } from "./core/orderTotals.js";
 
 /* ============================== HISTORY ============================== */
-// Closed orders are no longer deleted: they stay forever as the history that
-// backs the statistics Dashboard. The `expireAt` field stays in the schema
-// (always null for new orders) only for compatibility with documents
-// written before this change.
+// Lo Storico mostra gli ultimi 30 giorni. Le comande più vecchie non si
+// eliminano, perché le statistiche le leggono una per una: perdono nome del
+// cliente, note e segni (core/retention.js > anonymousOrder).
 // Closed orders (manually or automatically), most recent first. Uses
-// closedAt both for the filter (!= null → only closed ones) and the
+// closedAt both for the filter (>= → only closed ones) and the
 // ordering: same field on both, so Firestore doesn't require a dedicated
 // composite index. Paginated loading (not realtime: a history doesn't need
 // to update itself) with "load more" via a cursor on closedAt.
 export const HISTORY_PAGE_SIZE = 20;
 
 export async function loadClosedOrdersPage(afterClosedAt) {
-  const clauses = [where("closedAt", "!=", null), orderBy("closedAt", "desc"), limit(HISTORY_PAGE_SIZE)];
-  const q = afterClosedAt
-    ? query(ordersRef(), where("closedAt", "!=", null), orderBy("closedAt", "desc"), startAfter(afterClosedAt), limit(HISTORY_PAGE_SIZE))
-    : query(ordersRef(), ...clauses);
+  const q = query(
+    ordersRef(),
+    where("closedAt", ">=", Timestamp.fromDate(retentionStart(new Date()))),
+    orderBy("closedAt", "desc"),
+    ...(afterClosedAt ? [startAfter(afterClosedAt)] : []),
+    limit(HISTORY_PAGE_SIZE)
+  );
   const snap = await getDocs(q);
   const orders = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   const lastClosedAt = orders.length > 0 ? orders[orders.length - 1].closedAt : null;
@@ -211,6 +215,20 @@ export async function deleteAllClosedOrders() {
     await batch.commit();
   }
   return docs.length;
+}
+
+/**
+ * Pulizia giornaliera (dataRetention.js). Una comanda ripulita perde `expireAt`,
+ * così non si rilegge più. `null`: quelle aperte, e quelle chiuse prima che la
+ * scadenza esistesse (o da un'app non ancora aggiornata).
+ */
+export async function forgetExpiredOrders(now) {
+  const snaps = await Promise.all([where("expireAt", "<=", Timestamp.fromDate(now)), where("expireAt", "==", null)].map((clause) => getDocs(query(ordersRef(), clause))));
+  await updateAll(snaps.flatMap((s) => s.docs).filter((d) => orderExpired(d.data(), now)).map((d) => {
+    const kept = anonymousOrder(d.data());
+    const removed = Object.fromEntries(Object.keys(d.data()).filter((k) => !(k in kept)).map((k) => [k, deleteField()]));
+    return { ref: d.ref, data: { ...kept, ...removed } };
+  }));
 }
 
 /** Il menù di un tavolo (core/menus.js), quando non è quello del momento: lo vedono tutti i colleghi. */

@@ -341,7 +341,8 @@ sub-object, the 24h auto-close). Key points not to duplicate here:
 - `closedAt: null` on an open order, set on close; combined with `status`,
   this is what both the realtime "open orders" listener and the paginated
   history query filter on.
-- Orders are never deleted automatically (permanent history for Stats);
+- Orders are never deleted automatically (Stats read them), but 30 days after
+  closing they lose every customer field (`core/retention.js`);
   admin-only manual deletion exists (Storico, `TillHistory.jsx`).
 
 ## `reservations/{id}`

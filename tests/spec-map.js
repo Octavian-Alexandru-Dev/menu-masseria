@@ -81,7 +81,8 @@ export const SPECS_BY_FILE = {
   "src/TillSala.jsx": TILL,
   "src/OrderUi.jsx": SALA,
   "src/sala-shared.jsx": ["voice-commands", ...SALA],
-  "src/orders.js": [...SALA, "order-history", "stats-dashboard", "bot-contract"],
+  "src/core/retention.js": ["data-retention", "reservations", "order-history"], "src/dataRetention.js": ["data-retention", "reservations", "customer-requests"], "src/firestoreBatch.js": ["data-retention"],
+  "src/orders.js": ["data-retention", ...SALA, "order-history", "stats-dashboard", "bot-contract"],
   // Comandi a voce, assistente dei clienti (docs/canali-clienti.md).
   "src/VoiceCommand.jsx": ["voice-commands"], "src/useSpeech.js": ["voice-commands"], "src/core/voiceCommands.js": ["voice-commands"],
   "src/core/text.js": ["voice-commands", "bot-contract"], "src/core/dishSearch.js": ["voice-commands", "bot-contract"],
@@ -96,7 +97,7 @@ export const SPECS_BY_FILE = {
   "src/core/dayRoom.js": ["table-planner", ...FLOOR, "reservations", "customer-requests", "bot-contract"], "src/core/roomArrangement.js": ["table-planner", "floor-plan", "till-sala"],
   "src/autoTables.js": ["reservations", "customer-requests", "floor-plan", "till-sala"], "src/BookingTable.jsx": ["reservations", "floor-plan", "till-sala"],
   "src/TillReservations.jsx": ["customer-requests", "reservations", "till-sala", "floor-plan"],
-  "src/reservationsData.js": ["customer-requests", "reservations", "till-sala", "bot-contract", "floor-plan"],
+  "src/reservationsData.js": ["data-retention", "customer-requests", "reservations", "till-sala", "bot-contract", "floor-plan"],
   // Logica pura condivisa con il bot (Automation-BOT): app + contratto.
   "src/core/money.js": [...SALA, "order-history", "stats-dashboard", "menu-settings", "bot-contract"],
   "src/core/orderTotals.js": [...SALA, "order-history", "stats-dashboard", "bot-contract"],

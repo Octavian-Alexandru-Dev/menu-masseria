@@ -7,6 +7,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { Trash2 } from "lucide-react";
 import { formatCentsAsPrice, tableIdentity } from "./shared";
 import { loadClosedOrdersPage, deleteOrder, deleteAllClosedOrders, orderTotalCents } from "./orders";
+import { RETENTION_DAYS } from "./core/retention.js";
 import { confirmAction } from "./confirmDialog";
 import { formatTime } from "./sala-shared";
 import { ReceiptPanel } from "./OrderUi";
@@ -105,7 +106,7 @@ export default function TillHistory({ t, menu, isAdmin }) {
   const clearAll = async () => {
     const confirmed = await confirmAction({
       title: "Svuotare tutto lo storico?",
-      message: "Vengono eliminate tutte le comande chiuse, anche dalle statistiche. L'operazione non si può annullare.",
+      message: `Vengono eliminate tutte le comande chiuse, anche quelle più vecchie di ${RETENTION_DAYS} giorni che contano solo nelle statistiche. L'operazione non si può annullare.`,
       confirmLabel: "Elimina tutto",
       danger: true,
     });
@@ -147,6 +148,7 @@ export default function TillHistory({ t, menu, isAdmin }) {
           </div>
         </div>
       ))}
+      {!loading && !hasMore && <div style={{ color: t.inkSoft, fontSize: 15 }}>Le comande restano qui {RETENTION_DAYS} giorni, poi contano solo nelle statistiche.</div>}
       {hasMore && (
         <TillButton t={t} disabled={loading} onClick={() => loadPage(cursor, false)} style={{ width: "100%" }}>
           {loading ? "Caricamento…" : "Carica altre"}

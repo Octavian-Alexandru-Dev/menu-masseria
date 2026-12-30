@@ -12,7 +12,8 @@ import {
   subscribeOpenOrders, subscribeShiftClosedOrders, openOrder, buildOrderLine, closeOrder,
   autoCloseStaleOrders, orderTotalCents, updateOrderLine, removeOrderLine,
 } from "./orders";
-import { subscribeReservationsForDate, isBooked, startReservation, runDailyExpiredReservationsCleanup } from "./reservationsData";
+import { subscribeReservationsForDate, isBooked, startReservation } from "./reservationsData";
+import { runDailyCleanup } from "./dataRetention";
 import { seatingErrorText } from "./seatingData";
 import { serviceNow } from "./core/service";
 import { subscribeMenuCosts } from "./menuCosts";
@@ -139,7 +140,7 @@ export function useSalaData({ menu, session }) {
   }, [now]);
 
   useEffect(() => {
-    runDailyExpiredReservationsCleanup();
+    runDailyCleanup();
     pruneOrderDrafts();
   }, []);
 

@@ -2,7 +2,7 @@ import { test, expect } from "./helpers/test.js";
 import { TEST_WAITER, TEST_ADMIN } from "./test-env";
 import { deleteTestReservationByName, deleteTestOrderByTableNumber } from "./firestore-cleanup";
 import { PHONE, navTo, sheet } from "./helpers/phone";
-import { seedLegacyPendingReservation, seedReservation, findReservationByName } from "./helpers/reservations";
+import { seedLegacyPendingReservation, seedReservation, findReservationByName, readReservation } from "./helpers/reservations";
 import { swipeLeft } from "./helpers/swipe";
 import { dateKey } from "../src/core/reservations.js";
 
@@ -95,7 +95,7 @@ test.describe("Prenotazioni", () => {
     await expect(page.getByRole("button", { name: `Avvia prenotazione di ${name}` })).toBeVisible({ timeout: 10_000 });
   });
 
-  test("telefono e note si cancellano da soli 30 giorni dopo la data prenotata, anche delle avviate; prima restano", async ({ page }) => {
+  test("30 giorni dopo la data prenotata il cliente sparisce da solo, anche dalle avviate; prima resta tutto", async ({ page }) => {
     const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return dateKey(d); };
     const contact = { phone: "3331234567", notes: "Allergia alle noci" };
     const [started, cancelled, recent, coming] = [randomName(), randomName(), randomName(), randomName()];
@@ -104,10 +104,10 @@ test.describe("Prenotazioni", () => {
     await seedReservation(cancelled, { ...contact, phone: "", date: daysAgo(90), status: "cancelled" });
     await seedReservation(recent, { ...contact, date: daysAgo(29), status: "started" });
     await seedReservation(coming, { ...contact, date: daysAgo(-40) });
+    const { id } = await findReservationByName(started);
     await login(page);
-    await expect.poll(async () => { const r = await findReservationByName(started); return [r.phone, r.notes]; }).toEqual(["", ""]);
-    await expect.poll(async () => (await findReservationByName(cancelled)).notes).toBe("");
-    expect(await findReservationByName(started)).toMatchObject({ name: started, status: "started", covers: { adults: 5, children: 0 } });
+    await expect.poll(() => readReservation(id)).toMatchObject({ name: "", phone: "", notes: "", status: "started", covers: { adults: 5, children: 0 } });
+    await expect.poll(() => findReservationByName(cancelled)).toBeNull();
     for (const name of [recent, coming]) expect(await findReservationByName(name)).toMatchObject(contact);
   });
 

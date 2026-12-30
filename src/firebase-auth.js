@@ -17,6 +17,11 @@ import {
 
 export const auth = getAuth(app);
 
+/** L'ora del server scritta nell'accesso (al più un'ora fa): per cancellare dati non ci si fida di un dispositivo con la data sbagliata. */
+export async function serverNow() {
+  return new Date((await auth.currentUser.getIdTokenResult()).issuedAtTime);
+}
+
 // See firebase-db.js for the meaning of VITE_USE_FIREBASE_EMULATOR.
 if (USE_EMULATOR) {
   connectAuthEmulator(auth, `http://localhost:${import.meta.env.VITE_EMULATOR_AUTH_PORT || 9099}`, { disableWarnings: true });

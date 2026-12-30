@@ -17,7 +17,8 @@ import { coversLabel, dateKey } from "./core/reservations";
 import { serviceLabel, serviceOfTime } from "./core/service";
 import { subscribeCustomerAssistant } from "./customerAssistantData";
 import { sendAssistantReply } from "./customerAssistantApi";
-import { RequestError, acceptBooking, acceptCancellation, cleanupExpiredRequests, closeRequest, deleteRequest, markNotified, subscribeCustomerRequests } from "./customerRequestsData";
+import { RequestError, acceptBooking, acceptCancellation, closeRequest, deleteRequest, markNotified, subscribeCustomerRequests } from "./customerRequestsData";
+import { runDailyCleanup } from "./dataRetention";
 import { proposeTable } from "./autoTables";
 import { subscribeReservationsForDate } from "./reservationsData";
 import { isAdminRole } from "./staffData";
@@ -212,7 +213,7 @@ export default function CustomerRequests({ t, menu, session, onBack, onOpenReser
   const [showHandled, setShowHandled] = useState(false);
   const [error, setError] = useState(null);
 
-  useEffect(() => { cleanupExpiredRequests(); }, []);
+  useEffect(() => { runDailyCleanup(); }, []);
   useEffect(() => subscribeCustomerRequests(setRequests, (err) => {
     console.error("[richieste] Lettura fallita:", err);
     setError({ tone: "error", text: "Impossibile leggere le richieste. Verifica la connessione." });
