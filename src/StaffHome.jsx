@@ -26,6 +26,9 @@ import { MenuBootstrap } from "./settings/BackupPanel";
 import { isAdminRole, isStaffRole } from "./staffData";
 import { useLegalStatus } from "./useLegal";
 import { LegalGate } from "./LegalScreens";
+import NewPasswordScreen from "./staff/NewPasswordScreen";
+import { PermissionsProvider } from "./usePermissions";
+import { can } from "./core/permissions.js";
 
 // Each interface is loaded only when needed: a phone never downloads the
 // till's screens, and the phone app loads each section on first use.
@@ -33,7 +36,7 @@ const TillSala = lazyScreen(() => import("./TillSala"));
 const PhoneApp = lazyScreen(() => import("./PhoneApp"));
 
 // Section (?sezione) → section of the till's top bar.
-const TILL_TAB_FOR_AREA = { waiter: "floor", reservations: "reservations", history: "history", admin: "menu", stats: "stats" };
+const TILL_TAB_FOR_AREA = { waiter: "floor", reservations: "reservations", history: "history", admin: "menu", stats: "stats", staff: "staff" };
 
 // menuMissing: the menu document doesn't exist on the server (an admin
 // creates it from a backup). onPatch/onRestore/onExit: MenuApp.jsx.
@@ -90,11 +93,14 @@ export default function StaffHome({ menu, menuMissing = false, entrySection = "w
     );
   }
 
+  // Non alla cassa: il suo account è di tutti, si cambia da un telefono.
+  if (session.member.mustChangePassword && !atTill) return <NewPasswordScreen theme={theme} session={session} />;
+
   if (legal.status === "loading") return <StaffLoadingScreen theme={theme} />;
   if (legal.status === "pending") return <LegalGate key={session.user.uid} theme={theme} session={session} acceptances={legal.acceptances} />;
 
   // Menu editing (Menù section, admins only): every change is saved at once.
-  const admin = canAdmin ? { onPatch, onRestore, onExit } : null;
+  const admin = canAdmin && can(session.member, "menu.edit") ? { onPatch, onRestore, onExit } : null;
 
   if (!menu) {
     if (!menuMissing) return <StaffLoadingScreen theme={theme} />;
@@ -115,7 +121,9 @@ export default function StaffHome({ menu, menuMissing = false, entrySection = "w
   if (atTill) {
     return (
       <Suspense fallback={<StaffLoadingScreen theme={theme} />}>
-        <TillSala menu={menu} session={session} initialTab={TILL_TAB_FOR_AREA[area] || "floor"} admin={admin} />
+        <PermissionsProvider member={session.member}>
+          <TillSala menu={menu} session={session} initialTab={TILL_TAB_FOR_AREA[area] || "floor"} admin={admin} />
+        </PermissionsProvider>
       </Suspense>
     );
   }
@@ -123,7 +131,9 @@ export default function StaffHome({ menu, menuMissing = false, entrySection = "w
   // Phone / browser: the same sections in a bottom bar (PhoneApp.jsx).
   return (
     <Suspense fallback={<StaffLoadingScreen theme={theme} />}>
-      <PhoneApp menu={menu} session={session} admin={admin} initialSection={entrySection} />
+      <PermissionsProvider member={session.member}>
+        <PhoneApp menu={menu} session={session} admin={admin} initialSection={entrySection} />
+      </PermissionsProvider>
     </Suspense>
   );
 }

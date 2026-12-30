@@ -17,7 +17,7 @@ const ACCOUNT_MODES = [
   { value: "existing", label: "Account esistente" },
 ];
 
-export default function StaffPanel({ t, onBack, sheet }) {
+export default function StaffPanel({ t, onBack, sheet, backLabel }) {
   const [staff, setStaff] = useState(null);
   const [ownerUid, setOwnerUid] = useState(undefined); // undefined = not known yet
   const [mode, setMode] = useState("new");
@@ -92,7 +92,7 @@ export default function StaffPanel({ t, onBack, sheet }) {
 
   return (
     <SidePanel t={t} sheet={sheet} label="Personale"
-      header={<PanelHeader t={t} title="Personale" subtitle="Accesso all'area riservata" onBack={onBack} />}
+      header={<PanelHeader t={t} title="Personale" subtitle="Accesso all'area riservata" onBack={onBack} backLabel={backLabel} />}
       footer={roles.length > 0 && (
         <>
           <Notice notice={notice} />

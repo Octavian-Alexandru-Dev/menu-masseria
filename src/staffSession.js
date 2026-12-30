@@ -43,7 +43,7 @@ export function useStaffSession() {
   if (fbUser === null) return { status: "signed-out" };
   if (staffDoc === undefined) return { status: "loading" };
   if (!staffDoc || !staffDoc.role) return { status: "no-role", user: fbUser };
-  return { status: "ready", user: fbUser, role: staffDoc.role, name: staffDoc.name || loginName(fbUser.email) };
+  return { status: "ready", user: fbUser, role: staffDoc.role, member: staffDoc, name: staffDoc.name || loginName(fbUser.email) };
 }
 
 const WRONG_CREDENTIALS = new Set(["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found"]);

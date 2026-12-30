@@ -23,7 +23,7 @@ export const VIDEOS_BY_FILE = {
   "src/StaffNotes.jsx": ["note-sala"],
   "src/TillReservations.jsx": ["prenotazioni"],
   "src/TillHistory.jsx": ["giro"],
-  "src/TillMenu.jsx": ["menu", "personale"], "src/MenuSettings.jsx": ["personale"], "src/settings/StaffPanel.jsx": ["personale"], "src/settings/": NONE,
+  "src/TillMenu.jsx": ["menu"], "src/MenuSettings.jsx": NONE, "src/settings/StaffPanel.jsx": ["personale"], "src/StaffSection.jsx": ["personale"], "src/staff/PeopleView.jsx": ["personale"], "src/staff/": NONE, "src/settings/": NONE,
   "demo/tutorials/scripts.js": NONE,
   // Schermate che oggi nessun video mostra.
   "src/AppErrorBoundary.jsx": NONE, "src/ClientView.jsx": NONE, "src/CustomerRequests.jsx": NONE, "src/FurnitureForm.jsx": NONE, "src/LegalScreens.jsx": NONE, "src/MenuApp.jsx": NONE, "src/PrintMenu.jsx": NONE,

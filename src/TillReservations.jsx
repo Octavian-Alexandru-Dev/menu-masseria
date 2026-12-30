@@ -27,7 +27,7 @@ import {
 import { confirmAction } from "./confirmDialog";
 import { BackButton } from "./shared";
 import { FONT, STATUS, TOUCH, SIDE_PANEL_WIDTH, TillButton, Stepper, SidePanel, SectionTitle, StatusPill, SwipeAction, useCompactLayout } from "./TillUi";
-import { isAdminRole } from "./staffData";
+import { useCan } from "./usePermissions";
 import { shiftDay } from "./core/service";
 import { autoTablesOn, BY_HAND, chosenFields } from "./core/tablePlanner";
 import { SeatingError } from "./seatingData";
@@ -350,7 +350,7 @@ export default function TillReservations({ t, menu, session, initialReservation 
   const dayCovers = active.reduce((s, r) => s + (r.covers?.adults || 0) + (r.covers?.children || 0), 0);
   const selected = panel.mode === "detail" ? dayList.find((r) => r.id === panel.id) : null;
   const by = { uid: session.user.uid, name: session.name };
-  const canDelete = isAdminRole(session.role);
+  const canDelete = useCan()("bookings.delete");
 
   const selectDate = (key) => {
     setSelectedDate(key);

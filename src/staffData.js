@@ -1,6 +1,7 @@
-// Staff accounts (staff/{uid}: name + role [+ username + email]), see
+// Staff accounts (staff/{uid}: name + role [+ username + email + allowed + denied
+// + mustChangePassword, docs/personale.md]), see
 // docs/comande-camerieri.md §3. Managed from the menu settings
-// (MenuSettings.jsx > Personale): a new person gets their Firebase Auth
+// (StaffSection.jsx > Persone): a new person gets their Firebase Auth
 // account (username + password, staffUsername.js) created right there, or a role is assigned to
 // an account that already exists (its uid).
 //
@@ -9,7 +10,7 @@
 // or remove: only people of a lower rank than their own (the owner admins
 // and waiters, an admin only waiters, a waiter nobody). Enforced by
 // firestore.rules; the functions below only shape the UI after it.
-import { collection, doc, setDoc, onSnapshot, writeBatch } from "firebase/firestore";
+import { collection, doc, setDoc, updateDoc, onSnapshot, writeBatch } from "firebase/firestore";
 import { db } from "./firebase-db";
 import { auth, createAuthAccount } from "./firebase-auth";
 import { loginEmail, normalizeUsername } from "./staffUsername";
@@ -68,6 +69,8 @@ export function subscribeStaff(onChange, onError) {
 export function saveStaffMember(uid, { name, role }) {
   return setDoc(doc(db, "staff", uid.trim()), { name: name.trim(), role });
 }
+/** Le differenze dal ruolo: { allowed, denied } (core/permissions.js). */
+export const savePermissions = (uid, { allowed, denied }) => updateDoc(doc(db, "staff", uid), { allowed, denied });
 
 // New account + role in one go; resolves with the new uid. `email` is the
 // internal address standing for the username (how Firebase Auth knows it).

@@ -115,7 +115,7 @@ test.describe("Area riservata (StaffHome)", () => {
     await expect(page.getByRole("button", { name: /nuovo tavolo/i })).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText(/^ciao,/i)).toHaveCount(0);
     const nav = page.getByRole("navigation", { name: "Sezioni" });
-    for (const name of ["Tavoli", "Prenotazioni", "Storico", "Menù", "Statistiche"]) {
+    for (const name of ["Tavoli", "Prenotazioni", "Storico", "Menù", "Statistiche", "Personale"]) {
       await expect(nav.getByRole("button", { name, exact: true })).toBeVisible();
     }
     await expect(nav.getByRole("button", { name: "Tavoli", exact: true })).toHaveAttribute("aria-current", "page");

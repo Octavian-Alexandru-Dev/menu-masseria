@@ -287,6 +287,16 @@ there.
   moved that day, merged one by one. `removed`: not in the room that day. `from`: which standard
   table carries this number that day (itself, unless renumbered; `null` = nobody, its table got another number). No document = standard room.
 
+## `shifts`, `shiftClocks`, `rota`, `staffPay`
+
+Staff hours (`src/core/shifts.js`, `docs/personale.md`).
+
+- `shiftClocks/{uid}`: who is at work now, `{ uid, name, start, shift }` (`shift` = id it will get in `shifts`).
+- `shifts/{id}`: hours worked, `{ uid, name, day, month, start, end, breakMinutes, note, source: "clock"|"manual", updatedAt, updatedBy }`.
+- `rota/{id}`: planned shifts, `{ uid, name, day, from: "18:00", to: "23:30" }`.
+- `staffPay/{uid}`: `{ hourlyCents, updatedAt, updatedBy }`, only for who has `staff.pay`.
+- `staff/{uid}` also holds `allowed`/`denied` (`src/core/permissions.js`: differences from the role) and `mustChangePassword`.
+
 ## `config/customerAssistant` and `customerRequests/{id}`
 
 The assistant that answers customers (`docs/canali-clienti.md`).

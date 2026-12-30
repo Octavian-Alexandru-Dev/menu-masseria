@@ -16,9 +16,6 @@
 //    correctable by hand, a language removed;
 //  - Novità sul sito: events, offers and notices shown in "In evidenza" on
 //    the landing page (src/core/siteNews.js, siteNewsData.js);
-//  - Personale: who can sign in to the staff area, and with which role
-//    (new accounts are created right here, see staffData.js), plus who is
-//    the owner;
 //  - Blocco cassa: the till's PIN lock (TillLock.jsx);
 //  - Stampe automatiche: what the till prints by itself, on which days and
 //    when (core/printSchedules.js, core/dailyReports.js);
@@ -44,7 +41,6 @@ import PreparationsPanel from "./settings/PreparationsPanel";
 import SeatKindsPanel from "./settings/SeatKindsPanel";
 import LinksPanel from "./settings/LinksPanel";
 import TranslationsPanel from "./settings/TranslationsPanel";
-import StaffPanel from "./settings/StaffPanel";
 import TillLockPanel from "./settings/TillLockPanel";
 import NewsPanel from "./settings/NewsPanel";
 import HaccpPrintPanel from "./settings/HaccpPrintPanel";
@@ -54,7 +50,7 @@ import PrintPanel from "./settings/PrintPanel";
 import BackupPanel from "./settings/BackupPanel";
 import CustomerAssistantPanel from "./settings/CustomerAssistantPanel";
 import {
-  Store, Coins, Link2, Languages, Users, Printer, DatabaseBackup, Eye, KeyRound, ClipboardCheck, Megaphone, CalendarClock, ChefHat, Map as MapIcon, AlarmClock, Network, FileText, GraduationCap, MessagesSquare, Armchair,
+  Store, Coins, Link2, Languages, Printer, DatabaseBackup, Eye, KeyRound, ClipboardCheck, Megaphone, CalendarClock, ChefHat, Map as MapIcon, AlarmClock, Network, FileText, GraduationCap, MessagesSquare, Armchair,
 } from "lucide-react";
 import { LANGUAGES, countMissingTranslations } from "./shared";
 import { SidePanel } from "./TillUi";
@@ -78,7 +74,6 @@ const PAGES = [
   { key: "links", label: "Link e social", description: "Recensioni, Instagram, Facebook, shop", icon: Link2, Panel: LinksPanel },
   { key: "translations", label: "Traduzioni", description: "Inglese, spagnolo, tedesco, francese", icon: Languages, Panel: TranslationsPanel, perMenu: true },
   { key: "news", label: "Novità sul sito", description: "Serate, offerte e avvisi in evidenza sulla pagina principale", icon: Megaphone, Panel: NewsPanel },
-  { key: "staff", label: "Personale", description: "Chi accede all'area riservata e con quale ruolo", icon: Users, Panel: StaffPanel },
   { key: "tillLock", label: "Blocco cassa", description: "PIN per sbloccare la cassa, dopo quanto si blocca", icon: KeyRound, Panel: TillLockPanel },
   { key: "printSchedules", label: "Stampe automatiche", description: "Cosa la cassa stampa da sola, in quali giorni e a che ora", icon: AlarmClock, Panel: PrintSchedulesPanel },
   { key: "printers", label: "Stampanti", description: "Quelle del locale e cosa esce da ognuna", icon: Network, Panel: PrintersPanel },

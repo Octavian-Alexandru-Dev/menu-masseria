@@ -49,7 +49,7 @@ test("su uno smartphone da 6\" nessuna schermata scorre di lato e la barra in ba
   const nav = page.getByRole("navigation", { name: "Sezioni" });
   const navBox = await nav.boundingBox();
   expect(navBox.y + navBox.height).toBeCloseTo(851, 0);
-  for (const name of ["Tavoli", "Prenotazioni", "Storico", "Menù", "Statistiche"]) {
+  for (const name of ["Tavoli", "Prenotazioni", "Storico", "Menù", "Statistiche", "Personale"]) {
     const button = nav.getByRole("button", { name, exact: true });
     await button.click();
     await expect(button).toHaveAttribute("aria-current", "page");

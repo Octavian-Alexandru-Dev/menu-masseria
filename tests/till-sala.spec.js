@@ -1,5 +1,8 @@
 import { test, expect } from "@playwright/test";
+import { collection, deleteDoc, doc, getDocs, query, where } from "firebase/firestore";
 import { TEST_WAITER, TEST_ADMIN } from "./test-env";
+import { ownerDb } from "./helpers/emulatorApp.js";
+import { createNewStaff, removeNewStaff } from "./helpers/newStaff.js";
 import { deleteTestOrderByTableNumber, deleteTestReservationByName } from "./firestore-cleanup";
 import { installDesktopBridgeMock, printedTexts } from "./helpers/desktopBridge";
 import {
@@ -799,7 +802,7 @@ test("alla cassa le impostazioni del menù stanno nella barra laterale e valgono
     await expect(panel.getByRole("status")).toHaveText("Salvato.", { timeout: 10_000 });
   }
   await panel.getByRole("button", { name: "Impostazioni", exact: true }).click();
-  await expect(hub.getByRole("button", { name: /^Personale/ })).toBeVisible();
+  await expect(hub.getByRole("button", { name: /^Blocco cassa/ })).toBeVisible();
 });
 
 test("alla cassa l'admin crea l'account di una persona nuova dal Personale, senza uscire", async ({ page }) => {
@@ -807,9 +810,9 @@ test("alla cassa l'admin crea l'account di una persona nuova dal Personale, senz
   const email = usernameEmail(username);
   try {
     const nav = await openTillAsAdmin(page);
-    await nav.getByRole("button", { name: /^menù$/i }).click();
-    await page.getByRole("button", { name: "Impostazioni", exact: true }).click();
-    await page.getByRole("region", { name: "Impostazioni del menù" }).getByRole("button", { name: /^Personale/ }).click();
+    await nav.getByRole("button", { name: "Personale" }).click();
+    await page.getByRole("button", { name: "Persone", exact: true }).click();
+    await page.getByRole("button", { name: "Aggiungi o togli una persona" }).click();
     const panel = page.getByRole("region", { name: "Personale" });
     await panel.getByRole("textbox", { name: "Nome della persona" }).fill("Responsabile di sala");
     await panel.getByRole("textbox", { name: "Nome utente della persona" }).fill(username);
@@ -824,6 +827,24 @@ test("alla cassa l'admin crea l'account di una persona nuova dal Personale, senz
     await expect(nav).toBeVisible();
   } finally {
     await removeStaffByEmailRemotely(email);
+  }
+});
+
+test("personale alla cassa: ognuno tocca il suo nome per entrare e uscire, e la giornata si aggiorna", async ({ page }) => {
+  const account = await createNewStaff({ name: `Cassa Ore ${Date.now()}` });
+  const shifts = async () => (await getDocs(query(collection(await ownerDb(), "shifts"), where("uid", "==", account.uid)))).docs;
+  try {
+    const nav = await openTillAsAdmin(page);
+    await nav.getByRole("button", { name: "Personale" }).click();
+    await page.getByRole("button", { name: `${account.name}: segna l'entrata` }).click();
+    await expect(page.getByRole("region", { name: "La giornata" }).getByRole("listitem").filter({ hasText: account.name })).toContainText("Al lavoro dalle");
+    await page.getByRole("button", { name: `${account.name}: segna l'uscita` }).click();
+    await expect(page.getByRole("button", { name: `${account.name}: segna l'entrata` })).toBeVisible();
+    await expect.poll(async () => (await shifts()).length).toBe(1);
+  } finally {
+    await deleteDoc(doc(await ownerDb(), "shiftClocks", account.uid));
+    await Promise.all((await shifts()).map((d) => deleteDoc(d.ref)));
+    await removeNewStaff(account);
   }
 });
 
@@ -1149,7 +1170,7 @@ test("stampanti alla cassa: si cerca nella rete, si salva, la prova esce da lei;
   }
 });
 
-test("blocco cassa e personale alla cassa: l'admin trova «Blocco cassa» e «Personale» nelle impostazioni del menù", async ({ page }) => {
+test("blocco cassa e personale alla cassa: l'admin trova «Blocco cassa» nelle impostazioni del menù e le persone in «Personale»", async ({ page }) => {
   await openTill(page, { savedLogin: TEST_ADMIN });
   await page.getByRole("navigation", { name: "Sezioni della sala" }).getByRole("button", { name: /^menù$/i }).click();
   await page.getByRole("button", { name: "Impostazioni", exact: true }).click();
@@ -1159,8 +1180,9 @@ test("blocco cassa e personale alla cassa: l'admin trova «Blocco cassa» e «Pe
   // Tastierino a schermo per il PIN, come per i numeri alla cassa.
   await typePin(panel, "9876");
   await expect(panel.getByRole("status", { name: /PIN: 4 cifre/ })).toBeVisible();
-  await panel.getByRole("button", { name: "Impostazioni" }).click();
-  await page.getByRole("button", { name: /^Personale/ }).click();
+  await page.getByRole("navigation", { name: "Sezioni della sala" }).getByRole("button", { name: "Personale" }).click();
+  await page.getByRole("button", { name: "Persone", exact: true }).click();
+  await page.getByRole("button", { name: "Aggiungi o togli una persona" }).click();
   const staff = page.getByRole("region", { name: "Personale" });
   await expect(staff.getByRole("region", { name: "Proprietario" })).toContainText("Proprietario di test", { timeout: 10_000 });
   await expect(staff.getByRole("button", { name: "Togli accesso a Proprietario di test" })).toHaveCount(0);
@@ -1268,7 +1290,7 @@ test("piantina alla cassa: una persona si trascina a capotavola, dalla tendina e
     const table = page.getByRole("button", { name: /^Tavolo 204,/ });
     await table.click();
     await page.getByRole("dialog", { name: "Tavolo 204" }).getByRole("button", { name: "Persone e sedie" }).click();
-    const people = page.getByRole("button", { name: /^Persona/ });
+    const people = page.getByRole("button", { name: /^Persona\b/ });
     await expect(people).toHaveCount(4);
     const [from, box] = [await people.first().boundingBox(), await table.boundingBox()];
     await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
