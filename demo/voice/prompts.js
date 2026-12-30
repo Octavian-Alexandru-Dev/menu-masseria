@@ -1,15 +1,18 @@
 // Voce definitiva (docs/tutorial.md, «La voce definitiva»), primo passo:
 //   node demo/voice/prompts.js [id,id]   testo da far leggere a ElevenLabs, un video per volta
 //   node demo/voice/prompts.js id:3,4    solo le scene 3 e 4 (docs/tutorial.md, «Rifare solo un pezzo»)
+//   node demo/voice/prompts.js till/id:3,4    lo stesso, dal copione della cassa
 //   node demo/voice/prompts.js --json [id:3,4]    battute per split.py
 import { SCRIPTS } from "../tutorials/scripts.js";
 import { scenesOf } from "../tutorials/patch.js";
 import { TUTORIALS } from "../../src/core/tutorials.js";
 
 const arg = process.argv[2];
-const [pick, scenes] = (process.argv.slice(2).find((a) => a.includes(":")) || ":").split(":");
+const asked = process.argv.slice(2).find((a) => a.includes(":")) || ":";
+const device = asked.startsWith("till/") ? "till" : "phone";
+const [pick, scenes] = asked.replace(/^(till|phone)\//, "").split(":");
 const steps = (id) => {
-  const all = SCRIPTS[id].steps.phone;
+  const all = SCRIPTS[id].steps[device];
   return id === pick ? scenesOf(all).filter((_, n) => scenes.split(",").includes(String(n + 1))).flat().map((i) => all[i]) : all;
 };
 

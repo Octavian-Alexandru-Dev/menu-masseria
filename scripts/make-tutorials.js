@@ -254,7 +254,7 @@ async function patch() {
     if (w.redo.length) fs.renameSync(path.join(dir, "frames"), from.fresh);
     const { timeline, copies } = splice(w.plan, w.old, w.redo.length ? readJson(path.join(from.fresh, "timeline.json")) : null);
     timeline.voice = w.voice;
-    timeline.lines.forEach((l, i) => { l.voice = w.says[i].voice; l.gesture ||= gesture(w.steps[i]); });
+    timeline.lines.forEach((l, i) => { l.voice = w.says[i].voice; l.gesture = gesture(w.steps[i]); });
     fs.mkdirSync(path.join(dir, "frames"));
     for (const c of copies) fs.copyFileSync(path.join(from[c.take], c.file), path.join(dir, "frames", c.to), fs.constants.COPYFILE_FICLONE);
     fs.writeFileSync(path.join(dir, "frames", "timeline.json"), JSON.stringify(timeline));
@@ -284,7 +284,8 @@ for (const w of wanted) {
   fs.mkdirSync(path.dirname(base), { recursive: true });
   if (!editOnly) {
     timeline.voice = has("--final-voice") ? FINAL : TRIAL;
-    for (const l of timeline.lines) l.voice = voiceFor(l.say);
+    // L'impronta dei gesti si rifà qui: Playwright riscrive il codice dei copioni, e la sua non coinciderebbe mai con quella di --check.
+    timeline.lines.forEach((l, i) => { l.voice = voiceFor(l.say); l.gesture = gesture(w.steps[i]); });
     const trial = timeline.lines.filter((l) => l.voice !== timeline.voice);
     if (trial.length) console.log(`${w.name}: con la voce di prova ${trial.map((l) => `«${l.say}»`).join(" ")}`);
   }

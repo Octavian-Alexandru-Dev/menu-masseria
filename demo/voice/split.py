@@ -1,6 +1,7 @@
 # Voce definitiva (docs/tutorial.md), secondo passo: divide la lettura di un video
 # nelle battute del copione e le mette nella cache dei video (voce "giusy", velocità 1).
-#   python demo/voice/split.py <id> <file audio> [secondi ...]     (<id>:3,4 = solo le scene 3 e 4)
+#   python demo/voice/split.py <id> <file audio> [secondi ...]     (<id>:3,4 = solo le scene 3 e 4; till/<id>:3,4 = dal copione della cassa)
+# Una battuta che ha già la voce definitiva non si sovrascrive: i video girati seguono la sua durata.
 # I secondi, facoltativi, sono pause dove spezzare l'ascolto: servono se il
 # riconoscimento salta un paragrafo (somiglianza sotto 1.000). Richiede faster-whisper e numpy.
 import json,re,sys,unicodedata,difflib,subprocess,hashlib,os,tempfile
@@ -14,7 +15,7 @@ class sf:
     def write(f,x,r):
         w=wave.open(f,"w"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(r); w.writeframes((np.clip(x,-1,1)*32767).astype(np.int16).tobytes()); w.close()
 ROOT=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); CACHE=subprocess.run(["node","--input-type=module","-e","import{VOICES}from'./demo/tutorials/archive.js';console.log(VOICES)"],cwd=ROOT,capture_output=True,text=True,check=True).stdout.strip()+"/"; os.makedirs(CACHE,exist_ok=True)
-pick,src=sys.argv[1:3]; vid=pick.split(":")[0]; steps=[{"say":x} for x in json.loads(subprocess.run(["node",ROOT+"/demo/voice/prompts.js","--json",pick],capture_output=True,check=True).stdout)[vid]]
+pick,src=sys.argv[1:3]; vid=pick.split(":")[0].split("/")[-1]; steps=[{"say":x} for x in json.loads(subprocess.run(["node",ROOT+"/demo/voice/prompts.js","--json",pick],capture_output=True,check=True).stdout)[vid]]
 full=f"{tempfile.mkdtemp()}/{vid}.wav"; subprocess.run(["ffmpeg","-y","-loglevel","error","-i",src,"-af","atempo=0.94","-ac","1","-ar","44100",full],check=True)
 A,R=sf.read(full); a16=subprocess.run(["ffmpeg","-loglevel","error","-i",full,"-ac","1","-ar","16000","-f","f32le","-"],capture_output=True,check=True).stdout
 m=WhisperModel("large-v3-turbo",device="cpu",compute_type="int8",cpu_threads=6)
@@ -58,5 +59,6 @@ for op,i1,i2,j1,j2 in sm.get_opcodes():
 starts=[first]+[b[1] for b in bounds]; ends=[b[0] for b in bounds]+[last]
 for s,t0,t1 in zip(steps,starts,ends):
     a,b=max(0,int((t0-.04)*R)),min(len(A),int((t1+.10)*R)); clip=A[a:b].copy(); f=int(.01*R); clip[:f]*=np.linspace(0,1,f); clip[-f:]*=np.linspace(1,0,f)
-    name=hashlib.sha256(f"giusy 1\n{s['say']}".encode()).hexdigest()[:20]; sf.write(f"{CACHE}{name}.wav",clip,R)
-    print(f"   {t0:6.2f}-{t1:6.2f} {len(s['say'])/(t1-t0):4.1f} car/s  {s['say'][:70]}")
+    name=hashlib.sha256(f"giusy 1\n{s['say']}".encode()).hexdigest()[:20]; old=os.path.exists(f"{CACHE}{name}.wav")
+    if not old: sf.write(f"{CACHE}{name}.wav",clip,R)
+    print(f"   {t0:6.2f}-{t1:6.2f} {len(s['say'])/(t1-t0):4.1f} car/s  {s['say'][:70]}{'  (c\'era già)' if old else ''}")
