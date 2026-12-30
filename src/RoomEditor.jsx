@@ -7,6 +7,7 @@ import { Check, Download, Plus, RotateCw, Trash2, Upload } from "lucide-react";
 import FloorMap from "./FloorMap";
 import FurnitureForm, { NumberField, pair } from "./FurnitureForm";
 import { BackButton } from "./shared";
+import { saveFile } from "./saveFile";
 import { confirmAction } from "./confirmDialog";
 import { saveFloorPlan, subscribeFloorPlan } from "./floorPlanData";
 import {
@@ -72,12 +73,7 @@ function RoomForm({ t, plan, onChange }) {
 }
 
 function downloadPlan(plan) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(serializePlan(plan), null, 2)], { type: "application/json" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "sala.json";
-  a.click();
-  URL.revokeObjectURL(url);
+  saveFile("sala.json", new Blob([JSON.stringify(serializePlan(plan), null, 2)], { type: "application/json" }));
 }
 
 export default function RoomEditor({ t, onBack }) {

@@ -29,7 +29,7 @@ export const VIDEOS_BY_FILE = {
   // Schermate che oggi nessun video mostra.
   "src/AppErrorBoundary.jsx": NONE, "src/ClientView.jsx": NONE, "src/CustomerRequests.jsx": NONE, "src/FurnitureForm.jsx": NONE, "src/LegalScreens.jsx": NONE, "src/MenuApp.jsx": NONE, "src/PrintMenu.jsx": NONE,
   "src/PrintStation.jsx": NONE, "src/ProspettoPanel.jsx": NONE, "src/RoomEditor.jsx": NONE, "src/StaffHome.jsx": NONE, "src/TillLock.jsx": NONE,
-  "src/ArrivalCard.jsx": NONE,
+  "src/ArrivalCard.jsx": NONE, "src/AndroidAppPage.jsx": NONE,
   "src/TillStats.jsx": NONE, "src/UpdateBanner.jsx": NONE, "src/confirmDialog.jsx": NONE, "src/main.jsx": NONE, "src/shared.jsx": NONE, "src/staff-shared.jsx": NONE,
 };
 

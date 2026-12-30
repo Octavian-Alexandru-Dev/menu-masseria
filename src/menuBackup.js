@@ -3,6 +3,8 @@
 // database (MenuBootstrap). Restoring replaces the menu on the server at
 // once (MenuApp.jsx > handleRestore).
 
+import { saveFile } from "./saveFile";
+
 // Reads and validates a chosen .json file. Only checks the minimal shape
 // needed to avoid crashing the app or saving corrupted data.
 export function parseMenuJsonFile(file) {
@@ -35,12 +37,5 @@ export function parseMenuJsonFile(file) {
 
 export function downloadMenuJson(menu) {
   const blob = new Blob([JSON.stringify(menu, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `menu-${new Date().toISOString().slice(0, 10)}.json`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  saveFile(`menu-${new Date().toISOString().slice(0, 10)}.json`, blob);
 }

@@ -7,6 +7,7 @@ import { ArrowLeft } from "lucide-react";
 import site from "../site.config.js";
 import { serviceNow, serviceLabel, SHIFT_BOUNDARY_HOUR } from "./core/service.js";
 import { tablesLabel } from "./core/tables.js";
+import { useBack } from "./backStack";
 
 /* ============================== THEME PRESETS ============================== */
 export const THEMES = {
@@ -488,6 +489,7 @@ export function BranchDivider({ color }) {
 // navigation bar. `label` names the destination when it's specific
 // ("Tavoli", "Sala"), "Indietro" otherwise.
 export function BackButton({ t, onClick, label = "Indietro", style }) {
+  useBack(onClick); // anche con il tasto indietro del telefono
   return (
     <button
       type="button"

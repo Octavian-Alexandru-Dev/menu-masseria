@@ -7,8 +7,11 @@
 // awkward on a touch screen (and is disabled in some embedded contexts).
 import React from "react";
 import { createRoot } from "react-dom/client";
+import { useBack } from "./backStack";
+import { vibrate } from "./vibrate";
 
 function ConfirmDialog({ title, message, confirmLabel, cancelLabel, danger, onDone }) {
+  useBack(() => onDone(false));
   const btn = {
     minHeight: 52, padding: "0 22px", borderRadius: 10, fontSize: 16, fontWeight: 600, cursor: "pointer",
     fontFamily: "inherit",
@@ -36,7 +39,7 @@ function ConfirmDialog({ title, message, confirmLabel, cancelLabel, danger, onDo
           <button type="button" autoFocus onClick={() => onDone(false)} style={{ ...btn, background: "#fff", color: "#2b2620", border: "1px solid #cfc6b4" }}>
             {cancelLabel}
           </button>
-          <button type="button" onClick={() => onDone(true)} style={{ ...btn, background: danger ? "#b03a2e" : "#2b2620", color: "#fff", border: "none" }}>
+          <button type="button" onClick={() => { vibrate("confirm"); onDone(true); }} style={{ ...btn, background: danger ? "#b03a2e" : "#2b2620", color: "#fff", border: "none" }}>
             {confirmLabel}
           </button>
         </div>

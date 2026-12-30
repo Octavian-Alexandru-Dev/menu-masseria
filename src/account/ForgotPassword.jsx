@@ -4,6 +4,7 @@ import { ArrowLeft, Mail } from "lucide-react";
 import { CardTitle } from "../StaffCard";
 import { Field, Notice, TillButton, tillInputStyle } from "../TillUi";
 import { sendPasswordHelp } from "../passwordData";
+import { useBack } from "../backStack";
 
 const ASK = "Chiedi a chi gestisce il personale: in Personale › Persone › il tuo nome ti mostra un codice da inquadrare con il telefono.";
 const RESULT = {
@@ -14,6 +15,7 @@ const RESULT = {
 export default function ForgotPassword({ t, user: initial, onBack }) {
   const [user, setUser] = useState(initial);
   const [state, setState] = useState(null); // null | "busy" | "sent" | "ask" | "offline"
+  useBack(onBack);
   const submit = async (e) => { e.preventDefault(); setState("busy"); setState(await sendPasswordHelp(user)); };
   const notice = state === "offline" ? { tone: "error", text: "Nessuna connessione: riprova." } : RESULT[state];
   return (

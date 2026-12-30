@@ -16,6 +16,7 @@ import { Clock, Maximize2, Minus, NotebookPen, Plus, Receipt, Users, Utensils } 
 import { FONT, STATUS, TOUCH } from "./TillUi";
 import { SEAT_COLORS, kindsOf } from "./core/seatKinds";
 import { SeatIcon } from "./floor/seatIcons";
+import { vibrate } from "./vibrate";
 import { boxOf, furnitureName, joints, planBounds, seatsAround, unitsOf } from "./core/floorPlan";
 
 const HIT = 22;
@@ -27,7 +28,7 @@ const RING = 46; // px di raggio: si vede attorno al dito
 // che tiene premuto (trema, e la pelle si schiaccia).
 const STILL = { mouse: 9, finger: 12, holding: 20 };
 const DOUBLE_MS = 260; // quanto si aspetta un secondo tocco prima di dire che era uno solo
-const buzz = () => { try { globalThis.navigator.vibrate?.(12); } catch { /* i telefoni che non vibrano */ } };
+const buzz = () => vibrate("tick");
 const NEAR = 0.6; // px per cm: da qui in su una persona si prende con il dito
 const AROUND = 80; // cm attorno al tavolo ingrandito: le sedie e un po' di sala
 const CONTROLS = 68; // px occupati in basso da + e −

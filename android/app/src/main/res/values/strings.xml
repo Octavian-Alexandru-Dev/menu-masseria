@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_title">Non riesco a collegarmi</string>
+    <string name="offline_text">Controlla il Wi-Fi o i dati del telefono, poi premi Riprova.</string>
+    <string name="offline_retry">Riprova</string>
+    <string name="offline_retrying">Mi collego…</string>
+    <string name="photo_or_file">Scegli una foto o un file</string>
+    <string name="file_saved">File salvato</string>
+    <string name="file_not_saved">File non salvato: riprova</string>
+    <string name="file_browser_only">Da qui il file non si può salvare: apri la pagina nel browser</string>
+    <string name="no_app">Sul telefono manca un\'app per aprirlo</string>
+</resources>

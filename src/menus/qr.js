@@ -1,5 +1,6 @@
 // Il QR di un link: disegno per lo schermo (SVG) e immagine da scaricare.
 import qrcode from "qrcode-generator";
+import { saveFile } from "../saveFile";
 
 const QUIET = 4; // il margine bianco che i lettori richiedono, in quadretti
 
@@ -26,10 +27,5 @@ export function downloadQr(text, fileName) {
   g.fillStyle = "#000";
   g.scale(scale, scale);
   g.fill(new Path2D(path));
-  const a = document.createElement("a");
-  a.href = canvas.toDataURL("image/png");
-  a.download = `${fileName}.png`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+  canvas.toBlob((image) => { saveFile(`${fileName}.png`, image); }, "image/png");
 }

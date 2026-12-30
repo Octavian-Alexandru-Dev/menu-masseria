@@ -11,6 +11,8 @@ import { GuideButton } from "../TutorialGuide";
 import { VoiceCommand } from "../VoiceCommand";
 import { orderableDishes } from "../core/dishSearch";
 import { voiceCommandsOn } from "../core/orderingOptions";
+import { useKeepAwake } from "../useKeepAwake";
+import { useBack } from "../backStack";
 import { dishesCard, notUnderstood } from "./voiceCards";
 import { orderableDish } from "../repeatOrder";
 import { TOUCH, FONT, STATUS, SIDE_PANEL_WIDTH, TillButton, SidePanel, SectionTitle, CategoryGrid, useCompactLayout } from "../TillUi";
@@ -88,6 +90,7 @@ const PICKER_HEIGHT = 48;
 // this one; spoken: dishes said before getting here ("due margherite al 5").
 export function OrderDetail({ t, menu, menuId, menus, menuCosts, order, senderName, notes, onBack, onChangeTable = null, openOrders = [], onVoice = null, spoken = null, onGuide = null }) {
   const d = useOrderDraft({ menu, menuCosts, order, senderName });
+  useKeepAwake();
   // Tablet: dishes and ticket side by side (no full-screen pages, no bottom bar).
   const wide = !useCompactLayout();
   const colMax = wide ? "none" : 640;
@@ -96,6 +99,7 @@ export function OrderDetail({ t, menu, menuId, menus, menuCosts, order, senderNa
   const [panel, setPanel] = useState(null);
   const [activeCat, setActiveCat] = useState(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  useBack(() => setPickerOpen(false), pickerOpen);
   const sectionRefs = useRef({});
   // Height of the bars stuck at the top (header + search + "Categorie"):
   // where a section lands when jumped to, and which one counts as "in view".

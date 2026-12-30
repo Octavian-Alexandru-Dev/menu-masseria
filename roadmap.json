@@ -174,15 +174,16 @@
     {
       "id": "app-android-unica",
       "topic": "app",
-      "stage": "idea",
+      "stage": "doing",
       "size": "L",
-      "title": "Una sola app Android",
-      "what": "Sala, HACCP e assistente in una sola icona sul telefono.",
-      "why": "Una cosa sola da installare e da aggiornare.",
+      "title": "App Android della sala",
+      "what": "Un'app da installare per sala, HACCP e assistente, che usa voce, foto e vibrazione del telefono.",
+      "why": "Un'icona sola, più comoda del browser, e il tasto indietro fa quello che ci si aspetta.",
       "steps": [
-        "Si installa una volta",
-        "Si apre su quello che serve",
-        "Si aggiorna da sola"
+        "Profilo › Installa l'app Android",
+        "Si scarica, si tocca il file, si installa",
+        "Si entra una volta sola",
+        "Le schermate si aggiornano da sole"
       ],
       "updated": "2026-12-30"
     },

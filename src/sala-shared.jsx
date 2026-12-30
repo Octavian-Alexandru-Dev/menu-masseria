@@ -22,6 +22,7 @@ import { useOrderKitchenTickets } from "./usePrintJob";
 import { STATUS } from "./TillUi";
 import { loadOrderDraft, saveOrderDraft, withoutSent, pruneOrderDrafts, withDishes, withoutDishes } from "./orderDrafts";
 import { repeatableDishes } from "./repeatOrder";
+import { vibrate } from "./vibrate";
 
 export function formatTime(ts) {
   return ts?.toDate ? ts.toDate().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) : null;
@@ -337,6 +338,7 @@ export function useOrderDraft({ menu, menuCosts, order, senderName }) {
       // `order` is still the snapshot from before these lines: the ticket
       // says "AGGIUNTA" if the table already had dishes for the kitchen.
       await sendOrderLinesWithKitchenTicket(order, sent.map((l) => buildOrderLine(l)), menu, senderName, kitchenTicket.track);
+      vibrate("sent");
     } catch (err) {
       console.error("[waiter] Invio comanda fallito:", err);
       kitchenTicket.track(undefined);

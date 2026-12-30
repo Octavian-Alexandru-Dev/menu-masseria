@@ -60,6 +60,7 @@ intervento: una domanda in §1, la riga in §3 o §4 e il controllo in §6.
 | 3 | `.env` con i valori di Firebase e di Cloudinary per le foto (`GUIDA.md` §3 e §3bis) | Persona | `npm run build` finisce senza errori |
 | 4 | `.firebaserc`: il progetto del cliente | AI o persona | il nome non è quello di un altro locale |
 | 5 | `site.config.js`: nome, indirizzi, social, HACCP, assistente, `usernameDomain`. **`usernameDomain` non si cambia più** dopo il primo account | AI o persona | nessun dato di un altro locale nel file |
+| 5a | `site.config.js > androidApp`: nome e identificativo dell'app Android (**`applicationId` non si cambia più** dopo la prima installazione), repo dove sta l'APK; chiave di firma e segreti (`docs/app-android.md`) | persona | l'APK si installa e apre il sito del cliente |
 | 5b | `site.config.js > features`: quali funzioni accendere (es. i video della guida, da girare con il menù e la sala del cliente) | AI o persona | nell'app si vedono solo quelle scelte |
 | 6 | In `public/`: logo, icone, `staff.webmanifest`, `robots.txt`, `sitemap.xml` | AI o persona | logo e nome giusti aprendo il sito |
 | 7 | Regole del database (`GUIDA.md` §5) | Persona | pubblicate senza errori, **prima** di entrare nell'app |
