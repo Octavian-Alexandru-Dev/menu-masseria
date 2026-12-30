@@ -1,5 +1,5 @@
-import { AUTH_URL, FIRESTORE_PORT } from "./helpers/emulatorPorts.js";
-import { test, expect } from "@playwright/test";
+import { AUTH_URL, FIRESTORE_PORT, PROJECT_ID } from "./helpers/emulatorPorts.js";
+import { test, expect } from "./helpers/test.js";
 import { initializeApp } from "firebase/app";
 import { getAuth, connectAuthEmulator, signInWithEmailAndPassword, createUserWithEmailAndPassword } from "firebase/auth";
 import { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, increment, Timestamp, writeBatch, serverTimestamp } from "firebase/firestore";
@@ -18,7 +18,7 @@ import { TEST_OWNER, TEST_ADMIN, TEST_WAITER, TEST_KITCHEN, TEST_NO_ROLE } from 
 const apps = new Map();
 async function as(account) {
   if (!apps.has(account.email)) {
-    const app = initializeApp({ apiKey: "demo-key", projectId: "demo-masseria-test" }, `rules-${account.email}`);
+    const app = initializeApp({ apiKey: "demo-key", projectId: PROJECT_ID }, `rules-${account.email}`);
     const auth = getAuth(app);
     const db = getFirestore(app);
     connectAuthEmulator(auth, AUTH_URL, { disableWarnings: true });
@@ -35,7 +35,7 @@ async function as(account) {
 
 // Un visitatore del menù pubblico: nessun account.
 function anonymousDb() {
-  const app = initializeApp({ apiKey: "demo-key", projectId: "demo-masseria-test" }, `rules-anon-${Date.now()}-${Math.random()}`);
+  const app = initializeApp({ apiKey: "demo-key", projectId: PROJECT_ID }, `rules-anon-${Date.now()}-${Math.random()}`);
   const db = getFirestore(app);
   connectFirestoreEmulator(db, "localhost", FIRESTORE_PORT);
   return db;

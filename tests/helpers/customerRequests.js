@@ -1,34 +1,39 @@
 // L'assistente dei clienti sull'emulatore: il suo account (ruolo "assistant",
 // creato dal proprietario come farebbe Impostazioni › Assistente clienti), le
 // richieste che lascia e la sua configurazione.
-import { createUserWithEmailAndPassword, getAuth, connectAuthEmulator, signOut } from "firebase/auth";
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, getAuth, connectAuthEmulator, signOut } from "firebase/auth";
 import { getApps, initializeApp } from "firebase/app";
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, Timestamp, where } from "firebase/firestore";
 import { buildCustomerRequest } from "../../src/core/customerRequests.js";
-import { AUTH_URL } from "./emulatorPorts.js";
+import { PROJECT_ID, AUTH_URL } from "./emulatorPorts.js";
 import { adminDb, dbAs } from "./emulatorApp.js";
 
 export const TEST_ASSISTANT = { email: "assistente-clienti-test@test.local", password: "Test1234!" };
 
-let ready = null;
-async function createAccount() {
+// L'account (Auth) è comune a tutti i worker; il ruolo sta nel database del
+// worker, che torna ai dati di partenza a ogni file: si riscrive ogni volta.
+async function ensureAssistant() {
   const name = "helpers-assistant-creator";
-  const app = getApps().find((a) => a.name === name) || initializeApp({ apiKey: "demo-key", projectId: "demo-masseria-test" }, name);
+  let app = getApps().find((a) => a.name === name);
+  if (!app) {
+    app = initializeApp({ apiKey: "demo-key", projectId: PROJECT_ID }, name);
+    connectAuthEmulator(getAuth(app), AUTH_URL, { disableWarnings: true }); // una volta sola per app
+  }
   const auth = getAuth(app);
-  connectAuthEmulator(auth, AUTH_URL, { disableWarnings: true });
+  const { email, password } = TEST_ASSISTANT;
   try {
-    const { user } = await createUserWithEmailAndPassword(auth, TEST_ASSISTANT.email, TEST_ASSISTANT.password);
-    await setDoc(doc(await adminDb(), "staff", user.uid), { name: "Assistente di test", role: "assistant", email: TEST_ASSISTANT.email });
-  } catch (err) {
-    if (err.code !== "auth/email-already-in-use") throw err;
+    const { user } = await createUserWithEmailAndPassword(auth, email, password).catch((err) => {
+      if (err.code !== "auth/email-already-in-use") throw err;
+      return signInWithEmailAndPassword(auth, email, password);
+    });
+    await setDoc(doc(await adminDb(), "staff", user.uid), { name: "Assistente di test", role: "assistant", email });
   } finally {
     await signOut(auth);
   }
 }
 /** Firestore come l'assistente. */
 export async function assistantDb() {
-  ready ||= createAccount();
-  await ready;
+  await ensureAssistant();
   return dbAs(TEST_ASSISTANT);
 }
 
@@ -41,10 +46,7 @@ export async function seedRequest(fields) {
     { kind: "booking", channel: "whatsapp", phone: "333 1234567", date: inDays(20), time: "20:30", covers: { adults: 4, children: 0 }, notes: "", ...fields },
     { serverTime: serverTimestamp(), expireAt: Timestamp.fromMillis(Date.now() + 30 * 86400_000) },
   ));
-  // Il ruolo può arrivare un attimo dopo, se l'account lo sta creando un altro worker.
-  for (let i = 0; ; i += 1) {
-    try { return (await build()).id; } catch (err) { if (err.code !== "permission-denied" || i >= 20) throw err; await new Promise((r) => { setTimeout(r, 250); }); }
-  }
+  return (await build()).id;
 }
 
 export async function requestByName(name) {

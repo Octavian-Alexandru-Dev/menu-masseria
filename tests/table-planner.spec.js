@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./helpers/test.js";
 import { ROOM } from "./helpers/roomPlan.js";
 import { normalizePlan } from "../src/core/floorPlan.js";
 import { bestTables, coursesOf, planBooking, reasonsText, shiftText, tableForBooking } from "../src/core/tablePlanner.js";

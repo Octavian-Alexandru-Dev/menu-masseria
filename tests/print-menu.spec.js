@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./helpers/test.js";
 
 // Anteprima di stampa (?print=1): il menù arriva via sessionStorage,
 // scritto da Admin.jsx subito prima di aprire la scheda (vedi

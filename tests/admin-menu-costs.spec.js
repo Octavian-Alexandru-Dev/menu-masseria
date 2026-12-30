@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./helpers/test.js";
 import { TEST_ADMIN } from "./test-env";
 import { PHONE, navTo, sheet } from "./helpers/phone";
 import { addMenuItemRemotely, removeMenuItemsByNamePrefix, removeMenuCostRemotely } from "./helpers/menuDoc";

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./helpers/test.js";
 import {
   encodeText, wrapText, labelAmountLines, buildReceipt, buildKitchenTicket, grayToMonoBitmap, RECEIPT_COLUMNS,
 } from "../src/escpos.js";

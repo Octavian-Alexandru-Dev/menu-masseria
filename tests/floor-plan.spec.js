@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { test, expect, webkit, devices } from "@playwright/test";
+import { test, expect, webkit, devices } from "./helpers/test.js";
 import { TEST_ADMIN, TEST_WAITER } from "./test-env";
 import { staffLogin } from "./helpers/staffLogin";
 import { PHONE, navTo, sheet } from "./helpers/phone";
@@ -10,11 +10,6 @@ import { doc, updateDoc } from "firebase/firestore";
 import { waiterDb } from "./helpers/emulatorApp.js";
 import { shiftDay } from "../src/core/service.js";
 
-// Tavoli › Piantina (FloorScreen.jsx), Sala e tavoli (RoomEditor.jsx),
-// Preparazioni. Finché la sala è configurata ogni dispositivo mostra la
-// piantina: per questo la spec ha una fase propria (tests/stages.js). Le regole
-// in dettaglio sono in seating.spec.js, la cassa in till-sala.spec.js.
-test.describe.configure({ mode: "default" }); // una alla volta: la sala è una sola per tutti
 test.use(PHONE);
 
 const names = [];

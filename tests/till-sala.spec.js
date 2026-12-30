@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./helpers/test.js";
 import { TEST_WAITER, TEST_ADMIN } from "./test-env";
 import { deleteTestOrderByTableNumber, deleteTestReservationByName } from "./firestore-cleanup";
 import { installDesktopBridgeMock, printedTexts } from "./helpers/desktopBridge";
@@ -17,20 +17,6 @@ import { findNewsByTitle, deleteNewsByTitlePrefix } from "./helpers/siteNews";
 import { deleteRequestsByName, inDays, requestByName, seedRequest } from "./helpers/customerRequests";
 import { getMenu, findMenuItemByName, addMenuItemRemotely, updateMenuItemRemotely, removeMenuItemsByNamePrefix, addMenuCategoriesRemotely, removeMenuCategoriesByNamePrefix, findStaffByEmail, removeStaffByEmailRemotely, usernameEmail } from "./helpers/menuDoc";
 
-// Sala della cassa (TillSala.jsx): l'interfaccia a tutto schermo in stile
-// cassa POS mostrata solo dentro il client Windows (window.mdpDesktop,
-// simulato). Stessi dati e regole della Sala da telefono (sala-shared.jsx),
-// quindi qui si verifica il layout e il flusso completo dalla cassa:
-// tavoli a griglia, apertura con tastierino, comanda a schermo diviso,
-// modifica delle righe nella barra laterale (quantità, offerto, sconti,
-// prezzo libero), invio con la comanda stampata per la cucina, preconto
-// stampato direttamente, chiusura, Storico e Prenotazioni in versione cassa e,
-// per l'admin, Menù e Statistiche.
-//
-// Progetto Playwright "till-sala" (playwright.config.js), in sequenza: ogni
-// pagina è una cassa con la stazione di stampa attiva, e alcuni test stampano
-// — un'altra "cassa" in parallelo si prenderebbe le loro stampe.
-test.describe.configure({ mode: "serial" });
 
 const usedTables = [];
 const usedReservations = [];

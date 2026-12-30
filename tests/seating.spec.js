@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./helpers/test.js";
 import { ROOM } from "./helpers/roomPlan.js";
 import { chosenTables, tablesOf, tableFields, tablesLabel, openOrderAt } from "../src/core/tables.js";
 import { serviceNow, serviceOfTime, shiftDay } from "../src/core/service.js";
