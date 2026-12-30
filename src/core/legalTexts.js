@@ -81,6 +81,8 @@ export const LEGAL_DOCUMENTS = [
         "Entrata automatica, solo se la accendi: quando l'app è aperta, controlla se il telefono è sulla stessa rete del locale. Nel database resta soltanto l'orario di entrata e di uscita. L'ultima volta che eri al locale resta sul tuo telefono, e serve a chiederti a che ora sei uscito.",
         "Segnalazioni: quello che scrivi o registri a voce in «Segnala», con il tuo nome, la data e il tipo di dispositivo. Il microfono si accende solo quando lo tocchi.",
         "Comandi a voce, solo mentre tieni premuto il pulsante: a trasformare la voce in testo è il servizio del tuo telefono o del browser, di solito di Google o Apple. L'app non conserva la registrazione.",
+        "Microfono e foto: il microfono si usa solo dopo il tuo permesso, che puoi togliere dalle impostazioni del telefono. Delle foto l'app riceve solo quella che scegli o scatti.",
+        "App Android, se la installi: per sapere se c'è una versione nuova il telefono contatta GitHub, che ospita il file e vede l'indirizzo di rete.",
         "Errori dell'app: quando qualcosa si rompe l'app salva da sola il messaggio tecnico, la schermata, il tipo di dispositivo e il ruolo. Non il tuo nome.",
         "Accesso: Google registra l'indirizzo IP e il tipo di dispositivo per proteggere gli account.",
         "Guida: quali video hai completato con il tuo account. Non registriamo quando li guardi, per quanto tempo o quante volte. Se li guardi alla cassa, che ha un account condiviso, non risulta chi li ha visti.",
@@ -105,7 +107,7 @@ export const LEGAL_DOCUMENTS = [
       { title: "Chi può vederli", text: [
         "I colleghi con accesso all'app vedono il nome di chi ha aperto un tavolo o scritto una prenotazione o una nota. Gli amministratori vedono anche l'elenco degli account, chi ha confermato questi documenti e quali video della guida ha completato ognuno.",
         "Le segnalazioni le leggono gli amministratori e chi sviluppa l'app. Le registrazioni a voce le sente solo chi sviluppa.",
-        "Fornitori che trattano i dati per far funzionare l'app: Google (accesso, database e sito), Cloudflare (riconosce la rete del locale senza conservare l'indirizzo, conserva la tua email personale e le scelte sui riassunti), Resend (spedisce le email) e, se usi l'assistente, anche il fornitore del modello di intelligenza artificiale (Google o Groq). I dati non vengono venduti.",
+        "Fornitori che trattano i dati per far funzionare l'app: Google (accesso, database e sito), Cloudflare (riconosce la rete del locale senza conservare l'indirizzo, conserva la tua email personale e le scelte sui riassunti), Resend (spedisce le email) GitHub (il file dell'app Android) e, se usi l'assistente, anche il fornitore del modello di intelligenza artificiale (Google o Groq). I dati non vengono venduti.",
       ] },
       { title: "Dove si trovano", text: [
         `Il database si trova in centri dati di Google: ${l.dataRegion}. Il servizio di accesso di Google (Firebase Authentication) lavora da centri dati negli Stati Uniti. Il trasferimento fuori dall'Unione europea si basa sulla decisione di adeguatezza UE-USA (Data Privacy Framework), a cui Google aderisce.`,
