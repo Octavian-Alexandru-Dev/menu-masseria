@@ -6,16 +6,12 @@
 //   npm run test:e2e:changed -- --list          mostra cosa eseguirebbe e perché, senza eseguire
 //   npm run test:e2e:changed -- … -- --headed   tutto ciò che segue il secondo "--" va a Playwright
 //
-// Da quali file a quali spec: tests/spec-map.js. Le spec scelte girano fase
-// per fase nell'ordine di tests/stages.js (prima telefono/browser in
-// parallelo, poi una alla volta le fasi con una cassa accesa), con un solo
-// avvio dell'emulatore per tutte. Se cambia qualcosa di condiviso da tutto
-// (o un file che la mappa non conosce) gira la suite completa.
+// Da quali file a quali spec: tests/spec-map.js. Le spec scelte girano tutte
+// insieme, in parallelo. Se cambia qualcosa di condiviso da tutto (o un file
+// che la mappa non conosce) gira la suite completa.
 import { execSync, spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import path from "node:path";
-import { STAGES, stageOf } from "../tests/stages.js";
-import { emulatorEnv } from "../tests/helpers/emulatorPorts.js";
 import { videosTouchedBy } from "../demo/tutorials/sources.js";
 import { FULL_SUITE, SPECS_BY_FILE, IGNORED, matchPath } from "../tests/spec-map.js";
 
@@ -125,35 +121,14 @@ if (plan.full) {
   process.exit(run("npx", ["playwright", "test", ...passthrough]));
 }
 
-const byStage = STAGES.map((stage) => ({
-  stage: stage.name,
-  files: [...plan.specs].filter((s) => stageOf(`tests/${s}.spec.js`) === stage.name).sort().map((s) => `tests/${s}.spec.js`),
-})).filter((s) => s.files.length > 0);
-
-if (byStage.length === 0) {
+const files = [...plan.specs].sort().map((s) => `tests/${s}.spec.js`);
+if (files.length === 0) {
   console.log("\nNessun test da eseguire per questi cambiamenti.\n");
   process.exit(0);
 }
-console.log("\n▶ Da eseguire, in quest'ordine:");
-for (const { stage, files } of byStage) console.log(`  [${stage}] ${files.map((f) => path.basename(f)).join(", ")}`);
-console.log("");
+console.log(`\n▶ Da eseguire: ${files.map((f) => path.basename(f)).join(", ")}\n`);
 if (listOnly) process.exit(0);
 
-// Un solo avvio dell'emulatore per tutte le fasi (global-setup.js lo salta).
-const failed = [];
-const down = () => { try { execSync("npm run emulators:down", { cwd: ROOT, stdio: "inherit" }); } catch { /* già spento */ } };
-process.on("SIGINT", () => { down(); process.exit(130); });
-try {
-  execSync("npm run emulators:up", { cwd: ROOT, stdio: "inherit", env: emulatorEnv });
-  execSync("npm run seed:emulator", { cwd: ROOT, stdio: "inherit" });
-  for (const { stage, files } of byStage) {
-    console.log(`\n━━ Fase ${stage} ━━`);
-    const status = run("npx", ["playwright", "test", `--project=${stage}`, "--no-deps", ...files, ...passthrough], { MDP_E2E_EMULATOR: "external" });
-    if (status !== 0) failed.push(stage);
-  }
-} finally {
-  down();
-}
-console.log(failed.length ? `\n✘ Test falliti nelle fasi: ${failed.join(", ")}` : `\n✓ Tutti i test eseguiti sono passati (${byStage.map((s) => s.files.length).reduce((a, b) => a + b, 0)} spec).`);
-console.log("  Prima di consegnare: npm run test:e2e (suite completa).\n");
-process.exit(failed.length ? 1 : 0);
+const status = run("npx", ["playwright", "test", ...files, ...passthrough]);
+console.log("\n  Prima di consegnare: npm run test:e2e (suite completa).\n");
+process.exit(status);

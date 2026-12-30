@@ -8,7 +8,7 @@
 // processo: chi accedeva per ultimo decideva l'account di tutti, e una
 // pulizia del menù — che può scrivere solo l'amministratore — falliva o no a
 // seconda dell'ordine dei test nel worker.)
-import { AUTH_URL, FIRESTORE_PORT } from "./emulatorPorts.js";
+import { PROJECT_ID, AUTH_URL, FIRESTORE_PORT } from "./emulatorPorts.js";
 import { initializeApp, getApps } from "firebase/app";
 import { getAuth, connectAuthEmulator, signInWithEmailAndPassword } from "firebase/auth";
 import { getFirestore, connectFirestoreEmulator } from "firebase/firestore";
@@ -20,7 +20,7 @@ const sessions = new Map(); // email → Promise<Firestore>
 export function dbAs(account) {
   if (!sessions.has(account.email)) {
     const name = `helpers-${account.email}`;
-    const app = getApps().find((a) => a.name === name) || initializeApp({ apiKey: "demo-key", projectId: "demo-masseria-test" }, name);
+    const app = getApps().find((a) => a.name === name) || initializeApp({ apiKey: "demo-key", projectId: PROJECT_ID }, name);
     const auth = getAuth(app);
     const db = getFirestore(app);
     connectAuthEmulator(auth, AUTH_URL, { disableWarnings: true });

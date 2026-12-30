@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./helpers/test.js";
 import { menuEdits, combineEdits, MenuEditError, withTranslations } from "../src/menuEdit.js";
 
 // Modifiche al menù come funzioni pure (src/menuEdit.js), condivise dalla

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./helpers/test.js";
 import { TEST_ADMIN, TEST_WAITER, TEST_KITCHEN, TEST_NO_ROLE, TEST_INVALID_ROLE } from "./test-env";
 import { staffLogin } from "./helpers/staffLogin";
 import { logout } from "./helpers/phone";

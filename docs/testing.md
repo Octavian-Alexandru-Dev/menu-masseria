@@ -17,12 +17,11 @@ stesso risultato. Copertura funzionale: `docs/stampa-scontrini.md` §7.
 | Prima di consegnare | `npm run test:e2e` | **La suite completa**, la verifica finale di tutto il lavoro |
 | Per indagare | `npm run test:e2e:ui` | Modalità interattiva di Playwright |
 
-`test:e2e:changed` (`scripts/test-e2e-changed.js`) avvia l'emulatore una
-volta sola, esegue le spec fase per fase e alla fine lo spegne. Se cambia
-qualcosa di condiviso da tutto (configurazione, dati di partenza,
-`firestore.rules`, `shared.jsx`, `TillUi.jsx`…) o un file che la mappa non
-conosce, esegue la suite completa: meglio un test di troppo che una
-regressione non vista.
+`test:e2e:changed` (`scripts/test-e2e-changed.js`) sceglie le spec e le passa
+a Playwright, che le esegue insieme. Se cambia qualcosa di condiviso da tutto
+(configurazione, dati di partenza, `firestore.rules`, `shared.jsx`,
+`TillUi.jsx`…) o un file che la mappa non conosce, esegue la suite completa:
+meglio un test di troppo che una regressione non vista.
 
 ### La mappa file → spec
 
@@ -39,23 +38,33 @@ regressione non vista.
 Finché non lo fai, il file nuovo fa partire la suite completa, con un
 avviso nell'output.
 
-### Le fasi
+### In parallelo: un database per worker
 
-Le spec con una "cassa" accesa (una stazione di stampa, simulata o il vero
-client Electron) stampano tutte le richieste in coda, come la cassa vera.
-Per questo `tests/stages.js` le divide in fasi che girano una dopo l'altra:
-prima `chromium` (telefono e browser, in parallelo tra loro), poi
-`print-queue`, `till-client`, `till-sala`, `staff-notes`, `floor-plan`, `menus`,
-`desktop-client`, `owner-claim`.
+Tutte le spec girano insieme, anche quelle con una cassa accesa (una stazione
+di stampa stampa tutto ciò che è in coda) o che cambiano sala, menù o
+proprietario. Possono farlo perché ogni worker di Playwright ha un **progetto
+Firestore suo** nello stesso emulatore:
 
-In `playwright.config.js` ogni fase dipende dalla precedente. Playwright
-però esegue **sempre per intero** i progetti da cui ne dipende un altro,
-anche se gli passi un solo file: `npx playwright test tests/till-sala.spec.js`
-esegue prima tutta la fase `chromium`. Per questo, per lanciare spec
-precise, usa `test:e2e:changed`, che passa `--project=<fase> --no-deps`
-fase per fase. Per una spec della fase `chromium` va bene anche
-`npx playwright test tests/<nome>.spec.js`, che però avvia e spegne
-l'emulatore ogni volta.
+- l'app è aperta su `http://w<n>.localhost:4173` e, solo con l'emulatore,
+  aggiunge `-w<n>` al nome del progetto (`src/firebase-db.js`);
+- gli helper Node usano `PROJECT_ID` / `DOCUMENTS_URL`
+  (`tests/helpers/emulatorPorts.js`): **mai il nome del progetto scritto a mano**;
+- quando un worker passa a un file nuovo il suo database torna ai dati di
+  partenza (`tests/helpers/test.js`, `tests/helpers/seed.js`): per questo ogni
+  spec importa `test` ed `expect` da `./helpers/test.js`, non da
+  `@playwright/test`;
+- gli account di accesso (Auth) sono comuni a tutti: crearne sempre con email
+  uniche.
+
+Ogni worker esegue un test alla volta, quindi dentro il suo database non c'è
+mai nessun altro: non serve `mode: "serial"` (resta solo in
+`desktop-client.spec.js`, che avvia un solo client Electron e lavora nel
+progetto di base). I test dello stesso file possono finire su worker diversi:
+nessuno deve contare sui dati lasciati da un altro.
+
+`MDP_E2E_WORKERS` cambia il numero di worker (predefinito: metà dei core; 3 sulle macchine con 8 GB o meno).
+Con altre suite o altri emulatori accesi sulla stessa macchina i test
+rallentano molto e possono scadere: meglio aspettare, o usare meno worker.
 
 ## 2. Perché i test sono deterministici (e come non rompere la cosa)
 
@@ -85,8 +94,8 @@ stessi. Le cause e le regole che ne derivano:
    la confermi: una lettura fatta una volta sola da Node (`findStaffByEmail`,
    `getMenu`…) può arrivare prima. Scrivi
    `await expect.poll(() => findStaffByEmail(email)).toMatchObject(…)`.
-5. **Ogni test lavora sui propri dati e pulisce solo quelli.** I test della
-   fase `chromium` girano in parallelo sullo stesso emulatore:
+5. **Ogni test lavora sui propri dati e pulisce solo quelli.** I test dello
+   stesso file si succedono sullo stesso database:
    - crea dati con nomi unici (`Date.now()`; per i tavoli `freshTableNumber()` di
      `tests/helpers/tableNumber.js`: a caso due worker possono pescare lo stesso) e cercali per
      nome, mai "il primo" o "quanti sono";

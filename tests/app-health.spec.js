@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./helpers/test.js";
 import fs from "node:fs";
 import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
 import { TEST_ADMIN, TEST_OWNER, TEST_WAITER } from "./test-env";

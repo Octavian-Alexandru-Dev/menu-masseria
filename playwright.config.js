@@ -1,7 +1,17 @@
+import { totalmem } from "node:os";
 import { defineConfig, devices } from "@playwright/test";
 import { APP_PORT, APP_URL } from "./tests/helpers/appUrl.js";
 import { AUTH_PORT, FIRESTORE_PORT } from "./tests/helpers/emulatorPorts.js";
-import { STAGES } from "./tests/stages.js";
+
+// Un database per worker (tests/helpers/emulatorPorts.js): ogni processo worker
+// rilegge questo file con il proprio TEST_PARALLEL_INDEX.
+process.env.MDP_E2E_ISOLATE = "1";
+const worker = process.env.TEST_PARALLEL_INDEX;
+const baseURL = worker === undefined ? APP_URL : APP_URL.replace("localhost", `w${worker}.localhost`);
+
+// Con 8 GB (o meno) più di 3 worker vanno più lenti e fanno scadere i test:
+// Chromium, emulatore e build si contendono la memoria.
+const SMALL_MACHINE = totalmem() <= 8 * 1024 ** 3;
 
 // L'intera suite gira contro gli emulatori Firebase locali (Docker), mai
 // contro il progetto reale: globalSetup li avvia e li popola con dati demo
@@ -18,26 +28,22 @@ export default defineConfig({
   globalSetup: "./tests/global-setup.js",
   globalTeardown: "./tests/global-teardown.js",
   fullyParallel: true,
+  workers: Number(process.env.MDP_E2E_WORKERS) || (SMALL_MACHINE ? 3 : undefined),
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: "list",
   timeout: 30_000,
   expect: { timeout: 10_000 },
   use: {
-    baseURL: APP_URL,
+    baseURL,
     contextOptions: { reducedMotion: "reduce" },
     trace: "on-first-retry",
     screenshot: "only-on-failure",
   },
-  // Una fase dopo l'altra (tests/stages.js): prima le spec del telefono e
-  // del browser, in parallelo; poi, in sequenza, quelle con una cassa
-  // (stazione di stampa) accesa.
-  projects: STAGES.map((stage, i) => ({
-    name: stage.name,
-    use: { ...devices["Desktop Chrome"] },
-    ...(stage.spec ? { testMatch: stage.spec } : { testIgnore: STAGES.filter((s) => s.spec).map((s) => s.spec) }),
-    ...(i > 0 ? { dependencies: [STAGES[i - 1].name] } : {}),
-  })),
+  // Tutte le spec insieme: nessuna divide i dati con un'altra in corso, anche
+  // quelle con una cassa (stazione di stampa) accesa o che cambiano sala, menù
+  // o proprietario.
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command: `npx vite build --outDir .e2e-dist --emptyOutDir --logLevel warn && npx vite preview --outDir .e2e-dist --port ${APP_PORT} --strictPort`,
     url: APP_URL,

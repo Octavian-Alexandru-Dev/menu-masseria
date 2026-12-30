@@ -1,9 +1,8 @@
 // Errori, segnalazioni e ore scritti e puliti da fuori (credenziali "owner"
 // dell'emulatore), e una persona con il ruolo sviluppatore.
-import { FIRESTORE_URL } from "./emulatorPorts.js";
+import { DOCUMENTS_URL as BASE } from "./emulatorPorts.js";
 import { createNewStaff, markWelcomedRemotely, writeAcceptances } from "./newStaff.js";
 
-const BASE = `${FIRESTORE_URL}/v1/projects/demo-masseria-test/databases/(default)/documents`;
 const HEADERS = { Authorization: "Bearer owner", "Content-Type": "application/json" };
 
 const value = (v) => {

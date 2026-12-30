@@ -20,7 +20,7 @@ export const FULL_SUITE = [
   "package.json", "package-lock.json", "playwright.config.js", "vite.config.js", "site.config.js", "index.html",
   "firestore.rules", "firebase.json", "docker-compose.emulator.yml", "Dockerfile.emulator", "seed-data/",
   "scripts/seed-emulator.js",
-  "tests/stages.js", "tests/spec-map.js", "tests/global-setup.js", "tests/global-teardown.js", "tests/test-env.js",
+  "tests/helpers/test.js", "tests/helpers/seed.js", "tests/spec-map.js", "tests/global-setup.js", "tests/global-teardown.js", "tests/test-env.js",
   "tests/helpers/emulatorApp.js", "tests/helpers/emulatorPorts.js", "tests/helpers/appUrl.js",
   "src/main.jsx", "src/MenuApp.jsx", "src/useMenu.js", "src/menuData.js", "src/shared.jsx", "src/TillUi.jsx", "src/confirmDialog.jsx",
   "src/firebase-db.js", "src/firebase-auth.js", "src/browserStorage.js", "src/staff-shared.jsx", "src/staffSession.js", "src/staffUsername.js", "src/StaffHome.jsx",
@@ -150,7 +150,7 @@ export const IGNORED = [
   "docs/", ".gitignore", ".github/", ".githooks/", ".vscode/", ".claude/", "landing/", "demo/", "menu.json",
   ".env.example", ".bws-token.example", ".ftp-credentials.example", ".firebaserc", "playwright.demo.config.js",
   "scripts/make-demo-gifs.js", "scripts/make-tutorials.js", "scripts/tutorial-voice.py", "scripts/tutorial-music.py", "scripts/tutorials-stale.js", "playwright.tutorials.config.js", "scripts/export-seed-data.sh", "scripts/ftp-deploy-landing.sh", "scripts/bws-env.sh",
-  "scripts/test-e2e-changed.js", "public/", "eslint.config.js",
+  "scripts/test-e2e-changed.js", "scripts/remote.sh", "public/", "eslint.config.js",
 ];
 
 // Prima corrispondenza di `file` in una lista o mappa di percorsi ("dir/" = tutta la cartella).

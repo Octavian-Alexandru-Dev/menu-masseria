@@ -6,7 +6,7 @@
 // docs/personale.md, «Password».
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "firebase/auth";
 import { doc, serverTimestamp, updateDoc } from "firebase/firestore";
-import { db, firebaseConfig, USE_EMULATOR } from "./firebase-db";
+import { db, USE_EMULATOR } from "./firebase-db";
 import { auth } from "./firebase-auth";
 
 export const canSetPasswords = USE_EMULATOR;
@@ -16,7 +16,8 @@ export const askNewPassword = (uid, asked = true) => updateDoc(memberRef(uid), {
 
 export async function setPasswordFor(uid, password) {
   if (!canSetPasswords) throw new Error("Serve il servizio sul server");
-  const res = await fetch(`http://localhost:${import.meta.env.VITE_EMULATOR_AUTH_PORT || 9099}/identitytoolkit.googleapis.com/v1/projects/${firebaseConfig.projectId}/accounts:update`, {
+  // Gli account sono comuni a tutti i dati di prova: qui il progetto è quello di partenza.
+  const res = await fetch(`http://localhost:${import.meta.env.VITE_EMULATOR_AUTH_PORT || 9099}/identitytoolkit.googleapis.com/v1/projects/${import.meta.env.VITE_FIREBASE_PROJECT_ID}/accounts:update`, {
     method: "POST", headers: { Authorization: "Bearer owner", "Content-Type": "application/json" }, body: JSON.stringify({ localId: uid, password }),
   });
   if (!res.ok) throw new Error(`accounts:update ${res.status}`);

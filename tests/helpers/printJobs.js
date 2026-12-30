@@ -1,7 +1,7 @@
 // Accesso Node-side alla coda di stampa (printJobs, vedi src/printJobs.js)
 // sull'emulatore: semina richieste "vecchie" per il test di scadenza, legge
 // lo stato di una richiesta e pulisce quelle create dai test.
-import { FIRESTORE_URL } from "./emulatorPorts.js";
+import { DOCUMENTS_URL } from "./emulatorPorts.js";
 import { doc, setDoc, getDoc, updateDoc, collection, query, where, getDocs, deleteDoc, Timestamp } from "firebase/firestore";
 import { waiterDb } from "./emulatorApp.js";
 
@@ -83,7 +83,7 @@ export async function getHaccpPrintRun() {
 }
 
 async function deleteBypassingRules(path) {
-  const url = `${FIRESTORE_URL}/v1/projects/demo-masseria-test/databases/(default)/documents/${path}`;
+  const url = `${DOCUMENTS_URL}/${path}`;
   const res = await fetch(url, { method: "DELETE", headers: { Authorization: "Bearer owner" } });
   if (!res.ok && res.status !== 404) throw new Error(`${path}: ${res.status} ${await res.text()}`);
 }

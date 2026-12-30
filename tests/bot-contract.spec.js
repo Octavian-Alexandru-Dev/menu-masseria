@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./helpers/test.js";
 import { readFile, readdir, stat } from "node:fs/promises";
 import { validateManifest, validatePlugin } from "../bot/contract/validateManifest.js";
 import plugin from "../bot/plugin.js";

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./helpers/test.js";
 import { TEST_ADMIN } from "./test-env";
 import { staffLogin } from "./helpers/staffLogin";
 import { PHONE, navTo, sheet } from "./helpers/phone";
@@ -7,11 +7,8 @@ import { findStaffByEmail } from "./helpers/menuDoc";
 
 // Un progetto senza proprietario (com'era quello in produzione prima del
 // ruolo): il primo amministratore lo prende in carico da Personale, una volta
-// sola; poi può passarlo a un altro amministratore. Fase Playwright propria,
-// in fondo (tests/stages.js): cambia l'unico proprietario, nessun altro test
-// deve vedere il progetto così.
+// sola; poi può passarlo a un altro amministratore.
 test.use(PHONE);
-test.describe.configure({ mode: "serial" });
 
 async function openPersonale(page) {
   await page.goto("/?area=staff");

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./helpers/test.js";
 import { SCRIPTS } from "../demo/tutorials/scripts.js";
 import { backThen, eveningShift, gesture, planScenes, previewRanges, scenesOf, splice, verdict } from "../demo/tutorials/patch.js";
 

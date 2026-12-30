@@ -1,4 +1,4 @@
-import { test, expect, _electron as electron } from "@playwright/test";
+import { test, expect, _electron as electron } from "./helpers/test.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -77,7 +77,10 @@ test.afterAll(async () => {
 
 // `page` è il telefono del cameriere (6"): sugli schermi larghi la comanda è
 // una colonna accanto ai piatti (tablet), qui serve il flusso del telefono.
-test.use(PHONE);
+// Il client accetta solo localhost o https (desktop-client/src/settings-store.js):
+// questo test lavora nel progetto di base, che nessun altro test usa, anche per
+// il telefono.
+test.use({ ...PHONE, baseURL: APP_URL });
 
 test("il client carica la web app, espone il bridge e stampa un preconto inviato da un telefono", async ({ page }) => {
   const till = await app.firstWindow();
