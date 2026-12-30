@@ -207,10 +207,13 @@ test("si accende da Impostazioni, e la cassa riconosce da sola la rete", async (
 
     const till = await browser.newPage();
     await installDesktopBridgeMock(till);
+    const errors = [];
+    till.on("console", (m) => { if (m.text().includes("[entrata automatica]")) errors.push(m.text()); });
     await till.goto("/?area=staff");
     await staffLogin(till, TEST_WAITER);
     await expect(panel.getByText("Rete riconosciuta")).toBeVisible();
     await expect(till.getByRole("region", { name: "Entrata automatica" })).toHaveCount(0); // l'account della cassa non è una persona
+    expect(errors).toEqual([]); // niente letture prima di essere entrati: rifiutate, non ripartono
     await till.close();
   } finally {
     await removeRemotely("config/workplace");

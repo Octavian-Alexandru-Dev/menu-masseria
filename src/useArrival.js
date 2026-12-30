@@ -26,9 +26,10 @@ function useNetworkCheck(active, onSeen) {
   }, [active]);
 }
 
-export function useWorkplaceEnabled() {
+// `active`: solo da entrati. Prima il database rifiuta, e chi è rifiutato non riceve più niente.
+export function useWorkplaceEnabled(active = true) {
   const [enabled, setEnabled] = useState(false);
-  useEffect(() => (ARRIVAL_AVAILABLE ? subscribeWorkplace((c) => setEnabled(c.enabled), failed("Impostazione non letta")) : undefined), []);
+  useEffect(() => (ARRIVAL_AVAILABLE && active ? subscribeWorkplace((c) => setEnabled(c.enabled), failed("Impostazione non letta")) : undefined), [active]);
   return enabled;
 }
 export function useWorkplaceNetwork(active = true) {
@@ -39,7 +40,7 @@ export function useWorkplaceNetwork(active = true) {
 
 /** Alla cassa: tiene scritta la rete del locale. */
 export function useWorkplaceBeacon(active) {
-  const on = useWorkplaceEnabled() && active;
+  const on = useWorkplaceEnabled(active) && active;
   const saved = useRef({ code: null, at: 0 });
   useNetworkCheck(on, (seen) => {
     if (!seen || (saved.current.code === seen.code && Date.now() - saved.current.at < 3_600_000)) return;
