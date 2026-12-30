@@ -44,7 +44,7 @@ ogni dieci minuti.
 ## Ore
 
 `npm run ore` legge le conversazioni di Claude Code su questo computer (app, assistente,
-HACCP e i loro worktree): solo orari, conteggi e titoli dei commit, mai il testo.
+HACCP: tutta la cartella `masseria/`): solo orari, conteggi e titoli dei commit, mai il testo.
 
 - **Il tuo tempo** è una stima dai messaggi che scrivi: due messaggi a meno di mezz'ora
   contano tutto il tempo in mezzo, uno isolato dieci minuti. È la proposta, non la verità:
@@ -63,7 +63,7 @@ una cosa da fare si vede quante persone la chiedono, e sale in cima.
 
 | | Dove | Dati | Errori |
 |---|---|---|---|
-| Sviluppo | portatile, un worktree per agente | finti, emulatore | `npm run errori` |
+| Sviluppo | portatile, una cartella per progetto | finti, emulatore | `npm run errori` |
 | Prova | un computer sempre acceso, ultima versione di `main` | finti, emulatore | «Come va l'app» di quella copia |
 | Vero | sito pubblicato | veri | «Come va l'app» |
 

@@ -16,10 +16,11 @@ import { workByDay, tokensText, dayOf } from "../src/core/workLog.js";
 // La cartella principale, anche quando si lancia da un worktree.
 const HERE = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const ROOT = path.dirname(execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd: HERE, encoding: "utf8" }).trim());
-// L'app e le due che lavorano con lei, con i loro worktree (stessa cartella madre).
+// L'app e le due che lavorano con lei, nella stessa cartella madre (masseria/). Fino al
+// 30/12/2026 erano sparse in quella sopra: le ore di prima si leggono ancora da lì.
 const PARENT = path.dirname(ROOT);
-const REPOS = [ROOT, path.join(PARENT, "Automation-BOT"), path.join(PARENT, "HACCP-Control")].filter((dir) => fs.existsSync(dir));
-const PREFIXES = [path.join(PARENT, "masseria-menu"), ...REPOS.slice(1)].map((dir) => dir.replace(/[^a-zA-Z0-9]/g, "-"));
+const REPOS = [ROOT, path.join(PARENT, "assistente"), path.join(PARENT, "haccp")].filter((dir) => fs.existsSync(dir));
+const PREFIXES = [PARENT, ...["masseria-menu", "Automation-BOT", "HACCP-Control"].map((name) => path.join(path.dirname(PARENT), name))].map((dir) => dir.replace(/[^a-zA-Z0-9]/g, "-"));
 
 const from = process.argv.find((a) => a.startsWith("--da="))?.slice(5) || dayOf(new Date(Date.now() - 31 * 24 * 3600_000));
 if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) { console.error("Il giorno va scritto così: --da=2026-12-01"); process.exit(1); }

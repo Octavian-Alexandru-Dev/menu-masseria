@@ -9,9 +9,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-CONTAINER=masseria-menu-firebase-emulators-1
-
 npm run emulators:up
+CONTAINER="$(docker compose -f docker-compose.emulator.yml ps -q emulators)" # il nome dipende dalla cartella
 npm run seed:emulator
 
 docker exec "$CONTAINER" firebase emulators:export /app/seed-data --project demo-masseria-test --force
