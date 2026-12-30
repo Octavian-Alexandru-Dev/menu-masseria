@@ -27,6 +27,8 @@ import { isAdminRole, isStaffRole } from "./staffData";
 import { useLegalStatus } from "./useLegal";
 import { LegalGate } from "./LegalScreens";
 import NewPasswordScreen from "./staff/NewPasswordScreen";
+import AccessScreen from "./account/AccessScreens";
+import { useAppAccess } from "./useAppAccess";
 import { PermissionsProvider } from "./usePermissions";
 import { can } from "./core/permissions.js";
 import { startErrorTracking } from "./errorTracking";
@@ -48,6 +50,7 @@ export default function StaffHome({ menu, menuMissing = false, entrySection = "w
   // keeps it in sync itself (PhoneApp.jsx).
   const [area] = useUrlState("sezione", entrySection);
   const theme = menu?.theme;
+  const access = useAppAccess(session);
 
   // Owner and admin: the same areas (they differ only in Personale).
   const canAdmin = session.status === "ready" && isAdminRole(session.role);
@@ -60,6 +63,8 @@ export default function StaffHome({ menu, menuMissing = false, entrySection = "w
   // altri (ognuno lo fa dal proprio telefono).
   const legal = useLegalStatus(session.user?.uid, canWaiter && !atTill);
 
+  // Si arriva da un'altra nostra app, o da un collegamento per la password.
+  if (access.step) return <AccessScreen theme={theme} access={access} />;
   if (session.status === "loading") return <StaffLoadingScreen theme={theme} />;
   if (session.status === "signed-out") {
     return <StaffLoginScreen title="Area riservata" subtitle="Accedi con il tuo account del personale" theme={theme} />;

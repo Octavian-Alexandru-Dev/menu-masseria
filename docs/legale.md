@@ -74,6 +74,9 @@ Per questo nelle condizioni del personale quelle clausole non ci sono.
    dopo che la persona ha confermato l'informativa e la cancella con
    l'accesso. La bozza dichiara che serve solo a formare, non a valutare né a
    sanzionare: dev'essere vero. → Farlo confermare al consulente del lavoro.
+   **Email personale e riassunti** (`docs/accesso-unico.md`): l'email è facoltativa, sta nel
+   database dell'assistente (Cloudflare), non la vedono i colleghi; Resend spedisce i messaggi. Finché
+   l'informativa non è approvata non si può aggiungere. Resend e Cloudflare vanno tra i fornitori.
    **Entrata automatica** (Wi-Fi del locale, `docs/personale.md`): gli strumenti che
    registrano gli accessi e le presenze non richiedono l'accordo sindacale (art. 4,
    comma 2), ma serve comunque un'informativa chiara. Sul telefono personale il Garante

@@ -76,6 +76,8 @@ export const LEGAL_DOCUMENTS = [
         "Account: nome, nome utente, ruolo e password (la password è conservata cifrata da Google, nessuno può leggerla).",
         "Attività: i tavoli che apri, le prenotazioni e le note che scrivi vengono salvati con il tuo nome, la data e l'ora.",
         "Orari: i turni previsti, le entrate e le uscite che segni e le ore che ne risultano, con chi le ha corrette e se l'entrata si è segnata da sola. La paga oraria, se viene inserita, la vede solo chi ha il permesso.",
+        "Email personale, solo se la aggiungi: serve a rimettere la password e a mandarti i riassunti che scegli. I colleghi non la vedono e la togli quando vuoi dal tuo profilo.",
+        "Passaggio tra le app: per non farti riscrivere la password, quando passi da un'app all'altra si crea un codice che dura un minuto.",
         "Entrata automatica, solo se la accendi: quando l'app è aperta, controlla se il telefono è sulla stessa rete del locale. Nel database resta soltanto l'orario di entrata e di uscita. L'ultima volta che eri al locale resta sul tuo telefono, e serve a chiederti a che ora sei uscito.",
         "Segnalazioni: quello che scrivi o registri a voce in «Segnala», con il tuo nome, la data e il tipo di dispositivo. Il microfono si accende solo quando lo tocchi.",
         "Errori dell'app: quando qualcosa si rompe l'app salva da sola il messaggio tecnico, la schermata, il tipo di dispositivo e il ruolo. Non il tuo nome.",
@@ -102,7 +104,7 @@ export const LEGAL_DOCUMENTS = [
       { title: "Chi può vederli", text: [
         "I colleghi con accesso all'app vedono il nome di chi ha aperto un tavolo o scritto una prenotazione o una nota. Gli amministratori vedono anche l'elenco degli account, chi ha confermato questi documenti e quali video della guida ha completato ognuno.",
         "Le segnalazioni le leggono gli amministratori e chi sviluppa l'app. Le registrazioni a voce le sente solo chi sviluppa.",
-        "Fornitori che trattano i dati per far funzionare l'app: Google (accesso, database e sito) Cloudflare (riconosce la rete del locale, senza conservare l'indirizzo) e, se usi l'assistente, anche il fornitore del modello di intelligenza artificiale (Google o Groq). I dati non vengono venduti.",
+        "Fornitori che trattano i dati per far funzionare l'app: Google (accesso, database e sito), Cloudflare (riconosce la rete del locale senza conservare l'indirizzo, conserva la tua email personale e le scelte sui riassunti), Resend (spedisce le email) e, se usi l'assistente, anche il fornitore del modello di intelligenza artificiale (Google o Groq). I dati non vengono venduti.",
       ] },
       { title: "Dove si trovano", text: [
         `Il database si trova in ${l.dataRegion}. Il servizio di accesso di Google (Firebase Authentication) lavora da centri dati negli Stati Uniti. Il trasferimento si basa sulla decisione di adeguatezza UE-USA (Data Privacy Framework), a cui Google aderisce.`,
@@ -111,6 +113,7 @@ export const LEGAL_DOCUMENTS = [
         "L'account resta finché lavori qui. Google conserva gli indirizzi IP degli accessi per alcune settimane.",
         "[DA DECIDERE: per quanto tempo si conservano turni e ore.]",
         "La registrazione a voce di una segnalazione si cancella dopo 60 giorni da quando è chiusa. Gli errori dell'app che non si ripetono si cancellano dopo 180 giorni.",
+        "L'email personale e le scelte sui riassunti restano finché non le togli. I passaggi da un'app all'altra si cancellano dopo 90 giorni.",
         "L'elenco dei video completati si cancella quando ti viene tolto l'accesso.",
         "[DA DECIDERE: per quanto tempo le comande chiuse e le prenotazioni conservano il nome di chi le ha inserite.]",
         "[DA DECIDERE: per quanto tempo si conserva la prova di questa lettura dopo la fine del rapporto di lavoro.]",

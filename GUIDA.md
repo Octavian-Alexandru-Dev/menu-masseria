@@ -294,7 +294,10 @@ Per un account con un'email vera: Firebase Authentication → Users → clicca
 sui tre puntini accanto al tuo utente → "Reimposta password", oppure
 elimina l'utente e ricrealo.
 
-Per un account con nome utente non arriva nessuna email (dietro c'è un
+Per un account con nome utente, con il servizio degli account acceso
+(`docs/accesso-unico.md`): «Password dimenticata?» dal login, o **Personale →
+Persone → la persona → L'ha dimenticata**. Senza quel servizio non arriva
+nessuna email (dietro c'è un
 indirizzo interno, `nome@staff.masseria.local`, che non riceve posta):
 **Personale → Togli accesso**, poi in Firebase Authentication → Users
 elimina l'utente `nome@staff.masseria.local` e ricrealo da **Personale →

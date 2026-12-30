@@ -52,9 +52,12 @@ aggirarli: i dati di comande e prenotazioni servono a tutti per lavorare ai tavo
 
 - **Farla cambiare**: la persona, entrando, deve sceglierne una nuova. Non alla cassa.
   È una richiesta dell'app, non un blocco del database.
-- **Dimenticata**: Firebase lascia cambiare la password di un altro solo a un server
-  con la chiave del progetto. In prova funziona sull'emulatore (`passwordData.js`); sul
-  sito vero il pulsante non c'è finché non si fa quel servizio.
+- **La propria**: Profilo › Il mio account.
+- **Dimenticata**: dal login «Password dimenticata?», se la persona ha aggiunto la sua email. Altrimenti
+  chi gestisce il personale apre Persone › la persona › «L'ha dimenticata» e mostra un codice da
+  inquadrare: vale una volta, per un'ora. Nessuno sceglie, vede o detta la password di un altro.
+  Serve il servizio degli account (`docs/accesso-unico.md`); spento, il pulsante non c'è.
+- **Telefono perso**: Il mio account › «Esci da tutti i dispositivi».
 
 ## Da decidere prima di pubblicare
 

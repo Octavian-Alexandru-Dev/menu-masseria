@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import { Check, LogOut } from "lucide-react";
 import { THEMES } from "../shared";
-import { StaffCard, CardTitle } from "../staff-shared";
+import { CardTitle, StaffCard } from "../StaffCard";
 import { staffLogout } from "../staffSession";
 import { rememberStaffPassword } from "../lastStaffAccount";
 import { MIN_PASSWORD_LENGTH } from "../staffData";

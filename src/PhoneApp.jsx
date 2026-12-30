@@ -22,7 +22,7 @@
 // Back button and a reload stay where they were.
 import React, { useState, useEffect, Suspense } from "react";
 import { lazyScreen } from "./lazyScreen";
-import { LayoutGrid, CalendarDays, History, BookOpen, BarChart3, UsersRound, LogOut, ZoomIn, ClipboardCheck, Sparkles, CircleUser, CirclePlay, FileText, Activity, MessageCircle } from "lucide-react";
+import { LayoutGrid, CalendarDays, History, BookOpen, BarChart3, UsersRound, LogOut, ZoomIn, ClipboardCheck, Sparkles, CircleUser, CirclePlay, FileText, Activity, MessageCircle, KeyRound, Newspaper } from "lucide-react";
 import { THEMES, GlobalStyle, currentShiftLabel, useUrlState, scrollBehavior, BackButton } from "./shared";
 import { staffLogout, logoutHiddenAtTill } from "./staffSession";
 import { subscribeOpenOrders } from "./orders";
@@ -33,6 +33,7 @@ import ArrivalCard from "./ArrivalCard";
 import { useNewSignals } from "./useAppHealth";
 import { useCan } from "./usePermissions";
 import { subscribeWaitingRequests } from "./customerRequestsData";
+import { openApp } from "./appAccess";
 import { haccpLink } from "./haccpLink";
 import { assistantLink } from "./assistantLink";
 import { askAssistant, useAssistantWidget, openAssistant } from "./assistantWidget";
@@ -51,6 +52,8 @@ const TillStats = lazyScreen(() => import("./TillStats"));
 const StaffSection = lazyScreen(() => import("./StaffSection"));
 const FeedbackPage = lazyScreen(() => import("./FeedbackPage"));
 const AppHealth = lazyScreen(() => import("./AppHealth"));
+const AccountPage = lazyScreen(() => import("./account/AccountPage"));
+const ReportsPage = lazyScreen(() => import("./account/ReportsPage"));
 
 export const TOP_BAR_HEIGHT = 60;
 export const BOTTOM_NAV_HEIGHT = 68;
@@ -89,6 +92,16 @@ const topBarButtonStyle = (t) => ({
   textDecoration: "none",
 });
 
+// Verso un'altra app senza riscrivere la password (appAccess.js); con Ctrl o
+// ⌘ resta un collegamento normale. `first`: chi può gestire il tocco prima.
+const goTo = (app, href, first) => (e) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+  first?.(e);
+  if (e.defaultPrevented) return;
+  e.preventDefault();
+  openApp(app, href);
+};
+
 // href: un collegamento a un'altra app con lo stesso aspetto dei pulsanti
 // della barra. Si apre nella stessa scheda, come cambiare sezione: dall'HACCP
 // il pulsante "Sala" riporta qui.
@@ -109,6 +122,7 @@ function TopBarButton({ t, icon: Icon, label, onClick, href, badge = 0 }) {
 }
 
 function TopBar({ t, title, session, newSignals, onGuide, onMore }) {
+  const [haccp, assistant] = [haccpLink(session.user?.email), assistantLink(session.user?.email)];
   return (
     <header style={{
       position: "sticky", top: 0, zIndex: 40, background: t.card, borderBottom: `1px solid ${t.line}`,
@@ -122,9 +136,9 @@ function TopBar({ t, title, session, newSignals, onGuide, onMore }) {
           </div>
         </div>
         {/* Autocontrollo HACCP: altra app, stessi account (haccpLink.js). */}
-        <TopBarButton t={t} icon={ClipboardCheck} label="HACCP" href={haccpLink(session.user?.email)} />
+        <TopBarButton t={t} icon={ClipboardCheck} label="HACCP" href={haccp} onClick={goTo("haccp", haccp)} />
         {/* Assistente: chat che prepara comande e registrazioni (assistantLink.js). */}
-        <TopBarButton t={t} icon={Sparkles} label="Assistente" href={assistantLink(session.user?.email)} onClick={openAssistant} />
+        <TopBarButton t={t} icon={Sparkles} label="Assistente" href={assistant} onClick={goTo("assistente", assistant, openAssistant)} />
         {onGuide && <TopBarButton t={t} icon={CirclePlay} label="Guida" onClick={onGuide} />}
         <TopBarButton t={t} icon={CircleUser} label="Profilo" onClick={onMore} badge={newSignals} />
       </div>
@@ -193,6 +207,8 @@ function MorePage({ t, backLabel, seesHealth, newSignals, onOpen, onClose }) {
     <SidePanel t={t} sheet label="Profilo" header={<PanelHeader t={t} title="Profilo" onBack={onClose} backLabel={backLabel} />}>
       <div style={{ display: "grid", gap: 10, paddingTop: 6 }}>
         {seesHealth && <HubRow t={t} icon={Activity} label="Come va l'app" description="Errori, richieste, cosa arriverà, ore di lavoro" badge={newSignals > 0 ? `${newSignals} novità` : null} onClick={() => onOpen("health")} />}
+        <HubRow t={t} icon={Newspaper} label="Riassunti" description="Com'è oggi e com'è andata la settimana, da leggere o mandare" onClick={() => onOpen("reports")} />
+        <HubRow t={t} icon={KeyRound} label="Il mio account" description="La tua password, la tua email" onClick={() => onOpen("account")} />
         <HubRow t={t} icon={MessageCircle} label="Segnala" description="Qualcosa non va, una domanda, un'idea: anche a voce" onClick={() => onOpen("feedback")} />
         <HubRow t={t} icon={ZoomIn} label="Zoom" description="Testi e pulsanti più grandi o più piccoli" onClick={() => onOpen("zoom")} />
         {DOCUMENTS.length > 0 && <HubRow t={t} icon={FileText} label="Condizioni e privacy" description="Come si usa l'app e come sono trattati i tuoi dati" onClick={() => onOpen("legal")} />}
@@ -355,6 +371,8 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
       <Suspense fallback={null}>
         {page === "feedback" && <FeedbackPage t={t} session={session} backLabel="Profilo" onBack={() => setPage("more")} />}
         {page === "health" && can("app.view") && <AppHealth t={t} session={session} backLabel="Profilo" onBack={() => setPage("more")} />}
+        {page === "account" && <AccountPage t={t} session={session} backLabel="Profilo" onBack={() => setPage("more")} />}
+        {page === "reports" && <ReportsPage t={t} backLabel="Profilo" onBack={() => setPage("more")} onAccount={() => setPage("account")} />}
       </Suspense>
       {page === "zoom" && <ZoomPage t={t} backLabel="Profilo" onClose={() => setPage("more")} onSaved={() => setPage(null)} />}
       {page === "legal" && <LegalPanel t={t} sheet isAdmin={isAdmin} backLabel="Profilo" onBack={() => setPage("more")} />}

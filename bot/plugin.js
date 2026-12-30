@@ -17,6 +17,8 @@ import { menuTools } from "./tools/menu.js";
 import { reservationsTools } from "./tools/reservations.js";
 import { tablesTools } from "./tools/tables.js";
 import { salesTools } from "./tools/sales.js";
+import { reports } from "./reports.js";
+import { can, canManageStaff } from "../src/core/permissions.js";
 
 const handlers = { ...newsTools, ...menuTools, ...reservationsTools, ...tablesTools, ...salesTools };
 
@@ -59,4 +61,14 @@ const customers = {
   }])),
 };
 
-export default { manifest, handlers, identify, feeds, public: customers };
+// Chi lavora qui, per gli account comuni alle app (Automation-BOT/src/account):
+// chi comanda su chi lo decidono le stesse regole dell'app.
+const people = {
+  state: async ({ db, uid }) => ({ mustChangePassword: (await db.get(`staff/${uid}`))?.mustChangePassword === true }),
+  canManage: async ({ db, uid, target }) => {
+    const [me, other] = await Promise.all([db.get(`staff/${uid}`), db.get(`staff/${target}`)]);
+    return Boolean(other) && can(me, "staff.accounts") && canManageStaff(me.role, other.role);
+  },
+};
+
+export default { manifest, handlers, identify, feeds, public: customers, people, reports };

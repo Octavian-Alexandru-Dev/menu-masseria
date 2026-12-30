@@ -4,8 +4,8 @@
 // ("marco@staff.masseria.local"): nobody sees or types it. What's typed
 // with an "@" is used as it is, so the accounts created with a real email
 // (in the console, or before usernames) keep working.
-// No mail means no "forgot password" by email: for a forgotten password the
-// account is removed and created again (GUIDA.md).
+// That address gets no mail: a forgotten password goes to the personal email
+// the person confirmed, or through a QR (docs/personale.md, «Password»).
 import site from "../site.config.js";
 
 export const USERNAME_DOMAIN = site.usernameDomain;

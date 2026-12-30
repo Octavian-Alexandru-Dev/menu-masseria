@@ -44,7 +44,7 @@
         "Si entra nell'app della sala",
         "Si tocca HACCP o Assistente",
         "Si è già dentro",
-        "Password dimenticata: si recupera da soli"
+        "Password dimenticata: si recupera da soli, o inquadrando un codice"
       ],
       "updated": "2026-12-30"
     },
@@ -166,6 +166,22 @@
         "Una prova con una sola telecamera",
         "Si guarda quante volte indovina",
         "Si decide se vale la spesa"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "riassunti",
+      "topic": "app",
+      "stage": "doing",
+      "size": "M",
+      "title": "Riassunti",
+      "what": "Com'è oggi e com'è andata la settimana, da leggere, mandare su WhatsApp o ricevere per email.",
+      "why": "La mattina si sa cosa aspettarsi, il lunedì cosa migliorare.",
+      "steps": [
+        "Si apre Profilo › Riassunti",
+        "Si legge la giornata o la settimana",
+        "Si manda a chi si vuole",
+        "O arriva da sola per email"
       ],
       "updated": "2026-12-30"
     }

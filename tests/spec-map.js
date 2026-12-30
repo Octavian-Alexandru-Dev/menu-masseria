@@ -42,9 +42,12 @@ export const SPECS_BY_FILE = {
   "src/core/tables.js": [...FLOOR, ...SALA, "bot-contract"], "src/core/service.js": [...FLOOR, ...SALA],
   // Entrata automatica dalla rete del locale.
   "src/core/arrival.js": ["arrival"], "src/useArrival.js": ["arrival", "staff-hours"], "src/ArrivalCard.jsx": ["arrival", "phone-app"], "src/workplaceData.js": ["arrival"], "src/settings/ArrivalPanel.jsx": ["arrival"],
+  // Accesso unico tra le app, password, email e riassunti.
+  "src/core/appAccess.js": ["app-access"], "src/appAccess.js": ["app-access", "haccp-link", "assistant-widget", "staff-home"], "src/useAppAccess.js": ["app-access", "staff-home", "account"], "src/accountData.js": ["account", "app-access", "staff-hours"],
+  "src/account/": ["account", "app-access", "staff-hours"], "src/shareText.js": ["account", "staff-hours"], "src/core/emailReports.js": ["account", "bot-contract"], "bot/reports.js": ["bot-contract"], "src/StaffCard.jsx": ["staff-home", "admin-login", "account"],
   // Personale: ore, turni, permessi, password.
   "src/StaffSection.jsx": ["staff-hours", "phone-app", "till-sala"], "src/staff/": ["staff-hours", "till-sala"], "src/core/shifts.js": ["staff-hours"], "src/shiftsData.js": ["staff-hours", "firestore-rules"],
-  "src/useStaffHours.js": ["staff-hours"], "src/passwordData.js": ["staff-hours"], "src/core/permissions.js": ["staff-hours", ...PHONE_STAFF, "till-sala"], "src/usePermissions.js": ["staff-hours", ...PHONE_STAFF, "till-sala"],
+  "src/useStaffHours.js": ["staff-hours"], "src/passwordData.js": ["staff-hours", "account"], "src/core/permissions.js": ["staff-hours", ...PHONE_STAFF, "till-sala"], "src/usePermissions.js": ["staff-hours", ...PHONE_STAFF, "till-sala"],
   "src/AppHealth.jsx": ["app-health", "till-sala"], "src/health/": ["app-health", "till-sala"], "src/FeedbackPage.jsx": ["app-health", "till-sala"], "src/useAppHealth.js": ["app-health", "phone-app"],
   "src/core/feedback.js": ["app-health"], "src/core/topics.js": ["app-health"], "src/core/errorReports.js": ["app-health"], "src/core/roadmap.js": ["app-health"], "src/core/workLog.js": ["app-health"], "src/core/devBrief.js": ["app-health"],
   "src/feedbackData.js": ["app-health"], "src/errorReportsData.js": ["app-health"], "src/errorTracking.js": ["app-health", "app-crash"], "src/workLogData.js": ["app-health"], "src/roadmapData.js": ["app-health"], "src/useRecorder.js": ["app-health"],

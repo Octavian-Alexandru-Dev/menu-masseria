@@ -3,6 +3,17 @@
 // sempre. Puro. Un permesso nuovo è una voce di PERMISSIONS; se protegge dei
 // dati, la stessa chiave va controllata con can('…') in firestore.rules: qui si
 // decide solo cosa si vede. Le regole, in parole: docs/personale.md.
+
+// I ruoli, dal più alto. Vecchi, sconosciuti e di chi non è una persona valgono
+// come un cameriere: li toglie qualsiasi amministratore.
+const ROLE_RANK = { owner: 3, admin: 2, developer: 2, waiter: 1 };
+export const roleRank = (role) => ROLE_RANK[role] || 1;
+export const isStaffRole = (role) => Object.hasOwn(ROLE_RANK, role || "");
+/** Può quello che può un amministratore (Menù, Statistiche, eliminare per sempre…). */
+export const isAdminRole = (role) => isStaffRole(role) && roleRank(role) >= 2;
+/** Chi ha `myRole` può cambiare o togliere chi ha `targetRole`? */
+export const canManageStaff = (myRole, targetRole) => isAdminRole(myRole) && roleRank(targetRole) < roleRank(myRole);
+
 export const AREAS = [
   { key: "room", label: "Tavoli e comande" },
   { key: "bookings", label: "Prenotazioni" },

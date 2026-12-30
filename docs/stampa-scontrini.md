@@ -952,5 +952,9 @@ campi (niente zoom automatico su iOS); nessuno scorrimento laterale a
 | «Segnala»: testo e voce (rifare, inviare, riascoltare), risposta di chi sviluppa; cosa chiedono di più; telefono e cassa | `tests/app-health.spec.js`, `tests/till-sala.spec.js` |
 | Errori dell'app: raccolti da soli, contati, risolti, riaperti se tornano; niente dati personali; ripartenza da sola di una schermata rotta | `tests/app-health.spec.js`, `tests/app-crash.spec.js` |
 | «Come va l'app»: cosa vedono cameriere, amministratore e sviluppatore; cose da fare; ore (file sbagliato, conferma, riepilogo del mese) e accessi | `tests/app-health.spec.js` |
+| Un solo accesso: arrivo da un'altra app, da fuori (si chiede), codice scaduto, servizio spento, «Entra con l'account del menù», uscita comune; alla cassa il codice non vale | `tests/app-access.spec.js`; servizio in Automation-BOT `test/account.test.js`, `e2e/access.spec.js` |
+| Password: dimenticata (dal login, dal codice di chi gestisce, collegamento già usato), cambiata dal profilo, uscita da tutti i dispositivi | `tests/account.spec.js`, `tests/staff-hours.spec.js` |
+| Email personale (codice sbagliato, tolta) e riassunti: testi senza dati dei clienti, letti, mandati, per email all'ora scelta; permessi | `tests/account.spec.js`, `tests/bot-contract.spec.js` |
+| Non coperto: email davvero consegnate, chiave di servizio vera, passaggio tra app installate su iPhone | — |
 | Non coperto dai test: la registrazione su un iPhone vero, la notifica allo sviluppatore (in Automation-BOT `test/alerts.test.js`) | — |
 | Non coperto automaticamente: riconoscimento della voce reale del telefono, WhatsApp e telefono veri; stampa fisica su POSBANK (anche la leggibilità reale della comanda a doppia/tripla dimensione), ricerca in rete reale, installer NSIS e aggiornamento automatico su Windows, apertura durante l'installer (notifica + uscita), notifiche di Windows, tastiera touch/osk reale, cifratura DPAPI | Verifica manuale (§3) |

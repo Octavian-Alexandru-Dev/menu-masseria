@@ -2,9 +2,11 @@
 // itself is in staffSession.js). Loaded only by the staff area (lazy-loaded in
 // MenuApp.jsx), never by the public site.
 import React, { useState, useEffect, useRef } from "react";
-import { Lock, AlertCircle, LogOut, UserRound, LogIn, Power } from "lucide-react";
-import { THEMES, GlobalStyle, Logo, FALLBACK_STYLE } from "./shared";
+import { Lock, AlertCircle, LogOut, UserRound, LogIn, Power, KeyRound } from "lucide-react";
+import { THEMES, FALLBACK_STYLE } from "./shared";
 import { FONT, STATUS, TOUCH, TillButton, Field, tillInputStyle } from "./TillUi";
+import { CardTitle, StaffCard } from "./StaffCard";
+import ForgotPassword from "./account/ForgotPassword";
 import { getDesktopBridge } from "./desktop";
 import { canCloseTill, closeTill } from "./closeTill";
 import { loginName } from "./staffUsername";
@@ -16,6 +18,7 @@ export function StaffLoginScreen({ title, subtitle, theme }) {
   const [pass, setPass] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [forgot, setForgot] = useState(false);
   // Till account saved in the Windows client (desktop-client/credentials.js):
   // automatic sign-in, plus a one-tap button after a deliberate logout.
   const [savedLogin, setSavedLogin] = useState(null);
@@ -66,6 +69,7 @@ export function StaffLoginScreen({ title, subtitle, theme }) {
   }, []);
 
   const input = tillInputStyle(t);
+  if (forgot) return <StaffCard t={t}><ForgotPassword t={t} user={email} onBack={() => setForgot(false)} /></StaffCard>;
   return (
     <StaffCard t={t}>
       <form onSubmit={submit} style={{ display: "grid", gap: 16 }}>
@@ -106,32 +110,11 @@ export function StaffLoginScreen({ title, subtitle, theme }) {
         <TillButton t={t} type="submit" variant="primary" size={56} icon={Lock} disabled={busy}>
           {busy ? "Accesso…" : "Accedi"}
         </TillButton>
+        {/* Alla cassa l'account è di tutti: la password la cambia chi amministra. */}
+        {!getDesktopBridge() && <TillButton t={t} type="button" icon={KeyRound} onClick={() => setForgot(true)}>Password dimenticata?</TillButton>}
       </form>
       {canCloseTill() && <TillButton t={t} variant="danger" size={56} icon={Power} onClick={() => closeTill()} style={{ width: "100%", marginTop: 24 }}>Chiudi programma</TillButton>}
     </StaffCard>
-  );
-}
-
-// The card the staff screens before the app (login, messages) sit in: same
-// look as the rest of the staff area (TillUi.jsx).
-export function StaffCard({ t, children }) {
-  return (
-    <div className="mdp-root" style={{ minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: t.bg, fontFamily: FONT, color: t.ink }}>
-      <GlobalStyle t={t} />
-      <div style={{ width: "100%", maxWidth: 400, padding: "28px 22px", borderRadius: 20, border: `1.5px solid ${t.line}`, background: t.card, boxShadow: "0 10px 30px rgba(0,0,0,0.06)" }}>
-        {children}
-      </div>
-    </div>
-  );
-}
-
-export function CardTitle({ t, title, subtitle }) {
-  return (
-    <div style={{ textAlign: "center", display: "grid", gap: 6, justifyItems: "center" }}>
-      <Logo width={110} />
-      <div style={{ fontSize: 24, fontWeight: 700, marginTop: 6 }}>{title}</div>
-      {subtitle && <div style={{ fontSize: 15, color: t.inkSoft, lineHeight: 1.4 }}>{subtitle}</div>}
-    </div>
   );
 }
 

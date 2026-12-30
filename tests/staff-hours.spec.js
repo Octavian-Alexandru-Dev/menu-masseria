@@ -3,6 +3,7 @@ import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, se
 import { TEST_ADMIN, TEST_OWNER } from "./test-env";
 import { adminDb, dbAs, ownerDb } from "./helpers/emulatorApp.js";
 import { createNewStaff, markWelcomedRemotely, removeNewStaff, writeAcceptances } from "./helpers/newStaff.js";
+import { fakeAccountService, resetCode } from "./helpers/accountService.js";
 import { staffLogin } from "./helpers/staffLogin";
 import { PHONE, navTo, sheet } from "./helpers/phone";
 import { can, canGrant, profileFields, profileOf, withPermission, PROFILES } from "../src/core/permissions.js";
@@ -241,19 +242,24 @@ test.describe("Con le persone", () => {
     await expect.poll(async () => (await getDoc(doc(await ownerDb(), "staff", a.uid))).data().mustChangePassword).toBe(false);
   });
 
-  test("password dimenticata: quella provvisoria data da chi amministra funziona, e poi va cambiata", async ({ page }) => {
+  test("password dimenticata: chi amministra mostra un codice da inquadrare, e la persona sceglie la sua", async ({ page }) => {
     const a = await person();
+    const calls = await fakeAccountService(page, { "password/collega": async () => ({ ok: true, url: new URL(`/?area=staff#reimposta=${await resetCode(a.email)}`, page.url()).href }) });
     await enter(page, TEST_OWNER);
     await navTo(page, "Personale");
     await page.getByRole("button", { name: "Persone", exact: true }).click();
     await page.getByRole("button", { name: new RegExp(`^${a.name}`) }).click();
-    await sheet(page).getByLabel("Password provvisoria").fill("Provv789!");
-    await sheet(page).getByRole("button", { name: "Dai questa password" }).click();
-    await expect(sheet(page).getByText("Deve ancora sceglierne una nuova")).toBeVisible();
-    await page.context().clearCookies();
+    await page.evaluate(() => { globalThis.navigator.share = async (d) => { globalThis.shared = d.text; }; });
+    await sheet(page).getByRole("button", { name: "L'ha dimenticata" }).click();
+    await expect(sheet(page).getByRole("img", { name: "Codice da inquadrare" })).toBeVisible();
+    expect(calls.find((c) => c.path === "password/collega").body.uid).toBe(a.uid);
+    await sheet(page).getByRole("button", { name: "Mandalo" }).click();
+    const link = (await page.evaluate(() => globalThis.shared)).split(": ")[1];
     const other = await (await page.context().browser().newContext(PHONE)).newPage();
-    await enter(other, { ...a, password: "Provv789!" });
-    await expect(other.getByText("Scegli una password nuova")).toBeVisible();
+    await other.goto(link);
+    await other.getByLabel("Password nuova").fill("Nuova456!");
+    await other.getByRole("button", { name: "Salva ed entra" }).click();
+    await expect(other.getByRole("navigation", { name: "Sezioni" })).toBeVisible();
     await other.context().close();
   });
 });

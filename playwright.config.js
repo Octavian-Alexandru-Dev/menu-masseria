@@ -69,6 +69,8 @@ export default defineConfig({
       // > features); com'è da spente lo prova onboarding.spec.js.
       VITE_FEATURES: "all",
       VITE_ASSISTANT_WIDGET_URL: "http://127.0.0.1:9/widget.js",
+      // Il servizio degli account comuni: spento, lo simulano i test (tests/helpers/accountService.js).
+      VITE_ACCOUNT_URL: "http://127.0.0.1:9",
     },
   },
 });
