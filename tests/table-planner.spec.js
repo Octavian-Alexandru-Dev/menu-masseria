@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { test, expect } from "./helpers/test.js";
-import { ROOM } from "./helpers/roomPlan.js";
+import { ROOM, TIGHT_ROOM } from "./helpers/roomPlan.js";
 import { normalizePlan } from "../src/core/floorPlan.js";
 import { bestTables, coursesOf, planBooking, reasonsText, shiftText, tableForBooking } from "../src/core/tablePlanner.js";
 import { arrangeRoom } from "../src/core/roomArrangement.js";
@@ -200,7 +200,8 @@ test("qualunque gruppo e qualunque sala mezza piena: l'app fa solo tavolate drit
       expect(planProblems(after), label).toEqual([]);
       expect(isTogether(after, spot.tables), label).toBe(true);
       if (isOneBlock(after, spot.tables)) expect(isTidy(at(after, spot.tables)), label).toBe(true);
-      if (people <= 40) expect(isOneBlock(after, spot.tables), label).toBe(true); // una sola, lunga
+      // Una sola, lunga. Oltre servirebbe stare pigiati: meglio due file.
+      if (people <= 34) expect(isOneBlock(after, spot.tables), label).toBe(true); // una sola, lunga
       for (const n of taken) expect(tableByNumber(after, n), label).toEqual(tableByNumber(BIG, n)); // chi ha già il tavolo non si muove
       expect(partyProblems(after, [], group("nuovo", people, spot.tables)).join(), label).not.toContain("lontani");
     }
@@ -241,4 +242,19 @@ test("anche il consiglio per chi arriva adesso è una fila, non tavoli attaccati
     expect(isTidy(at(BIG, numbers)) || !isOneBlock(BIG, numbers), String(people)).toBe(true);
     expect(isTogether(withTables(BIG, tablesToMove(BIG, BIG, [], numbers)), numbers), String(people)).toBe(true);
   }
+});
+
+test("otto adulti non si pigiano a un tavolo da sei se ce ne sono due accostati; quattordici stanno in due, con i capotavola", () => {
+  const tight = normalizePlan(TIGHT_ROOM);
+  const at = (people, parties = [], children = 0) => bestTables(tight, parties, { ...group("nuovo", people), covers: { adults: people - children, children } })?.tables;
+  expect(at(8)).toHaveLength(2);
+  expect(at(7)).toHaveLength(1);
+  expect(at(14)).toHaveLength(2);
+  const full = [202, 203, 204, 205, 206].map((n) => group(String(n), 6, [n], { auto: false }));
+  expect(at(8, full)).toEqual([201]); // caso estremo: non c'è altro
+});
+
+test("il tavolo della torta non si dà a nessuno e non si sposta", () => {
+  const cake = normalizePlan({ ...room, tables: room.tables.map((t) => (t.number === 206 ? { ...t, use: "cake" } : t)) });
+  expect(bestTables(cake, [], group("nuovo", 2)).tables).not.toContain(206);
 });

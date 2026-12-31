@@ -3,16 +3,17 @@
 // presentazione: le voci sono in core/tableMenu.js, le azioni in FloorScreen.jsx.
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useCan } from "../usePermissions";
-import { ArrowLeftRight, CalendarDays, Check, EyeOff, Hash, Play, Plus, RotateCw, Scissors, Trash2, UserMinus, Users, Utensils, X } from "lucide-react";
+import { ArrowLeftRight, CakeSlice, CalendarDays, Check, EyeOff, Hash, Link2, Play, Plus, RotateCw, Scissors, Trash2, UserMinus, Users, Utensils, X } from "lucide-react";
 import { TABLE_LOOK } from "../FloorMap";
 import { coversLabel } from "../core/reservations";
 import { tableActions } from "../core/tableMenu";
 import { marksText } from "../core/seatKinds";
+import { TABLE_USES, tableByNumber } from "../core/floorPlan";
 import { joinedText } from "../core/tables";
 import { TABLE_STATES, partiesAt, partyName, partyProblems, partyState, seatsAt } from "../core/seating";
 import { FONT, STATUS, TOUCH, Keypad, Notice, StatusPill, TillButton } from "../TillUi";
 
-const ICONS = { open: Utensils, arrived: Play, guests: Plus, move: ArrowLeftRight, people: Users, booking: CalendarDays, turn: RotateCw, number: Hash, split: Scissors, unseat: UserMinus, cancel: Trash2, remove: EyeOff };
+const ICONS = { open: Utensils, arrived: Play, guests: Plus, move: ArrowLeftRight, people: Users, booking: CalendarDays, turn: RotateCw, number: Hash, join: Link2, use: CakeSlice, split: Scissors, unseat: UserMinus, cancel: Trash2, remove: EyeOff };
 const WIDTH = 272;
 const EDGE = 8; // px dal bordo della mappa
 
@@ -30,8 +31,8 @@ function NumberPad({ t, digits, press, check, onSave }) {
   );
 }
 
-/** rectOf() → il tavolo sulla mappa, in px: { x, y, w, h }, o null · onAction(chiave) · onNumber(numero nuovo) */
-export default function TableMenu({ t, floor, number, rectOf, onAction, onNumber, onClose }) {
+/** rectOf() → il tavolo sulla mappa, in px: { x, y, w, h }, o null · onAction(chiave, cosa) · near: i tavoli accanto a cui si può unire · onNumber(numero nuovo) */
+export default function TableMenu({ t, floor, number, near = [], rectOf, onAction, onNumber, onClose }) {
   const { plan, parties, info, live, today } = floor;
   const boxRef = useRef(null);
   const [at, setAt] = useState(null);
@@ -42,8 +43,9 @@ export default function TableMenu({ t, floor, number, rectOf, onAction, onNumber
   const here = partiesAt(parties, number);
   const party = here[0] || null;
   const block = floor.blockOf(number);
+  const use = TABLE_USES[tableByNumber(plan, number)?.use];
   const can = useCan();
-  const actions = tableActions({ party: party?.kind || null, live, today, joined: floor.unitOf(number).length > 1 }, can);
+  const actions = tableActions({ party: party?.kind || null, live, today, joined: floor.unitOf(number).length > 1, near, use: tableByNumber(plan, number)?.use || null }, can);
 
   // Accanto al tavolo, sotto se ci sta, e sempre tutta dentro la mappa.
   useLayoutEffect(() => {
@@ -83,7 +85,7 @@ export default function TableMenu({ t, floor, number, rectOf, onAction, onNumber
 
   const state = partyState(party, info.get(number)?.status === "problem" ? 1 : 0);
   const joined = joinedText(block);
-  const details = [party && coversLabel(party.covers), party?.time && `ore ${party.time}`, `${seatsAt(plan, block)} posti`, joined, party && marksText(floor.kinds, party.marks)].filter(Boolean).join(" · ");
+  const details = [party && coversLabel(party.covers), party?.time && `ore ${party.time}`, use ? use.label : `${seatsAt(plan, block)} posti`, joined, party && marksText(floor.kinds, party.marks)].filter(Boolean).join(" · ");
   const row = { display: "flex", alignItems: "center", gap: 12, width: "100%", minHeight: 50, padding: "0 14px", border: "none", borderTop: `1px solid ${t.line}`, background: "none", textAlign: "left", fontFamily: FONT, fontSize: 17, fontWeight: 600, cursor: "pointer" };
   return (
     <>
@@ -104,10 +106,10 @@ export default function TableMenu({ t, floor, number, rectOf, onAction, onNumber
           </div>
           <button type="button" className="mdp-btn" aria-label="Chiudi" onClick={onClose} style={{ width: TOUCH, height: TOUCH, marginTop: -8, border: "none", background: "none", color: t.inkSoft, cursor: "pointer", flexShrink: 0 }}><X size={22} /></button>
         </div>
-        {writing ? <NumberPad t={t} digits={digits} press={press} check={check} onSave={save} /> : actions.map(({ key, label, main, danger }) => {
+        {writing ? <NumberPad t={t} digits={digits} press={press} check={check} onSave={save} /> : actions.map(({ key, arg, label, main, danger }) => {
           const Icon = ICONS[key];
           return (
-            <button key={key} type="button" className="mdp-btn" onClick={() => (key === "number" ? setDigits("") : onAction(key))} style={{ ...row, ...(main ? { background: t.primary, color: t.bg, minHeight: 56, fontWeight: 700 } : { color: danger ? STATUS.danger : t.ink }) }}>
+            <button key={`${key}${arg ?? ""}`} type="button" className="mdp-btn" onClick={() => (key === "number" ? setDigits("") : onAction(key, arg))} style={{ ...row, ...(main ? { background: t.primary, color: t.bg, minHeight: 56, fontWeight: 700 } : { color: danger ? STATUS.danger : t.ink }) }}>
               <Icon size={21} aria-hidden="true" style={{ flexShrink: 0 }} />{label}
             </button>
           );

@@ -12,8 +12,9 @@ import { confirmAction } from "./confirmDialog";
 import { saveFloorPlan, subscribeFloorPlan } from "./floorPlanData";
 import {
   NEW_TABLE, SIDE_KINDS, emptyPlan, freeSpot, furnitureById, furnitureName, furnitureProblem, isHorizontal, isRectangular, movedFurniture, moveTables, newFurniture,
-  nextTableNumber, normalizePlan, planProblems, resizeRoom, rotateFurniture, rotateTables, serializePlan, tableByNumber, withFurniture, withTables,
+  nextTableNumber, normalizePlan, planProblems, resizeRoom, rotateFurniture, rotateTables, serializePlan, seatsAround, tableByNumber, unhooked, withFurniture, withTables,
 } from "./core/floorPlan";
+import { BENCH, benchById, benchesAside, freeBench, hookBench, moveBench, rotateBench, withBench } from "./core/benches";
 import { FONT, TOUCH, Field, Notice, SectionTitle, Segmented, SidePanel, Stepper, TillButton, tillInputStyle } from "./TillUi";
 
 const SIDE_OPTIONS = Object.entries(SIDE_KINDS).map(([value, label]) => ({ value, label: label[0].toUpperCase() + label.slice(1) }));
@@ -56,6 +57,9 @@ function RoomForm({ t, plan, onChange }) {
           <NumberField t={t} label="Lunghezza della sala (cm)" min={100} value={plan.height} onChange={(h) => onChange(resizeRoom(plan, plan.width, h))} />
         </div>
       ) : <div style={{ fontSize: 15, color: t.inkSoft }}>Questa sala non è un rettangolo: i muri si cambiano dal file.</div>}
+      <SectionTitle t={t}>Sedie e panche</SectionTitle>
+      <div style={{ fontSize: 14, color: t.inkSoft, lineHeight: 1.4 }}>Panche in sala: {plan.benches.length}. Con «Panca» se ne aggiunge una; se prima tocchi un tavolo, si mette lì.</div>
+      <NumberField t={t} label="Sedie che avete in tutto (0 = non contarle)" min={0} value={plan.chairs} onChange={(chairs) => onChange({ ...plan, chairs })} />
       <SectionTitle t={t}>File di tavoli</SectionTitle>
       <div style={{ fontSize: 14, color: t.inkSoft, lineHeight: 1.4 }}>Da sinistra a destra: danno il titolo ai gruppi nel prospetto per la cucina.</div>
       {plan.zones.map((z, i) => (
@@ -79,7 +83,7 @@ function downloadPlan(plan) {
 export default function RoomEditor({ t, onBack }) {
   const [plan, setPlan] = useState(undefined);
   const [dirty, setDirty] = useState(false);
-  const [selected, setSelected] = useState(null); // { table } | { furniture }
+  const [selected, setSelected] = useState(null); // { table } | { furniture } | { bench }
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef(null);
@@ -92,6 +96,7 @@ export default function RoomEditor({ t, onBack }) {
   const change = (next) => { setPlan(next); setDirty(true); setNotice(null); };
   const error = (text) => setNotice({ tone: "error", text });
   const table = selected?.table && plan ? tableByNumber(plan, selected.table) : null;
+  const bench = selected?.bench && plan ? benchById(plan, selected.bench) : null;
   const item = selected?.furniture && plan ? furnitureById(plan, selected.furniture) : null;
 
   const close = async () => {
@@ -122,6 +127,14 @@ export default function RoomEditor({ t, onBack }) {
     change(withFurniture(plan, id, newFurniture(plan, id)));
     setSelected({ furniture: id });
   };
+  // Una panca nuova: al tavolo scelto se c'è posto, se no in un punto libero.
+  const addBench = () => {
+    const made = benchesAside(plan)[0] || { id: `panca-${Date.now()}`, ...BENCH };
+    const next = (table && hookBench(plan, [table], made, seatsAround(plan, [table]))) || freeBench(plan, made);
+    if (!next) { error("Non c'è spazio per un'altra panca."); return; }
+    change(withBench(plan, next));
+    if (!table) setSelected({ bench: next.id });
+  };
   const importFile = async (file) => {
     if (!file) return;
     try {
@@ -139,12 +152,21 @@ export default function RoomEditor({ t, onBack }) {
       const problem = furnitureProblem(moved, plan);
       return { plan: withFurniture(plan, moved.id, moved), ok: !problem, problem };
     }
+    if (target.bench) {
+      const { bench: next, ok } = moveBench(plan, target.bench, dx, dy);
+      return { plan: ok ? withBench(plan, next) : plan, ok, problem: "Qui la panca non ci sta." };
+    }
     const r = moveTables(plan, [target.table], dx, dy, snap);
     return { plan: withTables(plan, r.tables), ok: r.ok };
   };
   const onDrop = (target, result) => { setSelected(target); if (result.ok) change(result.plan); else error(result.problem || "Qui non ci sta: il tavolo è rimasto dov'era."); };
   const rotate = (target) => {
     if (target.furniture) { change(withFurniture(plan, target.furniture, rotateFurniture(furnitureById(plan, target.furniture)))); return; }
+    if (target.bench) {
+      const { bench: next, ok } = rotateBench(plan, target.bench);
+      if (ok) change(withBench(plan, next)); else error("Una panca al tavolo gira con lui; staccata, serve spazio intorno.");
+      return;
+    }
     const { tables, ok } = rotateTables(plan, [target.table]);
     if (ok) change(withTables(plan, tables)); else error("Girato non ci sta: prima fai spazio intorno.");
   };
@@ -162,19 +184,20 @@ export default function RoomEditor({ t, onBack }) {
       {!plan ? <div style={{ padding: 30, color: t.inkSoft }}>Caricamento…</div> : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(340px, 100%), 1fr))", gap: 16, fontFamily: FONT, color: t.ink, alignItems: "start" }}>
           <div style={{ display: "flex", height: "min(56dvh, 760px)", borderRadius: 14, overflow: "hidden", border: `1.5px solid ${t.line}` }}>
-            <FloorMap plan={plan} infoOf={infoOf} draggable pickFurniture selectedFurniture={item?.id} onMove={onMove} onDrop={onDrop} onTap={(target) => { setSelected(target); setNotice(null); }} onDouble={(target) => { setSelected(target); rotate(target); }} label="Sala standard" />
+            <FloorMap plan={plan} infoOf={infoOf} draggable pickFurniture selectedFurniture={item?.id} benches="always" selectedBench={bench?.id} onMove={onMove} onDrop={onDrop} onTap={(target) => { setSelected(target); setNotice(null); }} onDouble={(target) => { setSelected(target); rotate(target); }} label="Sala standard" />
           </div>
           <div style={{ display: "grid", gap: 14 }}>
             <div style={pair}>
               <TillButton t={t} icon={Plus} onClick={addTable}>Tavolo</TillButton>
               <TillButton t={t} icon={Plus} onClick={addFurniture}>Arredo</TillButton>
+              <TillButton t={t} icon={Plus} onClick={addBench}>Panca</TillButton>
             </div>
             {table && <SectionTitle t={t}>Tavolo {table.number}</SectionTitle>}
             {table && (
               <TableForm key={table.number} t={t} plan={plan} table={table}
-                onChange={(next, message) => { if (!next) { error(message); return; } change({ ...plan, tables: plan.tables.map((x) => (x.number === table.number ? next : x)) }); setSelected({ table: next.number }); }}
+                onChange={(next, message) => { if (!next) { error(message); return; } change({ ...plan, tables: plan.tables.map((x) => (x.number === table.number ? next : x)), benches: plan.benches.map((b) => (b.table === table.number ? { ...b, table: next.number } : b)) }); setSelected({ table: next.number }); }}
                 onRotate={() => rotate({ table: table.number })}
-                onDelete={() => { change({ ...plan, tables: plan.tables.filter((x) => x.number !== table.number) }); setSelected(null); }} />
+                onDelete={() => { change({ ...plan, tables: plan.tables.filter((x) => x.number !== table.number), benches: unhooked(plan.benches, [table]) }); setSelected(null); }} />
             )}
             {item && <SectionTitle t={t}>{furnitureName(item)}</SectionTitle>}
             {item && (
@@ -186,7 +209,14 @@ export default function RoomEditor({ t, onBack }) {
                 </div>
               </React.Fragment>
             )}
-            {!table && !item && (
+            {bench && <SectionTitle t={t}>Panca{bench.table ? ` al tavolo ${bench.table}` : ""}</SectionTitle>}
+            {bench && (
+              <div style={pair}>
+                <TillButton t={t} icon={RotateCw} disabled={Boolean(bench.table)} onClick={() => rotate({ bench: bench.id })}>Gira</TillButton>
+                <TillButton t={t} variant="danger" icon={Trash2} onClick={() => { change({ ...plan, benches: plan.benches.filter((b) => b.id !== bench.id) }); setSelected(null); }}>Togli la panca</TillButton>
+              </div>
+            )}
+            {!table && !item && !bench && (
               <>
                 <div style={{ fontSize: 15, color: t.inkSoft, lineHeight: 1.45 }}>Tocca un tavolo o un arredo per cambiarlo, trascinalo per spostarlo, toccalo due volte per girarlo. È la disposizione di ogni giorno: gli spostamenti di una giornata si fanno dalla piantina, in Tavoli.</div>
                 <RoomForm t={t} plan={plan} onChange={change} />

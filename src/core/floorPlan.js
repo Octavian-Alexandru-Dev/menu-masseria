@@ -12,6 +12,12 @@
 //   fixed   le sedie sono esattamente quelle di `places` (se ne è spostata,
 //          aggiunta o tolta una vuota), non quelle di solito
 //   vertical  solo per i quadrati, che dalle misure non si capisce: è girato?
+//   use     quel giorno non è per i clienti: una voce di TABLE_USES (il tavolo della torta)
+// Panca: { id, table, x, y, w, h, across } — agganciata a un tavolo (`table`, il suo
+//   numero di sempre) le misure partono dal suo angolo e lo segue; across: era in
+//   orizzontale quando si è agganciata, così gira con lui. table null: x e y sono
+//   della sala. aside: da parte, non si disegna. Le regole sono in core/benches.js.
+// chairs: quante sedie ha il locale in tutto (0 = non detto).
 // Arredo: { id, kind, name, x, y, w, h } — i tipi sono in FURNITURE_KINDS.
 
 import { assignMarks } from "./seatKinds.js";
@@ -26,6 +32,8 @@ export const FURNITURE_KINDS = {
   kitchen: { label: "Cucina (da qui escono i piatti)", w: 200, h: 100, solid: false, outside: true },
   area: { label: "Altra zona", w: 200, h: 100, solid: false, outside: true },
 };
+/** A cosa serve un tavolo che non è per i clienti. Un uso nuovo è una voce qui (disegno e colore: core/seatKinds.js). */
+export const TABLE_USES = { cake: { label: "Tavolo torta", short: "Torta", icon: "cake", color: "pink" } };
 export const SIDE_KINDS = { c: "sedie", "-": "niente" };
 export const NEW_TABLE = { w: 200, h: 100, seats: 6, max: 8, sides: "cc" };
 export const GRID_CM = 5;
@@ -36,6 +44,12 @@ const rectWalls = (w, h) => [[0, 0], [w, 0], [w, h], [0, h]];
 const MAX_PLACES = 60;
 const places = (list) => (Array.isArray(list) ? list : []).filter((p) => Number.isFinite(p?.x) && Number.isFinite(p?.y)).slice(0, MAX_PLACES)
   .map((p) => ({ x: Math.round(p.x), y: Math.round(p.y), ...(p.empty ? { empty: true } : p.mark ? { mark: String(p.mark) } : null) }));
+const MAX_BENCHES = 100;
+const bench = (b) => ({
+  id: String(b.id), table: num(b.table, 0) > 0 ? num(b.table, 0) : null, x: Math.round(num(b.x, 0)), y: Math.round(num(b.y, 0)),
+  w: Math.max(20, num(b.w, 180)), h: Math.max(20, num(b.h, 36)), across: Boolean(b.across), ...(b.aside ? { aside: true } : null),
+});
+const benchList = (list) => { const seen = new Set(); return (Array.isArray(list) ? list : []).filter((b) => b?.id && !seen.has(b.id) && seen.add(b.id)).slice(0, MAX_BENCHES).map(bench); };
 // Firestore non accetta liste dentro liste: i muri si salvano come { x, y }.
 const point = (p) => (Array.isArray(p) ? [num(p[0], 0), num(p[1], 0)] : [num(p?.x, 0), num(p?.y, 0)]);
 
@@ -53,6 +67,7 @@ export function normalizePlan(raw) {
       number: num(t.number, 0), x: num(t.x, 0), y: num(t.y, 0), w, h, vertical: w === h && Boolean(t.vertical),
       seats, max: Math.max(seats, num(t.max, seats)), sides: /^[bc-]{2}$/.test(t.sides) ? t.sides.replace(/b/g, "c") : "cc", places: places(t.places), fixed: Boolean(t.fixed),
       ...(num(t.from, 0) > 0 && t.from !== t.number ? { from: t.from } : null), // solo per quel giorno: il suo numero di sempre
+      ...(TABLE_USES[t.use] ? { use: t.use } : null),
       ...(t.named ? { named: true } : null), // il numero di quel giorno l'ha scelto una persona
     };
   }).filter((t) => Number.isInteger(t.number) && t.number > 0 && !seen.has(t.number) && seen.add(t.number));
@@ -63,7 +78,7 @@ export function normalizePlan(raw) {
     const kind = FURNITURE_KINDS[f.kind] ? f.kind : "furniture";
     return { id: String(f.id || `arredo-${i + 1}`), kind, name: String(f.name || ""), x: num(f.x, 0), y: num(f.y, 0), w: Math.max(10, num(f.w, FURNITURE_KINDS[kind].w)), h: Math.max(10, num(f.h, FURNITURE_KINDS[kind].h)) };
   });
-  return { width, height, walls, zones, readFrom: raw.readFrom === "top" ? "top" : "bottom", tables, furniture };
+  return { width, height, walls, zones, readFrom: raw.readFrom === "top" ? "top" : "bottom", tables, furniture, benches: benchList(raw.benches), chairs: Math.max(0, Math.round(num(raw.chairs, 0))) };
 }
 
 /** La pianta com'è salvata su Firestore e nel file da esportare. */
@@ -86,9 +101,9 @@ const samePlaces = (a, b) => JSON.stringify(places(a)) === JSON.stringify(places
  * solito lui stesso; null: nessuno, il suo ha cambiato numero). named: quel
  * numero l'ha scelto una persona («Cambia numero»): l'app non lo cambia.
  */
-export const dayEntry = (table) => ({ ...Object.fromEntries(DAY_FIELDS.filter((k) => table[k] !== undefined).map((k) => [k, table[k]])), places: places(table.places), fixed: Boolean(table.fixed), removed: Boolean(table.removed), named: Boolean(table.named), from: table.from === undefined ? table.number : table.from });
+export const dayEntry = (table) => ({ ...Object.fromEntries(DAY_FIELDS.filter((k) => table[k] !== undefined).map((k) => [k, table[k]])), places: places(table.places), fixed: Boolean(table.fixed), removed: Boolean(table.removed), named: Boolean(table.named), use: table.use || null, from: table.from === undefined ? table.number : table.from });
 /** Due voci del giorno dicono la stessa cosa? (null: il tavolo è al posto standard) */
-export const sameEntry = (a, b) => Boolean(a) === Boolean(b) && (!a || (DAY_FIELDS.every((k) => a[k] === b[k]) && Boolean(a.removed) === Boolean(b.removed) && Boolean(a.fixed) === Boolean(b.fixed) && Boolean(a.named) === Boolean(b.named) && a.from === b.from && samePlaces(a.places, b.places)));
+export const sameEntry = (a, b) => Boolean(a) === Boolean(b) && (!a || (DAY_FIELDS.every((k) => a[k] === b[k]) && Boolean(a.removed) === Boolean(b.removed) && Boolean(a.fixed) === Boolean(b.fixed) && Boolean(a.named) === Boolean(b.named) && (a.use || null) === (b.use || null) && a.from === b.from && samePlaces(a.places, b.places)));
 
 /** La sala standard con i numeri di quel giorno: [{ table, entry: come si salva, o undefined }]. */
 function numbered(plan, day) {
@@ -104,7 +119,18 @@ const tablesOfDay = (plan, day) => numbered(plan, day).map(({ table, entry }) =>
 /** I tavoli al loro posto di sempre, con i numeri che hanno quel giorno. */
 export const standardForDay = (plan, day) => plan && normalizePlan({ ...plan, tables: numbered(plan, day).map((x) => x.table) });
 /** Sala standard + spostamenti del giorno, senza i tavoli tolti per oggi. Un tavolo tolto dalla standard non ricompare. */
-export const planForDay = (plan, day) => plan && normalizePlan({ ...plan, tables: tablesOfDay(plan, day).filter((t) => !t.removed) });
+export function planForDay(plan, day) {
+  if (!plan) return plan;
+  const all = tablesOfDay(plan, day);
+  const gone = all.filter((t) => t.removed);
+  const benches = plan.benches.map((b) => day?.benches?.[b.id] ? { ...day.benches[b.id], id: b.id } : b);
+  return normalizePlan({ ...plan, tables: all.filter((t) => !t.removed), benches: unhooked(benches, gone) });
+}
+/** Le panche di tavoli che non ci sono più restano dov'erano, libere. */
+export const unhooked = (benches, tables) => benches.map((b) => {
+  const t = b.table && tables.find((x) => usualNumber(x) === b.table);
+  return t ? { ...b, ...benchRect(b, t), table: null } : b;
+});
 /** I tavoli tolti dalla sala solo per quel giorno. */
 export const removedTables = (plan, day) => (plan ? normalizePlan({ ...plan, tables: tablesOfDay(plan, day).filter((t) => t.removed) }).tables : []);
 /** Un tavolo tolto torna dov'era, o nel primo punto libero. → il tavolo, o null se non c'è spazio */
@@ -114,6 +140,17 @@ export function putBack(plan, table) {
 }
 
 /* -------------------------------- geometria -------------------------------- */
+
+/** Il numero di un tavolo nella sala standard: quel giorno può averne un altro. */
+export const usualNumber = (t) => t.from ?? t.number;
+/** Dov'è una panca: { x, y, w, h } nella sala. t: il suo tavolo, se è agganciata. */
+export function benchRect(b, t) {
+  if (!t) return { x: b.x, y: b.y, w: b.w, h: b.h };
+  // Se il tavolo da allora è stato girato, la panca gira con lui (come le persone: turnPlaces).
+  const r = isHorizontal(t) === b.across ? b
+    : b.across ? { x: t.w - b.y - b.h, y: b.x, w: b.h, h: b.w } : { x: b.y, y: t.h - b.x - b.w, w: b.h, h: b.w };
+  return { x: t.x + r.x, y: t.y + r.y, w: r.w, h: r.h };
+}
 
 export const isHorizontal = (t) => t.w > t.h || (t.w === t.h && !t.vertical);
 export const overlaps = (a, b) => a.x < b.x + b.w - 1 && a.x + a.w > b.x + 1 && a.y < b.y + b.h - 1 && a.y + a.h > b.y + 1;
@@ -520,7 +557,7 @@ const seatFree = (plan) => ({ x, y }) => pointInRoom(plan, x, y) && !plan.tables
   && !plan.furniture.some((f) => FURNITURE_KINDS[f.kind].solid && contains(f, x, y));
 
 /** I posti di solito: uno di fronte all'altro sui lati lunghi, poi a capotavola. */
-function usualSeats(t) {
+export function usualSeats(t) {
   const hor = isHorizontal(t);
   const [long, short] = hor ? [t.w, t.h] : [t.h, t.w];
   const at = (along, across) => (hor ? seatOf(t, along, across) : seatOf(t, across, along));
@@ -559,10 +596,11 @@ export function seatsAround(plan, tables, people = 0, marks = []) {
   const byHand = tables.flatMap((t) => (t.places || []).map((p) => ({ ...seatOf(t, p.x, p.y), hint: p.mark, empty: p.empty }))).filter(free);
   const out = [...byHand.filter((s) => !s.empty), ...byHand.filter((s) => s.empty)];
   const sides = (list) => list.flatMap((t) => usualSeats(t).sides).filter((s) => free(s) && roomFor(byHand)(s));
-  out.push(...sides(tables.filter((t) => !t.fixed)));
-  const others = people > out.length ? [...sides(tables.filter((t) => t.fixed)), ...tables.flatMap((t) => usualSeats(t).heads).filter(free), ...seatsAnywhere(plan, tables)] : [];
+  const usual = (t) => !t.fixed && !t.use; // attorno alla torta si sta in piedi
+  out.push(...sides(tables.filter(usual)));
+  const others = people > out.length ? [...sides(tables.filter((t) => !usual(t))), ...tables.flatMap((t) => usualSeats(t).heads).filter(free), ...seatsAnywhere(plan, tables)] : [];
   for (const gap of [SEAT_GAP, SEAT_TIGHT]) for (const s of others) if (out.length < people && roomFor(out)(s, gap)) out.push(s);
-  const chairs = tables.reduce((n, t) => n + (t.fixed ? byHand.filter((s) => s.table === t.number).length : t.seats), 0);
+  const chairs = tables.reduce((n, t) => n + (usual(t) ? t.seats : byHand.filter((s) => s.table === t.number).length), 0);
   const signs = assignMarks(out.slice(0, people).map((s) => s.hint), marks);
   return out.slice(0, Math.max(people, chairs)).map(({ table, x, y }, i) => ({ table, x, y, taken: i < people, ...(signs[i] ? { mark: signs[i] } : null) }));
 }

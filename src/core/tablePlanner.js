@@ -6,7 +6,7 @@
 // da solo».
 import { boxOf, gatherTables, isTidy, normalizePlan, planForDay, touching } from "./floorPlan.js";
 import { settleDay } from "./dayRoom.js";
-import { partiesAt, partiesOf, partiesOfDay, partyName, peopleOf } from "./seating.js";
+import { fitsWell, partiesOf, partiesOfDay, partyName, peopleOf, tablesFor } from "./seating.js";
 import { serviceOfTime } from "./service.js";
 import { tableFields } from "./tables.js";
 
@@ -20,7 +20,8 @@ export const WORK = {
   cmPerSecond: 100, // passo in sala
   moveTable: 180, // accostare un tavolo con le sue sedie, e poi rimetterlo a posto
   emptySeat: 60, // un posto occupato da nessuno non si può dare ad altri
-  tightSeat: 300, // stare stretti: si accetta solo se tutto il resto costa molto di più
+  tightSeat: 300, // uno in più a capotavola: si accetta solo se tutto il resto costa molto di più
+  squeezedSeat: 900, // pigiati (seating.js > fitsWell): solo se non c'è altro
   rowSeat: 10, // un posto tolto alla fila libera più lunga, che serve ai gruppi
   metreApart: 10, // lontano da chi arriva alla stessa ora: due giri invece di uno
   changeBooking: 180, // cambiare tavolo a chi l'aveva già: solo se ne vale la pena
@@ -64,16 +65,17 @@ const longestRow = (tables) => piecesOf(tables).map((row) => ({ seats: sum(row, 
   .sort((a, b) => b.seats - a.seats)[0] || { seats: 0, tables: [] };
 
 /** Tutti i modi sensati di far sedere `people` ai tavoli liberi: uno, più tavoli in fila, o i più vicini da accostare. */
-function options(free, people) {
+function options(free, { people, covers }) {
   const enough = (block) => sum(block, "max") >= people;
+  const well = (block) => fitsWell(block, people, covers?.children);
   const found = new Map();
   const add = (block) => found.set(numbersOf(block).join(), block);
   let blocks = free.map((t) => [t]);
   for (let size = 1; size <= MAX_TABLES && blocks.length > 0; size += 1) {
     blocks.filter(enough).forEach(add);
-    if (found.size > 0 && size > 1) break; // più tavoli del necessario non aiutano mai
+    if (size > 1 && [...found.values()].some(well)) break; // più tavoli del necessario non aiutano mai
     const longer = new Map();
-    for (const block of blocks.filter((b) => !enough(b))) {
+    for (const block of blocks.filter((b) => !well(b))) {
       const near = free.filter((t) => !block.includes(t)).map((t) => ({ t, gap: Math.min(...block.map((b) => (touching(b, t) ? 0 : gapCm(b, t)))) })).sort((a, b) => a.gap - b.gap);
       // Chi è già accostato, e i due più vicini da portare lì.
       for (const { t } of near.filter(({ gap }, i) => gap === 0 || i < 2)) longer.set(numbersOf([...block, t]).join(), [...block, t]);
@@ -95,7 +97,7 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const CRITERIA = [
   {
     key: "size",
-    cost: ({ seats, people }) => (seats >= people ? (seats - people) * WORK.emptySeat : (people - seats) * WORK.tightSeat),
+    cost: ({ seats, people, spare }) => (seats >= people ? (seats - people) * WORK.emptySeat : (people - seats) * WORK.tightSeat + Math.max(0, people - seats - spare) * WORK.squeezedSeat),
     why: ({ seats, people, best }) => {
       if (seats < people) return `${plural(seats, "posto comodo", "posti comodi")} per ${people}: ci si stringe un po'`;
       if (seats === people) return `${plural(seats, "posto", "posti")} per ${people}: nessuno sprecato`;
@@ -144,7 +146,7 @@ function facts(plan, free, parties, party, block, courses, { close = block, move
   const near = same.map((p) => ({ party: p, tables: plan.tables.filter((t) => p.tables.includes(t.number)) })).filter((x) => x.tables.length > 0)
     .map((x) => ({ party: x.party, cm: Math.min(...x.tables.flatMap((t) => close.map((b) => gapCm(t, b)))) })).sort((a, b) => a.cm - b.cm)[0];
   return {
-    block, people: party.people, courses, seats: sum(block, "seats"), moves,
+    block, people: party.people, spare: block.length + (party.covers?.children || 0), courses, seats: sum(block, "seats"), moves,
     kitchenCm: kitchens.length > 0 ? Math.min(...kitchens.map((k) => gapCm(k, box))) : null,
     rowBefore: longestRow(free), rowAfter: longestRow(free.filter((t) => !block.includes(t))), friend: near || null,
   };
@@ -157,16 +159,16 @@ const total = (costs) => Object.values(costs).reduce((s, x) => s + x, 0);
 function costAt(plan, parties, party, courses) {
   const block = plan.tables.filter((t) => party.tables.includes(t.number));
   if (block.length < party.tables.length || sum(block, "max") < party.people) return Infinity;
-  const free = plan.tables.filter((t) => partiesAt(parties, t.number).every((p) => p.key === party.key));
+  const free = tablesFor(plan, parties, party);
   return total(rate(facts(plan, free, parties, party, block, courses)));
 }
 
 /** Il posto migliore per un gruppo, senza toccare gli altri: { tables, seconds, reasons } o null. */
 export function bestTables(plan, parties, party, { courses = DEFAULT_COURSES } = {}) {
   if (!plan || party.people < 1) return null;
-  const free = plan.tables.filter((t) => partiesAt(parties, t.number).every((p) => p.key === party.key));
+  const free = tablesFor(plan, parties, party);
   const rateBlock = (block, after) => { const f = facts(plan, free, parties, party, block, courses, after); return { f, costs: rate(f) }; };
-  const found = options(free, party.people).map((block) => ({ block, joined: piecesOf(block).length === 1 && (block.length === 1 || isTidy(block)) }));
+  const found = options(free, party).map((block) => ({ block, joined: piecesOf(block).length === 1 && (block.length === 1 || isTidy(block)) }));
   const apart = found.filter((o) => !o.joined).map(({ block }) => ({ block, guess: total(rateBlock(block).costs) })).sort((a, b) => a.guess - b.guess);
   const gathered = [];
   for (const { block } of apart) {

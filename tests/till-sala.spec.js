@@ -15,7 +15,7 @@ import { swipeLeft } from "./helpers/swipe";
 import { holdWrites } from "./helpers/slowWrites";
 import { setTillLockRemotely, resetTillLockRemotely } from "./helpers/staffRoles";
 import { findReservationByName, seedReservation } from "./helpers/reservations";
-import { ROOM, deleteOrder, openOrders, deleteOrdersByName, installRoom, ordersByName, removeRoom, savedDay, savedRoom, seedOrder, setMenuFields, today } from "./helpers/roomPlan";
+import { BENCH_ROOM, ROOM, savedBenches, deleteOrder, openOrders, deleteOrdersByName, installRoom, ordersByName, removeRoom, savedDay, savedRoom, seedOrder, setMenuFields, today } from "./helpers/roomPlan";
 import { isRow, normalizePlan, planForDay, tableByNumber } from "../src/core/floorPlan.js";
 import { deleteStaffNotesByPrefix } from "./helpers/staffNotes";
 import { findNewsByTitle, deleteNewsByTitlePrefix } from "./helpers/siteNews";
@@ -1288,6 +1288,31 @@ test("piantina alla cassa: gli arredi si toccano, si aggiungono e si tolgono (ad
     await side.getByRole("button", { name: "Aggiungi", exact: true }).click();
     await expect.poll(async () => (await savedRoom()).furniture.map((f) => f.name)).toEqual(["Bancone", "Credenza"]);
   } finally { await removeRoom(); }
+});
+
+test("piantina alla cassa: si unisce il tavolo accanto e si legge quanti sono a ognuno; tavolo torta; una panca si aggiunge e si mette da parte", async ({ page }) => {
+  const name = `Sala accanto ${Date.now()}`;
+  try {
+    await installRoom(BENCH_ROOM);
+    await seedReservation(name, { time: "", date: today(), adults: 7, tables: [201] });
+    await openTill(page);
+    await floorReady(page);
+    const side = page.getByRole("region", { name: "Dettagli della sala" });
+    const table = (n) => page.getByRole("button", { name: new RegExp(`^Tavolo ${n},`) });
+    const menuOf = async (n) => { await table(n).hover(); await page.mouse.down(); const menu = page.getByRole("dialog", { name: `Tavolo ${n}` }); await expect(menu).toBeVisible(); await page.mouse.up(); return menu; };
+    await expect(side.getByRole("group", { name: "Sedie e panche" })).toHaveText("7 di 4 sedie per i clienti · 1 di 3 panche ai tavoli");
+    await (await menuOf(201)).getByRole("button", { name: "Unisci al 202" }).click();
+    await expect.poll(async () => (await findReservationByName(name))?.tables).toEqual([201, 202]);
+    await expect(page.getByTestId("people-at-201")).toHaveText("6");
+    await expect(page.getByTestId("people-at-202")).toHaveText("1");
+    await (await menuOf(206)).getByRole("button", { name: "Tavolo torta" }).click();
+    await expect(table(206)).toHaveAccessibleName("Tavolo 206, tavolo torta");
+    await (await menuOf(201)).getByRole("button", { name: "Persone e sedie" }).click();
+    await side.getByRole("button", { name: "Aggiungi una panca" }).click();
+    await expect.poll(async () => [201, 202].includes((await savedBenches()).p3?.table)).toBe(true);
+    await side.getByRole("button", { name: "Metti da parte la panca" }).click();
+    await expect.poll(async () => (await savedBenches()).p3?.aside).toBe(true);
+  } finally { await deleteTestReservationByName(name); await removeRoom(); }
 });
 
 test("piantina alla cassa: per un gruppo grande i tavoli diventano una tavolata dritta, con il riassunto di chi c'è", async ({ page }) => {

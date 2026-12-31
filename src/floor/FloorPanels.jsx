@@ -2,17 +2,17 @@
 // tavolo libero, quante persone, scelta dei tavoli, arredi. Solo presentazione: le
 // decisioni sono in core/seating.js, le azioni le riceve.
 import React, { useState } from "react";
-import { Baby, Check, ChevronLeft, ChevronRight, ClipboardList, List, Maximize2, Move, Pencil, Plus, Pointer, RotateCw, Timer, Trash2, Undo2, User, Users, Wand2, X } from "lucide-react";
+import { Armchair, Baby, Check, ChevronLeft, ChevronRight, ClipboardList, List, Maximize2, Move, PackageOpen, Pencil, Plus, Pointer, RotateCw, Timer, Trash2, Undo2, User, Users, Wand2, X } from "lucide-react";
 import { TABLE_LOOK } from "../FloorMap";
 import FurnitureForm from "../FurnitureForm";
 import RoomPrintButton from "./RoomPrintButton";
 import { coversLabel } from "../core/reservations";
-import { countKinds, kindsOf, markWith } from "../core/seatKinds";
+import { countKinds, kindsOf, markWith, stockProblems } from "../core/seatKinds";
 import { KindBadge } from "./seatIcons";
 import { SERVICES, serviceLabel, shiftDay } from "../core/service";
 import { joinedText, tablesLabel, tablesText } from "../core/tables";
-import { furnitureName, planProblems } from "../core/floorPlan";
-import { TABLE_STATES, checkAssignment, maxAt, offPlan, partyName, partyProblems, seatsAt, unassigned } from "../core/seating";
+import { furnitureName, planProblems, tableByNumber } from "../core/floorPlan";
+import { TABLE_STATES, checkAssignment, fitsWell, maxAt, offPlan, partyFits, partyName, partyProblems, seatsAt, unassigned } from "../core/seating";
 import { FONT, STATUS, TOUCH, Notice, SectionTitle, TillButton } from "../TillUi";
 
 const DAY_SHORT = new Intl.DateTimeFormat("it-IT", { weekday: "short", day: "numeric", month: "short" });
@@ -158,6 +158,7 @@ const GESTURES = [
   [Move, "Trascina", "lo sposta; attaccato a un altro diventa un tavolo solo"],
   [Timer, "Tieni premuto", "finché il cerchio si riempie: tutto quello che puoi fare al tavolo"],
   [Users, "Tieni premuto e trascina", "sposta i clienti a un altro tavolo"],
+  [Armchair, "Trascina una panca", "la aggancia al tavolo o la stacca (prima ingrandisci)"],
   [User, "Trascina una persona", "la sposta attorno al tavolo (prima ingrandisci)"],
   [Maximize2, "Due tocchi sul pavimento", "ingrandiscono"],
 ];
@@ -180,6 +181,7 @@ export function Overview({ t, compact, floor, todo, go, carryProps, printedBy, o
         subtitle={total === 0 ? "Nessun cliente" : `${people(total)}, ${floor.parties.length} ${floor.parties.length === 1 ? "gruppo" : "gruppi"}`} />
       <Legend floor={floor} />
       <GuestKinds t={t} floor={floor} />
+      <SeatingNeeds t={t} floor={floor} />
       {clash.length > 0 && <Notice notice={{ tone: "error", text: `${clash.join(" ")} Trascinalo dove c'è posto.` }} />}
       {todo.length > 0 && <><SectionTitle t={t}>Da sistemare · {todo.length}</SectionTitle><TodoList t={t} todo={todo} go={go} carryProps={carryProps} /></>}
       <div style={actions}>
@@ -199,15 +201,34 @@ export function Overview({ t, compact, floor, todo, go, carryProps, printedBy, o
   );
 }
 
+/** Le sedie bastano? E quante panche sono ai tavoli. Solo se la sala dice quante ce ne sono. */
+function SeatingNeeds({ t, floor }) {
+  if (floor.plan.benches.length === 0 && !floor.plan.chairs) return null;
+  const n = floor.needs();
+  return (
+    <>
+      <div role="group" aria-label="Sedie e panche" style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 16 }}>
+        <Armchair size={24} color={t.inkSoft} aria-hidden="true" style={{ flexShrink: 0 }} />
+        <span><b>{n.chairs}{n.owned ? ` di ${n.owned}` : ""}</b> sedie per i clienti{n.benches > 0 && <> · <b>{n.atTables} di {n.benches}</b> panche ai tavoli</>}</span>
+      </div>
+      {n.missing > 0 && <Notice notice={{ tone: "error", text: `${n.missing === 1 ? "Manca 1 sedia" : `Mancano ${n.missing} sedie`}${n.atTables < n.benches ? ": metti altre panche ai tavoli" : ""}.` }} />}
+    </>
+  );
+}
+
 /** Quanti seggioloni, vegetariani… nel turno, e a che tavoli. */
 function GuestKinds({ t, floor }) {
-  const list = countKinds(floor.kinds, floor.parties.flatMap((p) => p.marks));
+  const marks = floor.parties.flatMap((p) => p.marks);
+  const list = countKinds(floor.kinds, marks);
   if (list.length === 0) return null;
   const where = (kind) => floor.parties.filter((p) => countKinds([kind], p.marks).length > 0).map((p) => (p.tables.length > 0 ? `T${p.tables[0]}` : partyName(p))).join(", ");
   return (
+    <>
     <ul aria-label="Tipi di ospite" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
-      {list.map(({ kind, count }) => <li key={kind.id} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 16 }}><KindBadge kind={kind} size={28} /><span style={{ flex: 1, minWidth: 0 }}><b>{count} {kind.name}</b> <span style={{ color: t.inkSoft }}>{where(kind)}</span></span></li>)}
+      {list.map(({ kind, count }) => <li key={kind.id} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 16 }}><KindBadge kind={kind} size={28} /><span style={{ flex: 1, minWidth: 0 }}><b>{count}{kind.stock ? ` di ${kind.stock}` : ""} {kind.name}</b> <span style={{ color: t.inkSoft }}>{where(kind)}</span></span></li>)}
     </ul>
+    {stockProblems(floor.kinds, marks).map((text) => <Notice key={text} notice={{ tone: "error", text }} />)}
+    </>
   );
 }
 
@@ -217,8 +238,8 @@ const MOST = 20;
 
 /**
  * Quante persone? Un tocco sul numero degli adulti e il tavolo è aperto; i
- * bambini, se ci sono, si mettono prima. fits: quante ce ne stanno (oltre, si
- * scelgono altri tavoli) · onPick(adulti, bambini) · onDetails(bambini): il
+ * bambini, se ci sono, si mettono prima. fits(adulti, bambini): ci stanno bene (se
+ * no si scelgono altri tavoli) · onPick(adulti, bambini) · onDetails(bambini): il
  * modulo completo, con nome e note.
  */
 export function GuestPad({ t, fits, busy, onPick, onDetails }) {
@@ -235,7 +256,7 @@ export function GuestPad({ t, fits, busy, onPick, onDetails }) {
       <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16, fontWeight: 700 }}><User size={22} aria-hidden="true" />Adulti: tocca il numero</div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 6 }}>
         {Array.from({ length: MOST }, (_, i) => i + 1).map((n) => {
-          const inside = n + children <= fits;
+          const inside = fits(n, children);
           return (
             <button key={n} type="button" className="mdp-btn" disabled={busy} aria-label={n === 1 ? "1 adulto" : `${n} adulti`} onClick={() => onPick(n, children)} style={{
               height: 48, borderRadius: 12, border: `1.5px ${inside ? "solid" : "dashed"} ${inside ? t.primary : t.inkSoft}`, background: inside ? t.primary : t.card, color: inside ? t.bg : t.ink, fontSize: 21, fontWeight: 800, cursor: "pointer", fontFamily: FONT,
@@ -257,7 +278,7 @@ export function FreeTablePanel({ t, floor, number, busy, onGuests, onDetails, on
     <>
       <PanelTitle t={t} title={`Tavolo ${block[0]}`} subtitle={`Libero · ${seats} posti${max > seats ? `, al massimo ${max}` : ""}${joined}`} onClose={onClose} />
       {unassigned(floor.parties).map((p) => <RowButton key={p.key} t={t} disabled={busy} title={partyName(p)} subtitle={`${coversLabel(p.covers)}${p.time ? ` · ${p.time}` : ""}`} action="Metti qui" onClick={() => onSeatHere(p)} />)}
-      {floor.live && <GuestPad t={t} fits={max} busy={busy} onPick={onGuests} onDetails={onDetails} />}
+      {floor.live && <GuestPad t={t} fits={(n, children) => fitsWell(block.map((x) => tableByNumber(floor.plan, x)), n + children, children)} busy={busy} onPick={onGuests} onDetails={onDetails} />}
     </>
   );
 }
@@ -267,6 +288,7 @@ export function ChoosePanel({ t, floor, party, tables, busy, onConfirm, onCancel
   const { error, warnings } = checkAssignment(floor.plan, floor.parties, party, tables);
   const same = [...tables].sort().join() === [...party.tables].sort().join();
   const max = maxAt(floor.plan, tables);
+  const tight = max >= party.people && !partyFits(floor.plan, tables, party); // ci stanno, ma pigiati
   const single = tables.length <= floor.unitOf(tables[0]).length;
   return (
     <>
@@ -274,8 +296,8 @@ export function ChoosePanel({ t, floor, party, tables, busy, onConfirm, onCancel
         <span style={{ fontSize: 26, fontWeight: 800, display: "inline-flex", alignItems: "center", gap: 4 }}>{party.people}<User size={22} aria-hidden="true" /></span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800, lineHeight: 1.2, fontFamily: FONT, overflowWrap: "anywhere" }}>{party.name || "Dove si siedono?"}</h2>
-          <div role="status" aria-label="Tavoli scelti" style={{ fontSize: 15, fontWeight: 600, color: max < party.people ? STATUS.waiting : STATUS.ok }}>
-            {tables.length === 0 ? "Tocca un tavolo" : `${single ? `Tavolo ${tables[0]}` : `Tavoli ${tablesText(tables)}`} · ${max < party.people ? `aggiungine un altro: ${max} posti` : `${max} posti`}`}
+          <div role="status" aria-label="Tavoli scelti" style={{ fontSize: 15, fontWeight: 600, color: max < party.people || tight ? STATUS.waiting : STATUS.ok }}>
+            {tables.length === 0 ? "Tocca un tavolo" : `${single ? `Tavolo ${tables[0]}` : `Tavoli ${tablesText(tables)}`} · ${max < party.people ? `aggiungine un altro: ${max} posti` : tight ? "si sta stretti: aggiungine un altro, o conferma" : `${max} posti`}`}
           </div>
         </div>
       </div>
@@ -291,11 +313,11 @@ export function ChoosePanel({ t, floor, party, tables, busy, onConfirm, onCancel
 /**
  * Il tavolo è ingrandito: persone e sedie si trascinano, o si toccano. seat: la
  * sedia toccata (core/floorPlan.js > seatsAround) · onMark(segno): chi è la
- * persona · onUsual: tutte ai posti di solito.
+ * persona · bench: la panca toccata · onAddBench: null se sono tutte ai tavoli · onUsual: tutte ai posti di solito.
  */
-export function PeoplePanel({ t, party, number, kinds, seat, onMark, onAdd, onRemove, onUsual, onUndo, onDone }) {
+export function PeoplePanel({ t, party, number, kinds, seat, bench, onAddBench, onStoreBench, onMark, onAdd, onRemove, onUsual, onUndo, onDone }) {
   const ids = kindsOf(kinds, seat?.mark).map((k) => k.id);
-  const hint = seat ? (seat.taken ? "Chi è? Tocca, anche più di uno." : "Sedia vuota.") : party ? "Trascina persone e sedie. Tocca una persona per dire chi è." : "Trascina le sedie dove vuoi.";
+  const hint = bench ? "Panca: trascinala lungo il tavolo, o via per staccarla." : seat ? (seat.taken ? "Chi è? Tocca, anche più di uno." : "Sedia vuota.") : party ? "Trascina persone e sedie. Tocca una persona per dire chi è." : "Trascina le sedie dove vuoi.";
   return (
     <>
       <PanelTitle t={t} title={`Tavolo ${number}${party ? ` · ${partyName(party)}` : ""}`} subtitle={hint} />
@@ -314,11 +336,26 @@ export function PeoplePanel({ t, party, number, kinds, seat, onMark, onAdd, onRe
       <div style={actions}>
         {seat && !seat.taken ? <TillButton t={t} size={52} variant="danger" icon={Trash2} style={third} onClick={onRemove}>Togli questa sedia</TillButton>
           : <TillButton t={t} size={52} icon={Plus} style={third} onClick={onAdd}>Aggiungi una sedia</TillButton>}
+        {bench ? <TillButton t={t} size={52} icon={PackageOpen} style={third} onClick={onStoreBench}>Metti da parte la panca</TillButton>
+          : onAddBench && <TillButton t={t} size={52} icon={Plus} style={third} onClick={onAddBench}>Aggiungi una panca</TillButton>}
       </div>
       <div style={actions}>
         {onUndo && <TillButton t={t} size={56} icon={Undo2} style={third} onClick={onUndo}>Annulla</TillButton>}
         {onUsual && <TillButton t={t} size={56} style={third} onClick={onUsual}>Come di solito</TillButton>}
         <TillButton t={t} variant="primary" size={56} icon={Check} style={{ ...third, flexGrow: 2 }} onClick={onDone}>Fine</TillButton>
+      </div>
+    </>
+  );
+}
+
+/** Una panca toccata sulla mappa. onRotate: null se è a un tavolo (gira con lui). */
+export function BenchPanel({ t, bench, onRotate, onStore, onDone }) {
+  return (
+    <>
+      <PanelTitle t={t} title="Panca" subtitle={bench.table ? `Al tavolo ${bench.table}: lo segue. Trascinala via per staccarla.` : "Staccata. Trascinala accanto a un tavolo: si aggancia da sola."} onClose={onDone} />
+      <div style={actions}>
+        {onRotate && <TillButton t={t} size={52} icon={RotateCw} style={third} onClick={onRotate}>Gira</TillButton>}
+        <TillButton t={t} size={52} icon={PackageOpen} style={third} onClick={onStore}>Metti da parte</TillButton>
       </div>
     </>
   );

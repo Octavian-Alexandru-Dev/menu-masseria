@@ -1,5 +1,9 @@
 import { test, expect } from "./helpers/test.js";
-import { ROOM } from "./helpers/roomPlan.js";
+import { BENCH_ROOM, ROOM, TIGHT_ROOM } from "./helpers/roomPlan.js";
+import { benchById, benchesAside, benchesOf, hookBench, moveBench, onBench, putAside, rotateBench, seatingNeeds, withBench } from "../src/core/benches.js";
+import { countSpots, mainSpot, seams } from "../src/core/tableFace.js";
+import { fitsWell, joinable, partyFits } from "../src/core/seating.js";
+import { stockProblems, withKindCount } from "../src/core/seatKinds.js";
 import { chosenTables, tablesOf, tableFields, tablesLabel, openOrderAt } from "../src/core/tables.js";
 import { serviceNow, serviceOfTime, shiftDay } from "../src/core/service.js";
 import { joints } from "../src/core/floorPlan.js";
@@ -496,7 +500,7 @@ test("la tendina di un tavolo: le voci cambiano con chi c'è, e cancellare chied
   expect(keys({ ...now, party: "order" })).toBe("open move people turn number cancel");
   expect(keys({ ...now, party: "reservation", joined: true })).toBe("arrived move people booking turn number split unseat");
   expect(keys({ party: "reservation", live: false, today: false, joined: false })).toBe("move people booking turn number unseat"); // un altro giorno non arriva nessuno
-  expect(keys({ ...now, party: null })).toBe("guests people turn number remove");
+  expect(keys({ ...now, party: null })).toBe("guests people turn number use remove");
   expect(cancelQuestion(order("Rossi", 2, [201]))).toBeNull();
   expect(cancelQuestion(order("Rossi", 2, [201]), 1)).toBe("C'è 1 piatto scelto e non ancora inviato.");
   expect(cancelQuestion(order("Rossi", 2, [201], { items: [{ quantity: 1 }] }), 3)).toContain("Ha già 1 piatto in comanda");
@@ -599,4 +603,166 @@ test("tavoli uniti: il contorno è uno solo, il punto in mezzo (dove sta il nume
   expect(joints([a], 3)).toEqual([]);
   expect(joints([a, { ...a, x: 150 }], 3)).toEqual([]);
   expect(joints([a, { ...a, x: 100, y: 100 }], 3)).toEqual([]);
+});
+
+/* ---- otto adulti a un tavolo da sei: solo se non c'è altro ---- */
+
+test("si sta bene con uno in più a capotavola, o con dei bambini; pigiati si propongono altri tavoli e si conferma", () => {
+  const tight = normalizePlan(TIGHT_ROOM);
+  const six = [tableByNumber(tight, 201)];
+  expect([7, 8, 9].map((n) => fitsWell(six, n))).toEqual([true, false, false]);
+  expect(fitsWell(six, 8, 2)).toBe(true); // due sono bambini
+  const eight = { ...arrivingParty({ adults: 8 }), name: "Sala Otto" };
+  expect(partyFits(tight, [201], eight)).toBe(false);
+  expect(suggestTables(tight, [], eight)).toEqual([201, 202]);
+  expect(suggestGroup(tight, [], eight, 201)).toEqual([201, 202]);
+  expect(tapWhileChoosing(tight, [], eight, [], [201])).toEqual({ chosen: [201] }); // non si salva al primo tocco
+  expect(tapWhileChoosing(tight, [], eight, [201], [202])).toEqual({ chosen: [201, 202] });
+  // Se è libero solo un tavolo, meglio pigiati che in piedi.
+  const full = lunch([202, 203, 204, 205].map((n) => reservation(String(n), 6, [n])));
+  expect(suggestTables(tight, full, eight)).toEqual([201]);
+});
+
+test("un tavolo libero portato accanto a un gruppo si unisce anche dove i due stanno già vicini di solito; tra due gruppi no", () => {
+  const parties = lunch([reservation("Sala Otto", 8, [201])]);
+  const away = withTables(plan, moveTables(plan, [202], -250, 0).tables);
+  const back = withTables(away, [tableByNumber(plan, 202)]);
+  const drop = (list) => dropEffect({ before: away, after: back, standard: plan, parties: list, moved: [202] });
+  expect(drop(parties).seats[0].tables).toEqual([201, 202]);
+  expect(drop(lunch([reservation("A", 4, [201]), reservation("B", 4, [203])]))).toEqual({ seats: [], conflict: null });
+  // Un gruppo rimesso al suo posto non si prende i vicini.
+  const mine = lunch([reservation("Sala Otto", 4, [202])]);
+  expect(drop(mine).seats).toEqual([]);
+  // Oppure senza muoverli: «Unisci al».
+  expect(joinable(plan, parties, [], 201)).toMatchObject([{ number: 202, tables: [201, 202] }]);
+  expect(joinable(plan, parties, [], 202)).toMatchObject([{ number: 201, tables: [201, 202] }]);
+  expect(joinable(plan, parties, [], 203)).toEqual([]);
+  expect(joinable(plan, lunch([reservation("A", 4, [201]), reservation("B", 4, [202])]), [], 201)).toEqual([]);
+  expect(tableActions({ party: "order", live: true, today: true, near: [202] }).map((a) => a.label)).toContain("Unisci al 202");
+});
+
+/* ---- il tavolo della torta ---- */
+
+test("il tavolo della torta: solo per quel giorno, non si propone a nessuno, non si unisce, e assegnarlo chiede conferma", () => {
+  const day = { tables: { 206: dayEntry({ ...tableByNumber(plan, 206), use: "cake" }) } };
+  const cake = planForDay(plan, day);
+  expect(tableByNumber(cake, 206).use).toBe("cake");
+  expect(tableByNumber(plan, 206).use).toBeUndefined();
+  expect(sameEntry(day.tables[206], dayEntry(tableByNumber(plan, 206)))).toBe(false);
+  const two = arrivingParty({ adults: 2 });
+  expect(suggestTables(plan, [], two)).toEqual([206]);
+  expect(suggestTables(cake, [], two)).not.toContain(206);
+  expect(checkAssignment(cake, [], two, [206]).warnings).toEqual(["Il 206 è il tavolo torta."]);
+  expect(floorInfo(cake, []).get(206)).toMatchObject({ detail: "Torta", label: "Tavolo 206, tavolo torta" });
+  expect(seatsAround(cake, [tableByNumber(cake, 206)])).toEqual([]);
+  const [moved] = moveTables(cake, [206], 200, 0).tables;
+  const after = withTables(cake, [moved]);
+  expect(touching(moved, tableByNumber(after, 201))).toBe(true);
+  expect(dropEffect({ before: cake, after, standard: plan, parties: lunch([reservation("Festa", 6, [201])]), moved: [206] }).seats).toEqual([]);
+  const labels = (use) => tableActions({ party: null, live: true, today: true, use }).map((a) => a.label);
+  expect(labels(null)).toContain("Tavolo torta");
+  expect(labels("cake")).toContain("Non è più il tavolo torta");
+  expect(labels("cake")).not.toContain("Apri il tavolo");
+});
+
+test("tavoli uniti: su ognuno quante persone, senza coprire numero e nome", () => {
+  const row = [201, 202, 203].map((n) => tableByNumber(plan, n));
+  const unit = { tables: row, face: { x: 800, y: 200, w: 100, h: 600 }, solid: true };
+  for (const k of [0.38, 0.8]) {
+    const main = mainSpot(unit, k, true);
+    expect([main.x, main.y]).toEqual([850, 400]); // a cavallo dei primi due
+    const spots = countSpots(row, main, k);
+    expect(spots.map((s) => s.number)).toEqual([201, 202, 203]);
+    for (const s of spots) { const t = tableByNumber(plan, s.number); expect(s.y > t.y && s.y < t.y + t.h && s.x > t.x && s.x < t.x + t.w).toBe(true); }
+  }
+  expect(mainSpot(unit, 0.4, false)).toMatchObject({ x: 850, y: 500 });
+  expect(seams(row)).toHaveLength(4);
+});
+
+/* ---- seggioloni contati ---- */
+
+test("quanti seggioloni, celiaci… nel gruppo: mai più segni che persone; se i seggioloni non bastano si dice", () => {
+  const kinds = seatKinds({ seatKinds: DEFAULT_SEAT_KINDS.map((k) => ({ ...k, stock: 4 })) });
+  expect(kinds.find((k) => k.id === "highchair").stock).toBe(4);
+  expect(kinds.find((k) => k.id === "celiac").stock).toBeUndefined(); // le persone non si contano
+  const two = withKindCount(kinds, ["celiac"], "highchair", 2, 4);
+  expect(two).toEqual(["celiac", "highchair", "highchair"]);
+  expect(withKindCount(kinds, two, "highchair", 0, 4)).toEqual(["celiac"]);
+  expect(withKindCount(kinds, ["celiac"], "vegetarian", 1, 1)).toEqual(["vegetarian+celiac"]); // la stessa persona
+  expect(withKindCount(kinds, ["vegetarian+celiac"], "vegetarian", 0, 1)).toEqual(["celiac"]);
+  expect(withKindCount(kinds, ["celiac"], "celiac", 5, 1)).toEqual(["celiac"]);
+  expect(stockProblems(kinds, Array(4).fill("highchair"))).toEqual([]);
+  expect(stockProblems(kinds, Array(5).fill("highchair"))).toEqual(["Seggiolone: ne servono 5, ne avete 4."]);
+  expect(stockProblems(seatKinds(null), Array(9).fill("highchair"))).toEqual([]);
+});
+
+/* ---- panche ---- */
+
+const benched = normalizePlan(BENCH_ROOM);
+const rectOf = ({ x, y, w, h }) => ({ x, y, w, h });
+
+test("una panca sta accanto al tavolo e lo segue: spostato, girato, con un altro numero o tolto per oggi", () => {
+  expect(normalizePlan(serializePlan(benched)).benches).toEqual(benched.benches);
+  expect(benchById(benched, "p1")).toEqual({ id: "p1", x: 70, y: 58, w: 180, h: 36, table: 204 });
+  expect(benchesOf(benched).map((b) => b.id)).toEqual(["p1", "p2"]);
+  expect(benchesAside(benched).map((b) => b.id)).toEqual(["p3"]);
+  const moved = withTables(benched, moveTables(benched, [204], 100, 80).tables);
+  const by = tableByNumber(moved, 204);
+  expect(rectOf(benchById(moved, "p1"))).toEqual({ x: by.x + 10, y: by.y - 42, w: 180, h: 36 });
+  const { tables } = rotateTables(moved, [204]);
+  const turned = withTables(moved, tables);
+  const upright = benchById(turned, "p1");
+  expect([upright.w, upright.h, upright.table]).toEqual([36, 180, 204]);
+  expect(rectOf(benchById(withTables(turned, rotateTables(turned, [204]).tables), "p1"))).toEqual(rectOf(benchById(moved, "p1")));
+  const { tables: numbered } = renumberTable({ plan: benched, parties: [], n: 204, to: 50 });
+  expect(benchById(planForDay(benched, { tables: Object.fromEntries(numbered.map((t) => [t.number, dayEntry(t)])) }), "p1").table).toBe(50);
+  const without = planForDay(benched, { tables: { 204: dayEntry({ ...tableByNumber(benched, 204), removed: true }) } });
+  expect(benchById(without, "p1")).toMatchObject({ x: 70, y: 58, table: null });
+});
+
+test("trascinata si aggancia e si stacca, anche a cavallo di due tavoli; non va sui tavoli né fuori; se il tavolo le va addosso si sposta lei", () => {
+  const off = moveBench(benched, "p1", 250, 150);
+  expect(off).toMatchObject({ ok: true, bench: { table: null } });
+  // Dal pavimento al lato sinistro della fila, tra il 201 e il 202.
+  const now = benchById(benched, "p2");
+  const hook = moveBench(benched, "p2", 760 - (now.x + 18), 400 - (now.y + 90));
+  expect(hook.ok).toBe(true);
+  const two = withBench(benched, hook.bench);
+  const across = benchById(two, "p2");
+  expect([201, 202]).toContain(across.table);
+  expect(across.x).toBe(758);
+  expect(across.y).toBeLessThan(400);
+  expect(across.y + across.h).toBeGreaterThan(400);
+  expect(moveBench(benched, "p2", -900, 0).ok).toBe(false);
+  expect(moveBench(benched, "p2", 850 - (now.x + 18), 500 - (now.y + 90)).bench.table).not.toBeNull(); // sopra un tavolo: al suo lato
+  expect(rotateBench(benched, "p2")).toMatchObject({ ok: true, bench: { w: 180, h: 36 } });
+  expect(rotateBench(benched, "p1").ok).toBe(false);
+  const onTop = withTables(benched, [{ ...tableByNumber(benched, 206), x: 330, y: 540 }]);
+  const pushed = benchById(onTop, "p2");
+  expect(onTop.tables.every((t) => pushed.x >= t.x + t.w || pushed.x + pushed.w <= t.x || pushed.y >= t.y + t.h || pushed.y + pushed.h <= t.y)).toBe(true);
+});
+
+test("chi siede su una panca non usa una sedia: si sa se le sedie bastano, e una panca in più va dove ne risparmia", () => {
+  const unit = [tableByNumber(benched, 204)];
+  const seats = seatsAround(benched, unit, 6);
+  expect(seats.filter((s) => onBench(benchesOf(benched), s))).toHaveLength(3);
+  expect(seatingNeeds(benched, [{ seats }])).toEqual({ chairs: 3, owned: 4, missing: 0, benches: 3, atTables: 1 });
+  const all = [{ seats }, { seats: seatsAround(benched, [tableByNumber(benched, 205)], 6) }];
+  expect(seatingNeeds(benched, all)).toMatchObject({ chairs: 9, missing: 5 });
+  const next = withBench(benched, hookBench(benched, unit, benchesAside(benched)[0], seats));
+  expect(benchById(next, "p3")).toMatchObject({ table: 204, y: 206 }); // l'altro lato
+  expect(seatingNeeds(next, all)).toMatchObject({ chairs: 6, atTables: 2 });
+  expect(hookBench(next, unit, putAside(next, "p2"), seats)).toBeNull(); // tutti già su una panca
+  // Un seggiolone non è una sedia della sala.
+  expect(seatingNeeds(benched, [{ seats: seatsAround(benched, unit, 6, ["highchair"]) }], DEFAULT_SEAT_KINDS).chairs).toBeLessThanOrEqual(3);
+  expect(seatingNeeds(plan, all).missing).toBe(0); // senza dire quante sono, nessun avviso
+});
+
+test("le panche si stampano con la sala, e una sala salvata prima non ne ha", () => {
+  expect(plan.benches).toEqual([]);
+  const parties = lunch([reservation("Rossi", 4, [204])]);
+  const payload = buildRoomPayload({ plan: benched, info: floorInfo(benched, parties), parties, serviceLabel: "Pranzo", dayLabel: "oggi" });
+  expect(payload.seatBenches).toHaveLength(2);
+  expect(payload.tables.find((t) => t.number === 204).chairs.filter((c) => c.bench)).toHaveLength(3);
+  expect(() => drawRoom(payload, 576)).not.toThrow();
 });

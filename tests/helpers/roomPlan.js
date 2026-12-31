@@ -84,3 +84,16 @@ export async function setMenuFields(fields) {
   restore.read = read;
   return restore;
 }
+/** Le panche mosse quel giorno: { [id]: panca }. */
+export const savedBenches = async () => (await getDoc(await dayRef())).data()?.benches || {};
+/** La stessa sala con tavoli dove, stringendosi, si sta in otto: il 201 e il 202 sono già accostati. */
+export const TIGHT_ROOM = { ...ROOM, tables: ROOM.tables.map((t) => (t.seats === 6 ? { ...t, max: 8 } : t)) };
+/** La stessa sala con tre panche: una al 204 (sopra), una staccata, una da parte; e poche sedie. */
+export const BENCH_ROOM = {
+  ...ROOM, chairs: 4,
+  benches: [
+    { id: "p1", table: 204, x: 10, y: -42, w: 180, h: 36, across: true },
+    { id: "p2", table: null, x: 340, y: 500, w: 36, h: 180 },
+    { id: "p3", table: null, x: 0, y: 0, w: 180, h: 36, aside: true },
+  ],
+};

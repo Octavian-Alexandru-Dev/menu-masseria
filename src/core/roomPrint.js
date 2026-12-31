@@ -2,7 +2,8 @@
 // i tavoli, con sotto l'elenco. Puro. Due passi, come le altre stampe:
 // buildRoomPayload fotografa quello che si vede (si salva in printJobs),
 // drawRoom lo disegna quando stampa (escpos.js > buildRoomTicket).
-import { FURNITURE_KINDS, planBounds, seatsAround, unitsOf } from "./floorPlan.js";
+import { FURNITURE_KINDS, TABLE_USES, planBounds, seatsAround, unitsOf } from "./floorPlan.js";
+import { benchesOf, onBench } from "./benches.js";
 import { countKinds, kindLetters, kindsOf } from "./seatKinds.js";
 import { joinedText } from "./tables.js";
 import { peopleOf, partyName } from "./seating.js";
@@ -15,13 +16,14 @@ const ROUND = new Set(["tree", "plant", "column"]);
 export function buildRoomPayload({ plan, info, parties, kinds = [], serviceLabel, dayLabel, now = new Date(), printedBy = "" }) {
   const letters = kindLetters(kinds);
   const who = (marks) => countKinds(kinds, marks).map(({ kind, count }) => `${letters[kind.id]} = ${kind.name}${count > 1 ? ` x${count}` : ""}`).join(", ");
+  const benches = benchesOf(plan);
   const units = unitsOf(plan, (n) => info.get(n)?.unit);
   const seated = units.map((u) => {
     const party = info.get(u.number)?.party || null;
     return { ...u, party, people: u.tables.reduce((s, t) => s + (info.get(t.number)?.people || 0), 0) };
   });
-  const rows = seated.filter((u) => u.party || u.tables.length > 1).sort((a, b) => a.number - b.number)
-    .map(({ number, tables, party, people }) => ({ number, people, name: party ? partyName(party) : "Libero", time: party?.time || "", joined: joinedText(tables.map((t) => t.number).sort((a, b) => a - b)), note: [party?.notes, who(info.get(number)?.marks || [])].filter(Boolean).join(" - ") }));
+  const rows = seated.filter((u) => u.party || u.tables.length > 1 || TABLE_USES[u.tables[0].use]).sort((a, b) => a.number - b.number)
+    .map(({ number, tables, party, people }) => ({ number, people, name: party ? partyName(party) : TABLE_USES[tables[0].use]?.label || "Libero", time: party?.time || "", joined: joinedText(tables.map((t) => t.number).sort((a, b) => a - b)), note: [party?.notes, who(info.get(number)?.marks || [])].filter(Boolean).join(" - ") }));
   return {
     title: "SALA", serviceLabel, dayLabel, people: parties.reduce((s, p) => s + p.people, 0),
     bounds: rect(planBounds(plan, 20)),
@@ -32,9 +34,10 @@ export function buildRoomPayload({ plan, info, parties, kinds = [], serviceLabel
       benches: [], // le casse non ancora aggiornate se lo aspettano
       chairs: seatsAround(plan, tables, people, info.get(number)?.marks).map((s) => {
         const [kind] = kindsOf(kinds, s.mark);
-        return { x: Math.round(s.x), y: Math.round(s.y), taken: s.taken, ...(kind ? { letter: letters[kind.id] } : null) };
+        return { x: Math.round(s.x), y: Math.round(s.y), taken: s.taken, ...(onBench(benches, s) ? { bench: true } : null), ...(kind ? { letter: letters[kind.id] } : null) };
       }),
     })),
+    seatBenches: benches.map(rect),
     rows,
     waiting: parties.filter((p) => p.tables.length === 0).map((p) => ({ name: partyName(p), people: peopleOf(p.covers), time: p.time })),
     printedLabel: `Stampato alle ${now.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}${printedBy ? ` - ${printedBy}` : ""}`,
@@ -49,7 +52,7 @@ const biggest = (value, w, h, scales) => scales.find((s) => textWidth(value, s) 
  * lunga si disegna girata, così i tavoli restano grandi. Tavoli occupati e sedie
  * con una persona neri, liberi bianchi. → createBitmap
  */
-export function drawRoom({ bounds, walls, furniture, tables }, paper) {
+export function drawRoom({ bounds, walls, furniture, tables, seatBenches = [] }, paper) {
   const sideways = bounds.w > bounds.h * 1.2;
   const k = paper / (sideways ? bounds.h : bounds.w);
   const map = createBitmap(sideways ? Math.round(bounds.w * k) : paper, sideways ? paper : Math.round(bounds.h * k));
@@ -66,9 +69,12 @@ export function drawRoom({ bounds, walls, furniture, tables }, paper) {
     const size = f.name && biggest(f.name, r.w - 6, r.h - 6, [2, 1]);
     if (size) map.text(r.x + r.w / 2, r.y + r.h / 2, f.name, size);
   }
+  for (const b of seatBenches) map.frame(R(b), 2);
   for (const t of tables) {
     for (const c of t.chairs) {
-      const r = R({ x: c.x - 15, y: c.y - 15, w: 30, h: 30 });
+      // Su una panca un posto vuoto non si disegna: non c'è una sedia da mettere.
+      if (c.bench && !c.taken) continue;
+      const r = R(c.bench ? { x: c.x - 10, y: c.y - 10, w: 20, h: 20 } : { x: c.x - 15, y: c.y - 15, w: 30, h: 30 });
       if (c.taken) map.fill(r); else map.frame(r, 2);
       const size = c.letter && (biggest(c.letter, r.w - 2, r.h - 2, [2, 1]) || 1);
       if (size) map.text(r.x + r.w / 2, r.y + r.h / 2, c.letter, size, false);

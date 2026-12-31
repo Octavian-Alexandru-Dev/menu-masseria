@@ -14,7 +14,7 @@ const SERIES = 100; // 1, 2, 3… e 201, 202… sono due serie: ognuna riparte d
 export function bringTogether(plan, tables, groups) {
   const used = new Set(groups.flatMap((g) => g.tables));
   if (tables.length < 2 || tables.some((n) => used.has(n))) return plan;
-  return withTables(plan, gatherTables(plan, tables, plan.tables.map((t) => t.number).filter((n) => !used.has(n))) || []);
+  return withTables(plan, gatherTables(plan, tables, plan.tables.filter((t) => !t.use).map((t) => t.number).filter((n) => !used.has(n))) || []);
 }
 
 /** I tavoli che non si vedono: uniti a un altro, che dà il numero a tutti. */

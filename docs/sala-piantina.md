@@ -33,6 +33,7 @@ gesto agisce subito e «Annulla» (per 2 minuti) rimette tavoli e gruppi com'era
 | Tenere premuto e, mentre il cerchio si riempie, trascinare | I clienti (non il tavolo) si portano a un altro tavolo |
 | Trascinare una persona (da vicino, o con «Persone e sedie») | Si siede lì: un altro lato, a capotavola. Le altre restano ferme |
 | In «Persone e sedie»: trascinare una sedia vuota, toccare una persona | La sedia resta lì; della persona si dice chi è (seggiolone, vegetariano…) |
+| Trascinare una panca (staccata: sempre; agganciata: da vicino o in «Persone e sedie») | Si aggancia al lato di un tavolo, anche a cavallo di due, o si stacca |
 | Trascinare chi aspetta su un tavolo, o toccarlo e poi toccare il tavolo | È seduto lì |
 
 Trascinando, un contorno verde dice prima di lasciare che i tavoli si uniranno;
@@ -58,6 +59,8 @@ aperto più tavoli insieme, «Apri la comanda»; «Nuovo tavolo» è in «Altro�
 | Vedi la prenotazione, Togli dal tavolo | prenotato | |
 | Gira | sempre | Come due tocchi |
 | **Cambia numero** | sempre | Il tavolo prende il numero scritto, **solo per quel giorno**, e chi ci siede o l'ha prenotato (a ogni turno) lo segue. Se il numero c'è già, i due se lo scambiano. Un tavolo unito mostra sempre il più piccolo dei suoi: si può solo scendere, o prima separare. Per sempre: Impostazioni › Sala e tavoli |
+| **Unisci al N** | c'è un tavolo libero già accostato (o, da libero, un gruppo accanto) | Il gruppo prende anche quello, senza spostare niente |
+| **Tavolo torta** | libero e non unito | Quel giorno serve per la torta: non si apre, non si propone, non si unisce e non ha sedie. Toccandolo si apre la tendina, dove si toglie. Un altro uso è una voce di `TABLE_USES` |
 | Separa | tavoli uniti | |
 | **Cancella il tavolo** | c'è una comanda | La comanda sparisce, senza passare dallo Storico e dagli incassi (se hanno pagato si usa «Chiudi»). Senza piatti è immediato; con dei piatti chiede conferma. Se veniva da una prenotazione, questa torna in attesa. Se intanto un collega ha aggiunto dei piatti non si cancella (`cancelOrderData.js`) |
 | **Togli dalla sala** | libero | Il tavolo non c'è, solo per quel giorno. Si rimette da «Altro», o con «Sala standard»; se qualcuno l'ha prenotato all'altro turno lo dice |
@@ -74,7 +77,8 @@ Con il dito: il cerchio non si annulla se il dito trema o si schiaccia (fino a
 |---|---|
 | Attaccare un tavolo libero a un gruppo | Un tavolo solo, **un conto solo**, il numero più piccolo ovunque (piantina, comanda, conto, prospetto, assistente). `tables` tiene i numeri veri, per separarli. Se la cucina ha già una comanda con l'altro numero, l'avviso di dirlo |
 | Attaccare due tavoli liberi | Un tavolo solo, con i posti sommati e il numero più piccolo. Non si salva: si vede da dove sono i tavoli (`freeGroups`) |
-| Tavoli già accostati nella sala standard | Restano separati, se no una fila intera sarebbe un tavolo solo. Si uniscono scegliendoli insieme |
+| Tavoli già accostati nella sala standard | Restano separati, se no una fila intera sarebbe un tavolo solo. Si uniscono con «Unisci al N», scegliendoli insieme, o riportando quello libero accanto al gruppo |
+| Tanti adulti a un tavolo (oltre uno in più a capotavola per tavolo, `fitsWell`) | Pigiati si sta solo se non c'è altro: l'app propone due tavoli e, scegliendone uno a mano, chiede «Conferma». Un bambino in più non conta |
 | Attaccare due gruppi di clienti | Restano due conti, con un avviso |
 | Separare un tavolo occupato | I clienti restano al numero più piccolo; se i posti non bastano è segnalato con «!» |
 | Lasciare un tavolo sopra un altro | Gli si mette accanto, sul lato libero più vicino |
@@ -108,8 +112,9 @@ accanto. «Come di solito» le rimette tutte a posto. Sono posizioni del tavolo
 (`places`, dall'angolo del tavolo: lo seguono se si sposta o si gira) e valgono
 per quel giorno come gli spostamenti: chi arriva dopo a quel tavolo trova le
 sedie dove sono rimaste. Se il gruppo cresce, chi si aggiunge prende un posto libero; i
-posti tra due tavoli uniti, nel muro o in un arredo non esistono. Ci sono solo
-sedie: le panche salvate in passato (`"b"` in `sides`) si leggono come sedie.
+posti tra due tavoli uniti, nel muro o in un arredo non esistono. Le
+panche salvate in passato nei lati del tavolo (`"b"` in `sides`) si leggono come
+sedie: quelle vere sono qui sotto.
 
 **Le sedie vuote** si trascinano, si aggiungono e si tolgono nello stesso posto,
 anche a un tavolo libero (tavolo ingrandito). Vicino al tavolo si accostano; più
@@ -117,6 +122,19 @@ in là, fino a un metro e mezzo, restano staccate dove le si lascia. Dalla prima
 modifica a una sedia vuota quel tavolo ha **esattamente** le sedie che si vedono
 (`fixed`), finché non si tocca «Come di solito». Una persona portata su una sedia
 vuota si scambia di posto con lei. Se arriva più gente delle sedie, si aggiungono da sole.
+
+**Le panche** (`core/benches.js`). Quante sono si dice in Impostazioni › Sala e
+tavoli («Panca»; con un tavolo scelto si mette lì), insieme alle sedie che il
+locale ha in tutto. Agganciata a un tavolo la panca lo segue quando si sposta, si
+gira o cambia numero; se non ci sta più va nel punto libero più vicino. Trascinata
+si aggancia entro 45 cm da un lato, attirata dai punti in cui copre persone intere;
+può stare a cavallo di due tavoli. In «Persone e sedie»: «Aggiungi una panca»
+(prima quelle da parte, poi quelle staccate, dove fa risparmiare più sedie) e «Metti
+da parte la panca». Gli spostamenti valgono per quel giorno (`floorDays.benches`), con
+«Annulla» e «Sala standard». Chi siede dove non cambia: una persona il cui posto
+cade su una panca non usa una sedia. Il riepilogo («Altro») dice quante sedie servono
+su quante ce ne sono, quante panche sono ai tavoli, e avvisa se le sedie mancano;
+seggioloni, neonati e carrozzine non ne usano.
 
 **Chi è ogni persona.** Un tocco su una persona e si sceglie uno o più tipi:
 Bambino, Seggiolone, Neonato, Vegetariano, Vegano, Celiaco, Allergia,
@@ -131,12 +149,19 @@ nella tendina del tavolo, nella nota del prospetto e nella sala stampata, dove
 sulla sedia c'è una lettera. Non cambiano i coperti: un bambino si conta sempre
 tra i coperti del gruppo.
 
+Si può dire anche prima, **scrivendo la prenotazione** («Chi c'è»,
+`floor/GuestKindsPicker.jsx`, `withKindCount`) o all'assistente (`ospiti`). Seggioloni
+e simili possono avere una quantità («Quanti ne avete», `stock`): il riepilogo
+scrive «3 di 4», e se nel turno non bastano lo dice, anche mentre si prenota.
+
 **Cosa si legge su un tavolo** (`TableText` in `FloorMap.jsx`): numero e quante
 persone, il nome, l'orario, e un'etichetta per ogni tipo di ospite con il colore e il
 disegno della sua sedia («☺ 6», «senza glutine 2»). I bambini si contano dalla
 prenotazione anche se nessuno ha segnato le sedie, una volta sola
 (`guestSummary` in `core/seatKinds.js`); gli altri tipi dai segni del gruppo. Su un
 tavolo piccolo visto da lontano restano le righe più importanti; da vicino tutte.
+Su più tavoli uniti il totale sta sul primo e **ogni tavolo ha il suo cartellino
+bianco con quanti ci siedono**, contati dalle persone disegnate (`core/tableFace.js`).
 
 **Arredi** (albero, bancone, mobili…). Un amministratore li tocca direttamente
 sulla piantina (solo dopo si trascinano, così non si muovono per sbaglio): trascinare, «Gira», «Modifica» (nome, misure vere, tipo),
@@ -218,7 +243,7 @@ carta. `src/core/roomPrint.js` (dati e disegno, su `core/bitmap.js`),
 ## Sala standard
 
 Impostazioni › Sala e tavoli (`RoomEditor.jsx`, solo amministratore): tavoli
-(numero, misure, posti, lati con sedie o niente), arredi (tipi in
+(numero, misure, posti, lati con sedie o niente), panche, sedie in tutto, arredi (tipi in
 `FURNITURE_KINDS`: per aggiungerne uno basta una voce), file, misure, e un file
 JSON da scaricare o caricare. I muri non rettangolari si definiscono nel file
 (`walls`).
@@ -230,6 +255,8 @@ JSON da scaricare o caricare. I muri non rettangolari si definiscono nel file
 | Decisioni (assegnare, unire, separare, avvisi) | `src/core/seating.js` |
 | Geometria e forma dei dati | `src/core/floorPlan.js` |
 | Tavoli di un documento | `src/core/tables.js` |
+| Panche, sedie che bastano | `src/core/benches.js` |
+| Persone su ogni tavolo unito | `src/core/tableFace.js` |
 | Tavolo scelto da solo | `src/core/tablePlanner.js`, `autoTables.js`, `BookingTable.jsx`, `floor/RoomSketch.jsx` |
 | Tavoli accostati e numeri in fila | `src/core/dayRoom.js` |
 | «Disponi i tavoli» | `src/core/roomArrangement.js`, `floor/ArrangePanel.jsx`, `seatingData.js` › `saveArrangement` |

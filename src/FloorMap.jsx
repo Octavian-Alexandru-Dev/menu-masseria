@@ -16,7 +16,9 @@ import { Clock, Maximize2, Minus, NotebookPen, Plus, Receipt, Users, Utensils } 
 import { FONT, STATUS, TOUCH } from "./TillUi";
 import { SEAT_COLORS, kindsOf } from "./core/seatKinds";
 import { SeatIcon } from "./floor/seatIcons";
+import { COUNT, countSpots, mainSpot, seams } from "./core/tableFace";
 import { vibrate } from "./vibrate";
+import { benchesOf, onBench } from "./core/benches";
 import { boxOf, furnitureName, joints, planBounds, seatsAround, unitsOf } from "./core/floorPlan";
 
 const HIT = 22;
@@ -127,6 +129,20 @@ function Seat({ s, look, kinds, held, selected }) {
     </>
   );
 }
+// Chi siede su una panca: niente sedia, solo la persona; un posto vuoto è un cerchietto.
+function BenchSeat({ s, look, kinds, held, selected }) {
+  if (kinds.length > 0 || held || selected) return <Seat s={s} look={look} kinds={kinds} held={held} selected={selected} />;
+  return <circle cx={s.x} cy={s.y} r={s.taken ? 13 : 9} fill={s.taken ? look.line : "#e9dcc6"} stroke={s.taken ? "#fff" : "#8a6239"} strokeWidth={s.taken ? 3 : 2} />;
+}
+// Una panca. onPick: si tocca e si raggiunge da tastiera, come un tavolo.
+function Bench({ b, selected, wrong, px, onPick }) {
+  const act = onPick && { role: "button", tabIndex: 0, "aria-label": b.table ? `Panca al tavolo ${b.table}` : "Panca staccata", "aria-pressed": selected, style: { cursor: "grab" }, onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick({ bench: b.id }); } } };
+  return (
+    <g data-testid="bench" {...act} {...(onPick ? null : { "aria-hidden": true, pointerEvents: "none" })}>
+      <rect x={b.x} y={b.y} width={b.w} height={b.h} rx="6" fill={wrong ? "#f3b5aa" : "#b98a5a"} stroke={wrong ? STATUS.danger : selected ? INK : "#7a5230"} strokeWidth={wrong || selected ? px(4) : 3} />
+    </g>
+  );
+}
 const seatLabel = (s, kinds) => (s.taken ? ["Persona", ...kinds.map((k) => k.name)].join(", ") : "Sedia vuota");
 
 // Cosa c'è scritto su un tavolo, dall'alto: numero e persone, il nome, l'orario,
@@ -141,17 +157,19 @@ function nameLines(name, room) {
   const rest = name.slice(at).trim();
   return [name.slice(0, at).replace(/[ ,]+$/, ""), rest.length > room ? `${rest.slice(0, room - 1)}…` : rest];
 }
-function TableText({ number, t, info, k, px, text }) {
+function TableText({ unit, info, k, px, text }) {
+  const { number, tables, seats } = unit;
   const look = TABLE_LOOK[info.status] || TABLE_LOOK.free;
-  const [cx, cy, wPx, hPx] = [t.x + t.w / 2, t.y + t.h / 2, t.w * k, t.h * k];
+  const each = info.guests > 0 && tables.length > 1; // quanti a ogni tavolo di un tavolo unito
+  const { x: cx, y: cy, w: wPx, h: hPx } = mainSpot(unit, k, each);
   const f = Math.min(1.4, Math.max(1, k / 0.6));
   // Un pezzo: { w, draw(x, y) } con x il suo bordo sinistro, tutto in px dal centro.
   const words = (value, size, weight = 700) => ({ w: wide(value, size), draw: (x, y) => text(cx + px(x + wide(value, size) / 2), y, value, size, look.ink, weight) });
   const icon = 13 * f;
   const people = info.guests > 0 && { w: icon + 3 + wide(info.guests, 14 * f), draw: (x, y) => <><Users x={cx + px(x)} y={y - px(icon / 2)} width={px(icon)} height={px(icon)} color={look.ink} strokeWidth={2.6} />{text(cx + px(x + icon + 3 + wide(info.guests, 14 * f) / 2), y, info.guests, 14 * f, look.ink, 800)}</> };
   const chip = (kind) => {
-    const w = icon + 9 + wide(kind.count, 12 * f);
-    return { w, draw: (x, y) => <><rect x={cx + px(x)} y={y - px(icon / 2 + 2)} width={px(w)} height={px(icon + 4)} rx={px(5)} fill={SEAT_COLORS[kind.color].hex} stroke="#fff" strokeWidth={px(1)} /><SeatIcon icon={kind.icon} x={cx + px(x + 3)} y={y - px(icon / 2)} width={px(icon)} height={px(icon)} color="#fff" strokeWidth={2.4} />{text(cx + px(x + icon + 5 + wide(kind.count, 12 * f) / 2), y, kind.count, 12 * f, "#fff", 800)}</> };
+    const w = icon + 6 + (kind.count ? 3 + wide(kind.count, 12 * f) : 0);
+    return { w, draw: (x, y) => <><rect x={cx + px(x)} y={y - px(icon / 2 + 2)} width={px(w)} height={px(icon + 4)} rx={px(5)} fill={SEAT_COLORS[kind.color].hex} stroke="#fff" strokeWidth={px(1)} /><SeatIcon icon={kind.icon} x={cx + px(x + 3)} y={y - px(icon / 2)} width={px(icon)} height={px(icon)} color="#fff" strokeWidth={2.4} />{kind.count > 0 && text(cx + px(x + icon + 5 + wide(kind.count, 12 * f) / 2), y, kind.count, 12 * f, "#fff", 800)}</> };
   };
   const SPACE = 5;
   const lengthOf = (parts) => parts.reduce((s, p) => s + p.w, 0) + SPACE * (parts.length - 1);
@@ -171,14 +189,17 @@ function TableText({ number, t, info, k, px, text }) {
   if (row.length > 0) chips.push(row);
   chips.forEach((parts, i) => add(parts, icon + 4, 3 + i));
 
-  const height = (list) => list.reduce((s, l) => s + l.size, 0) + LINE_GAP * (list.length - 1);
+  const tall = (list, between) => list.reduce((s, l) => s + l.size, 0) + between * (list.length - 1);
+  const gap = tall(lines, LINE_GAP) <= hPx - 2 ? LINE_GAP : Math.min(LINE_GAP, 2); // se non ci sta tutto, righe più vicine prima di toglierne
+  const height = (list) => tall(list, gap);
   const kept = [];
   for (const line of [...lines].sort((a, b) => a.rank - b.rank)) if (kept.length === 0 || height([...kept, line]) <= hPx - 2) kept.push(line);
   const shown = lines.filter((l) => kept.includes(l));
   let y = cy - px(height(shown) / 2);
-  return shown.map(({ parts, size }, i) => {
+  const spots = each ? countSpots(tables, { x: cx, y: cy, w: Math.max(...shown.map((l) => lengthOf(l.parts) + 10)), h: height(shown) }, k) : [];
+  const main = shown.map(({ parts, size }, i) => {
     const at = y + px(size / 2);
-    y += px(size + LINE_GAP);
+    y += px(size + gap);
     const w = lengthOf(parts);
     let x = -w / 2;
     return (
@@ -188,6 +209,18 @@ function TableText({ number, t, info, k, px, text }) {
       </g>
     );
   });
+  return (
+    <>
+      {each && seams(tables).map((s, i) => <line key={i} {...s} stroke={look.line} strokeWidth={px(2)} />)}
+      {main}
+      {spots.map((s) => (
+        <g key={s.number} data-testid={`people-at-${s.number}`}>
+          <rect x={s.x - px(COUNT.w / 2)} y={s.y - px(COUNT.h / 2)} width={px(COUNT.w)} height={px(COUNT.h)} rx={px(COUNT.h / 2)} fill="#fff" stroke={look.line} strokeWidth={px(1)} />
+          {text(s.x, s.y, seats.filter((seat) => seat.taken && seat.table === s.number).length, 12, INK, 800)}
+        </g>
+      ))}
+    </>
+  );
 }
 
 /**
@@ -200,8 +233,10 @@ function TableText({ number, t, info, k, px, text }) {
  * pickOnly    id del solo arredo che si può prendere (mentre lo si modifica)
  * onMove(target, dx, dy, snapCm) → { plan, ok }: la pianta mentre si trascina
  * onDrop(target, { plan, ok }), onTap(target | null)
- *   target: { table: il numero che si legge, person: quale, se se ne è presa una } | { furniture }
+ *   target: { table: il numero che si legge, person: quale, se se ne è presa una } | { furniture } | { bench }
  *   Con person, onMove dà anche seat: { x, y }, dove si siederebbe
+ * benches     le panche si prendono: quelle staccate sempre, quelle ai tavoli da abbastanza vicino
+ *             (da lontano, se no, spostando un tavolo si porterebbe via la panca); "always": anche da lontano · selectedBench: id
  * people      le persone si trascinano, da abbastanza vicino
  * peopleAt    numero del tavolo di cui si sistemano persone e sedie: si ingrandisce,
  *             e si prendono (o si toccano) solo loro, anche le sedie vuote
@@ -217,7 +252,7 @@ function TableText({ number, t, info, k, px, text }) {
  * loading     i dati non sono ancora tutti qui (chi chiama non fa trascinare)
  * zoomButtons     + e − (sul telefono bastano due dita)
  */
-export default function FloorMap({ plan, infoOf, links = [], draggable = false, pickFurniture = false, pickOnly = null, selectedFurniture = null, onMove, onDrop, onTap, onHold, onDouble, canLift, onLift, onCarry, onCarryEnd, people = false, peopleAt = null, kinds = [], selectedSeat = null, highlight = null, apiRef, zoomButtons = true, loading = false, focus = [], insetBottom = 0, insetLeft = 0, label = "Piantina della sala" }) {
+export default function FloorMap({ plan, infoOf, links = [], draggable = false, pickFurniture = false, pickOnly = null, selectedFurniture = null, benches = false, selectedBench = null, onMove, onDrop, onTap, onHold, onDouble, canLift, onLift, onCarry, onCarryEnd, people = false, peopleAt = null, kinds = [], selectedSeat = null, highlight = null, apiRef, zoomButtons = true, loading = false, focus = [], insetBottom = 0, insetLeft = 0, label = "Piantina della sala" }) {
   const boxRef = useRef(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [view, setView] = useState({ x: 0, y: 0, k: null }); // k null = tutta la sala
@@ -228,6 +263,7 @@ export default function FloorMap({ plan, infoOf, links = [], draggable = false, 
 
   const units = unitsOf(shown, (n) => infoOf(n).unit)
     .map((u) => ({ ...u, seats: seatsAround(shown, u.tables, u.tables.reduce((s, t) => s + (infoOf(t.number).people || 0), 0), infoOf(u.number).marks) }));
+  const benchesShown = benchesOf(shown);
   const bounds = useMemo(() => planBounds(plan, MARGIN), [plan]);
 
   useLayoutEffect(() => {
@@ -261,7 +297,7 @@ export default function FloorMap({ plan, infoOf, links = [], draggable = false, 
   const zoomed = Math.abs(k - fit) > 0.02;
 
   const latest = useRef(null);
-  latest.current = { v, k, plan, size, clamp, onTap, onHold, units };
+  latest.current = { v, k, plan, size, clamp, onTap, onHold, units, benches: benchesShown };
 
   const zoomAt = (nextK, sx, sy) => {
     const { v: cur, clamp: c } = latest.current;
@@ -306,22 +342,27 @@ export default function FloorMap({ plan, infoOf, links = [], draggable = false, 
     const z = r.width / (latest.current.size.w || r.width);
     return [(e.clientX - r.left) / z, (e.clientY - r.top) / z];
   };
+  const benchUnder = (x, y, margin = 4) => latest.current.benches.find((b) => x > b.x - margin && x < b.x + b.w + margin && y > b.y - margin && y < b.y + b.h + margin);
   const pick = ([sx, sy]) => {
     const { v: cur, plan: p, units: all } = latest.current;
     const x = cur.x + sx / cur.k;
     const y = cur.y + sy / cur.k;
     if (peopleAt || (people && cur.k >= NEAR && !p.tables.some((t) => x > t.x && x < t.x + t.w && y > t.y && y < t.y + t.h))) {
       const reach = Math.max(18, (peopleAt ? HIT : 12) / cur.k);
+      const inReach = (c) => c.d <= (onBench(latest.current.benches, c.seat) ? Math.min(reach, 20) : reach); // tra una persona e l'altra si prende la panca
       const [closest] = all.filter((u) => !peopleAt || u.number === peopleAt)
-        .flatMap((u) => u.seats.flatMap((s, person) => (s.taken || peopleAt ? [{ table: u.number, person, d: Math.hypot(s.x - x, s.y - y) }] : [])))
+        .flatMap((u) => u.seats.flatMap((s, person) => (s.taken || peopleAt ? [{ table: u.number, person, seat: s, d: Math.hypot(s.x - x, s.y - y) }] : [])))
         .sort((a, b) => a.d - b.d);
-      if (closest?.d <= reach) return { table: closest.table, person: closest.person };
-      if (peopleAt) return null;
+      if (closest && inReach(closest)) return { table: closest.table, person: closest.person };
+      const bench = peopleAt && benches && benchUnder(x, y);
+      if (peopleAt) return bench ? { bench: bench.id } : null;
     }
     const nearest = (list) => list.reduce((best, r) => {
       const d = Math.hypot(Math.max(r.x - x, 0, x - r.x - r.w), Math.max(r.y - y, 0, y - r.y - r.h));
       return d <= HIT / cur.k && (!best || d < best.d) ? { r, d } : best;
     }, null);
+    const near = benches && !pickOnly && (benchUnder(x, y) || benchUnder(x, y, 12 / cur.k));
+    if (near && (benches === "always" || cur.k >= NEAR || !near.table) && !p.tables.some((t) => x > t.x && x < t.x + t.w && y > t.y && y < t.y + t.h)) return { bench: near.id };
     const table = pickOnly ? null : nearest(p.tables);
     const item = pickFurniture ? nearest(p.furniture.filter((f) => !pickOnly || f.id === pickOnly)) : null;
     if (item && (!table || item.d < table.d)) return { furniture: item.r.id };
@@ -351,7 +392,7 @@ export default function FloorMap({ plan, infoOf, links = [], draggable = false, 
     setPreview(null);
     setPressed(null);
   };
-  const keyOf = (target) => (target ? target.furniture || `t${target.table}` : "floor");
+  const keyOf = (target) => (target ? target.furniture || target.bench || `t${target.table}` : "floor");
   const tapped = (g) => {
     if (g.second) {
       if (g.target) { buzz(); onDouble(g.target); } else if (zoomed) setView({ x: 0, y: 0, k: null });
@@ -468,6 +509,8 @@ export default function FloorMap({ plan, infoOf, links = [], draggable = false, 
         <path d={`M${shown.walls.map((p) => p.join(" ")).join("L")}Z`} fill="url(#mdp-floor)" stroke="#4a433a" strokeWidth="16" strokeLinejoin="round" paintOrder="stroke" />
         {shown.furniture.map((f) => <Furniture key={f.id} f={f} text={text} px={px} selected={selectedFurniture === f.id} wrong={wrong?.target.furniture === f.id}
           onPick={pickFurniture && (!pickOnly || pickOnly === f.id) ? onTap : null} />)}
+        {benchesShown.map((b) => <Bench key={b.id} b={b} px={px} selected={selectedBench === b.id || preview?.target.bench === b.id} wrong={wrong?.target.bench === b.id}
+          onPick={benches && (benches === "always" || !b.table || k >= NEAR || Boolean(peopleAt)) ? onTap : null} />)}
         {units.map(({ number, seats }) => {
           const info = infos.get(number);
           const look = TABLE_LOOK[info.status] || TABLE_LOOK.free;
@@ -477,10 +520,11 @@ export default function FloorMap({ plan, infoOf, links = [], draggable = false, 
                 const here = (p) => Boolean(p) && s.x === p.x && s.y === p.y;
                 const who = kindsOf(kinds, s.mark);
                 const selected = peopleAt === number && here(selectedSeat);
+                const Place = onBench(benchesShown, s) ? BenchSeat : Seat;
                 const pick = () => onTap?.({ table: number, person: i });
                 return (
                   <g key={i} {...(peopleAt === number ? { role: "button", tabIndex: 0, "aria-label": seatLabel(s, who), "aria-pressed": selected, onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } } } : null)}>
-                    <Seat s={s} look={look} kinds={who} held={preview?.target.table === number && here(preview.seat)} selected={selected} />
+                    <Place s={s} look={look} kinds={who} held={preview?.target.table === number && here(preview.seat)} selected={selected} />
                   </g>
                 );
               })}
@@ -506,12 +550,13 @@ export default function FloorMap({ plan, infoOf, links = [], draggable = false, 
         })}
         {/* Lasciando adesso si uniscono: si vede prima di alzare il dito. */}
         {preview?.ok && shown.tables.filter((t) => preview.link?.includes(t.number)).map((t) => <rect key={t.number} data-testid="link" x={t.x - 2} y={t.y - 2} width={t.w + 4} height={t.h + 4} rx="11" fill="none" stroke={STATUS.ok} strokeWidth={px(5)} pointerEvents="none" />)}
-        {units.map(({ number, face: t }) => {
+        {units.map((unit) => {
+          const { number, face: t } = unit;
           const info = infos.get(number);
           const look = TABLE_LOOK[info.status] || TABLE_LOOK.free;
           return (
             <g key={number} opacity={info.dim ? 0.28 : 1} pointerEvents="none" aria-hidden="true">
-              <TableText number={number} t={t} info={info} k={k} px={px} text={text} />
+              <TableText unit={unit} info={info} k={k} px={px} text={text} />
               {info.alert && <g><circle cx={t.x + t.w} cy={t.y} r={px(10)} fill={STATUS.danger} stroke="#fff" strokeWidth={px(2)} />{text(t.x + t.w, t.y, "!", 13, "#fff", 800)}</g>}
               {look.Icon && info.lead && (() => { // sempre dentro il riquadro, anche per un tavolo contro il muro
                 const [x, y] = [Math.max(t.x, v.x + px(13)), Math.max(t.y, v.y + px(13))];

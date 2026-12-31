@@ -1,6 +1,7 @@
 // Chi siede su una sedia: bambino, seggiolone, vegetariano… Puro. I tipi li
 // sceglie il ristoratore (Impostazioni > Tipi di ospite) nel documento del menù:
-//   menu.seatKinds [{ id, name, color, icon }], in ordine; senza, quelli qui sotto.
+//   menu.seatKinds [{ id, name, color, icon, stock }], in ordine (stock: quanti ce
+//   ne sono nel locale, per i seggioloni; facoltativo); senza, quelli qui sotto.
 //
 // «Segno» (mark): i tipi di una persona, uniti da "+" ("child+vegetarian").
 // I segni di un gruppo stanno con il gruppo, nella prenotazione o nella comanda
@@ -34,10 +35,15 @@ export const DEFAULT_SEAT_KINDS = [
 ];
 export const MAX_SEAT_KINDS = 12;
 
+/** I disegni di una cosa che si porta al tavolo: il locale ne ha un certo numero. */
+export const STOCK_ICONS = ["highchair", "baby"];
+const MAX_STOCK = 99;
+const stockOf = (k) => { const n = Number(k?.stock); return STOCK_ICONS.includes(k?.icon) && Number.isInteger(n) && n > 0 ? { stock: Math.min(n, MAX_STOCK) } : null; };
+
 const key = (map, value) => (Object.hasOwn(map, value) ? value : Object.keys(map)[0]);
 const normalize = (list) => {
   const seen = new Set();
-  return list.map((k) => ({ id: String(k?.id || "").replace(/\+/g, ""), name: String(k?.name || "").trim(), color: key(SEAT_COLORS, k?.color), icon: key(SEAT_ICONS, k?.icon) }))
+  return list.map((k) => ({ id: String(k?.id || "").replace(/\+/g, ""), name: String(k?.name || "").trim(), color: key(SEAT_COLORS, k?.color), icon: key(SEAT_ICONS, k?.icon), ...stockOf(k) }))
     .filter((k) => k.id && k.name && !seen.has(k.id) && seen.add(k.id)).slice(0, MAX_SEAT_KINDS);
 };
 export const seatKinds = (menu) => normalize(Array.isArray(menu?.seatKinds) ? menu.seatKinds : DEFAULT_SEAT_KINDS);
@@ -59,6 +65,34 @@ export const markWith = (kinds, ids) => kinds.filter((k) => ids.includes(k.id)).
 
 /** Quanti di ogni tipo: [{ kind, count }], solo quelli che ci sono. */
 export const countKinds = (kinds, marks) => kinds.map((kind) => ({ kind, count: marks.filter((m) => kindsOf([kind], m).length > 0).length })).filter((x) => x.count > 0);
+/**
+ * I segni di un gruppo di `people` persone con `count` ospiti di un tipo. Uno in
+ * più è una persona nuova; se hanno già tutti un segno, si aggiunge a chi non ce l'ha.
+ */
+export function withKindCount(kinds, marks, id, count, people) {
+  const has = (m) => kindsOf(kinds, m).some((k) => k.id === id);
+  const idsOf = (m) => kindsOf(kinds, m).map((k) => k.id);
+  const next = [...marks];
+  while (next.filter(has).length < count) {
+    if (next.length < people) { next.push(id); continue; }
+    const i = next.findIndex((m) => !has(m));
+    if (i < 0) break;
+    next[i] = markWith(kinds, [...idsOf(next[i]), id]);
+  }
+  while (next.filter(has).length > count) {
+    // Prima chi ha solo questo segno: gli altri dicono anche altro.
+    const alone = next.findLastIndex((m) => m === id);
+    const i = alone >= 0 ? alone : next.findLastIndex(has);
+    const rest = markWith(kinds, idsOf(next[i]).filter((x) => x !== id));
+    if (rest) next[i] = rest; else next.splice(i, 1);
+  }
+  return next;
+}
+
+/** Quello che non basta: marks di tutto il turno → ["Seggiolone: ne servono 5, ne avete 4."] */
+export const stockProblems = (kinds, marks) => countKinds(kinds, marks).filter(({ kind, count }) => kind.stock && count > kind.stock)
+  .map(({ kind, count }) => `${kind.name}: ne servono ${count}, ne avete ${kind.stock}.`);
+
 /** "Seggiolone, Vegetariano ×2" */
 export const marksText = (kinds, marks) => countKinds(kinds, marks).map(({ kind, count }) => (count > 1 ? `${kind.name} ×${count}` : kind.name)).join(", ");
 

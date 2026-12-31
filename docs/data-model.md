@@ -22,7 +22,7 @@ by `MenuApp.jsx`.
 | `coperto` | `{ adults: string, children: string }` | Per-person cover charge, Italian-format price strings (e.g. `"2,50"`). |
 | `quickDiscounts` | number[] | Percentages offered in the line editor; missing = `[10, 20, 50]` (`src/core/orderingOptions.js`). |
 | `reservationSlots` | `{ lunch: { from, to }, dinner: { from, to }, stepMinutes }` | Times offered when booking (`"12:30"`; empty = no service); missing = defaults in `orderingOptions.js`. |
-| `seatKinds` | `{ id, name, color, icon }[]` | Guest types for the chairs on the floor plan (high chair, vegetarian…); `color`/`icon` are keys of `SEAT_COLORS`/`SEAT_ICONS` in `src/core/seatKinds.js`. Missing = `DEFAULT_SEAT_KINDS`; `[]` = none. |
+| `seatKinds` | `{ id, name, color, icon, stock? }[]` | Guest types for the chairs on the floor plan (high chair, vegetarian…); `color`/`icon` are keys of `SEAT_COLORS`/`SEAT_ICONS` in `src/core/seatKinds.js`. `stock` = how many the restaurant owns (only for `STOCK_ICONS`, e.g. high chairs; missing = not counted). Missing = `DEFAULT_SEAT_KINDS`; `[]` = none. |
 | `preparations` | `{ id, name, adults, children, every }[]` | What the kitchen prepares per guest, totalled in the prospetto: `adults`/`children` pieces every `every` people, rounded up per party (`src/core/prospetto.js`). Missing = none. |
 | `tablePlanning` | `{ auto, courses, numbers }` | Tables picked by the app for a booking (`src/core/tablePlanner.js`): `auto: false` = off, `courses` = dishes usually served to each guest, `numbers: false` = table numbers aren't put back in sequence when tables are joined. Missing = on, 3, on. |
 | `menuPlan` | `{ now: { id, until } \| null, days: { [menuId]: { days, services } } }` | Which menu customers see (`src/core/menus.js`): `now` = chosen by hand (`until` a day key, or `""` = until changed), `days` = by itself every week (0 = Sunday, `lunch`/`dinner`). Missing = this one. |
@@ -279,16 +279,18 @@ The dining room, in centimetres (`src/core/floorPlan.js`, rules of behaviour in
 there.
 
 - `config/floorPlan` (staff read, admin write): `{ width, height, walls: [{x,y}],
-  zones: [{name, to}], readFrom: "bottom"|"top", tables, furniture }`. Table:
+  zones: [{name, to}], readFrom: "bottom"|"top", tables, furniture, benches, chairs }`. Table:
   `{ number, x, y, w, h, seats, max, sides, places, fixed }`,
   `sides` = two letters for the two long sides (`c` chairs — an old `b`, bench, reads as `c` —, `-`
   none), `places` = `[{x, y, mark?, empty?}]`, people put by hand around the table, from its
   top-left corner (`[]` = the usual seats; only set in `floorDays`); `mark` = which entry of the party's
   `guestMarks` sits there, `empty` = an empty chair; `fixed` = the chairs are exactly those in `places`. Furniture: `{ id, kind, name, x, y, w, h }`, `kind` in
-  `FURNITURE_KINDS`. Missing document = no floor plan, only the table list.
-- `floorDays/{day}` (all staff): `{ tables: { [number]: { x, y, w, h, sides, places, fixed, removed, from, named } },
-  updatedAt, updatedBy }`, only the tables
-  moved that day, merged one by one. `removed`: not in the room that day. `from`: which standard
+  `FURNITURE_KINDS`. Bench (`src/core/benches.js`): `{ id, table, x, y, w, h, across, aside? }`; `table` = the standard
+  number of the table it is hooked to (`x`, `y` from that table's corner, `across` = it was horizontal then) or `null`
+  (`x`, `y` in the room); `aside` = put away, not drawn. `chairs` = how many chairs the restaurant owns (0 = not said). Missing document = no floor plan, only the table list.
+- `floorDays/{day}` (all staff): `{ tables: { [number]: { x, y, w, h, sides, places, fixed, removed, from, named, use } },
+  benches?: { [id]: bench }, updatedAt, updatedBy }`, only the tables and benches
+  moved that day, merged one by one. `use`: what the table is for that day, a key of `TABLE_USES` (`cake`), `null` = guests. `removed`: not in the room that day. `from`: which standard
   table carries this number that day (itself, unless renumbered; `null` = nobody, its table got another number). `named`: the number was chosen by a person, the app never changes it. No document = standard room.
 
 ## `shifts`, `shiftClocks`, `rota`, `staffPay`

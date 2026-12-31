@@ -98,6 +98,18 @@ test.describe("Interfaccia comune del bot", () => {
     expect(w.data).toMatchObject({ status: "confirmed", phone: "333", covers: { adults: 3, children: 1 }, via: "assistente", createdBy: { uid: "w1" } });
   });
 
+  test("seggioloni e celiaci detti a voce diventano gli stessi segni del modulo; se non bastano avvisa, un tipo che non c'è si rifiuta", async () => {
+    const seatKinds = [{ id: "highchair", name: "Seggiolone", color: "orange", icon: "highchair", stock: 2 }, { id: "celiac", name: "Celiaco", color: "yellow", icon: "celiac" }];
+    const other = { id: "r0", date: "2026-11-28", time: "20:00", name: "Neri", status: "confirmed", covers: { adults: 2, children: 1 }, guestMarks: ["highchair"] };
+    const ask = (ospiti) => plugin.handlers.menu_prenotazione_prepara({ data: "2026-11-28", ora: "20:30", nome: "Greco", adulti: 4, bambini: 2, ospiti }, fakeCtx({ reservations: [other], "menu/data": { seatKinds } }));
+    const { draft } = await ask([{ tipo: "seggiolone", quanti: 2 }, { tipo: "Celiaco", quanti: 1 }]);
+    expect(draft.writes[0].data.guestMarks).toEqual(["highchair", "highchair", "celiac"]);
+    expect(draft.warnings).toContain("Seggiolone: ne servono 3, ne avete 2.");
+    expect(draft.summary).toContain("Seggiolone ×2, Celiaco");
+    const err = await ask([{ tipo: "astronauta", quanti: 1 }]).catch((e) => e);
+    expect(err.message).toContain("Ci sono: Seggiolone, Celiaco");
+  });
+
   // Senza tavolo detto lo sceglie come l'app (src/core/tablePlanner.js), con i motivi.
   test("la prenotazione dal bot sceglie il tavolo migliore, dice perché e sposta solo chi aveva messo l'app", async () => {
     const small = { id: "r0", date: "2026-11-28", time: "20:30", name: "Neri", status: "confirmed", covers: { adults: 2, children: 0 }, tableNumber: 202, tables: [202], tablesAuto: true };

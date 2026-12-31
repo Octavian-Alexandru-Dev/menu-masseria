@@ -1,6 +1,36 @@
 {
   "items": [
     {
+      "id": "tavoli-comodi",
+      "topic": "tables",
+      "stage": "done",
+      "size": "M",
+      "title": "Tavoli comodi e tavolo torta",
+      "what": "Tanti adulti vanno su due tavoli, su ognuno si legge quanti sono, e un tavolo si tiene per la torta.",
+      "why": "Nessuno sta pigiato se c'è posto, e chi apparecchia sa quanti coperti mettere.",
+      "steps": [
+        "L'app propone due tavoli invece di uno stretto",
+        "Con «Unisci al» si prende il tavolo accanto",
+        "Su ogni tavolo si legge quante persone ha"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "panche-sulla-piantina",
+      "topic": "tables",
+      "stage": "done",
+      "size": "L",
+      "title": "Le panche sulla piantina",
+      "what": "Le panche si agganciano ai tavoli, anche a cavallo di due, e l'app dice se le sedie bastano.",
+      "why": "Si prova tutto sullo schermo, senza spostare mezza sala per poi scoprire che manca qualcosa.",
+      "steps": [
+        "Nelle impostazioni si dice quante panche e sedie ci sono",
+        "Si trascina la panca vicino a un tavolo: si aggancia",
+        "L'app conta le sedie che servono"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
       "id": "video-guida-cassa",
       "topic": "app",
       "stage": "done",
@@ -34,17 +64,17 @@
     {
       "id": "diete-in-prenotazione",
       "topic": "bookings",
-      "stage": "idea",
+      "stage": "done",
       "size": "S",
-      "title": "Celiaci e vegetariani nella prenotazione",
+      "title": "Seggioloni e celiaci nella prenotazione",
       "what": "Quando si prenota si dice quanti celiaci, vegetariani o seggioloni ci sono.",
-      "why": "Si sa prima, senza dover toccare le sedie una per una.",
+      "why": "Si sa prima, e l'app avvisa se i seggioloni non bastano per tutti.",
       "steps": [
         "Si scrive la prenotazione",
         "Si tocca quanti sono, per ogni tipo",
         "Il numero compare subito sul tavolo"
       ],
-      "updated": "2026-12-30"
+      "updated": "2026-12-31"
     },
     {
       "id": "segnalazioni-ed-errori",

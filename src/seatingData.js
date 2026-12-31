@@ -58,7 +58,7 @@ export async function readChanges(tx, date, spot) {
   });
   return () => {
     changes.forEach((change, i) => tx.update(snaps[i].ref, change.fields || changeFields(change)));
-    if (dayRef) tx.set(dayRef, { tables: spot.day.tables, updatedAt: serverTimestamp(), updatedBy: { uid: auth.currentUser?.uid || null } });
+    if (dayRef) tx.set(dayRef, { tables: spot.day.tables, updatedAt: serverTimestamp(), updatedBy: { uid: auth.currentUser?.uid || null } }, { mergeFields: ["tables", "updatedAt", "updatedBy"] }); // le panche del giorno restano
   };
 }
 

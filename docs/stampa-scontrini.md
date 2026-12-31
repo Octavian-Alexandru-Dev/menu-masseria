@@ -931,6 +931,10 @@ campi (niente zoom automatico su iOS); nessuno scorrimento laterale a
 | Piantina: aprendo un tavolo la scheda non cambia pulsanti sotto il dito; con la rete lenta o assente dopo poco c'è «Apri la comanda», e al ritorno della rete la comanda è una sola | `tests/floor-plan.spec.js` |
 | Tavoli uniti: un contorno solo, che non copre il numero | `tests/seating.spec.js` |
 | Ogni schermata dice in quali video della guida si vede | `tests/onboarding.spec.js` |
+| Piantina, tavoli stretti: tanti adulti vanno su due tavoli, pigiati solo se non c'è altro; «Unisci al N» e «Annulla»; persone su ogni tavolo unito | `tests/seating.spec.js`, `tests/table-planner.spec.js`, `tests/floor-plan.spec.js`, `tests/till-sala.spec.js` |
+| Tavolo torta: si segna e si toglie dalla tendina, resta dopo un ricaricamento, solo quel giorno, non si apre, non si propone, non si unisce | gli stessi |
+| Panche: seguono il tavolo, si agganciano (anche a cavallo), si staccano, si aggiungono e si mettono da parte, «Annulla»; sedie che bastano o no; Impostazioni (panche e sedie in tutto); sala stampata | `tests/seating.spec.js`, `tests/floor-plan.spec.js`, `tests/till-sala.spec.js`, `tests/firestore-rules.spec.js` |
+| Prenotazione: seggioloni, celiaci… scritti subito, avviso se nel turno i seggioloni non bastano, modifica; lo stesso dall'assistente | `tests/reservations.spec.js`, `tests/bot-contract.spec.js` |
 | Impostazioni: Sala e tavoli (aggiungere, numero doppio, uscire senza salvare), Preparazioni | `tests/floor-plan.spec.js` |
 | Piantina alla cassa: trascinare e unire, doppio clic che gira, chi aspetta trascinato dall'elenco e poi a un altro tavolo, annullare, aprire e spostare una comanda, far sedere una prenotazione, stampare il prospetto e la sala (errore e nuova prova) | `tests/till-sala.spec.js` |
 | Regole di accesso alla sala standard e agli spostamenti del giorno | `tests/firestore-rules.spec.js` |

@@ -211,6 +211,8 @@ test("piantina: la sala standard la cambia solo un amministratore; gli spostamen
   await denied(deleteDoc(doc(db, "config", "floorPlan")));
   await denied(setDoc(doc(admin, "config", "floorPlan"), { ...plan, extra: 1 }));
   await denied(setDoc(doc(admin, "config", "floorPlan"), { ...plan, width: 0 }));
+  await denied(setDoc(doc(admin, "config", "floorPlan"), { ...plan, benches: "tante" }));
+  await denied(setDoc(doc(admin, "config", "floorPlan"), { ...plan, chairs: "tante" }));
   // (La scrittura valida dell'admin la copre tests/floor-plan.spec.js: qui accenderebbe la piantina negli altri test.)
   const day = doc(db, "floorDays", "1999-01-01"); // lontano da ogni giorno usato dall'app
   const move = { tables: { 5: { x: 10, y: 20 } }, updatedAt: serverTimestamp(), updatedBy: { uid } };
@@ -220,6 +222,8 @@ test("piantina: la sala standard la cambia solo un amministratore; gli spostamen
   await denied(setDoc(day, { ...move, updatedAt: notServerTime() }));
   await denied(setDoc(day, { ...move, note: "x" }));
   await denied(setDoc(doc(db, "floorDays", "domani"), move));
+  await setDoc(day, { ...move, benches: { p1: { table: 204, x: 0, y: 0, w: 180, h: 36, across: true, aside: false } } });
+  await denied(setDoc(day, { ...move, benches: ["p1"] }));
   await denied(getDoc(doc(strangerDb, "floorDays", "1999-01-01")));
   await denied(setDoc(doc(strangerDb, "floorDays", "1999-01-02"), move));
   await deleteDoc(day);

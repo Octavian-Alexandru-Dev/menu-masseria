@@ -3,9 +3,9 @@
 import React, { useState } from "react";
 import { Trash2, Plus } from "lucide-react";
 import { menuEdits } from "../menuEdit";
-import { MAX_SEAT_KINDS, SEAT_COLORS, SEAT_ICONS, parseSeatKinds, seatKinds } from "../core/seatKinds";
+import { MAX_SEAT_KINDS, SEAT_COLORS, SEAT_ICONS, STOCK_ICONS, parseSeatKinds, seatKinds } from "../core/seatKinds";
 import { KindBadge, SeatIcon } from "../floor/seatIcons";
-import { FONT, TOUCH, TillButton, SidePanel, Field, tillInputStyle } from "../TillUi";
+import { FONT, TOUCH, TillButton, SidePanel, Stepper, Field, tillInputStyle } from "../TillUi";
 import { useSaver, PanelHeader, SaveFooter } from "./SettingsUi";
 
 function Choices({ t, label, options, value, onChange, children }) {
@@ -46,6 +46,7 @@ export default function SeatKindsPanel({ t, menu, onPatch, onBack, sheet }) {
             </div>
             <Choices t={t} label="Colore" options={SEAT_COLORS} value={r.color} onChange={(color) => set(i, { color })}>{(_, c) => <span style={{ width: 28, height: 28, borderRadius: 14, background: c.hex }} />}</Choices>
             <Choices t={t} label="Disegno" options={SEAT_ICONS} value={r.icon} onChange={(icon) => set(i, { icon })}>{(key) => <SeatIcon icon={key} size={26} />}</Choices>
+            {STOCK_ICONS.includes(r.icon) && <Stepper t={t} label="Quanti ne avete (0 = non contarli)" size={TOUCH} value={r.stock || 0} onChange={(stock) => set(i, { stock })} />}
             <TillButton t={t} variant="danger" size={TOUCH} icon={Trash2} onClick={() => setRows((list) => list.filter((_, j) => j !== i))}>Togli</TillButton>
           </div>
         ))}

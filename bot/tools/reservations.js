@@ -1,8 +1,10 @@
 // Prenotazioni.
 import { coversLabel, isBooked, buildReservation } from "../../src/core/reservations.js";
 import { changeFields, changesOf, chosenFields, reasonsText, shiftText, tableForBooking } from "../../src/core/tablePlanner.js";
-import { serviceNow } from "../../src/core/service.js";
 import { numberText, tablesOf } from "../../src/core/tables.js";
+import { marksText, seatKinds, stockProblems, withKindCount } from "../../src/core/seatKinds.js";
+import { serviceNow, serviceOfTime } from "../../src/core/service.js";
+import { partiesOf } from "../../src/core/seating.js";
 import { normalize } from "../text.js";
 
 const STATUS = { confirmed: "confermata", pending: "confermata", started: "arrivati (tavolo aperto)", cancelled: "disdetta", no_show: "non presentati", rejected: "rifiutata" };
@@ -47,7 +49,7 @@ export const reservationsTools = {
     return ctx.ok({ dal: from, al: to, prenotazioniAttive: booked.length, persone: people, prenotazioni: rows });
   },
 
-  async menu_prenotazione_prepara({ data, ora, nome, adulti, bambini = 0, telefono = "", note = "", tavolo = null }, ctx) {
+  async menu_prenotazione_prepara({ data, ora, nome, adulti, bambini = 0, telefono = "", note = "", tavolo = null, ospiti = [] }, ctx) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new ctx.ToolError("INVALID_INPUT", "La data va nel formato AAAA-MM-GG.");
     if (!/^\d{1,2}:\d{2}$/.test(ora)) throw new ctx.ToolError("INVALID_INPUT", "L'ora va nel formato HH:MM.");
     if (!(adulti >= 1)) throw new ctx.ToolError("INVALID_INPUT", "Serve almeno un adulto.");
@@ -59,6 +61,17 @@ export const reservationsTools = {
     if (dup) warnings.push(`C'è già una prenotazione a nome ${dup.name} lo stesso giorno alle ${dup.time}.`);
     if (tavolo && sameDay.some((r) => isBooked(r) && tablesOf(r).includes(tavolo) && r.time === time)) warnings.push(`Il tavolo ${tavolo} è già prenotato alle ${time}.`);
     const covers = { adults: adulti, children: bambini || 0 };
+    // Seggioloni, celiaci…: gli stessi segni che si mettono dal modulo.
+    const kinds = seatKinds(ospiti.length > 0 ? await ctx.db.get("menu/data") : null);
+    let guestMarks = [];
+    for (const { tipo, quanti } of ospiti) {
+      const kind = kinds.find((k) => normalize(k.name) === normalize(tipo));
+      if (!kind) throw new ctx.ToolError("INVALID_INPUT", `Non c'è un tipo di ospite «${tipo}». Ci sono: ${kinds.map((k) => k.name).join(", ")}.`);
+      if (!(quanti >= 1 && quanti <= covers.adults + covers.children)) throw new ctx.ToolError("INVALID_INPUT", `${kind.name}: il numero va da 1 alle persone della prenotazione.`);
+      guestMarks = withKindCount(kinds, guestMarks, kind.id, quanti, covers.adults + covers.children);
+    }
+    const others = partiesOf({ reservations: sameDay, service: serviceOfTime(time), live: false });
+    if (guestMarks.length > 0) warnings.push(...stockProblems(kinds, [...others.flatMap((p) => p.marks), ...guestMarks]));
     const spot = tavolo ? null : await proposal(ctx, { name: nome.trim(), date: data, time, covers }, sameDay);
     if (spot?.status === "full") warnings.push("Nessun tavolo libero basta per tutti: la prenotazione resta senza tavolo, da sistemare sulla piantina.");
     const chosen = spot?.status === "ok" ? spot : null;
@@ -67,13 +80,13 @@ export const reservationsTools = {
     const renamed = (chosen?.renamed || []).map(shiftText);
     if (renamed.length > 0) warnings.push(`Per tenere i numeri in fila cambia numero: ${renamed.join(", ")}.`);
     const doc = buildReservation({
-      date: data, time, name: nome.trim(), phone: telefono.trim(), covers, notes: note.trim(), tableNumber: tavolo || null, ...chosenFields(spot),
+      date: data, time, name: nome.trim(), phone: telefono.trim(), covers, notes: note.trim(), tableNumber: tavolo || null, ...chosenFields(spot), guestMarks,
       createdByUid: ctx.user.uid, createdByName: ctx.user.name, via: ctx.via, conversationId: ctx.conversationId,
     }, ctx.db.SERVER_TIME);
     const [y, m, d] = data.split("-");
     return ctx.draft({
-      summary: `Prenotazione: ${nome.trim()} · ${d}/${m}/${y} alle ${time} · ${coversLabel(covers)}${tavolo || chosen ? ` · tavolo ${chosen ? numberText(chosen.tables) : tavolo}` : ""}${note.trim() ? ` · ${note.trim()}` : ""}`,
-      preview: { data, ora: time, nome: nome.trim(), coperti: coversLabel(covers), tavolo: chosen ? numberText(chosen.tables) : tavolo || null, ...(chosen ? { perche: reasonsText(chosen.reasons) } : {}), note: note.trim() },
+      summary: `Prenotazione: ${nome.trim()} · ${d}/${m}/${y} alle ${time} · ${coversLabel(covers)}${guestMarks.length > 0 ? ` (${marksText(kinds, guestMarks)})` : ""}${tavolo || chosen ? ` · tavolo ${chosen ? numberText(chosen.tables) : tavolo}` : ""}${note.trim() ? ` · ${note.trim()}` : ""}`,
+      preview: { data, ora: time, nome: nome.trim(), coperti: coversLabel(covers), ...(guestMarks.length > 0 ? { ospiti: marksText(kinds, guestMarks) } : {}), tavolo: chosen ? numberText(chosen.tables) : tavolo || null, ...(chosen ? { perche: reasonsText(chosen.reasons) } : {}), note: note.trim() },
       warnings,
       writes: [{ op: "create", path: `reservations/${ctx.db.newId()}`, data: doc }, ...await roomWrites(ctx, data, chosen)],
       info: { tavoloScelto: chosen ? { tavolo: numberText(chosen.tables), perche: chosen.reasons, spostati: shifts, numeriCambiati: renamed } : null },

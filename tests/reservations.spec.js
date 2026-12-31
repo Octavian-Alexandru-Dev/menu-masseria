@@ -5,6 +5,7 @@ import { deleteTestReservationByName, deleteTestOrderByTableNumber } from "./fir
 import { PHONE, navTo, sheet } from "./helpers/phone";
 import { seedLegacyPendingReservation, seedReservation, findReservationByName, readReservation } from "./helpers/reservations";
 import { swipeLeft } from "./helpers/swipe";
+import { setMenuFields } from "./helpers/roomPlan";
 import { dateKey } from "../src/core/reservations.js";
 
 // Prenotazioni dal telefono (TillReservations.jsx, la stessa schermata della
@@ -49,6 +50,44 @@ test.describe("Prenotazioni", () => {
   test.afterEach(async () => {
     await Promise.all(tables.splice(0).map((n) => deleteTestOrderByTableNumber(n)));
     await Promise.all(createdNames.splice(0).map((n) => deleteTestReservationByName(n)));
+  });
+
+  test("seggioloni e celiaci si segnano scrivendo la prenotazione; se i seggioloni non bastano per il turno si dice", async ({ page }) => {
+    const restore = await setMenuFields({ seatKinds: [{ id: "highchair", name: "Seggiolone", color: "orange", icon: "highchair", stock: 4 }, { id: "celiac", name: "Celiaco", color: "yellow", icon: "celiac" }] });
+    try {
+      const [name, other] = [randomName(), randomName()];
+      createdNames.push(name, other);
+      const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+      await seedReservation(other, { date: dateKey(tomorrow), time: "20:00", adults: 4, children: 3, guestMarks: ["highchair", "highchair", "highchair"] });
+      await login(page);
+      await page.getByRole("button", { name: "Nuova prenotazione" }).click();
+      const form = sheet(page, "Nuova prenotazione");
+      await form.getByRole("button", { name: "Giorno successivo" }).click();
+      await form.getByRole("button", { name: "20:30", exact: true }).click();
+      await form.getByRole("textbox", { name: "Nome *" }).fill(name);
+      const who = form.getByRole("group", { name: "Chi c'è" });
+      const highchair = who.getByRole("button", { name: /^Aggiungi: Seggiolone/ });
+      expect((await highchair.boundingBox()).height).toBeGreaterThanOrEqual(48);
+      await highchair.click();
+      await expect(form.getByText(/ne servono/)).toHaveCount(0); // tre e uno: bastano
+      await highchair.click();
+      await expect(form.getByText(/Seggiolone: ne servono 5, ne avete 4/)).toBeVisible();
+      await who.getByRole("button", { name: "Togli: Seggiolone" }).click();
+      await expect(form.getByText(/ne servono/)).toHaveCount(0);
+      await who.getByRole("button", { name: /^Aggiungi: Celiaco/ }).click();
+      expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);
+      await form.getByRole("button", { name: "Salva prenotazione" }).click();
+      const detail = sheet(page, "Dettaglio prenotazione");
+      await expect(detail).toContainText("Seggiolone, Celiaco");
+      expect((await findReservationByName(name)).guestMarks).toEqual(["highchair", "celiac"]);
+      // Riaperta si ritrovano, e si possono togliere.
+      await detail.getByRole("button", { name: "Modifica" }).click();
+      const edit = sheet(page, /Modifica/);
+      await expect(edit.getByRole("button", { name: "Aggiungi: Seggiolone, ora 1" })).toBeVisible();
+      await edit.getByRole("button", { name: "Togli: Seggiolone" }).click();
+      await edit.getByRole("button", { name: /^Salva/ }).click();
+      await expect.poll(async () => (await findReservationByName(name)).guestMarks).toEqual(["celiac"]);
+    } finally { await restore(); }
   });
 
   test("mostra il login per l'area prenotazioni", async ({ page }) => {

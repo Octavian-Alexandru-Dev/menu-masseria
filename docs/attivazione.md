@@ -84,6 +84,7 @@ Backup › Ripristina da un backup**, che sostituisce tutto il menù. Il formato
 | `quickDiscounts` | sconti rapidi, es. `[10, 20, 50]` | 10, 20, 50 |
 | `reservationSlots` | orari di pranzo e cena e ogni quanti minuti | 12:30–14:30, 20:00–22:30, ogni 15 |
 | `tablePlanning` | `{ auto, courses, numbers }`: tavolo scelto dall'app per le prenotazioni, portate servite di solito, numeri dei tavoli rimessi in fila quando se ne uniscono | acceso, 3 portate, in fila |
+| `seatKinds` | tipi di ospite; `stock` sui seggioloni: quanti ne ha il locale (chiedere) | tipi di serie, seggioloni non contati |
 | `preparations` | quante cose preparare a persona | nessuna nel prospetto |
 | `reviewLinks`, `socialLinks` | link, ognuno con `visible` | non si vedono |
 | `translations` | tutti i testi in `en`, `es`, `de`, `fr` | si legge l'italiano |
@@ -105,7 +106,8 @@ tradurre».
 
 **Menù › Impostazioni › Sala e tavoli › File › Carica**, poi **Salva la sala**. Un
 esempio è `demo/tutorials/room.json`; le misure sono in centimetri. Oppure si
-disegna lì con «+ Tavolo» e «+ Arredo». **Fatto quando:** in Tavoli la piantina ha
+disegna lì con «+ Tavolo» e «+ Arredo». Chiedere anche **quante panche** ci sono («+ Panca», dopo
+aver toccato il tavolo dove stanno di solito) e **quante sedie in tutto**: così l'app dice se bastano. **Fatto quando:** in Tavoli la piantina ha
 tutti i tavoli con i numeri e i posti veri, e un arredo di tipo **Cucina** dove escono
 i piatti (serve a scegliere il tavolo delle prenotazioni).
 
@@ -120,6 +122,7 @@ Tutto in **Menù › Impostazioni**, da telefono o dalla cassa.
 | Personale | **Diventa proprietario**, poi un account per ognuno e uno per la cassa | Persona (password) | ognuno entra con il suo nome utente |
 | Locale e grafica, Coperto e ricerca, Ordini e prenotazioni, Link e social, Traduzioni | già nel file: solo da controllare | AI o persona | i dati sono quelli di §1 |
 | Menù › Nuovo menù | gli altri menù: piatti, prezzo fisso, giorni ([`menu.md`](menu.md)) | AI o persona | nel giorno giusto il sito mostra quello, e il suo QR lo apre |
+| Tipi di ospite | quanti seggioloni ci sono | AI o persona | nella prenotazione, chiedendone uno in più, compare l'avviso |
 | Preparazioni | cosa e quante, per adulto e bambino | AI o persona | Tavoli › Piantina › Prospetto fa i conti giusti |
 | Gestione menù, dentro il piatto | costo interno (non sta nel file del menù) | Persona | Statistiche mostra il margine |
 | Stampanti | le altre stampanti del locale e cosa esce da ognuna | Persona, dalla cassa | la prova esce dalla stampante giusta |

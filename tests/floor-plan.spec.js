@@ -5,7 +5,7 @@ import { staffLogin } from "./helpers/staffLogin";
 import { PHONE, navTo, sheet } from "./helpers/phone";
 import { deleteTestReservationByName } from "./firestore-cleanup";
 import { findReservationByName, seedReservation } from "./helpers/reservations";
-import { ROOM, deleteOrder, deleteOrdersByName, installRoom, openOrders, ordersByName, removeRoom, savedDay, savedRoom, seedOrder, setMenuFields, today } from "./helpers/roomPlan";
+import { BENCH_ROOM, ROOM, TIGHT_ROOM, savedBenches, deleteOrder, deleteOrdersByName, installRoom, openOrders, ordersByName, removeRoom, savedDay, savedRoom, seedOrder, setMenuFields, today } from "./helpers/roomPlan";
 import { doc, updateDoc } from "firebase/firestore";
 import { waiterDb } from "./helpers/emulatorApp.js";
 import { shiftDay } from "../src/core/service.js";
@@ -697,7 +697,7 @@ test("tenendo premuto il cerchio si riempie e si apre la tendina, dentro lo sche
   expect(box.x + box.width).toBeLessThanOrEqual(393);
   expect(box.y).toBeGreaterThanOrEqual(map.y);
   expect(box.y + box.height).toBeLessThanOrEqual(map.y + map.height);
-  const labels = ["Apri la comanda", "Cambia tavolo", "Persone e sedie", "Gira", "Cambia numero", "Cancella il tavolo"];
+  const labels = ["Apri la comanda", "Cambia tavolo", "Persone e sedie", "Gira", "Cambia numero", "Unisci al 202", "Cancella il tavolo"];
   await expect(menu(page).getByRole("button")).toHaveText(["", ...labels]); // la prima è la «x»
   for (const name of labels) expect((await menu(page).getByRole("button", { name }).boundingBox()).height).toBeGreaterThanOrEqual(48);
   expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);
@@ -1032,6 +1032,7 @@ test("sul tavolo si legge tutto in un colpo d'occhio: numero, quante persone, no
   const map = page.getByTestId("floor-map");
   await expect(table(page, 201)).toHaveAccessibleName(/17 persone.*alle 13:00.*Bambino ×4, Celiaco ×2$/);
   for (const text of ["201", "17", "13:00", "4", "2"]) await expect(map.getByText(text, { exact: true })).toBeVisible();
+  for (const [n, count] of [[201, 6], [202, 6], [203, 5]]) await expect(map.getByTestId(`people-at-${n}`)).toHaveText(String(count));
   await expect(map.getByText(/^Sala Colpo/)).toBeVisible();
   // Un tavolo basso e largo: numero e persone restano anche da lontano.
   expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);
@@ -1187,6 +1188,137 @@ test("Impostazioni › Tipi di ospite: un tipo nuovo con colore e disegno si sal
     await touch(page, people(page).first());
     await expect(panel(page).getByRole("group", { name: "Chi è" }).getByRole("button")).toHaveText(["Bambino", "Sposi"]);
   } finally { await restore(); }
+});
+
+test("Impostazioni › Tipi di ospite: quanti seggioloni ci sono; in «Altro» si legge quanti ne servono su quanti", async ({ page }) => {
+  const restore = await setMenuFields({ seatKinds: [{ id: "highchair", name: "Seggiolone", color: "orange", icon: "highchair" }, { id: "celiac", name: "Celiaco", color: "yellow", icon: "celiac" }] });
+  try {
+    await book("Sala Seggioloni", { adults: 2, children: 2, tables: [204], guestMarks: ["highchair", "highchair"] });
+    await open(page, TEST_ADMIN);
+    await navTo(page, "Menù");
+    await page.getByRole("button", { name: /impostazioni/i }).first().click();
+    await page.getByRole("button", { name: /^Tipi di ospite/ }).click();
+    const form = sheet(page, "Tipi di ospite");
+    const more = form.getByRole("button", { name: /^Aumenta quanti ne avete/ });
+    await expect(more).toHaveCount(1); // solo i seggioloni: i celiaci non si contano
+    await more.click();
+    await form.getByRole("button", { name: "Salva", exact: true }).click();
+    await expect(form.getByText("Salvato.")).toBeVisible();
+    await expect.poll(restore.read).toMatchObject({ seatKinds: [{ id: "highchair", stock: 1 }, { id: "celiac" }] });
+    await page.goto("/?area=staff");
+    await expect(page.getByTestId("floor-map")).toHaveAttribute("aria-busy", "false");
+    await page.getByRole("button", { name: "Altro", exact: true }).click();
+    await expect(panel(page).getByRole("list", { name: "Tipi di ospite" })).toContainText("2 di 1 Seggiolone");
+    await expect(panel(page)).toContainText("Seggiolone: ne servono 2, ne avete 1.");
+  } finally { await restore(); }
+});
+
+test("otto adulti a un tavolo stretto: «Unisci al» prende anche il vicino, e su ogni tavolo si legge quanti sono; «Annulla» lo ridà", async ({ page }) => {
+  await installRoom(TIGHT_ROOM);
+  await book("Sala Otto", { adults: 8, tables: [201] });
+  await open(page);
+  await expect(page.getByTestId("people-at-201")).toHaveCount(0); // un tavolo solo: il numero c'è già
+  await hold(page, 201);
+  const join = menu(page).getByRole("button", { name: "Unisci al 202" });
+  expect((await join.boundingBox()).height).toBeGreaterThanOrEqual(48);
+  await join.click();
+  await seatedAt("Sala Otto").toEqual([201, 202]);
+  await expect(page.getByTestId("people-at-201")).toHaveText("6"); // come le persone disegnate
+  await expect(page.getByTestId("people-at-202")).toHaveText("2");
+  await expect(table(page, 201)).toHaveAccessibleName(/Sala Otto, 8 persone.*2 tavoli uniti/);
+  expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);
+  await undo(page).click();
+  await seatedAt("Sala Otto").toEqual([201]);
+  await expect(page.getByTestId("people-at-201")).toHaveCount(0);
+});
+
+test("tavolo torta: si segna dalla tendina, resta dopo un ricaricamento, non si apre ai clienti, e si toglie", async ({ page }) => {
+  await open(page);
+  await choose(page, 206, "Tavolo torta");
+  await expect(table(page, 206)).toHaveAccessibleName("Tavolo 206, tavolo torta");
+  await expect.poll(async () => (await savedDay())?.tables?.["206"]?.use).toBe("cake");
+  await page.reload();
+  await expect(table(page, 206)).toHaveAccessibleName("Tavolo 206, tavolo torta");
+  await tap(page, 206); // un tocco non apre un tavolo: apre la sua tendina
+  await expect(menu(page)).toContainText("Tavolo torta");
+  await expect(menu(page).getByRole("button", { name: "Apri il tavolo" })).toHaveCount(0);
+  await menu(page).getByRole("button", { name: "Non è più il tavolo torta" }).click();
+  await expect(table(page, 206)).toHaveAccessibleName("Tavolo 206, libero, 2 posti");
+  expect((await savedRoom()).tables.find((t) => t.number === 206).use).toBeUndefined(); // solo per quel giorno
+});
+
+const bench = (page, n) => page.getByRole("button", { name: n ? `Panca al tavolo ${n}` : "Panca staccata", exact: true });
+
+test("panche: «Persone e sedie» le stacca, le aggancia e le mette da parte; «Altro» dice se le sedie bastano", async ({ page }) => {
+  await installRoom(BENCH_ROOM);
+  await book("Sala Panche", { adults: 6, tables: [204] });
+  await book("Sala Sedie", { adults: 2, tables: [206] });
+  await open(page);
+  await page.getByRole("button", { name: "Altro", exact: true }).click();
+  const needs = panel(page).getByRole("group", { name: "Sedie e panche" });
+  await expect(needs).toHaveText("5 di 4 sedie per i clienti · 1 di 3 panche ai tavoli");
+  await expect(panel(page)).toContainText("Manca 1 sedia: metti altre panche ai tavoli.");
+  await page.reload();
+  await choose(page, 204, "Persone e sedie");
+  await expect(bench(page, 204)).toHaveCount(1);
+  const add = panel(page).getByRole("button", { name: "Aggiungi una panca" });
+  expect((await add.boundingBox()).height).toBeGreaterThanOrEqual(48);
+  expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);
+  await add.click(); // quella da parte, dal lato dove ci sono solo sedie
+  await expect(bench(page, 204)).toHaveCount(2);
+  await expect.poll(async () => (await savedBenches()).p3).toMatchObject({ table: 204, y: 106, aside: false });
+  await panel(page).getByRole("button", { name: "Metti da parte la panca" }).click();
+  await expect(bench(page, 204)).toHaveCount(1);
+  await expect.poll(async () => (await savedBenches()).p3).toMatchObject({ table: null, aside: true });
+  await panel(page).getByRole("button", { name: "Annulla" }).click();
+  await expect(bench(page, 204)).toHaveCount(2);
+  await panel(page).getByRole("button", { name: "Fine" }).click();
+  await page.getByRole("button", { name: "Altro", exact: true }).click();
+  await expect(needs).toHaveText("2 di 4 sedie per i clienti · 2 di 3 panche ai tavoli");
+  await expect(panel(page)).not.toContainText("Manca");
+  expect((await savedRoom()).benches.find((b) => b.id === "p3").aside).toBe(true); // la sala di ogni giorno non cambia
+});
+
+test("panche: una staccata si trascina accanto a un tavolo e si aggancia; il tavolo spostato se la porta dietro", async ({ page }) => {
+  await installRoom(BENCH_ROOM);
+  await open(page);
+  const scale = await scaleOf(page);
+  const [x, y] = await center(bench(page));
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 100 * scale, y - 150 * scale, { steps: 4 });
+  await page.mouse.move(x + (762 - 358) * scale, y + (500 - 590) * scale, { steps: 6 }); // a sinistra del 202
+  await page.mouse.up();
+  await expect.poll(async () => (await savedBenches()).p2).toMatchObject({ table: 202, x: -42, w: 36, h: 180 });
+  const gap = async () => { const [b, t] = [await page.getByTestId("bench").nth(1).boundingBox(), await table(page, 202).boundingBox()]; return Math.round(t.x - b.x); };
+  const before = await gap();
+  await drag(page, 202, -150, 0, scale);
+  await expect.poll(async () => (await savedDay())?.tables?.["202"]?.x).toBe(650);
+  await expect.poll(async () => Math.abs((await gap()) - before)).toBeLessThanOrEqual(1);
+});
+
+test("Impostazioni › Sala e tavoli: si mettono le panche e si dice quante sedie ci sono", async ({ page }) => {
+  await open(page, TEST_ADMIN);
+  await navTo(page, "Menù");
+  await page.getByRole("button", { name: /impostazioni/i }).first().click();
+  await page.getByRole("button", { name: /^Sala e tavoli/ }).click();
+  const editor = sheet(page, "Sala e tavoli");
+  await editor.getByRole("spinbutton", { name: /^Sedie che avete/ }).fill("60");
+  await editor.getByRole("spinbutton", { name: /^Sedie che avete/ }).press("Enter");
+  const add = editor.getByRole("button", { name: "Panca", exact: true });
+  await add.click();
+  await expect(bench(editor)).toHaveCount(1);
+  await editor.getByRole("button", { name: "Togli la panca" }).click();
+  await expect(bench(editor)).toHaveCount(0);
+  await editor.getByRole("button", { name: /^Tavolo 204,/ }).click();
+  await expect(editor.getByRole("button", { name: /^Tavolo 204,/ })).toHaveAttribute("aria-pressed", "true"); // un attimo dopo: potrebbe essere un doppio tocco
+  await add.click(); // con un tavolo scelto va lì
+  await expect(bench(editor, 204)).toHaveCount(1);
+  await editor.getByRole("button", { name: "Salva la sala" }).click();
+  await expect(editor.getByText("Sala salvata.")).toBeVisible();
+  const saved = await savedRoom();
+  expect(saved.chairs).toBe(60);
+  expect(saved.benches).toMatchObject([{ table: 204, w: 180, h: 36 }]);
 });
 
 test.describe("tablet in verticale", () => {

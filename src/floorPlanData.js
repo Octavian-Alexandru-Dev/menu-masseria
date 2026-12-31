@@ -24,10 +24,12 @@ export function subscribeFloorDay(day, onChange, onError) {
   return onSnapshot(dayRef(day), (snap) => onChange(snap.exists() ? snap.data() : null), onError);
 }
 
-/** entries: { [numero]: tavolo | null } — null lo riporta al posto standard. Un tavolo alla volta: due persone che ne spostano due diversi non si annullano. */
-export function saveDayTables(day, entries) {
+/** benches: { [id]: panca | null }, come i tavoli: solo quelle mosse quel giorno.
+ *  entries: { [numero]: tavolo | null } — null lo riporta al posto standard. Un tavolo alla volta: due persone che ne spostano due diversi non si annullano. */
+export function saveDayTables(day, entries, benches = {}) {
   const tables = Object.fromEntries(Object.entries(entries).map(([n, t]) => [n, t ? dayEntry({ ...t, number: Number(n) }) : deleteField()]));
-  return setDoc(dayRef(day), { tables, updatedAt: serverTimestamp(), updatedBy: { uid: auth.currentUser?.uid || null } }, { merge: true });
+  const moved = Object.fromEntries(Object.entries(benches).map(([id, b]) => [id, b ? { ...b, aside: Boolean(b.aside) } : deleteField()]));
+  return setDoc(dayRef(day), { tables, ...(Object.keys(moved).length > 0 ? { benches: moved } : null), updatedAt: serverTimestamp(), updatedBy: { uid: auth.currentUser?.uid || null } }, { merge: true });
 }
 export const resetFloorDay = (day) => deleteDoc(dayRef(day));
 /** Le sale dei giorni passati da più di 30 giorni: dicono anche chi sedeva dove (allergie, seggiolone…). */

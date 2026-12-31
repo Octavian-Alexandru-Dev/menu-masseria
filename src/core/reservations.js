@@ -39,7 +39,7 @@ export function isBooked(reservation) {
 // bot nel bot). Salvata già "confirmed": il personale scrive solo
 // prenotazioni già concordate con il cliente. `via`: "assistente" se
 // arriva dal bot.
-export function buildReservation({ date, time, name, phone, covers, notes, tableNumber, tables, tablesAuto = false, tablesWhy = "", createdByUid, createdByName, via = null, conversationId = null }, serverTime) {
+export function buildReservation({ date, time, name, phone, covers, notes, tableNumber, tables, tablesAuto = false, tablesWhy = "", guestMarks = [], createdByUid, createdByName, via = null, conversationId = null }, serverTime) {
   const by = { uid: createdByUid, name: createdByName };
   return {
     date,
@@ -51,6 +51,7 @@ export function buildReservation({ date, time, name, phone, covers, notes, table
     ...tableFields(tables?.length ? tables : [tableNumber]),
     // Il tavolo l'ha scelto l'app, e perché (core/tablePlanner.js).
     ...(tablesAuto ? { tablesAuto: true, tablesWhy } : {}),
+    ...(guestMarks.length > 0 ? { guestMarks } : {}), // core/seatKinds.js
     status: "confirmed",
     createdBy: by,
     createdAt: serverTime,
