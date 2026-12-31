@@ -57,10 +57,11 @@ export async function removeNewStaff(account) {
 }
 
 /** Primo accesso di una persona nuova: le due conferme, poi la guida rimandata. */
-export async function passFirstAccess(page) {
+export async function passFirstAccess(page, { invited = false } = {}) {
   await page.getByRole("checkbox", { name: /accetto le condizioni d'uso/i }).check();
   await page.getByRole("checkbox", { name: /ho letto l'informativa privacy/i }).check();
   await page.getByRole("button", { name: "Conferma e continua" }).click();
+  if (invited) await page.getByRole("button", { name: "Non ora" }).click(); // l'invito a collegare Google
   await page.getByRole("dialog", { name: "Video guida" }).getByRole("button", { name: "Più tardi" }).click();
 }
 

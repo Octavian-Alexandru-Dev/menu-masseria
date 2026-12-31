@@ -77,6 +77,9 @@ Per questo nelle condizioni del personale quelle clausole non ci sono.
    **Email personale e riassunti** (`docs/accesso-unico.md`): l'email è facoltativa, sta nel
    database dell'assistente (Cloudflare), non la vedono i colleghi; Resend spedisce i messaggi. Finché
    l'informativa non è approvata non si può aggiungere. Resend e Cloudflare vanno tra i fornitori.
+   **Entrare con Google** (`docs/accesso-unico.md`): facoltativo. Firebase Authentication conserva
+   indirizzo Gmail, nome e foto dell'account collegato; l'app non li copia nel database e non chiede
+   altri permessi. La frase è già nella bozza dell'informativa. → Da approvare prima di accenderlo.
    **Entrata automatica** (Wi-Fi del locale, `docs/personale.md`): gli strumenti che
    registrano gli accessi e le presenze non richiedono l'accordo sindacale (art. 4,
    comma 2), ma serve comunque un'informativa chiara. Sul telefono personale il Garante

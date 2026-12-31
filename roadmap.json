@@ -136,7 +136,8 @@
         "Si entra nell'app della sala",
         "Si tocca HACCP o Assistente",
         "Si è già dentro",
-        "Password dimenticata: da soli, o inquadrando un codice"
+        "Password dimenticata: da soli, o inquadrando un codice",
+        "Con Google: si collega una volta, poi si entra con un tocco"
       ],
       "updated": "2026-12-30"
     },
@@ -170,6 +171,23 @@
         "Si vedono ore, agenti e token",
         "Si confermano le giornate",
         "Il riepilogo è pronto per la fattura"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "assistente-in-un-passo",
+      "topic": "app",
+      "stage": "idea",
+      "size": "L",
+      "title": "Assistente: tutto in un passo",
+      "what": "Una richiesta intera si fa in un colpo solo, e ogni messaggio va subito a chi sa rispondere.",
+      "why": "Risposte più veloci, meno errori e meno spesa per l'intelligenza artificiale.",
+      "steps": [
+        "Si misurano le richieste più comuni e più lente",
+        "Le tre più lente diventano operazioni uniche",
+        "I messaggi chiari saltano i passaggi inutili",
+        "Frasi e azioni si aggiornano senza rifare l'app",
+        "I controlli li fa sempre il sistema, non l'assistente"
       ],
       "updated": "2026-12-31"
     },

@@ -65,7 +65,7 @@ export const savePermissions = (uid, { allowed, denied }) => updateDoc(doc(db, "
 // internal address standing for the username (how Firebase Auth knows it).
 export function createStaffMember({ username, password, name, role }) {
   const email = loginEmail(username);
-  return createAuthAccount(email, password, (uid) => setDoc(doc(db, "staff", uid), { name: name.trim(), role, username: normalizeUsername(username), email }));
+  return createAuthAccount(email, password, (uid) => setDoc(doc(db, "staff", uid), { name: name.trim(), role, username: normalizeUsername(username), email, inviteGoogle: true }));
 }
 
 // What identifies a member in the lists: username, else email, else uid.

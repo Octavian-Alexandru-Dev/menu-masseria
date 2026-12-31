@@ -44,6 +44,7 @@ export const SPECS_BY_FILE = {
   "src/core/arrival.js": ["arrival"], "src/useArrival.js": ["arrival", "staff-hours"], "src/ArrivalCard.jsx": ["arrival", "phone-app"], "src/workplaceData.js": ["arrival"], "src/settings/ArrivalPanel.jsx": ["arrival"],
   // Accesso unico tra le app, password, email e riassunti.
   "src/core/appAccess.js": ["app-access"], "src/appAccess.js": ["app-access", "haccp-link", "assistant-widget", "staff-home"], "src/useAppAccess.js": ["app-access", "staff-home", "account"], "src/accountData.js": ["account", "app-access", "staff-hours"],
+  "src/core/googleAccess.js": ["google-access"], "src/googleAccessData.js": ["google-access", "staff-home"], "src/account/GoogleAccess.jsx": ["google-access", "account", "staff-home"],
   "src/account/": ["account", "app-access", "staff-hours"], "src/shareText.js": ["account", "staff-hours"], "src/core/emailReports.js": ["account", "bot-contract"], "bot/reports.js": ["bot-contract"], "src/StaffCard.jsx": ["staff-home", "admin-login", "account"],
   // App Android del personale (il guscio ha i suoi test in Kotlin, workflow android.yml).
   "src/core/androidApp.js": ["android-app"], "src/common/androidApp.js": ["android-app", "voice-commands", "app-health"], "src/common/androidWeb.js": ["android-app"], "src/useAndroidRelease.js": ["android-app", "phone-app"], "src/AndroidAppPage.jsx": ["android-app"], "tests/helpers/androidApp.js": ["android-app"],

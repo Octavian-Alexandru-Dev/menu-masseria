@@ -302,7 +302,7 @@ Staff hours (`src/core/shifts.js`, `docs/personale.md`).
 - `shifts/{id}`: hours worked, `{ uid, name, day, month, start, end, breakMinutes, note, source: "clock"|"wifi"|"manual", updatedAt, updatedBy }`.
 - `rota/{id}`: planned shifts, `{ uid, name, day, from: "18:00", to: "23:30" }`.
 - `staffPay/{uid}`: `{ hourlyCents, updatedAt, updatedBy }`, only for who has `staff.pay`.
-- `staff/{uid}` also holds `allowed`/`denied` (`src/core/permissions.js`: differences from the role) and `mustChangePassword`.
+- `staff/{uid}` also holds `allowed`/`denied` (`src/core/permissions.js`: differences from the role), `mustChangePassword` and `inviteGoogle` (true on accounts created from the app since Google sign-in: the first access proposes linking it, `src/core/googleAccess.js`).
 
 ## `config/customerAssistant` and `customerRequests/{id}`
 

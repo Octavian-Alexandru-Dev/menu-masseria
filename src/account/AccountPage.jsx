@@ -10,6 +10,8 @@ import { staffLogout } from "../staffSession";
 import { rememberStaffPassword } from "../lastStaffAccount";
 import { changeMyPassword, wrongPassword } from "../passwordData";
 import { CONTACT_AVAILABLE, confirmContact, leaveEverywhere, loadContact, removeContact, saveContact } from "../accountData";
+import { googleAvailable } from "../googleAccessData";
+import { MyGoogle } from "./GoogleAccess";
 import { useAccountService } from "./useAccountService";
 
 const errorText = (err) => (wrongPassword(err) ? "La password di adesso non è giusta." : err.code?.startsWith?.("auth/") || !err.code ? "Non riuscito: controlla la connessione e riprova." : err.message);
@@ -102,6 +104,7 @@ export default function AccountPage({ t, session, backLabel, onBack }) {
     <SidePanel t={t} sheet label="Il mio account" header={<PanelHeader t={t} title="Il mio account" subtitle={`${session.name} · ${loginName(session.user.email)}`} onBack={onBack} backLabel={backLabel} />}>
       <div style={{ display: "grid", gap: 26, paddingTop: 6 }}>
         <MyPassword t={t} email={session.user.email} />
+        {googleAvailable() && <MyGoogle t={t} />}
         {CONTACT_AVAILABLE && service.email && <MyEmail t={t} />}
         {service.accesso && <TillButton t={t} icon={LogOut} disabled={action.busy} onClick={leave}>Esci da tutti i dispositivi</TillButton>}
         <Notice notice={action.notice} />
