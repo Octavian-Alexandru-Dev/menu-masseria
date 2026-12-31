@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -53,6 +54,30 @@ function usageLabels() {
   };
 }
 
+// Il menù senza rete (public/sw.js): la versione e i soli file di chi guarda il
+// menù, cioè l'avvio e il PDF. Le schermate del personale no.
+function offlineMenu() {
+  let outDir;
+  return {
+    name: "offline-menu", apply: "build",
+    configResolved: (config) => { outDir = path.resolve(config.root, config.build.outDir); },
+    writeBundle(_options, bundle) {
+      const files = new Set();
+      const add = (name) => {
+        if (files.has(name) || !bundle[name]) return;
+        files.add(name);
+        for (const other of [...(bundle[name].imports || []), ...(bundle[name].viteMetadata?.importedCss || [])]) add(other);
+      };
+      for (const chunk of Object.values(bundle)) if (chunk.isEntry || chunk.facadeModuleId?.endsWith("/src/menuPdf.js")) add(chunk.fileName);
+      const assets = [...files].filter((f) => f.startsWith("assets/")).sort().map((f) => `/${f}`);
+      const file = path.join(outDir, "sw.js");
+      const source = fs.readFileSync(file, "utf8");
+      const version = createHash("sha256").update(source + assets.join() + bundle["index.html"].source).digest("hex").slice(0, 12);
+      fs.writeFileSync(file, source.replace("__MENU_VERSION__", version).replace("/* __MENU_ASSETS__ */", assets.map((a) => JSON.stringify(a)).join(", ")));
+    },
+  };
+}
+
 // La versione pubblicata, per capire da quale arriva un errore (src/appInfo.js).
 function appVersion() {
   try { return execFileSync("git", ["log", "-1", "--format=%cd-%h", "--date=format:%Y%m%d"], { encoding: "utf8" }).trim(); } catch { return "senza-git"; }
@@ -60,7 +85,7 @@ function appVersion() {
 process.env.VITE_APP_VERSION ||= appVersion();
 
 export default defineConfig({
-  plugins: [react(), siteHtml(), withoutHiddenVideos(), usageLabels()],
+  plugins: [react(), siteHtml(), withoutHiddenVideos(), usageLabels(), offlineMenu()],
   // In locale l'HACCP a /haccp/ è il suo server di sviluppo (docs/ecosistema.md).
   server: { proxy: { "/haccp/": { target: "http://localhost:5273", ws: true } } },
   preview: { proxy: {} }, // lì /haccp/ è già nella build (scripts/build-site.js)

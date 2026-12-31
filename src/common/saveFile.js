@@ -19,5 +19,5 @@ export async function saveFile(name, blob) {
   document.body.append(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 40_000); // l'iPhone prima chiede se scaricarlo
 }

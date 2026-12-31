@@ -310,6 +310,7 @@ to run the suite and how to handle a failing test after a change.
 src/
   MenuApp.jsx        # app shell: routing (URL path/query), menu loading, menu writes (patch / restore)
   ClientView.jsx      # public menu (no Firebase Auth import — kept light)
+  MenuToKeep.jsx      # PDF download and offline notice for customers (docs/menu.md)
   StaffHome.jsx         # staff entry: login + role, then PhoneApp (phones) or TillSala (till)
   PhoneApp.jsx          # staff app for phones: top bar + bottom navigation
   Waiter.jsx            # Tables and order screen on phones

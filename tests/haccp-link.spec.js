@@ -94,10 +94,11 @@ test.describe("Un sito solo per menù e HACCP (scripts/site/rules.js)", () => {
 
   test("ogni app si costruisce con le sue impostazioni, e se manca un pezzo non si pubblica", () => {
     expect(haccpEnv({ PATH: "/bin", VITE_A: "menù", VITE_B: "menù", HACCP_VITE_A: "haccp" })).toEqual({ PATH: "/bin", VITE_A: "haccp" });
-    const good = { menuHtml: "<html>", haccpHtml: '<script src="/haccp/assets/x.js">', haccpWorker: '["/haccp/assets/x.js"]' };
+    const good = { menuHtml: "<html>", menuWorker: 'ASSETS = ["/assets/y.js"]', haccpHtml: '<script src="/haccp/assets/x.js">', haccpWorker: '["/haccp/assets/x.js"]' };
     expect(siteProblems(good)).toEqual([]);
     expect(siteProblems({ ...good, haccpHtml: "" })).toEqual(["manca l'HACCP"]);
     expect(siteProblems({ ...good, haccpHtml: '<script src="/assets/x.js">' })).toHaveLength(1);
     expect(siteProblems({ ...good, haccpWorker: "" })).toHaveLength(1);
+    expect(siteProblems({ ...good, menuWorker: "ASSETS = [/* __MENU_ASSETS__ */]" })).toEqual(["il menù non si aprirebbe senza rete"]);
   });
 });

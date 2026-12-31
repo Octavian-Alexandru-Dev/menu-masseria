@@ -37,6 +37,7 @@ export default defineConfig({
   use: {
     baseURL,
     contextOptions: { reducedMotion: "reduce" },
+    serviceWorkers: "block", // le richieste che passano da lì non si possono fingere; lo prova menu-offline.spec.js
     trace: "on-first-retry",
     screenshot: "only-on-failure",
   },

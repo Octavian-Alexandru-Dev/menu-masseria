@@ -23,9 +23,10 @@ export function haccpEnv(env) {
 }
 
 /** Cosa non va nella cartella pubblicata; [] se è tutto a posto. */
-export function siteProblems({ menuHtml, haccpHtml, haccpWorker }) {
+export function siteProblems({ menuHtml, menuWorker, haccpHtml, haccpWorker }) {
   const out = [];
   if (!menuHtml) out.push("manca la pagina del menù");
+  else if (!/ASSETS = \["\/assets\//.test(menuWorker)) out.push("il menù non si aprirebbe senza rete");
   if (!haccpHtml) out.push("manca l'HACCP");
   else if (!/src="\/haccp\/assets\//.test(haccpHtml)) out.push("l'HACCP cerca i suoi file fuori da /haccp/");
   if (haccpHtml && !haccpWorker?.includes("/haccp/assets/")) out.push("l'HACCP non si aprirebbe senza rete");

@@ -22,6 +22,15 @@ export const DEFAULT_PRINT_OPTIONS = {
   excludedCategoryIds: [],
 };
 
+export const UPDATED_LABEL = { it: "Aggiornato al", en: "Updated on", es: "Actualizado el", de: "Aktualisiert am", fr: "Mis à jour le" };
+
+// The price is never translated (it stays the Italian field, e.g. "22,00" or
+// "SU RICHIESTA"): "included" and "on request" are shown in the menu's language.
+export function printedPrice(item, ui) {
+  if (item.included) return ui.included;
+  return /richiesta/i.test(item.price || "") ? ui.onRequest : `€ ${item.price}`;
+}
+
 // Only what customers see (visible categories and dishes, never off-menu
 // ones), in the chosen language. Returns null when nothing is left to print.
 export function buildPrintPayload(menu, options) {

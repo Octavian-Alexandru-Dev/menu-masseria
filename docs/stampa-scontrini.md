@@ -888,6 +888,8 @@ campi (niente zoom automatico su iOS); nessuno scorrimento laterale a
 | Tablet ruotato da verticale a orizzontale e ritorno: comanda e Tavoli si ridispongono su tutta la larghezza, nessuno scorrimento laterale | `tests/phone-app.spec.js` |
 | Telefono: niente Dashboard, sezioni nella barra in basso (Menù/Statistiche solo admin), tasto Indietro del browser tra le sezioni | `tests/staff-home.spec.js` |
 | Telefono: nota, quantità e rimozione di una riga da inviare dalla comanda del tavolo | `tests/waiter-order.spec.js` |
+| Menù pubblico in PDF: piatti, prezzi, lingua e menù giusti, più pagine senza spezzare i piatti, errore e nuovo tentativo | `tests/menu-offline.spec.js` |
+| Menù pubblico senza rete: si riapre con ricerca, PDF e avviso con la data; non tocca area del personale, HACCP e cassa | `tests/menu-offline.spec.js` |
 | Menù pubblico: lingua scelta (`aria-pressed`) e categoria corrente (`aria-current`) leggibili dagli screen reader | `tests/client-view.spec.js` |
 | Impostazioni del menù (telefono): elenco e ritorno; Locale e link salvano solo ciò che cambia e il menù pubblico li mostra; tema evidenziato; coperto dal tastierino solo con «Usa» | `tests/menu-settings.spec.js` |
 | Impostazioni del menù (telefono): traduzione corretta a mano e lingua eliminata con conferma; ruolo dato a un account esistente (UID) e tolto con conferma | `tests/menu-settings.spec.js` |

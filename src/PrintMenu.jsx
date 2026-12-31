@@ -13,10 +13,7 @@
 import React, { useEffect, useState } from "react";
 import { THEMES, ital, Logo, BranchDivider, UI_STRINGS, FALLBACK_STYLE, TYPE } from "./shared";
 import { optimizedImageUrl } from "./cloudinary";
-
-const STORAGE_KEY = "mdp-print-payload";
-
-const GENERATED_LABEL = { it: "Aggiornato al", en: "Updated on", es: "Actualizado el", de: "Aktualisiert am", fr: "Mis à jour le" };
+import { PRINT_STORAGE_KEY as STORAGE_KEY, printedPrice, UPDATED_LABEL } from "./menuPrint";
 
 function socialHandle(url, style) {
   if (!url) return "";
@@ -28,15 +25,6 @@ function socialHandle(url, style) {
   } catch {
     return url;
   }
-}
-
-// The price is never translated (it stays the Italian field, e.g. "22,00" or
-// "SU RICHIESTA"): same logic as ClientView.jsx to recognize the "on
-// request" case and show it in the language chosen for the PDF, instead of
-// the literal Italian text.
-function formatPrice(price, ui) {
-  const isRequest = /richiesta/i.test(price || "");
-  return isRequest ? ui.onRequest : `€ ${price}`;
 }
 
 export default function PrintMenu() {
@@ -125,7 +113,7 @@ export default function PrintMenu() {
                       {item.price && (
                         <>
                           <span className="mdp-print-leader" />
-                          <span className="mdp-print-item-price">{item.included ? ui.included : formatPrice(item.price, ui)}</span>
+                          <span className="mdp-print-item-price">{printedPrice(item, ui)}</span>
                         </>
                       )}
                     </div>
@@ -149,7 +137,7 @@ export default function PrintMenu() {
             )}
             {payload.generatedDate && (
               <div className="mdp-print-footer-date">
-                {(GENERATED_LABEL[payload.lang] || GENERATED_LABEL.it)} {payload.generatedDate}
+                {(UPDATED_LABEL[payload.lang] || UPDATED_LABEL.it)} {payload.generatedDate}
               </div>
             )}
           </footer>

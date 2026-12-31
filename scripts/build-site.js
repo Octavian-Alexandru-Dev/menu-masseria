@@ -29,7 +29,7 @@ const json = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 try {
   build(ROOT, [], process.env);
   build(haccp, ["--base", HACCP_BASE, "--outDir", path.join(out, "haccp"), "--emptyOutDir"], haccpEnv(process.env));
-  const problems = siteProblems({ menuHtml: read("index.html"), haccpHtml: read("haccp/index.html"), haccpWorker: read("haccp/sw.js") });
+  const problems = siteProblems({ menuHtml: read("index.html"), menuWorker: read("sw.js"), haccpHtml: read("haccp/index.html"), haccpWorker: read("haccp/sw.js") });
   if (problems.length) throw new Error(problems.join("; "));
   if (args.includes("--publish")) {
     const config = path.join(ROOT, "firebase.json");

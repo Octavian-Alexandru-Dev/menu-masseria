@@ -27,7 +27,7 @@ test("la base comune (src/common) sta in piedi da sola: si copia nelle altre app
 // Le copie (src/haccp) si dividono dove nascono.
 const LIMIT = 450;
 const ALLOWED = {
-  "src/ClientView.jsx": 588,
+  "src/ClientView.jsx": 530,
   "src/FloorMap.jsx": 581,
   "src/FloorScreen.jsx": 594,
   "src/OrderUi.jsx": 520,

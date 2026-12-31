@@ -20,6 +20,10 @@ export function subscribeMenu(onChange, onError) {
   }, onError);
 }
 
+/** onChange(true: il server conferma che il menù è quello di adesso · false: è solo la copia sul telefono). */
+export const subscribeMenuConfirmed = (onChange) => onSnapshot(menuRef(), { includeMetadataChanges: true },
+  (snap) => onChange(!snap.metadata.fromCache), (err) => console.warn("[menù] Data non verificata:", err));
+
 // Writes the menu document in a transaction, with a timeout and readable
 // errors. build(current | null) → the new menu (current is null when the
 // document doesn't exist yet).

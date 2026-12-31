@@ -51,12 +51,27 @@ link e impostazioni sono in comune.
 - L'assistente ordina e risponde ai clienti con il menù del momento; per cambiare
   un altro menù basta nominarlo («nel menù della domenica…»).
 
+## Tenere il menù: PDF e senza rete
+
+- **«Scarica il menù in PDF»**, in cima alla pagina dei clienti: gli stessi piatti e
+  prezzi, nella lingua scelta; da `/m/domenica` si scarica quello. Lo fa il telefono,
+  quindi è sempre aggiornato e nessuno deve caricare un file. Pagine A5, senza foto;
+  in fondo a ognuna c'è il giorno in cui il menù è stato confermato dal server.
+- **Senza rete**: chi ha aperto il menù una volta lo riapre anche senza connessione,
+  con la ricerca, il PDF e le foto già viste. La pagina lo dice («Il menù si apre anche
+  senza rete») e, quando la rete manca, avvisa di quando è la copia.
+- `public/sw.js` tiene pagina, caratteri e foto; i piatti li tiene Firestore. Riguarda
+  solo i clienti: area del personale, HACCP, cassa e app Android non passano da lì.
+  Alla build `vite.config.js` ci scrive i file da tenere; se mancano, il sito non si
+  pubblica (`scripts/site/rules.js`).
+
 ## Dove sta cosa
 
 | | |
 |---|---|
 | Regole | `src/core/menus.js` |
 | Letture e scritture | `src/menusData.js`, `orders.js` › `setOrderMenu` |
+| PDF e uso senza rete | `src/MenuToKeep.jsx`, `menuPdf.js`, `offlineMenu.js`, `public/sw.js` |
 | Quale si vede, quale per ogni tavolo | `src/useMenus.js` |
 | Schermate | `src/menus/`, `TillMenu.jsx`, `OrderUi.jsx` › `OrderMenuBar`, `ClientView.jsx` |
 | Assistente | `bot/menus.js` |

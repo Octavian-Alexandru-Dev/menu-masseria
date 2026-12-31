@@ -385,6 +385,21 @@
         "Si accende solo se capisce quasi sempre"
       ],
       "updated": "2026-12-31"
+    },
+    {
+      "id": "menu-pdf-senza-rete",
+      "topic": "menu",
+      "stage": "done",
+      "size": "M",
+      "title": "Menù in PDF e senza rete",
+      "what": "I clienti scaricano il menù in PDF e lo riaprono anche senza connessione.",
+      "why": "In campagna la rete è debole, e il menù si può guardare a casa o mandare a un amico.",
+      "steps": [
+        "Si apre il menù dal QR",
+        "Si tocca «Scarica il menù in PDF»",
+        "Senza rete si apre la copia, con la sua data"
+      ],
+      "updated": "2026-12-31"
     }
   ]
 }

@@ -47,7 +47,7 @@ export const SPECS_BY_FILE = {
   "src/account/": ["account", "app-access", "staff-hours"], "src/shareText.js": ["account", "staff-hours"], "src/core/emailReports.js": ["account", "bot-contract"], "bot/reports.js": ["bot-contract"], "src/StaffCard.jsx": ["staff-home", "admin-login", "account"],
   // App Android del personale (il guscio ha i suoi test in Kotlin, workflow android.yml).
   "src/core/androidApp.js": ["android-app"], "src/common/androidApp.js": ["android-app", "voice-commands", "app-health"], "src/common/androidWeb.js": ["android-app"], "src/useAndroidRelease.js": ["android-app", "phone-app"], "src/AndroidAppPage.jsx": ["android-app"], "tests/helpers/androidApp.js": ["android-app"],
-  "src/common/backStack.js": ["android-app", "assistant-widget", "phone-app", "floor-plan", "till-sala"], "src/vibrate.js": ["android-app", "floor-plan"], "src/useKeepAwake.js": ["android-app", "waiter-order"], "src/common/saveFile.js": ["android-app", "menu-settings", "floor-plan", "menus", "staff-hours"], ".github/workflows/android.yml": ["android-app"],
+  "src/common/backStack.js": ["android-app", "assistant-widget", "phone-app", "floor-plan", "till-sala"], "src/vibrate.js": ["android-app", "floor-plan"], "src/useKeepAwake.js": ["android-app", "waiter-order"], "src/common/saveFile.js": ["menu-offline", "android-app", "menu-settings", "floor-plan", "menus", "staff-hours"], ".github/workflows/android.yml": ["android-app"],
   // Personale: ore, turni, permessi, password.
   "src/StaffSection.jsx": ["staff-hours", "phone-app", "till-sala"], "src/staff/": ["staff-hours", "till-sala"], "src/core/shifts.js": ["staff-hours"], "src/shiftsData.js": ["staff-hours", "firestore-rules"],
   "src/useStaffHours.js": ["staff-hours"], "src/passwordData.js": ["staff-hours", "account"], "src/core/permissions.js": ["staff-hours", ...PHONE_STAFF, "till-sala"], "src/usePermissions.js": ["staff-hours", ...PHONE_STAFF, "till-sala"],
@@ -60,10 +60,11 @@ export const SPECS_BY_FILE = {
   // Ambiente di prova sempre acceso.
   "scripts/staging.js": ["staging"], "scripts/staging/": ["staging"], "src/emulatorHost.js": ["staging", "staff-home", "client-view"],
   "src/lazyScreen.js": ["app-crash"], "src/AppErrorBoundary.jsx": ["app-crash"],
-  "src/ClientView.jsx": ["client-view", "menus"],
+  "src/ClientView.jsx": ["client-view", "menus", "menu-offline"], "src/BrandIcons.jsx": ["client-view"],
+  "src/MenuToKeep.jsx": ["menu-offline", "client-view"], "src/offlineMenu.js": ["menu-offline"], "src/menuPdf.js": ["menu-offline"], "public/sw.js": ["menu-offline"],
   "src/menuViews.js": ["client-view", "stats-dashboard"],
   "src/PrintMenu.jsx": ["print-menu", "menu-settings"],
-  "src/menuPrint.js": ["print-menu", "menu-settings"],
+  "src/menuPrint.js": ["print-menu", "menu-settings", "menu-offline"],
   "src/PhoneApp.jsx": PHONE_STAFF,
   "src/assistantWidget.js": ["assistant-widget", "assistant-link"],
   "src/haccpLink.js": ["haccp-link"],
