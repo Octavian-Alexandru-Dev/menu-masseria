@@ -37,12 +37,14 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import org.json.JSONArray
 
-/** L'app del personale: il sito del menù a tutto schermo, più ciò che solo il telefono sa fare. */
+/** L'app del personale: Sala, HACCP e assistente a tutto schermo, più ciò che solo il telefono sa fare. */
 class MainActivity : ComponentActivity() {
     private val policy = SitePolicy(BuildConfig.MENU_URL, BuildConfig.SISTER_URLS.split(' ').filter { it.isNotBlank() })
     private val bridge = Bridge(policy.menuOrigin, ::onMessage)
     private val files = Files(this) { saved -> bridge.tell("save.done", "ok" to saved) }
+    private val label = Label { lines, error -> bridge.tell("label.done", "lines" to JSONArray(lines), "error" to error) }
     private val back = BackKey(
         canAskPage = { bridge.connected && !offline },
         askPage = { bridge.tell("back", "id" to it) },
@@ -102,6 +104,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         speech.cancel()
+        label.close()
         (webView.parent as? FrameLayout)?.removeView(webView)
         webView.destroy()
         super.onDestroy()
@@ -128,7 +131,7 @@ class MainActivity : ComponentActivity() {
 
     private fun onMessage(message: BridgeMessage) {
         when (message) {
-            BridgeMessage.Hello -> bridge.tell("hello", "version" to BuildConfig.VERSION_NAME)
+            BridgeMessage.Hello -> bridge.tell("hello", "version" to BuildConfig.VERSION_NAME, "name" to getString(R.string.app_name), "can" to JSONArray(CAN))
             is BridgeMessage.SpeechStart -> speech.start(message.language)
             BridgeMessage.SpeechStop -> speech.stop()
             BridgeMessage.SpeechAbort -> speech.cancel()
@@ -137,6 +140,7 @@ class MainActivity : ComponentActivity() {
             BridgeMessage.Print -> print()
             is BridgeMessage.KeepAwake -> keepAwake(message.on)
             is BridgeMessage.Bars -> colorBars(message.color)
+            is BridgeMessage.ReadLabel -> label.read(message.base64)
             is BridgeMessage.BackDone -> back.answered(message.id, message.handled)
         }
     }
@@ -267,5 +271,10 @@ class MainActivity : ComponentActivity() {
             resultMsg.sendToTarget()
             return true
         }
+    }
+
+    private companion object {
+        /** Cosa sa fare in più quest'app: la pagina mostra il pulsante solo se c'è (androidCan). */
+        val CAN = listOf("label")
     }
 }

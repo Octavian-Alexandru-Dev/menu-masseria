@@ -1,16 +1,16 @@
 // La situazione in un colpo d'occhio: va tutto bene o no, e dove guardare.
 import React, { useState } from "react";
-import { CircleCheck, CircleAlert, Copy } from "lucide-react";
+import { CircleCheck, CircleAlert, Copy, Clock } from "lucide-react";
 import { STATUS, TillButton, Notice } from "../TillUi";
 import { Card, dayName, Tile, Tiles } from "../staff/StaffCharts";
 import { errorsPerDay, isOpenError, needsAttention } from "../core/errorReports.js";
 import { isOpen } from "../core/feedback.js";
-import { hoursText } from "../core/shifts.js";
-import { workByMonth } from "../core/workLog.js";
+import { workTotals } from "../core/workLog.js";
 import { devBrief } from "../core/devBrief.js";
 import { APP_VERSION } from "../appInfo";
 import { DemandChart } from "./RequestsView";
-import { Page } from "./HealthUi";
+import { Empty, Page } from "./HealthUi";
+import { WorkTiles } from "./WorkSummary";
 
 function DaysChart({ t, errors }) {
   const days = errorsPerDay(errors);
@@ -30,7 +30,7 @@ function DaysChart({ t, errors }) {
   );
 }
 
-export default function OverviewView({ t, health, isDeveloper }) {
+export default function OverviewView({ t, health, isDeveloper, onOpenWork }) {
   const { errors, feedback, work } = health;
   const [notice, setNotice] = useState(null);
   const urgent = errors.filter((e) => needsAttention(e)).length;
@@ -52,10 +52,15 @@ export default function OverviewView({ t, health, isDeveloper }) {
           <div style={{ fontSize: 15, color: t.inkSoft, marginTop: 4 }}>{waiting === 0 ? "Nessuna richiesta in attesa" : waiting === 1 ? "1 richiesta in attesa" : `${waiting} richieste in attesa`}</div>
         </div>
       </div>
+      <Card t={t} title="Il lavoro sull'app" hint="Quanto tempo e quanta intelligenza artificiale">
+        <div style={{ display: "grid", gap: 12 }}>
+          {work.length > 0 ? <WorkTiles t={t} totals={workTotals(work)} /> : <Empty t={t}>Ancora nessuna giornata.</Empty>}
+          <TillButton t={t} icon={Clock} onClick={onOpenWork}>Apri ore e costi</TillButton>
+        </div>
+      </Card>
       <Card t={t} title="Errori al giorno" hint="Ultimi 14 giorni"><DaysChart t={t} errors={errors} /></Card>
       <Card t={t} title="Cosa chiedono di più"><DemandChart t={t} feedback={feedback} /></Card>
       <Tiles>
-        <Tile t={t} label="Ore di lavoro" value={hoursText(workByMonth(work)[0]?.billed || 0)} note="Ultimo mese, confermate" />
         <Tile t={t} label="Versione" value={<span style={{ fontSize: 17, whiteSpace: "normal", overflowWrap: "anywhere" }}>{APP_VERSION}</span>} />
       </Tiles>
       {isDeveloper && <TillButton t={t} icon={Copy} onClick={copy}>Copia tutto per Claude</TillButton>}

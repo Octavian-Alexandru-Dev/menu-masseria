@@ -2,13 +2,14 @@ import { test, expect } from "./helpers/test.js";
 import { TEST_WAITER } from "./test-env";
 import { staffLogin } from "./helpers/staffLogin";
 import { PHONE, logout, navTo } from "./helpers/phone";
+import { installAndroidMock, pressBack } from "./helpers/androidApp";
 
 // Assistente a comparsa nell'area staff (src/assistantWidget.js): l'app carica
 // widget.js dal bot (repo Automation-BOT, testato lì con la chat vera:
 // e2e/widget.spec.js) e gli passa l'accesso. Qui il widget è simulato: si
 // verifica il contratto con l'app — caricato solo dopo l'accesso, mount con
 // app "menu" e il token dell'utente, posizione sopra "Nuovo tavolo" in Tavoli
-// e sopra la barra in basso altrove, nascosto dentro un tavolo (barra d'azione
+// e «Nuova prenotazione» (mai sopra), sopra la barra in basso altrove, nascosto dentro un tavolo (barra d'azione
 // a tutta larghezza), "Assistente" in alto che apre il riquadro, unmount
 // all'uscita.
 test.use(PHONE);
@@ -24,10 +25,13 @@ const FAKE_WIDGET = `
     mount(o) {
       mounted = o;
       window.__widget.mounts.push(o.app);
-      window.__widget.state = { basso: o.basso, nascosto: !!o.nascosto, tema: o.tema };
+      window.__widget.state = { basso: o.basso, nascosto: !!o.nascosto, tema: o.tema, aree: o.aree };
       o.getIdToken().then((t) => { window.__widget.token = t; });
     },
-    open() { window.__widget.opens++; },
+    open() { window.__widget.opens++; window.__widget.open = true; },
+    close() { window.__widget.open = false; },
+    isOpen: () => !!window.__widget.open,
+    vaiA: (id) => mounted.vaiA(id),
     update(c) { Object.assign(window.__widget.state, { ...c, nascosto: !!c.nascosto }); },
     unmount() { mounted = null; window.__widget.unmounts++; },
     mounted: () => !!mounted,
@@ -56,8 +60,12 @@ test("dopo l'accesso: pulsante con l'accesso dell'app, posizione per sezione, na
   const claims = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
   expect(claims.email).toBe(TEST_WAITER.email);
 
-  // Altre sezioni: subito sopra la barra in basso.
+  // Prenotazioni: anche qui sopra il pulsante della sezione, senza coprirlo.
   await navTo(page, "Prenotazioni");
+  const add = await page.getByRole("button", { name: "Nuova prenotazione" }).boundingBox();
+  await expect.poll(async () => (await widgetState(page)).basso).toBeGreaterThanOrEqual(Math.floor(PHONE.viewport.height - add.y));
+  // Una sezione senza pulsante suo: subito sopra la barra in basso.
+  await navTo(page, "Storico");
   await expect.poll(() => widgetState(page)).toMatchObject({ basso: 84, nascosto: false });
   await navTo(page, "Tavoli");
   await expect.poll(() => widgetState(page)).toMatchObject({ basso: 156 });
@@ -118,4 +126,18 @@ test("in una pagina intera il pulsante sparisce (coprirebbe «Salva» in fondo) 
   await expect.poll(() => widgetState(page)).toMatchObject({ nascosto: true });
   await page.getByRole("dialog", { name: "Nuova prenotazione" }).getByRole("button", { name: /Prenotazioni|Annulla|Indietro|Calendario/ }).first().click();
   await expect.poll(() => widgetState(page)).toMatchObject({ nascosto: false });
+});
+
+test("la chat riceve le aree dell'app e porta in HACCP; il tasto indietro del telefono la chiude", async ({ page }) => {
+  await installAndroidMock(page);
+  await page.route("**/widget.js", (route) => route.fulfill({ contentType: "text/javascript", body: FAKE_WIDGET }));
+  await page.route("**/haccp/", (r) => r.fulfill({ contentType: "text/html", body: "<title>HACCP</title>" }));
+  await page.goto("/?area=staff");
+  await staffLogin(page, TEST_WAITER);
+  await expect.poll(async () => (await widgetState(page))?.aree).toEqual(["menu", "haccp", "assistente"]);
+  await page.getByRole("banner").getByRole("link", { name: "Assistente" }).click();
+  expect(await pressBack(page)).toBe(true);
+  expect(await page.evaluate(() => globalThis.__widget.open)).toBe(false);
+  await page.evaluate(() => globalThis.Assistente.vaiA("haccp"));
+  await expect(page).toHaveURL(/\/haccp\/$/);
 });

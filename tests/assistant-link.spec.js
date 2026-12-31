@@ -4,8 +4,8 @@ import { staffLogin } from "./helpers/staffLogin";
 import { PHONE } from "./helpers/phone";
 
 // Collegamento all'assistente nella barra in alto dell'area staff
-// (PhoneApp.jsx, assistantLink.js): stessa scheda, nome utente nel link come
-// per l'HACCP. La barra deve restare su una riga anche con un pulsante in più.
+// (PhoneApp.jsx, assistantLink.js): stessa scheda, nome utente nel link.
+// La barra deve restare su una riga anche con un pulsante in più.
 test.use(PHONE);
 
 for (const [who, account] of [["cameriere", TEST_WAITER], ["admin", TEST_ADMIN]]) {
@@ -23,6 +23,6 @@ for (const [who, account] of [["cameriere", TEST_WAITER], ["admin", TEST_ADMIN]]
     // Tutto nella larghezza del telefono: niente scorrimento orizzontale.
     expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth)).toBe(true);
     await expect(bar.getByRole("link", { name: "HACCP" })).toBeVisible();
-    await expect(bar.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(bar.getByRole("heading", { level: 1 })).toHaveCount(1); // sul telefono la dice la barra in basso: il titolo resta per chi usa un lettore di schermo
   });
 }

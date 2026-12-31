@@ -10,6 +10,7 @@ import { ClosedOrderRow } from "../TillHistory";
 import { StaffNotesBoard } from "../StaffNotes";
 import { pendingDishes, pendingLabel } from "../orderDrafts";
 import { FONT, STATUS, TillButton, SectionTitle, StatusPill, Notice } from "../TillUi";
+import { FloatingAction } from "../FloatingAction";
 
 // Several cards side by side once there's room (one column on a phone).
 // Widest the tables screen gets on a large tablet (beyond, it's centred).
@@ -102,16 +103,7 @@ export function TableList({ t, menu, session, notes, orders, kitchenProblemsByOr
         </div>
       )}
 
-      {/* Primary action of the screen, floating above the bottom bar: always
-          in the same place, within reach of the thumb. */}
-      <button type="button" onClick={onOpenNew} className="mdp-btn" style={{
-        position: "fixed", right: 16, bottom: "calc(var(--mdp-bottom-nav, 0px) + 16px)", zIndex: 30,
-        minHeight: 60, padding: "0 22px 0 18px", borderRadius: 18, border: "none", background: t.primary, color: t.bg,
-        fontSize: 17, fontWeight: 700, fontFamily: FONT, cursor: "pointer", display: "flex", alignItems: "center", gap: 10,
-        boxShadow: "0 6px 18px rgba(0,0,0,0.22)",
-      }}>
-        <Plus size={24} strokeWidth={2.5} /> Nuovo tavolo
-      </button>
+      <FloatingAction t={t} icon={Plus} onClick={onOpenNew}>Nuovo tavolo</FloatingAction>
 
       {closedOrder && (
         <ReceiptPanel t={t} menu={menu} order={closedOrder} closed sheet backLabel="Tavoli" onClose={() => setClosedOrderId(null)} />

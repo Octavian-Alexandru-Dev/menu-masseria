@@ -1,7 +1,7 @@
 // Lo schermo resta acceso mentre si prende una comanda: con il telefono in una
 // mano e i clienti che pensano, non deve spegnersi. Fuori di lì torna normale.
 import { useEffect } from "react";
-import { tellAndroid } from "./androidApp";
+import { tellAndroid } from "./common/androidApp";
 
 export function useKeepAwake() {
   useEffect(() => {

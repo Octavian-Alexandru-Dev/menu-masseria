@@ -24,9 +24,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # L'HACCP si pubblica anche dentro questo sito, a /haccp/ (stesso accesso
+      # e stessi dati sul telefono: docs/ecosistema.md). Serve tutto il suo
+      # repo: anche le regole Firestore, più sotto, si uniscono alle sue.
+      - uses: actions/checkout@v4
+        with:
+          repository: Octavian-Alexandru-Dev/HACCP-Control
+          ssh-key: ${{ secrets.HACCP_READ_KEY }}
+          path: .haccp
       - run: npm ci
-      - run: npm run build
+      - run: npm ci
+        working-directory: .haccp
+      - run: node scripts/build-site.js --haccp .haccp --publish
         env:
+          HACCP_VITE_FIREBASE_API_KEY: ${{ secrets.HACCP_VITE_FIREBASE_API_KEY }}
+          HACCP_VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.HACCP_VITE_FIREBASE_AUTH_DOMAIN }}
+          HACCP_VITE_FIREBASE_PROJECT_ID: ${{ secrets.HACCP_VITE_FIREBASE_PROJECT_ID }}
+          HACCP_VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.HACCP_VITE_FIREBASE_STORAGE_BUCKET }}
+          HACCP_VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.HACCP_VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          HACCP_VITE_FIREBASE_APP_ID: ${{ secrets.HACCP_VITE_FIREBASE_APP_ID }}
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
@@ -52,15 +68,6 @@ jobs:
       # suo, e il database ha UN solo file di regole: se qui si pubblicassero
       # solo quelle del menù, l'HACCP resterebbe bloccato. Si uniscono con lo
       # script dell'HACCP, che si ferma se una collezione compare in entrambe.
-      - uses: actions/checkout@v4
-        with:
-          repository: Octavian-Alexandru-Dev/HACCP-Control
-          ssh-key: ${{ secrets.HACCP_READ_KEY }}
-          path: .haccp
-          sparse-checkout: |
-            firestore.rules
-            scripts/merge-rules.js
-          sparse-checkout-cone-mode: false
       - name: Regole unite menù + HACCP
         run: node .haccp/scripts/merge-rules.js firestore.rules .haccp/firestore.rules firestore.rules
       - name: Write Firebase service account key

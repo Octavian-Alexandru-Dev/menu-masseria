@@ -21,7 +21,10 @@ export default {
     "https://fattoria-della-piana.myshopify.com/",
   ],
 
+  // L'HACCP sta sul suo sito e, per il personale, anche dentro questo: stesso
+  // indirizzo, quindi un accesso solo (src/haccpLink.js). null = solo sul suo sito.
   haccpUrl: "https://haccp.masseria-della-piana.it/",
+  haccpPath: "/haccp/",
   assistantUrl: "https://automation-bot.automation-bot.workers.dev/",
   // Da dove si scaricano i video della guida (docs/tutorial.md); "" = da questo sito.
   tutorialVideoUrl: "https://automation-bot.automation-bot.workers.dev/media/menu",
@@ -33,7 +36,7 @@ export default {
   // sarebbe un'altra app.
   androidApp: {
     applicationId: "it.fattoriadellapiana.sala",
-    name: "Sala",
+    name: "Masseria",
     repo: "Octavian-Alexandru-Dev/menu-masseria", // dove sta l'APK: la release con questo tag
     releaseTag: "app-android",
     fileName: "sala.apk",

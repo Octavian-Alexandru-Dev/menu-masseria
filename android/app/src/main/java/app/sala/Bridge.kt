@@ -8,7 +8,7 @@ import androidx.webkit.WebViewFeature
 
 /**
  * Il filo con la pagina: `window.mdpAndroid`, che Android dà solo all'origine
- * del menù (non all'HACCP, all'assistente o a un riquadro dentro la pagina).
+ * del menù, dove sta anche l'HACCP (non all'assistente né a un riquadro dentro la pagina).
  * Su un telefono con un WebView troppo vecchio non c'è: l'app funziona come un
  * browser senza voce né condivisione.
  */

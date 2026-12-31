@@ -1,5 +1,4 @@
-// COPIA da HACCP-Control/src/core/checklists.js: non modificarla qui. Si cambia
-// nell'HACCP e si ricopia (vedi src/haccp/README.md).
+// COPIA di haccp/src/core/checklists.js: non si modifica qui (masseria/coordinamento/copie.mjs).
 // Check-list a domande (scheda "Check-list inizio lavoro" del manuale del
 // locale, modello SIGRA, § 8.6.1: anche attrezzature e congelatori): ogni giorno, prima di iniziare, il rilevatore
 // risponde a una serie di domande; una risposta "anomala" richiede di

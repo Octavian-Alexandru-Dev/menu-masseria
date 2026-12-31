@@ -4,14 +4,10 @@
 // TillSala.jsx: Prenotazioni, Storico, Menù and Statistiche are the very
 // same screens (TillReservations/TillHistory/TillMenu/TillStats), laid out
 // in one column on a phone; Tavoli has its own phone layout (Waiter.jsx).
-// The tabs sit at the bottom, within reach of the thumb, as in native phone
-// apps (Material navigation bar: 3–5 destinations, icon + visible label).
 //
-//  - top bar: the section's name, who is signed in and the shift, "HACCP"
-//    (link to the HACCP app, same accounts: haccpLink.js), the assistant,
-//    "Guida" (the videos, TutorialGuide.jsx: also inside a table) and
-//    "Profilo" ("Zoom" — size of the whole interface on this device,
-//    displayZoom.js —, terms and privacy, "Esci");
+//  - top bar (common/AppBars.jsx, the same in HACCP and the assistant): the
+//    areas of the app, «Guida» (the videos, TutorialGuide.jsx: also inside a
+//    table) and «Profilo» (phone/ProfilePage.jsx);
 //  - bottom bar: the sections, with the number of open tables as a badge
 //    on Tavoli;
 //  - task screens (a table's order, a new table, a dish being edited, the
@@ -20,32 +16,32 @@
 //
 // The section is kept in the URL (?sezione=…, useUrlState) so the browser's
 // Back button and a reload stay where they were.
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useMemo, Suspense } from "react";
+import site from "../site.config.js";
 import { lazyScreen } from "./lazyScreen";
-import { LayoutGrid, CalendarDays, History, BookOpen, BarChart3, UsersRound, LogOut, ZoomIn, ClipboardCheck, Sparkles, CircleUser, CirclePlay, FileText, Activity, MessageCircle, KeyRound, Newspaper } from "lucide-react";
-import { THEMES, GlobalStyle, currentShiftLabel, useUrlState, scrollBehavior, BackButton } from "./shared";
-import { staffLogout, logoutHiddenAtTill } from "./staffSession";
+import { LayoutGrid, CalendarDays, History, BookOpen, BarChart3, UsersRound, CircleUser, CirclePlay } from "lucide-react";
+import { THEMES, GlobalStyle, currentShiftLabel, useUrlState, scrollBehavior } from "./shared";
 import { subscribeOpenOrders } from "./orders";
-import { ZOOM_LEVELS, zoomLabel, getSavedZoom, saveZoom, applyZoom, zoomSupported } from "./displayZoom";
-import { FONT, TOUCH, TillButton, SidePanel, Segmented, SectionTitle, useCompactLayout, useSheetOpen } from "./TillUi";
+import { AppBar, BarButton, SectionBar } from "./common/AppBars.jsx";
+import { BOTTOM_BAR_HEIGHT, FONT, TOP_BAR_HEIGHT, uiColors } from "./common/look.js";
+import { MY_AREA, areasFor, openArea } from "./areas";
+import { FLOATING_SPACE, useFloatingAction } from "./FloatingAction";
+import { useCompactLayout, useSheetOpen } from "./TillUi";
 import { DEVELOPER_ROLE, isAdminRole } from "./staffData";
 import ArrivalCard from "./ArrivalCard";
 import { useNewSignals } from "./useAppHealth";
 import { useCan } from "./usePermissions";
 import { subscribeWaitingRequests } from "./customerRequestsData";
-import { openApp } from "./appAccess";
-import { haccpLink } from "./haccpLink";
-import { assistantLink } from "./assistantLink";
-import { askAssistant, useAssistantWidget, openAssistant } from "./assistantWidget";
-import { HubRow, PanelHeader } from "./settings/SettingsUi";
+import { askAssistant, useAssistantWidget } from "./assistantWidget";
 import { TutorialGuide } from "./TutorialGuide";
 import { LegalPanel } from "./LegalScreens";
 import { useTutorials } from "./useTutorials";
 import { shouldWelcome } from "./core/tutorials";
-import { DOCUMENTS } from "./legalData";
-import { tellAndroid } from "./androidApp";
+import { tellAndroid } from "./common/androidApp.js";
 import { useAndroidRelease } from "./useAndroidRelease";
-import { AndroidAppPage, AndroidAppRow } from "./AndroidAppPage";
+import { AndroidAppPage } from "./AndroidAppPage";
+import ProfilePage from "./phone/ProfilePage";
+import ZoomPage from "./phone/ZoomPage";
 
 const WaiterPanel = lazyScreen(() => import("./Waiter").then((m) => ({ default: m.WaiterPanel })));
 const TillReservations = lazyScreen(() => import("./TillReservations"));
@@ -58,9 +54,6 @@ const AppHealth = lazyScreen(() => import("./AppHealth"));
 const AccountPage = lazyScreen(() => import("./account/AccountPage"));
 const ReportsPage = lazyScreen(() => import("./account/ReportsPage"));
 
-export const TOP_BAR_HEIGHT = 60;
-export const BOTTOM_NAV_HEIGHT = 68;
-const FAB_SPACE = 72;
 // Sezione → schermata di cui parla un video (core/tutorials.js).
 const GUIDE_SCREEN = { waiter: "floor", reservations: "reservations", admin: "menu" };
 
@@ -80,186 +73,9 @@ function useStaffAppMeta(t) {
     add("meta", { name: "theme-color", content: t.card });
     add("meta", { name: "apple-mobile-web-app-capable", content: "yes" });
     add("meta", { name: "mobile-web-app-capable", content: "yes" });
-    add("meta", { name: "apple-mobile-web-app-title", content: "Sala" });
+    add("meta", { name: "apple-mobile-web-app-title", content: site.androidApp.name });
     return () => added.forEach((el) => el.remove());
   }, [t.card]);
-}
-
-// A top-bar action: icon above a short label, like the bottom bar's (it
-// keeps its label even at the largest zoom, where the bar is narrowest: a
-// 393px phone at 150% is 262px wide, so margins and width shrink there,
-// never below the 48px touch target).
-const topBarButtonStyle = (t) => ({
-  minWidth: "clamp(48px, calc(100vw - 250px), 56px)", minHeight: TOUCH, padding: "2px clamp(0px, calc((100vw - 290px) / 4), 6px)", borderRadius: 12, border: "none", background: "none",
-  color: t.inkSoft, fontSize: 12, fontWeight: 600, fontFamily: FONT, cursor: "pointer", flexShrink: 0,
-  display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2,
-  textDecoration: "none",
-});
-
-// Verso un'altra app senza riscrivere la password (appAccess.js); con Ctrl o
-// ⌘ resta un collegamento normale. `first`: chi può gestire il tocco prima.
-const goTo = (app, href, first) => (e) => {
-  if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-  first?.(e);
-  if (e.defaultPrevented) return;
-  e.preventDefault();
-  openApp(app, href);
-};
-
-// href: un collegamento a un'altra app con lo stesso aspetto dei pulsanti
-// della barra. Si apre nella stessa scheda, come cambiare sezione: dall'HACCP
-// il pulsante "Sala" riporta qui.
-function TopBarButton({ t, icon: Icon, label, onClick, href, badge = 0 }) {
-  if (href) {
-    return (
-      <a href={href} onClick={onClick} className="mdp-btn" style={topBarButtonStyle(t)}>
-        <Icon size={22} /> {label}
-      </a>
-    );
-  }
-  return (
-    <button type="button" onClick={onClick} className="mdp-btn" style={{ ...topBarButtonStyle(t), position: "relative" }}>
-      <Icon size={22} /> {label}
-      {badge > 0 && <span aria-label={`${badge} novità`} style={{ position: "absolute", top: 0, right: 4, minWidth: 20, height: 20, padding: "0 5px", boxSizing: "border-box", borderRadius: 10, display: "grid", placeItems: "center", background: t.primary, color: t.bg, fontSize: 12, fontWeight: 700 }}>{badge}</span>}
-    </button>
-  );
-}
-
-function TopBar({ t, title, session, newSignals, onGuide, onMore }) {
-  const [haccp, assistant] = [haccpLink(session.user?.email), assistantLink(session.user?.email)];
-  return (
-    <header style={{
-      position: "sticky", top: 0, zIndex: 40, background: t.card, borderBottom: `1px solid ${t.line}`,
-      padding: "env(safe-area-inset-top) 8px 0 16px", fontFamily: FONT, color: t.ink,
-    }}>
-      <div style={{ height: TOP_BAR_HEIGHT, display: "flex", alignItems: "center", gap: 4 }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, lineHeight: 1.15, fontFamily: FONT, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{title}</h1>
-          <div style={{ fontSize: 13, color: t.inkSoft, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-            {session.name} · turno di {currentShiftLabel()}
-          </div>
-        </div>
-        {/* Autocontrollo HACCP: altra app, stessi account (haccpLink.js). */}
-        <TopBarButton t={t} icon={ClipboardCheck} label="HACCP" href={haccp} onClick={goTo("haccp", haccp)} />
-        {/* Assistente: chat che prepara comande e registrazioni (assistantLink.js). */}
-        <TopBarButton t={t} icon={Sparkles} label="Assistente" href={assistant} onClick={goTo("assistente", assistant, openAssistant)} />
-        {onGuide && <TopBarButton t={t} icon={CirclePlay} label="Guida" onClick={onGuide} />}
-        <TopBarButton t={t} icon={CircleUser} label="Profilo" onClick={onMore} badge={newSignals} />
-      </div>
-    </header>
-  );
-}
-
-// The size of the whole interface on this device (displayZoom.js), as a
-// full-screen page. A level applies at once, as a preview — the page itself
-// is redrawn at that size, so the effect is seen before deciding; "Salva"
-// keeps it on this device, going back without saving restores the previous
-// one. On a computer the browser has its own zoom: the page says so.
-function ZoomPage({ t, backLabel, onClose, onSaved }) {
-  const supported = zoomSupported();
-  const [saved] = useState(getSavedZoom);
-  const [value, setValue] = useState(saved);
-  const choose = (zoom) => { setValue(zoom); applyZoom(zoom); };
-  const cancel = () => { applyZoom(saved); onClose(); };
-  const save = () => { saveZoom(value); onSaved(); };
-  return (
-    <SidePanel
-      t={t}
-      sheet
-      label="Zoom"
-      header={(
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <BackButton t={t} onClick={cancel} label={backLabel} />
-          <div style={{ fontSize: 21, fontWeight: 700, minWidth: 0 }}>Zoom</div>
-        </div>
-      )}
-      footer={supported && (
-        <TillButton t={t} variant="primary" size={60} disabled={value === saved} onClick={save}>
-          {value === saved ? `Zoom ${zoomLabel(saved)} salvato` : `Salva zoom ${zoomLabel(value)}`}
-        </TillButton>
-      )}
-    >
-      <div style={{ maxWidth: 560, margin: "0 auto", display: "grid", gap: 16, paddingTop: 4, fontSize: 16, lineHeight: 1.45 }}>
-        {supported ? (
-          <>
-            <p style={{ margin: 0 }}>
-              Ingrandisci o rimpicciolisci testi e pulsanti di tutta l'app, solo su questo dispositivo.
-              L'anteprima è immediata: premi «Salva» per tenerla anche le prossime volte.
-            </p>
-            <SectionTitle t={t}>Livello di zoom</SectionTitle>
-            <Segmented t={t} label="Livello di zoom" value={value} onChange={choose}
-              options={ZOOM_LEVELS.map((zoom) => ({ value: zoom, label: zoom === 1 ? "100% · normale" : zoomLabel(zoom) }))} />
-            <p style={{ margin: 0, fontSize: 14, color: t.inkSoft }}>
-              Più grande è più facile da leggere; più piccolo mostra più cose insieme. Su un tablet, ingrandendo
-              si passa alla disposizione del telefono (una colonna).
-            </p>
-          </>
-        ) : (
-          <p role="status" style={{ margin: 0 }}>
-            Su un computer usa lo zoom del browser: <b>Ctrl</b> e <b>+</b> o <b>−</b> (<b>⌘</b> su Mac).
-            Questa impostazione serve su telefoni e tablet, dove il browser non ha uno zoom.
-          </p>
-        )}
-      </div>
-    </SidePanel>
-  );
-}
-
-// Quello che serve ogni tanto. "Esci" sta qui, lontano dai tocchi per sbaglio.
-function MorePage({ t, backLabel, seesHealth, newSignals, androidOffer, onOpen, onClose }) {
-  return (
-    <SidePanel t={t} sheet label="Profilo" header={<PanelHeader t={t} title="Profilo" onBack={onClose} backLabel={backLabel} />}>
-      <div style={{ display: "grid", gap: 10, paddingTop: 6 }}>
-        {seesHealth && <HubRow t={t} icon={Activity} label="Come va l'app" description="Errori, richieste, cosa arriverà, ore di lavoro" badge={newSignals > 0 ? `${newSignals} novità` : null} onClick={() => onOpen("health")} />}
-        {androidOffer && <AndroidAppRow t={t} offer={androidOffer} onClick={() => onOpen("android")} />}
-        <HubRow t={t} icon={Newspaper} label="Riassunti" description="Com'è oggi e com'è andata la settimana, da leggere o mandare" onClick={() => onOpen("reports")} />
-        <HubRow t={t} icon={KeyRound} label="Il mio account" description="La tua password, la tua email" onClick={() => onOpen("account")} />
-        <HubRow t={t} icon={MessageCircle} label="Segnala" description="Qualcosa non va, una domanda, un'idea: anche a voce" onClick={() => onOpen("feedback")} />
-        <HubRow t={t} icon={ZoomIn} label="Zoom" description="Testi e pulsanti più grandi o più piccoli" onClick={() => onOpen("zoom")} />
-        {DOCUMENTS.length > 0 && <HubRow t={t} icon={FileText} label="Condizioni e privacy" description="Come si usa l'app e come sono trattati i tuoi dati" onClick={() => onOpen("legal")} />}
-        {!logoutHiddenAtTill() && <TillButton t={t} size={60} icon={LogOut} onClick={staffLogout} style={{ marginTop: 14 }}>Esci</TillButton>}
-      </div>
-    </SidePanel>
-  );
-}
-
-function BottomNav({ t, sections, current, onChoose }) {
-  return (
-    <nav aria-label="Sezioni" style={{
-      position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 40, background: t.card, borderTop: `1px solid ${t.line}`,
-      paddingBottom: "env(safe-area-inset-bottom)", fontFamily: FONT,
-    }}>
-      <div style={{ display: "grid", gridTemplateColumns: sections.length > 5 ? `repeat(${sections.length}, minmax(0, auto))` : `repeat(${sections.length}, 1fr)`, height: BOTTOM_NAV_HEIGHT, maxWidth: 640, margin: "0 auto" }}>
-        {sections.map((s) => {
-          const active = s.key === current;
-          return (
-            <button key={s.key} type="button" onClick={() => onChoose(s.key)} aria-current={active ? "page" : undefined} className="mdp-btn" style={{
-              display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3,
-              minWidth: 0, border: "none", background: "none", cursor: "pointer", padding: "6px 0",
-              color: active ? t.ink : t.inkSoft, fontFamily: FONT, WebkitTapHighlightColor: "transparent",
-            }}>
-              <span style={{
-                position: "relative", width: "min(60px, 100%)", height: 32, borderRadius: 16, display: "flex", alignItems: "center", justifyContent: "center",
-                background: active ? `${t.primary}1f` : "transparent", transition: "background .15s",
-              }}>
-                <s.icon size={22} strokeWidth={active ? 2.4 : 2} color={active ? t.primary : t.inkSoft} />
-                {s.badge > 0 && (
-                  <span aria-hidden="true" style={{
-                    position: "absolute", top: -4, right: 6, minWidth: 20, height: 20, borderRadius: 10, padding: "0 5px",
-                    background: t.primary, color: "#fff", fontSize: 12, fontWeight: 700,
-                    display: "flex", alignItems: "center", justifyContent: "center", border: `2px solid ${t.card}`,
-                  }}>{s.badge}</span>
-                )}
-              </span>
-              <span style={{ fontSize: sections.length > 5 ? 11.5 : 12, fontWeight: active ? 700 : 500, letterSpacing: sections.length > 5 ? -0.3 : -0.1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>
-                {s.label}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </nav>
-  );
 }
 
 // admin: menu editing props from StaffHome/MenuApp (onPatch, onRestore,
@@ -283,8 +99,8 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
   const openGuide = guide.enabled ? () => setPage("guide") : null;
   // Primo accesso: la guida si apre da sola, una volta.
   useEffect(() => { if (shouldWelcome(guide.progress)) setPage((p) => p ?? "welcome"); }, [guide.progress]);
-  // Height taken at the bottom of Tavoli: "Nuovo tavolo", or the floor plan's panel.
-  const [bottomSpace, setBottomSpace] = useState(FAB_SPACE);
+  const floating = useFloatingAction(); // «Nuovo tavolo», «Nuova prenotazione»…
+  const [panelSpace, setPanelSpace] = useState(null); // quanto occupa in basso la piantina
   const sheetOpen = useSheetOpen(); // «Salva» in fondo: il pulsante lo coprirebbe
   const [covered, setCovered] = useState(false); // una tendina aperta sulla piantina: il pulsante ne coprirebbe le voci
   const [arrivalOpen, setArrivalOpen] = useState(false); // il cartellino dell'entrata automatica
@@ -299,18 +115,22 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
   useEffect(() => subscribeWaitingRequests(setWaitingRequests, (err) => console.error("[app] Errore lettura richieste:", err)), []);
 
   const sections = [
-    { key: "waiter", label: "Tavoli", title: "Tavoli", icon: LayoutGrid, badge: openTables },
-    ...(can("bookings.view") ? [{ key: "reservations", label: "Prenotazioni", title: "Prenotazioni", icon: CalendarDays, badge: waitingRequests }] : []),
-    ...(can("history.view") ? [{ key: "history", label: "Storico", title: "Storico", icon: History }] : []),
-    ...(admin ? [{ key: "admin", label: "Menù", title: "Menù", icon: BookOpen }] : []),
-    ...(can("stats.view") ? [{ key: "stats", label: "Statistiche", title: "Statistiche", icon: BarChart3 }] : []),
-    { key: "staff", label: "Personale", title: "Personale", icon: UsersRound },
+    { key: "waiter", label: "Tavoli", icon: LayoutGrid, badge: openTables },
+    ...(can("bookings.view") ? [{ key: "reservations", label: "Prenotazioni", icon: CalendarDays, badge: waitingRequests }] : []),
+    ...(can("history.view") ? [{ key: "history", label: "Storico", icon: History }] : []),
+    ...(admin ? [{ key: "admin", label: "Menù", icon: BookOpen }] : []),
+    ...(can("stats.view") ? [{ key: "stats", label: "Statistiche", icon: BarChart3 }] : []),
+    { key: "staff", label: "Personale", icon: UsersRound },
   ];
   const current = sections.find((s) => s.key === section) || sections[0];
+  const areas = useMemo(() => areasFor(session.user?.email), [session.user?.email]);
   // Pulsante fisso dell'assistente (assistantWidget.js): sopra la barra in
-  // basso e, in Tavoli, sopra "Nuovo tavolo"; nascosto dentro un tavolo, dove
-  // la barra d'azione in basso occupa tutta la larghezza.
-  useAssistantWidget({ user: session.user, t, bottom: BOTTOM_NAV_HEIGHT + 16 + (current.key === "waiter" ? bottomSpace : 0), hidden: immersive || covered || sheetOpen || page !== null || arrivalOpen });
+  // basso e sopra ciò che c'è già lì; nascosto dentro un tavolo, dove la barra
+  // d'azione occupa tutta la larghezza.
+  useAssistantWidget({
+    user: session.user, t, areas, onArea: openArea, hidden: immersive || covered || sheetOpen || page !== null || arrivalOpen,
+    bottom: BOTTOM_BAR_HEIGHT + 16 + (panelSpace ?? (floating ? FLOATING_SPACE : 0)),
+  });
 
   const choose = (key) => {
     if (key === current.key) { window.scrollTo({ top: 0, behavior: scrollBehavior() }); return; }
@@ -350,7 +170,7 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
   } else if (current.key === "staff") {
     content = <StaffSection t={t} session={session} />;
   } else {
-    content = <WaiterPanel menu={menu} session={session} setImmersive={setImmersive} setBottomSpace={(px) => setBottomSpace(px ?? FAB_SPACE)} setCovered={setCovered} request={tableRequest} onRequestHandled={() => setTableRequest(null)} onOpenReservation={openReservation}
+    content = <WaiterPanel menu={menu} session={session} setImmersive={setImmersive} setBottomSpace={setPanelSpace} setCovered={setCovered} request={tableRequest} onRequestHandled={() => setTableRequest(null)} onOpenReservation={openReservation}
       onSection={chooseByVoice} askAssistant={() => { askAssistant(session.user?.email); }} onGuide={openGuide} />;
   }
   // Wider screens (a tablet, a computer) get the till's layout of these
@@ -364,16 +184,22 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
     <div className="mdp-root" style={{
       minHeight: "100dvh", background: t.bg, fontFamily: FONT,
       "--mdp-top-bar": immersive ? "0px" : `calc(${TOP_BAR_HEIGHT + 1}px + env(safe-area-inset-top))`,
-      "--mdp-bottom-nav": immersive ? "0px" : `calc(${BOTTOM_NAV_HEIGHT + 1}px + env(safe-area-inset-bottom))`,
+      "--mdp-bottom-nav": immersive ? "0px" : `calc(${BOTTOM_BAR_HEIGHT + 1}px + env(safe-area-inset-bottom))`,
+      ...uiColors({ accent: t.accent, primary: t.primary, onPrimary: t.bg, ink: t.ink, soft: t.inkSoft, line: t.line, card: t.card }),
     }}>
       <GlobalStyle t={t} />
-      {!immersive && <TopBar t={t} title={current.title} session={session} newSignals={newSignals} onGuide={openGuide} onMore={() => setPage("more")} />}
+      {!immersive && (
+        <AppBar areas={areas} current={MY_AREA} onArea={openArea} title={current.label} detail={`${session.name} · turno di ${currentShiftLabel()}`}>
+          {openGuide && <BarButton icon={CirclePlay} label="Guida" onClick={openGuide} />}
+          <BarButton icon={CircleUser} label="Profilo" onClick={() => setPage("more")} badge={newSignals} badgeLabel={`${newSignals} novità`} />
+        </AppBar>
+      )}
       <main style={{ paddingBottom: "var(--mdp-bottom-nav)" }}>
         <Suspense fallback={loading}>{content}</Suspense>
       </main>
-      {!immersive && <BottomNav t={t} sections={sections} current={current.key} onChoose={choose} />}
-      <ArrivalCard t={t} person={{ uid: session.user.uid, name: session.name }} bottom={BOTTOM_NAV_HEIGHT + 12} hidden={immersive || covered || sheetOpen || page !== null} onOpenChange={setArrivalOpen} />
-      {page === "more" && <MorePage t={t} backLabel={current.title} seesHealth={can("app.view")} newSignals={newSignals} androidOffer={androidOffer} onOpen={setPage} onClose={() => setPage(null)} />}
+      {!immersive && <SectionBar label="Sezioni" sections={sections} current={current.key} onChoose={choose} />}
+      <ArrivalCard t={t} person={{ uid: session.user.uid, name: session.name }} bottom={BOTTOM_BAR_HEIGHT + 12} hidden={immersive || covered || sheetOpen || page !== null} onOpenChange={setArrivalOpen} />
+      {page === "more" && <ProfilePage t={t} session={session} backLabel={current.label} seesHealth={can("app.view")} newSignals={newSignals} androidOffer={androidOffer} onOpen={setPage} onClose={() => setPage(null)} />}
       <Suspense fallback={null}>
         {page === "feedback" && <FeedbackPage t={t} session={session} backLabel="Profilo" onBack={() => setPage("more")} />}
         {page === "health" && can("app.view") && <AppHealth t={t} session={session} backLabel="Profilo" onBack={() => setPage("more")} />}

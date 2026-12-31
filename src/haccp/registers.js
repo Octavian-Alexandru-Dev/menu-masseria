@@ -1,5 +1,4 @@
-// COPIA da HACCP-Control/src/core/registers.js: non modificarla qui. Si cambia
-// nell'HACCP e si ricopia (vedi src/haccp/README.md).
+// COPIA di haccp/src/core/registers.js: non si modifica qui (masseria/coordinamento/copie.mjs).
 // Catalogo dichiarativo dei registri HACCP "a modulo" (cotture,
 // abbattimento, decongelamento, olio di frittura, accettazione merce,
 // manutenzioni, infestanti, non conformità, formazione, rifiuti).
@@ -74,6 +73,21 @@ export const TRANSPORT_LIMITS = [
   { id: "congelati", label: "Congelati (carni, pollame, gelati alla frutta)", law: "-10 °C", max: -7 },
   { id: "gelati", label: "Altri gelati", law: "-15 °C", max: -12 },
   { id: "surgelati", label: "Surgelati e prodotti della pesca congelati", law: "-18 °C", max: -15 },
+];
+
+// Verifiche SÌ/NO (campo `yesno`, valori "si" / "no"): non conforme se la
+// risposta data è diversa da quella attesa (`ok`). Una risposta mancante
+// non è un "no": la blocca `missingRequired`. Le voci registrate prima di
+// questi campi non li hanno e restano conformi.
+export const YES = "si";
+export const NO = "no";
+function yesNoReasons(keys, v) {
+  return keys.filter(({ key, ok }) => v[key] && v[key] !== ok).map(({ key, label }) => `${label}: ${v[key] === NO ? "no" : "sì"}`);
+}
+export const PEST_CHECKS = [
+  { key: "baitPresent", label: "Esca presente", ok: YES },
+  { key: "baitIntact", label: "Esca integra", ok: YES },
+  { key: "stationOk", label: "Postazione in ordine", ok: YES },
 ];
 
 export const REGISTERS = [
@@ -208,6 +222,7 @@ export const REGISTERS = [
     plan: "pro",
     description: "Controllo delle forniture in arrivo. Ogni merce accettata diventa un lotto in magazzino.",
     createsLot: true,
+    readsLabel: { lot: "lot", expiry: "expiry" }, // «Leggi l'etichetta» (LabelReader.jsx): cosa va in quale campo
     fields: [
       { key: "supplierId", label: "Fornitore", type: "supplier", required: true },
       { key: "product", label: "Prodotto", type: "product", required: true, placeholder: "Mozzarella fior di latte" },
@@ -219,8 +234,11 @@ export const REGISTERS = [
         ...TRANSPORT_LIMITS.map((t) => ({ id: t.id, label: `${t.label} · ${t.law}, max ${t.max} °C` })),
       ] },
       { key: "temp", label: "Temperatura all'arrivo (°C)", type: "number", placeholder: "4" },
-      { key: "packagingOk", label: "Imballo integro", type: "checkbox", defaultValue: true },
-      { key: "labelOk", label: "Etichettatura conforme", type: "checkbox", defaultValue: true },
+      // SÌ/NO espliciti, senza risposta già data: chi riceve la merce deve
+      // guardare imballo ed etichetta (una spunta già messa si conferma
+      // senza guardare). Le voci vecchie hanno true/false e restano valide.
+      { key: "packagingOk", label: "Imballo integro", type: "yesno", required: true, ok: YES },
+      { key: "labelOk", label: "Etichettatura conforme", type: "yesno", required: true, ok: YES },
       { key: "outcome", label: "Esito", type: "select", required: true, defaultValue: "accettato", options: [
         { id: "accettato", label: "Accettato" },
         { id: "riserva", label: "Accettato con riserva" },
@@ -232,8 +250,8 @@ export const REGISTERS = [
       const limit = TRANSPORT_LIMITS.find((t) => t.id === v.category);
       const t = num(v.temp);
       if (limit && t !== null && t > limit.max) reasons.push(`Temperatura all'arrivo ${t} °C oltre il limite di ${limit.max} °C (${limit.label.toLowerCase()})`);
-      if (v.packagingOk === false) reasons.push("Imballo non integro");
-      if (v.labelOk === false) reasons.push("Etichettatura non conforme");
+      if (v.packagingOk === false || v.packagingOk === NO) reasons.push("Imballo non integro");
+      if (v.labelOk === false || v.labelOk === NO) reasons.push("Etichettatura non conforme");
       if (v.outcome === "respinto") reasons.push("Merce respinta");
       if (v.outcome === "riserva") reasons.push("Merce accettata con riserva");
       return reasons;
@@ -267,17 +285,28 @@ export const REGISTERS = [
     icon: "Bug",
     group: "gestione",
     plan: "pro",
-    description: "Ispezione di trappole ed esche (pest control).",
+    description: "Ispezione delle postazioni con esche e trappole (pest control).",
+    // Giro delle postazioni (RegisterView.jsx > PestRound): con le
+    // postazioni in anagrafica (settings/pest) si compilano tutte in una
+    // pagina, una voce per postazione. Le tre verifiche sono SÌ/NO espliciti
+    // (mai una spunta che, vuota, non dice se è "no" o "non guardato").
+    rounds: "pest",
     fields: [
-      { key: "point", label: "Punto di controllo", type: "text", required: true, placeholder: "Esca 3 · Magazzino" },
-      { key: "outcome", label: "Esito", type: "select", required: true, defaultValue: "assente", options: [
+      { key: "point", label: "Postazione", type: "text", required: true, placeholder: "Esca 3 · Magazzino" },
+      { key: "baitPresent", label: "Esca presente", type: "yesno", required: true, ok: "si" },
+      { key: "baitIntact", label: "Esca integra", type: "yesno", required: true, ok: "si" },
+      { key: "stationOk", label: "Postazione in ordine", type: "yesno", required: true, ok: "si" },
+      { key: "outcome", label: "Infestanti", type: "select", required: true, defaultValue: "assente", options: [
         { id: "assente", label: "Nessuna presenza" },
         { id: "tracce", label: "Tracce" },
         { id: "presenza", label: "Presenza di infestanti" },
       ] },
       { key: "company", label: "Ditta incaricata", type: "text", placeholder: "Opzionale" },
     ],
-    check: (v) => (v.outcome && v.outcome !== "assente" ? ["Rilevata attività di infestanti"] : []),
+    check: (v) => [
+      ...yesNoReasons(PEST_CHECKS, v),
+      ...(v.outcome && v.outcome !== "assente" ? ["Rilevata attività di infestanti"] : []),
+    ],
     summary: (v) => `${v.point} · ${v.outcome}`,
   },
   {
@@ -412,10 +441,31 @@ export function missingRequired(register, values) {
     .map((f) => f.label);
 }
 
+// Campi numerici compilati con qualcosa che non è un numero ("settantacinque",
+// "boh"): la regola di conformità li ignorerebbe e la voce risulterebbe
+// conforme. Li rifiutano sia il modulo (RegisterView.jsx) sia l'assistente.
+export function invalidNumbers(register, values) {
+  return register.fields
+    .filter((f) => f.type === "number")
+    .filter((f) => String(values[f.key] ?? "").trim() !== "" && num(values[f.key]) === null)
+    .map((f) => f.label);
+}
+
+// Segnaposto di un campo: un esempio si legge "es. …", così non sembra un
+// valore già scritto. "Opzionale" / "Facoltativo" restano come sono.
+const NOT_AN_EXAMPLE = /^(opzionale|facoltativo|es\.|ad es)/i;
+export function placeholderHint(field) {
+  const p = field?.placeholder;
+  if (!p) return undefined;
+  return NOT_AN_EXAMPLE.test(String(p).trim()) ? p : `es. ${p}`;
+}
+
 // Testo leggibile di un valore, per storico e PDF.
 export function displayValue(field, value, { suppliers = [] } = {}) {
   if (value === undefined || value === null || value === "") return "—";
   if (field.type === "checkbox") return value ? "Sì" : "No";
+  // true/false: voci registrate quando il campo era ancora una spunta.
+  if (field.type === "yesno") return value === YES || value === true ? "Sì" : value === NO || value === false ? "No" : String(value);
   if (field.type === "select") return field.options.find((o) => o.id === value)?.label || value;
   if (field.type === "supplier") return suppliers.find((s) => s.id === value)?.name || "—";
   if (field.type === "date") {

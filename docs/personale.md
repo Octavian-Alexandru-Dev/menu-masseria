@@ -31,8 +31,14 @@ Chi arriva e apre l'app con il Wi-Fi del locale risulta entrato, senza toccare n
   locale propone l'ora in cui c'era ancora; mai durante il turno previsto.
 - **Scelta**: la accende un amministratore (Impostazioni › Entrata automatica) e poi ognuno
   sul suo telefono. L'entrata sbagliata si toglie nei primi 10 minuti. Nelle ore resta «Da sola».
-- **Non funziona**: ad app chiusa, con i dati del telefono, con «Relay privato» di iCloud
-  (nasconde la rete). In quei casi resta il tocco.
+- **Senza il Wi-Fi del locale** (dati del telefono, «Relay privato» di iCloud): il telefono
+  ricorda da quando si usa l'app in giornata e, dentro il turno previsto (o se oggi nessuno
+  ha turni), chiede «Hai già cominciato a lavorare?» con quell'ora. Vale solo se la persona
+  conferma. L'uso dell'app resta sul telefono: nel database va solo l'ora confermata, e in
+  «Ore» si legge «Ora proposta dal telefono». L'uscita si propone allo stesso modo.
+- **Non funziona** ad app chiusa: resta il tocco.
+- **Mai dai tocchi**: le ore non si ricavano dai conteggi di «Uso» (`docs/segnalazioni.md`),
+  che non dicono chi è stato.
 - **Finché l'informativa non è approvata** (`docs/legale.md`) sul sito vero non si può accendere.
 
 ## Permessi

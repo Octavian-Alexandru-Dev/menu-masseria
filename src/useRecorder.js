@@ -2,7 +2,7 @@
 // microfono si accende solo dopo il tocco e si spegne sempre alla fine.
 import { useEffect, useRef, useState } from "react";
 import { AUDIO_BITS_PER_SECOND, AUDIO_MAX_BYTES, AUDIO_MAX_SECONDS } from "./core/feedback.js";
-import { microphoneBlockedText } from "./androidApp";
+import { microphoneBlockedText } from "./common/androidApp";
 
 export const recorderSupported = () => typeof window !== "undefined" && Boolean(window.MediaRecorder && navigator.mediaDevices?.getUserMedia);
 const ERRORS = {

@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import site from "../site.config.js";
 import { androidOffer, isAndroid, releaseInfo, releaseUrl } from "./core/androidApp.js";
-import { androidVersion } from "./androidApp";
+import { androidVersion } from "./common/androidApp";
 import { getDesktopBridge } from "./desktop";
 
 // VITE_ANDROID_RELEASE_URL lo cambia: nei test è un indirizzo spento.

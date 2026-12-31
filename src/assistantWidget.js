@@ -10,6 +10,7 @@
 // pulsante semplicemente non c'è: "Assistente" nella barra in alto resta un
 // collegamento all'assistente a schermo intero.
 import { useEffect, useRef } from "react";
+import { closeFirst } from "./common/backStack.js";
 import { ASSISTANT_URL, assistantLink } from "./assistantLink";
 import { openApp } from "./appAccess";
 
@@ -34,19 +35,23 @@ export function loadAssistantWidget() {
   return loading;
 }
 
-// "Assistente" nella barra in alto: apre il riquadro se c'è, altrimenti il
-// collegamento (href) porta all'assistente a schermo intero.
-export function openAssistant(event) {
-  const widget = typeof window !== "undefined" ? window.Assistente : null;
-  if (!widget?.mounted?.()) return;
-  event?.preventDefault();
-  widget.open();
+// Il tasto indietro del telefono chiude prima la chat, che sta sopra a tutto.
+closeFirst(() => {
+  if (!window.Assistente?.isOpen?.()) return false;
+  window.Assistente.close();
+  return true;
+});
+
+/** Apre la chat sopra la schermata; false se non c'è (senza rete, o il bot non risponde). */
+export function openAssistant() {
+  if (!window.Assistente?.mounted?.()) return false;
+  window.Assistente.open();
+  return true;
 }
 
-/** Come sopra, da un'azione che non è un collegamento (es. un comando a voce non capito). */
+/** La chat, o se non c'è l'assistente a tutto schermo. */
 export function askAssistant(email) {
-  if (window.Assistente?.mounted?.()) window.Assistente.open();
-  else openApp("assistente", assistantLink(email));
+  if (!openAssistant()) openApp("assistente", assistantLink(email));
 }
 
 // Tema scuro (Notte di Cirò): sfondo poco luminoso.
@@ -59,26 +64,29 @@ function isDark(hex) {
 
 // user: utente Firebase della sessione; t: tema del menù (THEMES in
 // shared.jsx); bottom: px dal fondo; hidden: niente pulsante (schermate con
-// una barra d'azione in basso a tutta larghezza).
-export function useAssistantWidget({ user, t, bottom, hidden = false }) {
+// una barra d'azione in basso a tutta larghezza). areas, onArea: sul telefono
+// la chat occupa lo schermo e in alto ha la stessa barra delle aree.
+export function useAssistantWidget({ user, t, bottom, hidden = false, areas = [], onArea }) {
   const look = { accento: t.primary, accentoTesto: t.bg, tema: isDark(t.bg) ? "dark" : "light" };
   const uid = user?.uid;
   // Com'è lo schermo adesso: widget.js può arrivare quando si è già dentro un tavolo.
   const current = useRef(null);
   current.current = { basso: bottom, nascosto: hidden, ...look };
+  const go = useRef(null);
+  go.current = (id) => { const area = areas.find((a) => a.id === id); if (area) onArea?.(area); };
 
   useEffect(() => {
     if (!user) return undefined;
     let cancelled = false;
     loadAssistantWidget().then((widget) => {
       if (cancelled || !widget) return;
-      widget.mount({ app: "menu", getIdToken: () => user.getIdToken(), ...current.current });
+      widget.mount({ app: "menu", getIdToken: () => user.getIdToken(), aree: areas.map((a) => a.id), vaiA: (id) => go.current(id), ...current.current });
     });
     return () => {
       cancelled = true;
       window.Assistente?.unmount();
     };
-    // Si rimonta solo per un altro utente: posizione, tema e visibilità con update().
+    // Si rimonta solo per un altro utente (che ha le stesse aree): posizione, tema e visibilità con update().
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid]);
 

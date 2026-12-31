@@ -1,7 +1,7 @@
 // Entrata automatica sul telefono: un cartellino in basso che dice cosa ha
 // fatto l'app, o chiede una cosa sola con due pulsanti (useArrival.js).
 import React from "react";
-import { Check, CircleCheck, CircleAlert, LogIn, LogOut, Undo2, Wifi, X } from "lucide-react";
+import { Check, CircleCheck, Clock, CircleAlert, LogIn, LogOut, Undo2, Wifi, X } from "lucide-react";
 import { FONT, STATUS, TillButton } from "./TillUi";
 import { useArrival, useWorkplaceEnabled } from "./useArrival";
 import { timeText } from "./core/shifts.js";
@@ -10,7 +10,8 @@ import { timeText } from "./core/shifts.js";
 const QUESTIONS = {
   ask: { icon: Wifi, title: "Sei arrivato al locale", text: () => "Vuoi che l'app segni da sola la tua entrata, quando arrivi?", yes: { label: "Sì, fai tu", icon: Check, act: "accept" }, no: { label: "No, grazie", icon: X, act: "refuse" } },
   suggest: { icon: LogIn, title: "Inizi a lavorare?", text: () => "Oggi non hai un turno previsto adesso.", yes: { label: "Entro", icon: LogIn, act: "enter" }, no: { label: "No", icon: X, act: "skip" } },
-  leave: { icon: LogOut, title: "Hai finito di lavorare?", text: (step) => `L'ultima volta eri al locale alle ${timeText(step.at)}.`, yes: { label: (step) => `Esco alle ${timeText(step.at)}`, icon: LogOut, act: "leave" }, no: { label: "Lavoro ancora", icon: X, act: "stay" } },
+  guess: { icon: Clock, title: "Hai già cominciato a lavorare?", text: (step) => `Usi l'app dalle ${timeText(step.at)}, ma la tua entrata non è segnata.`, yes: { label: (step) => `Sì, dalle ${timeText(step.at)}`, icon: LogIn, act: "enterThen" }, no: { label: "No", icon: X, act: "skip" } },
+  leave: { icon: LogOut, title: "Hai finito di lavorare?", text: (step) => `Alle ${timeText(step.at)} eri ancora al lavoro.`, yes: { label: (step) => `Esco alle ${timeText(step.at)}`, icon: LogOut, act: "leave" }, no: { label: "Lavoro ancora", icon: X, act: "stay" } },
 };
 
 function Card({ t, bottom, icon: Icon, color, title, children }) {

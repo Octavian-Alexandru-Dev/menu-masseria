@@ -1,5 +1,4 @@
-// COPIA da HACCP-Control/src/ui/receiptCow.js: non modificarla qui. Si cambia
-// nell'HACCP e si ricopia (vedi src/haccp/README.md).
+// COPIA di haccp/src/ui/receiptCow.js: non si modifica qui (masseria/coordinamento/copie.mjs).
 // La mucca dello scontrino dello stato HACCP (anonima): tre espressioni
 // secondo lo stato dei registri (core/statusReport.js → mood):
 // "happy" tutto compilato, "sad" voci da fare, "worst" registri fermi.

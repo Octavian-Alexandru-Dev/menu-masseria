@@ -7,7 +7,7 @@ import { Check, Download, Plus, RotateCw, Trash2, Upload } from "lucide-react";
 import FloorMap from "./FloorMap";
 import FurnitureForm, { NumberField, pair } from "./FurnitureForm";
 import { BackButton } from "./shared";
-import { saveFile } from "./saveFile";
+import { saveFile } from "./common/saveFile.js";
 import { confirmAction } from "./confirmDialog";
 import { saveFloorPlan, subscribeFloorPlan } from "./floorPlanData";
 import {

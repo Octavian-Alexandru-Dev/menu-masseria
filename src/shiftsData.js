@@ -36,10 +36,10 @@ export const savePay = (uid, hourlyCents) => setDoc(doc(db, "staffPay", uid), { 
 
 export class ClockError extends Error { forPeople = true; }
 
-/** Entra: premuto su due telefoni insieme vale una volta sola. source: "wifi" se l'ha segnata l'app da sola. */
-export const clockIn = ({ uid, name, source = null }) => runTransaction(db, async (tx) => {
+/** Entra: premuto su due telefoni insieme vale una volta sola. source: "wifi" se l'ha segnata l'app da sola; "phone" con start: l'ora proposta dal telefono e confermata. */
+export const clockIn = ({ uid, name, source = null, start = null }) => runTransaction(db, async (tx) => {
   if ((await tx.get(clockRef(uid))).exists()) throw new ClockError(`${name} è già al lavoro.`);
-  tx.set(clockRef(uid), { uid, name, start: serverTimestamp(), shift: doc(collection(db, "shifts")).id, ...(source && { source }) });
+  tx.set(clockRef(uid), { uid, name, start: start || serverTimestamp(), shift: doc(collection(db, "shifts")).id, ...(source && { source }) });
 });
 /** Toglie la propria entrata segnata da sola, nei primi minuti (canUndo in core/arrival.js). */
 export const undoClockIn = (uid) => deleteDoc(clockRef(uid));

@@ -27,6 +27,7 @@ test("regole: cosa porta l'indirizzo, e quando si chiede prima di entrare", () =
 test.describe("Dal telefono", () => {
   test.use(PHONE);
   const HACCP = "https://haccp.masseria-della-piana.it";
+  const ASSISTANT = "https://automation-bot.automation-bot.workers.dev";
   const nav = (page) => page.getByRole("navigation", { name: "Sezioni" });
   const uidOf = async (page) => page.evaluate(() => new Promise((resolve, reject) => {
     const open = globalThis.indexedDB.open("firebaseLocalStorageDb");
@@ -37,16 +38,25 @@ test.describe("Dal telefono", () => {
   const fakeHaccp = (page) => page.route(`${HACCP}/**`, (r) => r.fulfill({ contentType: "text/html", body: "<title>HACCP</title>" }));
   const arrive = (who) => ({ "accesso/chi": { ok: true, ...who }, "accesso/scambio": () => ({ ok: true, uid: who.uid, nome: who.nome, sessione: "s1", token: customToken(who.uid) }) });
 
-  test("«HACCP» si apre già dentro; se il servizio non risponde resta il collegamento con il nome utente", async ({ page }) => {
-    const calls = await fakeAccountService(page, { "accesso/codice": (b) => (b.sessione ? { ok: false, error: { code: "UNAVAILABLE", message: "spento" } } : { ok: true, url: `${HACCP}/#accesso=xyz`, sessione: "s1" }) });
-    await fakeHaccp(page);
+  test("l'assistente, che sta su un altro sito, si apre già dentro; se il servizio non risponde resta il collegamento con il nome utente", async ({ page }) => {
+    const calls = await fakeAccountService(page, { "accesso/codice": (b) => (b.sessione ? { ok: false, error: { code: "UNAVAILABLE", message: "spento" } } : { ok: true, url: `${ASSISTANT}/#accesso=xyz`, sessione: "s1" }) });
+    await page.route(`${ASSISTANT}/**`, (r) => r.fulfill({ contentType: "text/html", body: "<title>Assistente</title>" }));
+    await signedIn(page, TEST_WAITER);
+    await page.getByRole("banner").getByRole("link", { name: "Assistente" }).click();
+    await expect(page).toHaveURL(`${ASSISTANT}/#accesso=xyz`);
+    expect(calls.find((c) => c.path === "accesso/codice").body).toMatchObject({ per: "assistente", tokens: { menu: expect.any(String) } });
+    await page.goto("/?area=staff");
+    await page.getByRole("banner").getByRole("link", { name: "Assistente" }).click();
+    await expect(page).toHaveURL(/workers\.dev\/\?utente=/);
+  });
+
+  test("l'HACCP sta sullo stesso sito: ci si va senza chiedere un codice", async ({ page }) => {
+    const calls = await fakeAccountService(page, {});
+    await page.route("**/haccp/", (r) => r.fulfill({ contentType: "text/html", body: "<title>HACCP</title>" }));
     await signedIn(page, TEST_WAITER);
     await page.getByRole("banner").getByRole("link", { name: "HACCP" }).click();
-    await expect(page).toHaveURL(`${HACCP}/#accesso=xyz`);
-    expect(calls.find((c) => c.path === "accesso/codice").body).toMatchObject({ per: "haccp", tokens: { menu: expect.any(String) } });
-    await page.goto("/?area=staff");
-    await page.getByRole("banner").getByRole("link", { name: "HACCP" }).click();
-    await expect(page).toHaveURL(/haccp\.masseria-della-piana\.it\/\?utente=/);
+    await expect(page).toHaveURL(/\/haccp\/$/);
+    expect(calls.map((c) => c.path)).not.toContain("accesso/codice");
   });
 
   test("arrivando dall'HACCP si entra da soli, senza login; il codice sparisce dall'indirizzo", async ({ page, browser, baseURL }) => {
@@ -101,14 +111,14 @@ test.describe("Dal telefono", () => {
     let open = true;
     const calls = await fakeAccountService(page, { "accesso/codice": { ok: true, url: "/?area=staff&tornato=1", sessione: "s1" }, "accesso/aperta": () => ({ ok: true, aperta: open }) });
     await signedIn(page, TEST_ADMIN);
-    await page.getByRole("banner").getByRole("link", { name: "HACCP" }).click();
+    await page.getByRole("banner").getByRole("link", { name: "Assistente" }).click();
     await expect.poll(() => calls.filter((c) => c.path === "accesso/aperta").length).toBeGreaterThan(0);
     await logout(page);
     await expect(page.getByRole("button", { name: "Accedi", exact: true })).toBeVisible();
     await expect.poll(() => calls.find((c) => c.path === "accesso/esci")?.body.sessione).toBe("s1");
 
     await signedIn(page, TEST_ADMIN);
-    await page.getByRole("banner").getByRole("link", { name: "HACCP" }).click();
+    await page.getByRole("banner").getByRole("link", { name: "Assistente" }).click();
     await expect(page).toHaveURL(/tornato=1/);
     await expect(nav(page)).toBeVisible();
     open = false;

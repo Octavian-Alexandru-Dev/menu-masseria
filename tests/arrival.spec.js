@@ -7,7 +7,7 @@ import { listRemotely, removeRemotely, writeRemotely } from "./helpers/appHealth
 import { staffLogin } from "./helpers/staffLogin";
 import { PHONE, navTo } from "./helpers/phone";
 import { installDesktopBridgeMock } from "./helpers/desktopBridge";
-import { arrivalStep, atWorkplace, canUndo, nextSeen } from "../src/core/arrival.js";
+import { arrivalStep, atWorkplace, canUndo, nextSeen, nextUse } from "../src/core/arrival.js";
 import { atTime, workDay } from "../src/core/shifts.js";
 
 // Entrata automatica dalla rete del locale (docs/personale.md). Nell'emulatore
@@ -55,6 +55,32 @@ test.describe("Regole", () => {
     expect(nextSeen({ here: true, clock, lastSeen: at("23:05"), now: next })).toEqual(at("23:05"));
     expect(step({ here: true, now: next })).toEqual({ kind: "leave", at: at("23:05") });
     expect(nextSeen({ here: true, clock, lastSeen: at("20:00"), now: at("20:05") })).toEqual(at("20:05"));
+  });
+
+  test("senza Wi-Fi: propone l'ora da cui si usa l'app, solo nel proprio turno; e poi l'uscita", () => {
+    const used = { first: Number(at("17:42")), last: Number(at("18:20")) };
+    const out = { here: null, used, now: at("18:20") };
+    const step = (more) => arrivalStep({ ...base, ...out, ...more });
+    expect(step({})).toEqual({ kind: "guess", at: at("17:42") });
+    expect(step({ choice: null, here: false })?.kind).toBe("guess"); // chi non è mai sul Wi-Fi
+    expect(step({ rota: [] })?.kind).toBe("guess");
+    expect(step({ rota: [plan("b", "18:00", "23:00")] })).toBeNull(); // oggi lavorano altri
+    expect(step({ used: { ...used, last: Number(at("17:45")) } })).toBeNull(); // l'ha solo aperta
+    expect(step({ used: { first: Number(at("12:00")), last: Number(at("12:30")) }, now: at("12:30") })).toBeNull(); // a casa, a pranzo
+    expect(step({ skipped: DAY })).toBeNull();
+    expect(step({ choice: "no" })).toBeNull();
+    expect(step({ shifts: [{ start: at("17:42"), end: at("18:10") }] })).toBeNull(); // quel pezzo è già segnato
+
+    const clock = { shift: "s1", start: at("17:42"), source: "phone" };
+    const late = { first: Number(at("17:42")), last: Number(at("23:10")) };
+    const next = new Date(Number(at("23:10")) + 9 * 3_600_000);
+    expect(step({ clock, used: late, now: next })).toEqual({ kind: "leave", at: at("23:10") });
+    expect(step({ clock, used: { ...late, last: Number(at("19:00")) }, now: at("21:00") })).toBeNull(); // in turno, telefono in tasca
+
+    expect(nextUse({ used: null, clock: null, now: at("12:00") })).toEqual({ first: Number(at("12:00")), last: Number(at("12:00")) });
+    expect(nextUse({ used, clock: null, now: at("19:00") })).toEqual({ ...used, last: Number(at("19:00")) });
+    expect(nextUse({ used, clock: null, now: at("22:00") }).first).toBe(Number(at("22:00"))); // un altro pezzo di giornata
+    expect(nextUse({ used: late, clock, now: next })).toEqual(late); // l'ultima volta non si perde
   });
 
   test("la rete: uguale, diversa, vecchia o di un altro tipo", () => {
@@ -143,6 +169,21 @@ test.describe("Con le persone", () => {
     await card(page).getByRole("button", { name: "Entro", exact: true }).click();
     await expect(card(page)).toContainText("Entrata segnata");
     await expect.poll(clockOf).toBeTruthy();
+  });
+
+  test("senza Wi-Fi propone l'ora e segna solo dopo il sì; nel database resta che l'ha proposta il telefono", async ({ page }) => {
+    const first = Date.now() - 40 * 60_000;
+    // Dopo le 5 comincia un altro giorno di lavoro: a cavallo la proposta non c'è, ed è giusto.
+    test.skip(workDay(new Date(first)) !== workDay(new Date()), "a cavallo del giorno di lavoro");
+    await enter(page, { used: { first, last: Date.now() } }, "casa");
+    const from = new Date(first).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+    await expect(card(page)).toContainText("Hai già cominciato a lavorare?");
+    expect(await clockOf()).toBeUndefined();
+    await card(page).getByRole("button", { name: `Sì, dalle ${from}` }).click();
+    await expect(card(page)).toContainText(`Entrata segnata alle ${from}`);
+    const { fields } = await clockOf();
+    expect(fields.source.stringValue).toBe("phone");
+    expect(Math.abs(new Date(fields.start.timestampValue) - first)).toBeLessThan(1000);
   });
 
   test("fuori dalla rete del locale non segna niente", async ({ page }) => {

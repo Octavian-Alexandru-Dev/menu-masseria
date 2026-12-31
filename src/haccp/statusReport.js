@@ -1,5 +1,4 @@
-// COPIA da HACCP-Control/src/core/statusReport.js: non modificarla qui. Si cambia
-// nell'HACCP e si ricopia (vedi src/haccp/README.md).
+// COPIA di haccp/src/core/statusReport.js: non si modifica qui (masseria/coordinamento/copie.mjs).
 // Stato dei registri HACCP: cosa è stato compilato ieri, cosa manca negli
 // ultimi 7 e 30 giorni, quali registri sono fermi da più di una settimana.
 // Alimenta il resoconto in Home (Dashboard.jsx) e lo scontrino stampato
@@ -353,4 +352,41 @@ export function buildStatusReceipt(report, { establishment = "", appUrl = "" } =
   if (appUrl) push(T(center(appUrl), { bold: true }));
   push(T(center("DOCUMENTO INTERNO")));
   return lines;
+}
+
+/* ------------------------- riepilogo di un periodo ------------------------- */
+
+const DAY_MS = 86400000;
+
+/**
+ * Riepilogo dei controlli per il PDF del report: stesso calcolo del
+ * resoconto della Home, ma su un periodo scelto (dal … al …, date locali).
+ * Se il periodo arriva a oggi, oggi non è finito: si valuta fino a ieri e
+ * quello che oggi resta da fare si elenca a parte (`todayPending`).
+ * Ritorna null se il periodo è tutto nel futuro.
+ *
+ * @param {object} input  from, to (Date, inizio giorno); now; e i dati di
+ *   buildStatusReport (registrazioni da periodWindowStart(from) a `to`).
+ */
+export function buildPeriodReport({ from, to, now = new Date(), ...data }) {
+  const today = dayStart(now);
+  const start = dayStart(from);
+  const lastDay = dayStart(to);
+  if (start > today) return null;
+  const includesToday = lastDay >= today;
+  const end = includesToday ? today : addDays(lastDay, 1); // primo giorno escluso
+  const days = Math.round((end - start) / DAY_MS);
+  const report = days > 0
+    ? buildStatusReport({ ...data, now: includesToday ? now : end, days })
+    : buildStatusReport({ ...data, now, days: 0 });
+  return { ...report, includesToday, todayPending: includesToday ? report.todayPending : [] };
+}
+
+// Da quando leggere le registrazioni per buildPeriodReport: inizio del
+// periodo, anticipato all'inizio della sua settimana e del suo mese.
+export function periodWindowStart(from) {
+  const first = dayStart(from);
+  const w = startOfWeek(first);
+  const m = startOfMonth(first);
+  return w < m ? w : m;
 }

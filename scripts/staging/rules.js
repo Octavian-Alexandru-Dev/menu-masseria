@@ -89,6 +89,7 @@ export function buildEnv(settings, env) {
     VITE_CLOUDINARY_CLOUD_NAME: "",
     VITE_CLOUDINARY_UPLOAD_PRESET: "",
     VITE_ASSISTANT_WIDGET_URL: "",
+    VITE_WITHOUT_HACCP: "1", // qui c'è solo il menù
     VITE_ACCOUNT_URL: "http://127.0.0.1:9",
   };
 }

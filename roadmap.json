@@ -142,12 +142,28 @@
       "updated": "2026-12-30"
     },
     {
+      "id": "ore-e-costi",
+      "topic": "app",
+      "stage": "done",
+      "size": "M",
+      "title": "Quanto lavoro c'è dietro l'app",
+      "what": "Ore di lavoro, tempo di ogni agente e intelligenza artificiale usata, con il suo valore.",
+      "why": "Chi sviluppa prepara il conto e il cliente vede da cosa nasce.",
+      "steps": [
+        "Si apre «Ore e costi»",
+        "Si vedono ore, agenti e token",
+        "Si confermano le giornate",
+        "Il riepilogo è pronto per la fattura"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
       "id": "ore-automatiche",
       "topic": "app",
       "stage": "idea",
       "size": "S",
       "title": "Ore caricate da sole",
-      "what": "Le ore di lavoro arrivano in «Ore» ogni sera, senza caricare un file.",
+      "what": "Le ore di lavoro arrivano in «Ore e costi» ogni sera, senza caricare un file.",
       "why": "Un passaggio in meno a fine giornata: resta solo da controllare e confermare.",
       "steps": [
         "Il computer conta le ore",
@@ -204,18 +220,18 @@
     {
       "id": "app-android-unica",
       "topic": "app",
-      "stage": "doing",
+      "stage": "done",
       "size": "L",
       "title": "App Android della sala",
-      "what": "Un'app da installare per sala, HACCP e assistente, che usa voce, foto e vibrazione del telefono.",
+      "what": "Un'app sola, «Masseria», con Sala, HACCP e assistente nella stessa barra in alto.",
       "why": "Un'icona sola, più comoda del browser, e il tasto indietro fa quello che ci si aspetta.",
       "steps": [
         "Profilo › Installa l'app Android",
-        "Si scarica, si tocca il file, si installa",
-        "Si entra una volta sola",
-        "Le schermate si aggiornano da sole"
+        "In alto si tocca Sala, HACCP o Assistente",
+        "La barra resta ferma e cambia solo la pagina",
+        "Si entra una volta sola"
       ],
-      "updated": "2026-12-30"
+      "updated": "2026-12-31"
     },
     {
       "id": "cassa-1-6",
@@ -309,6 +325,66 @@
         "Il tablet mostra il tavolo"
       ],
       "updated": "2026-12-30"
+    },
+    {
+      "id": "etichette-con-la-foto",
+      "topic": "app",
+      "stage": "done",
+      "size": "M",
+      "title": "Etichette lette con la foto",
+      "what": "Nell'accettazione merce il telefono legge lotto e scadenza dalla foto dell'etichetta, anche senza rete.",
+      "why": "Si copia meno a mano e si sbaglia meno.",
+      "steps": [
+        "Si apre Accettazione merce nell'app Android",
+        "Si tocca «Leggi l'etichetta» e si fa la foto",
+        "Si controllano lotto e scadenza, poi si registra"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "pulsanti-mai-usati",
+      "topic": "app",
+      "stage": "doing",
+      "size": "M",
+      "title": "Pulsanti mai usati",
+      "what": "L'app conta quali pulsanti si toccano e quali mai, sommando tutti senza dire chi.",
+      "why": "Si sposta o si toglie quello che non serve.",
+      "steps": [
+        "Si accende in «Come va l'app» › Uso",
+        "Si lavora come sempre",
+        "Si guarda cosa nessuno tocca mai"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "entrata-senza-wifi",
+      "topic": "staff",
+      "stage": "doing",
+      "size": "S",
+      "title": "Entrata senza Wi-Fi",
+      "what": "Chi non usa il Wi-Fi del locale riceve la proposta dell'ora in cui ha cominciato.",
+      "why": "Le ore tornano anche per chi usa i dati del telefono.",
+      "steps": [
+        "Si usa l'app durante il turno",
+        "Compare «Hai già cominciato a lavorare?»",
+        "Si conferma l'ora con un tocco"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "assistente-senza-rete",
+      "topic": "app",
+      "stage": "idea",
+      "size": "L",
+      "title": "Assistente senza rete",
+      "what": "Un piccolo assistente dentro il telefono che capisce le comande dette a voce.",
+      "why": "Funzionerebbe anche dove la rete non prende.",
+      "steps": [
+        "Si controlla quali telefoni ci sono",
+        "Si prova con frasi vere di sala",
+        "Si accende solo se capisce quasi sempre"
+      ],
+      "updated": "2026-12-31"
     }
   ]
 }

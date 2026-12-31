@@ -27,6 +27,7 @@ import { runDailyCleanup } from "./dataRetention";
 import { confirmAction } from "./confirmDialog";
 import { BackButton } from "./shared";
 import { FONT, STATUS, TOUCH, SIDE_PANEL_WIDTH, TillButton, Stepper, SidePanel, SectionTitle, StatusPill, SwipeAction, Notice, useCompactLayout } from "./TillUi";
+import { FloatingAction } from "./FloatingAction";
 import { useCan } from "./usePermissions";
 import { serviceOfTime, shiftDay } from "./core/service";
 import { partiesOf } from "./core/seating";
@@ -518,15 +519,7 @@ export default function TillReservations({ t, menu, session, initialReservation 
       <div style={{ fontFamily: FONT, color: t.ink, padding: "16px 16px 96px", display: "grid", gap: 22 }}>
         <section aria-label="Calendario">{calendar}</section>
         <section aria-label="Prenotazioni del giorno">{dayView}</section>
-        {/* Primary action of the screen, floating above the bottom bar. */}
-        <button type="button" onClick={() => setPanel({ mode: "new" })} className="mdp-btn" style={{
-          position: "fixed", right: 16, bottom: "calc(var(--mdp-bottom-nav, 0px) + 16px)", zIndex: 30,
-          minHeight: 60, padding: "0 22px 0 18px", borderRadius: 18, border: "none", background: t.primary, color: t.bg,
-          fontSize: 17, fontWeight: 700, fontFamily: FONT, cursor: "pointer", display: "flex", alignItems: "center", gap: 10,
-          boxShadow: "0 6px 18px rgba(0,0,0,0.22)",
-        }}>
-          <Plus size={24} strokeWidth={2.5} /> Nuova prenotazione
-        </button>
+        <FloatingAction t={t} icon={Plus} onClick={() => setPanel({ mode: "new" })}>Nuova prenotazione</FloatingAction>
         {side}
       </div>
     );

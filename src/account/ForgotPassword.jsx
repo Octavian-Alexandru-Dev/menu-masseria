@@ -4,7 +4,7 @@ import { ArrowLeft, Mail } from "lucide-react";
 import { CardTitle } from "../StaffCard";
 import { Field, Notice, TillButton, tillInputStyle } from "../TillUi";
 import { sendPasswordHelp } from "../passwordData";
-import { useBack } from "../backStack";
+import { useBack } from "../common/backStack";
 
 const ASK = "Chiedi a chi gestisce il personale: in Personale › Persone › il tuo nome ti mostra un codice da inquadrare con il telefono.";
 const RESULT = {

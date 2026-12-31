@@ -6,6 +6,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import site from "./site.config.js";
 import { GUIDE_FEATURE, featureOn } from "./src/core/features.js";
+import { labelsIn } from "./scripts/usage/labels.js";
 
 const escape = (text) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
@@ -35,6 +36,23 @@ function withoutHiddenVideos() {
   };
 }
 
+// I nomi dei pulsanti dell'area del personale, letti dal codice: i soli testi
+// che la raccolta dei tocchi può scrivere (src/usageTracking.js).
+function usageLabels() {
+  const id = "virtual:usage-labels";
+  const src = path.resolve(import.meta.dirname, "src");
+  return {
+    name: "usage-labels",
+    resolveId: (asked) => (asked === id ? `\0${id}` : null),
+    load: (asked) => {
+      if (asked !== `\0${id}`) return null;
+      const files = fs.readdirSync(src, { recursive: true }).filter((f) => f.endsWith(".jsx"));
+      const { labels, heads } = labelsIn(files.map((f) => fs.readFileSync(path.join(src, f), "utf8")));
+      return `export const labels = ${JSON.stringify(labels)};\nexport const heads = ${JSON.stringify(heads)};`;
+    },
+  };
+}
+
 // La versione pubblicata, per capire da quale arriva un errore (src/appInfo.js).
 function appVersion() {
   try { return execFileSync("git", ["log", "-1", "--format=%cd-%h", "--date=format:%Y%m%d"], { encoding: "utf8" }).trim(); } catch { return "senza-git"; }
@@ -42,5 +60,8 @@ function appVersion() {
 process.env.VITE_APP_VERSION ||= appVersion();
 
 export default defineConfig({
-  plugins: [react(), siteHtml(), withoutHiddenVideos()],
+  plugins: [react(), siteHtml(), withoutHiddenVideos(), usageLabels()],
+  // In locale l'HACCP a /haccp/ è il suo server di sviluppo (docs/ecosistema.md).
+  server: { proxy: { "/haccp/": { target: "http://localhost:5273", ws: true } } },
+  preview: { proxy: {} }, // lì /haccp/ è già nella build (scripts/build-site.js)
 });

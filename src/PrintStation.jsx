@@ -26,6 +26,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Keyboard, Maximize, Minimize, Settings, Power } from "lucide-react";
 import { canCloseTill, closeTill } from "./closeTill";
 import UpdateBanner from "./UpdateBanner";
+import { FONT } from "./common/look.js";
 import { useStaffSession, tillLogout } from "./staffSession";
 import { useWorkplaceBeacon } from "./useArrival";
 import { getDesktopBridge } from "./desktop";
@@ -298,7 +299,7 @@ export default function PrintStation() {
   const menuItem = {
     display: "flex", alignItems: "center", gap: 12, width: "100%", minHeight: 54, padding: "0 16px",
     border: "none", borderTop: "1px solid #eee5d4", background: "#fff", color: "#2b2620",
-    fontSize: 16, fontFamily: "'Work Sans', system-ui, sans-serif", textAlign: "left", cursor: "pointer",
+    fontSize: 16, fontFamily: FONT, textAlign: "left", cursor: "pointer",
   };
 
   const dot = !active ? "#9a9a9a" : station.phase === "error" ? "#c0392b" : station.phase === "printing" ? "#d68910" : "#2e8b57";
@@ -339,7 +340,7 @@ export default function PrintStation() {
           <div role="menu" aria-label="Menu cassa" style={{
             position: "fixed", left: 14, bottom: 76, zIndex: 152, width: 290, maxWidth: "calc(100vw - 28px)",
             background: "#fff", borderRadius: 14, overflow: "hidden", boxShadow: "0 10px 30px rgba(0,0,0,0.22)",
-            fontFamily: "'Work Sans', system-ui, sans-serif",
+            fontFamily: FONT,
           }}>
             <div style={{ padding: "12px 16px", fontSize: 14, color: station.phase === "error" && active ? "#c0392b" : "#5c554b", lineHeight: 1.4 }}>
               {label}
@@ -369,7 +370,7 @@ export default function PrintStation() {
         <div role="alert" style={{
           position: "fixed", left: 76, bottom: 18, zIndex: 150, maxWidth: "min(420px, calc(100vw - 100px))",
           padding: "8px 12px", borderRadius: 10, background: "#c0392b", color: "#fff",
-          fontFamily: "'Work Sans', sans-serif", fontSize: 14,
+          fontFamily: FONT, fontSize: 14,
         }}>
           {actionError}
         </div>
@@ -378,7 +379,7 @@ export default function PrintStation() {
         <button type="button" onClick={() => bridge.openSettings()} style={{
           position: "fixed", left: 76, bottom: 18, zIndex: 150, maxWidth: "min(420px, calc(100vw - 100px))",
           padding: "8px 12px", borderRadius: 10, border: "none", background: "#c0392b", color: "#fff",
-          fontFamily: "'Work Sans', sans-serif", fontSize: 14, lineHeight: 1.35, textAlign: "left", cursor: "pointer",
+          fontFamily: FONT, fontSize: 14, lineHeight: 1.35, textAlign: "left", cursor: "pointer",
           boxShadow: "0 4px 14px rgba(0,0,0,0.15)",
         }}>
           {station.lastError}

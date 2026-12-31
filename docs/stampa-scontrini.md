@@ -715,7 +715,7 @@ l'uso a una mano su uno schermo da 6":
 - **Accesso e messaggi** (`staff-shared.jsx`): la schermata di accesso,
   "Rientra come …" e i messaggi (account senza ruolo, ecc.) usano gli
   stessi pezzi e lo stesso aspetto dell'app.
-- **Zoom** (solo telefono e tablet, `src/displayZoom.js`): da «Profilo» nella barra in
+- **Zoom** (solo telefono e tablet, `src/common/displayZoom.js`): da «Profilo» nella barra in
   alto, pagina intera con i livelli 80–150%. L'anteprima è immediata (la
   pagina si ridispone davvero: il livello cambia la larghezza del meta
   viewport, quindi anche la disposizione telefono/tablet di
@@ -949,6 +949,10 @@ campi (niente zoom automatico su iOS); nessuno scorrimento laterale a
 | Comandi a voce (telefono): quantità, note, plurali, nomi con numeri, piatti simili (chiede quale), piatto che non c'è; nella comanda si aggiunge e si annulla, l'invio vuole un tocco; dall'elenco «al tavolo N», tavolo non detto o non aperto; sezioni; microfono bloccato; pulsante assente senza riconoscimento della voce e alla cassa; mai in ascolto da solo | `tests/voice-commands.spec.js`, `tests/till-sala.spec.js` |
 | Richieste dei clienti: posti del giorno, accettata = prenotazione e cliente da avvisare (WhatsApp, telefono, invio fallito), rifiuto con conferma, disdetta con la prenotazione giusta, messaggio visto; elenco e dettaglio affiancati alla cassa | `tests/customer-requests.spec.js`, `tests/till-sala.spec.js` |
 | Personale: entrare e uscire (dal telefono, con ricaricamento), turni previsti, ore corrette, paga e costi, resoconto; permessi dati e tolti a ognuno (anche nel database); password da cambiare e provvisoria | `tests/staff-hours.spec.js`, `tests/till-sala.spec.js` |
+| Un'app sola: stesse tre aree in alto nelle tre app, passaggio animato nel verso giusto (e senza, per chi ha chiesto meno movimento), senza rete si resta con il motivo; HACCP dentro lo stesso sito, copie uguali | `tests/haccp-link.spec.js`, `tests/copie.spec.js`, `tests/assistant-widget.spec.js`; HACCP `tests/production-build.spec.js`, `tests/phone-shell.spec.js`; assistente `e2e/widget.spec.js` |
+| «Uso»: tocchi contati solo se acceso, senza persone né dati, mai toccati, mappa; regole; telefono e cassa | `tests/usage.spec.js` |
+| Entrata senza Wi-Fi: ora proposta dal telefono, confermata dalla persona; uscita proposta | `tests/arrival.spec.js` |
+| Confini tra dati, regole e schermate; file che non crescono | `tests/architecture.spec.js` |
 | Entrata automatica dalla rete del locale: quando entra, chiede o tace; prima scelta, annulla, rifiuto e ripensamento, fuori dal locale, uscita dimenticata; accesa da Impostazioni e rete riconosciuta dalla cassa; regole del database | `tests/arrival.spec.js` |
 | Tavolo scelto dall'app: regole e motivi, chi si può spostare; nel modulo (cambiarlo, rimetterlo, sala piena, risposta del server persa: salvata una volta sola), dalle richieste dei clienti e dall'assistente | `tests/table-planner.spec.js`, `tests/floor-plan.spec.js`, `tests/till-sala.spec.js`, `tests/bot-contract.spec.js` |
 | Numeri dei tavoli in fila (accostando tavoli lontani, chi segue il suo tavolo, mai con comande aperte, numero scelto a mano) e «Disponi i tavoli» (proposta sulla mappa, usarla, lasciar stare, annullare) | `tests/table-planner.spec.js`, `tests/floor-plan.spec.js`, `tests/till-sala.spec.js`, `tests/bot-contract.spec.js` |
@@ -960,7 +964,7 @@ campi (niente zoom automatico su iOS); nessuno scorrimento laterale a
 | «Segnala»: testo e voce (rifare, inviare, riascoltare), risposta di chi sviluppa; cosa chiedono di più; telefono e cassa | `tests/app-health.spec.js`, `tests/till-sala.spec.js` |
 | Errori dell'app: raccolti da soli, contati, risolti, riaperti se tornano; niente dati personali; ripartenza da sola di una schermata rotta | `tests/app-health.spec.js`, `tests/app-crash.spec.js` |
 | Ambiente di prova sempre acceso: rifiuta le cartelle dove si lavora, segue `main`, versione che non si costruisce, librerie che mancano, pagina vuota o regole guaste = resta quella di prima con il perché, ripresa dopo un'interruzione, spegnimento; Docker e npm finti | `tests/staging.spec.js` |
-| «Come va l'app»: cosa vedono cameriere, amministratore e sviluppatore; cose da fare; ore (file sbagliato, conferma, riepilogo del mese) e accessi | `tests/app-health.spec.js` |
+| «Come va l'app»: cosa vedono cameriere, amministratore e sviluppatore; cose da fare; ore (file sbagliato, conferma, riepilogo del mese), agenti, token e valore di listino, tariffa e preventivo mostrato o no al cliente, e accessi | `tests/app-health.spec.js` |
 | Un solo accesso: arrivo da un'altra app, da fuori (si chiede), codice scaduto, servizio spento, «Entra con l'account del menù», uscita comune; alla cassa il codice non vale | `tests/app-access.spec.js`; servizio in Automation-BOT `test/account.test.js`, `e2e/access.spec.js` |
 | Password: dimenticata (dal login, dal codice di chi gestisce, collegamento già usato), cambiata dal profilo, uscita da tutti i dispositivi | `tests/account.spec.js`, `tests/staff-hours.spec.js` |
 | Email personale (codice sbagliato, tolta) e riassunti: testi senza dati dei clienti, letti, mandati, per email all'ora scelta; permessi | `tests/account.spec.js`, `tests/bot-contract.spec.js` |

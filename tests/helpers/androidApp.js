@@ -1,8 +1,9 @@
-// Finto guscio Android (window.mdpAndroid, contratto in src/androidApp.js):
+// Finto guscio Android (window.mdpAndroid, contratto in src/common/androidApp.js):
 // una pagina Playwright si comporta come dentro l'app. Ciò che la pagina chiede
 // al telefono finisce in __phone.told; tellPage manda un messaggio alla pagina.
-export async function installAndroidMock(page, { version = "1.0.3" } = {}) {
-  await page.addInitScript((appVersion) => {
+// `can`: cosa sa fare in più quest'app; `answers`: le risposte alle domande (tipo → messaggio).
+export async function installAndroidMock(page, { version = "1.0.3", name = "Masseria", can = [], answers = {} } = {}) {
+  await page.addInitScript(({ hello, replies }) => {
     const heard = [];
     const phone = { told: [], send: (message) => heard.forEach((cb) => cb({ data: JSON.stringify(message) })) };
     globalThis.__phone = phone;
@@ -11,10 +12,11 @@ export async function installAndroidMock(page, { version = "1.0.3" } = {}) {
       postMessage: (text) => {
         const message = JSON.parse(text);
         phone.told.push(message);
-        if (message.type === "hello") setTimeout(() => phone.send({ type: "hello", version: appVersion }), 0);
+        if (message.type === "hello") setTimeout(() => phone.send({ type: "hello", ...hello }), 0);
+        if (replies[message.type]) setTimeout(() => phone.send(replies[message.type]), 0);
       },
     };
-  }, version);
+  }, { hello: { version, name, can }, replies: answers });
 }
 export const tellPage = (page, message) => page.evaluate((m) => globalThis.__phone.send(m), message);
 export const toldPhone = (page, type) => page.evaluate((t) => globalThis.__phone.told.filter((m) => m.type === t), type);

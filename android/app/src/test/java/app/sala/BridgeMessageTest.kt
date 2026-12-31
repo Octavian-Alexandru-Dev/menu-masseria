@@ -16,6 +16,7 @@ class BridgeMessageTest {
         assertEquals(BridgeMessage.Share("Oggi: 3 tavoli"), parse("""{"type":"share","text":"Oggi: 3 tavoli"}"""))
         assertEquals(BridgeMessage.KeepAwake(true), parse("""{"type":"keepAwake","on":true}"""))
         assertEquals(BridgeMessage.BackDone(4, true), parse("""{"type":"back.done","id":4,"handled":true}"""))
+        assertEquals(BridgeMessage.ReadLabel("e30="), parse("""{"type":"label.read","image":"e30="}"""))
         assertEquals(BridgeMessage.Bars(0xFFFAF7F2.toInt()), parse("""{"type":"bars","color":"#faf7f2"}"""))
     }
 

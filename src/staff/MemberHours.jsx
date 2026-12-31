@@ -12,6 +12,13 @@ import { buildShift, costCents, hoursText, timeText, toDate, workDay, workedMinu
 import { dayKeyOf, shiftDay } from "../core/service.js";
 import { dayName, euro } from "./StaffCharts";
 
+// Come è nata l'entrata, quando non è un tocco normale. Una nuova è una voce qui.
+const SOURCE_PILLS = {
+  manual: { label: "A mano", color: STATUS.info },
+  wifi: { label: "Da sola", color: STATUS.ok },
+  phone: { label: "Ora proposta dal telefono", color: STATUS.waiting },
+};
+
 export function ShiftForm({ t, person, shift = null, onDone, sheet }) {
   const [form, setForm] = useState(() => ({
     day: shift?.day || workDay(new Date()), from: shift ? timeText(shift.start) : "18:00", to: shift ? timeText(shift.end) : "23:30", breakMinutes: String(shift?.breakMinutes || 0), note: shift?.note || "",
@@ -84,8 +91,7 @@ export default function MemberHours({ t, person, onBack, sheet }) {
                 <span style={{ display: "block", fontSize: 17, fontWeight: 600 }}>{timeText(s.start)} – {timeText(s.end)}</span>
                 {(s.note || s.breakMinutes > 0) && <span style={{ display: "block", fontSize: 14, color: t.inkSoft }}>{[s.breakMinutes > 0 && `pausa ${s.breakMinutes} min`, s.note].filter(Boolean).join(" · ")}</span>}
               </span>
-              {s.source === "manual" && <StatusPill color={STATUS.info}>A mano</StatusPill>}
-              {s.source === "wifi" && <StatusPill color={STATUS.ok}>Da sola</StatusPill>}
+              {SOURCE_PILLS[s.source] && <StatusPill color={SOURCE_PILLS[s.source].color}>{SOURCE_PILLS[s.source].label}</StatusPill>}
               <span style={{ fontSize: 17, fontWeight: 700, whiteSpace: "nowrap" }}>{hoursText(workedMinutes(s))}</span>
               {can("staff.edit") && <Pencil size={18} color={t.inkSoft} aria-hidden="true" />}
             </>

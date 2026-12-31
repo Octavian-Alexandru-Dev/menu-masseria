@@ -59,7 +59,7 @@ function MyArrival({ t, uid, clock, now, day }) {
     <>
       <Notice notice={notice} />
       {canUndo(clock, now) && <TillButton t={t} icon={Undo2} onClick={undo}>Non sto lavorando: togli l'entrata</TillButton>}
-      <SwitchRow t={t} label="Segna l'entrata da sola" checked={memory.choice === "yes"} onChange={(on) => remember({ choice: on ? "yes" : "no" })} description="Quando apri l'app con il Wi-Fi del locale. Vale su questo telefono." />
+      <SwitchRow t={t} label="Segna l'entrata da sola" checked={memory.choice === "yes"} onChange={(on) => remember({ choice: on ? "yes" : "no" })} description="Quando apri l'app con il Wi-Fi del locale. Senza Wi-Fi ti propone l'ora, e confermi tu. Vale su questo telefono." />
     </>
   );
 }

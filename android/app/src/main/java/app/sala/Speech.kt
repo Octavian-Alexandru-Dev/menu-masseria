@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -55,11 +56,15 @@ class Speech(
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        // Senza rete capisce il telefono da solo, se ha scaricato la lingua; con la rete capisce meglio.
+        if (!online()) request.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
         recognizer = SpeechRecognizer.createSpeechRecognizer(context).also {
             it.setRecognitionListener(this)
             it.startListening(request)
         }
     }
+
+    private fun online(): Boolean = context.getSystemService(ConnectivityManager::class.java)?.activeNetwork != null
 
     private fun send(type: String, vararg data: Pair<String, Any>) = tell(type, data)
 

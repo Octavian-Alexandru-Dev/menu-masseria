@@ -1,6 +1,6 @@
 // Il QR di un link: disegno per lo schermo (SVG) e immagine da scaricare.
 import qrcode from "qrcode-generator";
-import { saveFile } from "../saveFile";
+import { saveFile } from "../common/saveFile.js";
 
 const QUIET = 4; // il margine bianco che i lettori richiedono, in quadretti
 

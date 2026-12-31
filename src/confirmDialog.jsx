@@ -7,7 +7,8 @@
 // awkward on a touch screen (and is disabled in some embedded contexts).
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { useBack } from "./backStack";
+import { useBack } from "./common/backStack";
+import { FONT } from "./common/look.js";
 import { vibrate } from "./vibrate";
 
 function ConfirmDialog({ title, message, confirmLabel, cancelLabel, danger, onDone }) {
@@ -23,7 +24,7 @@ function ConfirmDialog({ title, message, confirmLabel, cancelLabel, danger, onDo
       style={{
         position: "fixed", inset: 0, zIndex: 400, background: "rgba(20,15,10,0.55)",
         display: "flex", alignItems: "center", justifyContent: "center", padding: 20,
-        fontFamily: "'Work Sans', system-ui, sans-serif",
+        fontFamily: FONT,
       }}
     >
       <div

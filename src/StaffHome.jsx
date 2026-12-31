@@ -31,6 +31,7 @@ import AccessScreen from "./account/AccessScreens";
 import { useAppAccess } from "./useAppAccess";
 import { PermissionsProvider } from "./usePermissions";
 import { can } from "./core/permissions.js";
+import { useUsageTracking } from "./useUsage";
 import { startErrorTracking } from "./errorTracking";
 import { APP_VERSION, currentScreen, deviceName } from "./appInfo";
 
@@ -58,6 +59,7 @@ export default function StaffHome({ menu, menuMissing = false, entrySection = "w
   const atTill = Boolean(getDesktopBridge()) && canWaiter;
   // Da qui in poi l'app si accorge da sola dei suoi errori (errorTracking.js).
   useEffect(() => (canWaiter ? startErrorTracking(() => ({ screen: currentScreen(), device: deviceName(), version: APP_VERSION, role: session.role })) : undefined), [canWaiter, session.role]);
+  useUsageTracking(canWaiter, { device: atTill ? "till" : "phone", getScreen: currentScreen });
   // Condizioni d'uso e informativa privacy, da confermare prima di entrare.
   // Non alla cassa: il suo account è condiviso, nessuno può confermare per gli
   // altri (ognuno lo fa dal proprio telefono).

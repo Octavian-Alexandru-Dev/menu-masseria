@@ -1,14 +1,14 @@
 # App Android del personale
 
-Un'app vera, da installare (`android/`, Kotlin), che apre l'area del personale
-di questo stesso sito e le dà ciò che un browser non ha: la voce, lo schermo che
+Un'app sola, «Masseria», da installare (`android/`, Kotlin), che apre Sala,
+HACCP e assistente (`docs/ecosistema.md`) e dà loro ciò che un browser non ha: la voce, lo schermo che
 resta acceso, il tasto indietro che chiude le pagine, «Condividi», la stampa, i
 file. Le schermate restano quelle del sito: quando si pubblica il sito cambiano
 da sole, senza reinstallare. Solo telefono e tablet: alla cassa c'è il suo
 programma (`desktop-client/`), e l'app non viene mai scambiata per la cassa.
 
-È diversa dall'app Android dell'assistente (repo Automation-BOT), che apre
-l'assistente dentro Chrome.
+Quella dell'assistente (repo Automation-BOT) apre solo l'assistente, dentro
+Chrome: a chi comincia adesso basta questa.
 
 ## Installarla su un telefono
 
@@ -30,6 +30,7 @@ l'app**. Si installa sopra a quella di prima e si resta dentro.
 |---|---|---|
 | Voce (comandi a voce, messaggi in «Segnala») | Solo premendo il microfono. La prima volta il telefono chiede il permesso; appena dato si preme di nuovo | Microfono |
 | Foto di un piatto | Toccando «Carica foto»: galleria o fotocamera, con le schermate del telefono | Nessuno: arriva solo la foto scelta |
+| Leggere un'etichetta (lotto e scadenza, HACCP › Accettazione merce) | Toccando «Leggi l'etichetta»: la foto la legge il telefono, senza rete, e non si salva | Nessuno |
 | Salvare un file (copia del menù, ore, QR) | Toccando il pulsante: il telefono chiede dove metterlo | Nessuno |
 | Vibrazione | Comanda inviata, conferme, gesti sulla piantina | Nessuna domanda |
 | Schermo acceso | Solo dentro la comanda di un tavolo | Nessuna domanda |
@@ -41,7 +42,8 @@ riconoscimento della voce si ferma.
 
 **La voce** la trasforma in testo il servizio del telefono, di solito quello di
 Google: l'audio può essere mandato a Google, come succede già con Chrome. L'app
-non lo salva.
+non lo salva. Senza rete la capisce il telefono da solo, se ha scaricato
+l'italiano (Impostazioni di Android › Riconoscimento vocale).
 
 **Aggiornamenti**: per sapere se c'è una versione nuova il telefono chiede a
 GitHub, dove sta il file, al più ogni sei ore. Lo fa anche Chrome su Android,
@@ -54,15 +56,15 @@ non chi è la persona.
   l'accesso unico funziona (`docs/accesso-unico.md`). Ogni altro collegamento si
   apre nel browser o nella sua app (telefono, WhatsApp, posta). Solo HTTPS; niente
   accesso ai file del telefono; un certificato non valido non si accetta mai.
-- **Il ponte** (`Bridge.kt`, `src/androidApp.js`): messaggi JSON tra la pagina e
-  il telefono, solo per l'indirizzo del menù. HACCP e assistente si aprono, ma
-  non possono comandare il telefono. L'elenco dei messaggi è in testa a
-  `src/androidApp.js`. Il sito si aggiorna prima dell'app: un tipo che l'app non
+- **Il ponte** (`Bridge.kt`, `src/common/androidApp.js`): messaggi JSON tra la pagina e
+  il telefono, solo per l'indirizzo del menù, dove sta anche l'HACCP. L'assistente
+  si apre, ma non può comandare il telefono. L'elenco dei messaggi è in testa a
+  `src/common/androidApp.js`. Il sito si aggiorna prima dell'app: un tipo che l'app non
   conosce viene ignorato, quindi se ne possono aggiungere, mai cambiare di senso.
-- **Le cose che mancano al WebView** (`src/androidWeb.js`): `SpeechRecognition`,
+- **Le cose che mancano al WebView** (`src/common/androidWeb.js`): `SpeechRecognition`,
   `navigator.share` e `print` si rimettono con i loro nomi. Il resto del codice
   non sa di essere nell'app.
-- **Tasto indietro** (`BackKey.kt`, `src/backStack.js`): chiude l'ultima cosa
+- **Tasto indietro** (`BackKey.kt`, `src/common/backStack.js`): chiude l'ultima cosa
   aperta come il suo pulsante; se non c'è niente torna alla sezione di prima, poi
   mette l'app da parte. Chi disegna una pagina con `BackButton` non deve fare
   niente; per il resto c'è `useBack(chiudi)`.

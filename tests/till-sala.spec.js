@@ -915,6 +915,9 @@ test("dalla cassa: «Segnala» manda un messaggio e lo si rilegge; chi amministr
   await page.getByRole("dialog", { name: "Richiesta" }).getByRole("button", { name: "Richieste" }).click();
   await health.getByRole("button", { name: "Da fare", exact: true }).click();
   await expect(health.getByRole("region", { name: "Prossime" }).getByRole("button").first()).toBeVisible();
+  await health.getByRole("button", { name: "Situazione", exact: true }).click();
+  await health.getByRole("button", { name: "Apri ore e costi" }).click();
+  await expect(health.getByRole("button", { name: "Ore e costi", exact: true })).toHaveAttribute("aria-pressed", "true");
   const mine = (await listRemotely("feedback")).filter((f) => f.fields.text?.stringValue === text);
   await Promise.all(mine.map((f) => removeRemotely(`feedback/${f.id}`)));
 });

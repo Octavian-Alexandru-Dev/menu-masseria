@@ -151,9 +151,14 @@ service cloud.firestore {
       allow list: if seesHours();
       allow create: if (myself(uid) || editsHours())
         && request.resource.data.keys().hasOnly(['uid', 'name', 'start', 'shift', 'source'])
-        && request.resource.data.get('source', 'wifi') == 'wifi'
+        && request.resource.data.get('source', 'wifi') in ['wifi', 'phone']
         && request.resource.data.uid == uid && request.resource.data.name is string
-        && request.resource.data.start == request.time && request.resource.data.shift is string;
+        // 'phone': un'ora già passata, proposta dal telefono e confermata; nelle
+        // ore resta scritto, così chi le controlla lo vede.
+        && (request.resource.data.start == request.time
+          || (request.resource.data.get('source', '') == 'phone' && request.resource.data.start is timestamp
+            && request.resource.data.start < request.time && request.resource.data.start > request.time - duration.value(12, 'h')))
+        && request.resource.data.shift is string;
       // Si esce lasciando il turno; l'entrata segnata da sola si toglie nei primi minuti.
       allow delete: if editsHours()
         || (myself(uid) && resource.data.get('source', '') == 'wifi' && request.time < resource.data.start + duration.value(10, 'm'))
@@ -177,7 +182,7 @@ service cloud.firestore {
         && d.uid is string && d.name is string && d.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && d.month == d.day[0:7]
         && d.start is timestamp && d.end is timestamp && d.end >= d.start
         && d.breakMinutes is int && d.breakMinutes >= 0 && d.note.size() <= 200
-        && d.source in ['clock', 'wifi', 'manual'] && d.updatedAt == request.time && d.updatedBy.uid == request.auth.uid;
+        && d.source in ['clock', 'wifi', 'phone', 'manual'] && d.updatedAt == request.time && d.updatedBy.uid == request.auth.uid;
     }
     match /rota/{entryId} {
       allow read: if isStaff();
@@ -254,6 +259,23 @@ service cloud.firestore {
     match /config/workplace {
       allow read: if isStaff();
       allow write: if isAdmin() && request.resource.data.keys().hasOnly(['enabled']) && request.resource.data.enabled is bool;
+    }
+    // I tocchi sull'app, sommati per settimana e dispositivo (src/core/usage.js):
+    // quali pulsanti, mai chi. Li scrive il dispositivo di chi lavora, solo se
+    // un amministratore li ha accesi; li legge chi vede «Come va l'app».
+    match /config/usage {
+      allow read: if isStaff();
+      allow write: if isAdmin() && request.resource.data.keys().hasOnly(['enabled']) && request.resource.data.enabled is bool;
+    }
+    match /usage/{id} {
+      allow read: if can('app.view', ['admin']);
+      allow create, update: if isStaff() && get(/databases/$(database)/documents/config/usage).data.enabled == true
+        && request.resource.data.keys().hasOnly(['week', 'device', 'screens', 'updatedAt'])
+        && request.resource.data.week.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && request.resource.data.device in ['phone', 'till']
+        && id == request.resource.data.week + '_' + request.resource.data.device
+        && request.resource.data.screens is map && request.resource.data.screens.size() <= 30
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isDeveloper();
     }
     match /config/workplaceNetwork {
       allow read: if isStaff();
@@ -557,6 +579,17 @@ service cloud.firestore {
     match /workLog/{day} {
       allow read: if isDeveloper() || (can('app.view', ['admin']) && resource.data.confirmed == true);
       allow write: if isDeveloper() && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    // Tariffa e cambio per il preventivo (src/core/workBilling.js): li scrive chi
+    // sviluppa; chi vede «Come va l'app» li legge solo se `shared`.
+    match /config/workBilling {
+      allow read: if isDeveloper() || (can('app.view', ['admin']) && (resource == null || resource.data.shared == true));
+      allow write: if isDeveloper()
+        && request.resource.data.keys().hasOnly(['hourlyRate', 'euroPerDollar', 'includeAi', 'shared'])
+        && request.resource.data.hourlyRate is number && request.resource.data.hourlyRate >= 0 && request.resource.data.hourlyRate <= 1000
+        && request.resource.data.euroPerDollar is number && request.resource.data.euroPerDollar >= 0 && request.resource.data.euroPerDollar <= 10
+        && request.resource.data.includeAi is bool && request.resource.data.shared is bool;
     }
 
     // Tutto il resto è bloccato per sicurezza.

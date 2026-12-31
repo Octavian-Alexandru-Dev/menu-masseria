@@ -43,6 +43,7 @@ android {
         applicationId = shell.getValue("applicationId")
         minSdk = 26
         targetSdk = 36
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") } // i telefoni: gli altri tipi peserebbero e basta
         versionCode = providers.environmentVariable("VERSION_CODE").orNull?.toInt() ?: 1
         versionName = providers.environmentVariable("VERSION_NAME").orNull ?: "0.0.1"
         resValue("string", "app_name", shell.getValue("name"))
@@ -87,6 +88,7 @@ dependencies {
     implementation("androidx.activity:activity:1.12.4")
     implementation("androidx.core:core-ktx:1.18.0")
     implementation("androidx.webkit:webkit:1.15.0")
+    implementation("com.google.mlkit:text-recognition:16.0.1") // legge le etichette, con il modello dentro l'app
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20250517")
 }

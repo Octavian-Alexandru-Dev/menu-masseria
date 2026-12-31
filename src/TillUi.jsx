@@ -13,9 +13,10 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import { Minus, Plus, Delete } from "lucide-react";
+import { FONT } from "./common/look.js";
 
+export { FONT };
 export const TOUCH = 48;
-export const FONT = "'Work Sans', system-ui, sans-serif";
 export const SIDE_PANEL_WIDTH = "minmax(380px, 34%)";
 
 export const STATUS = {

@@ -3,7 +3,7 @@
 // mai da solo. L'audio lo elabora il fornitore del browser (Google su
 // Android, Apple su iPhone): niente viene salvato dall'app.
 import { useEffect, useRef, useState } from "react";
-import { microphoneBlockedText } from "./androidApp";
+import { microphoneBlockedText } from "./common/androidApp";
 
 const Recognition = () => (typeof window === "undefined" ? null : window.SpeechRecognition || window.webkitSpeechRecognition || null);
 export const speechSupported = () => Boolean(Recognition());

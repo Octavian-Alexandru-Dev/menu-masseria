@@ -3,6 +3,8 @@
     "public": "dist",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "rewrites": [
+      { "source": "/haccp", "destination": "/haccp/index.html" },
+      { "source": "/haccp/**", "destination": "/haccp/index.html" },
       { "source": "**", "destination": "/index.html" }
     ]
   },

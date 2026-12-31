@@ -8,6 +8,9 @@ import { FONT, STATUS, TOUCH, TillButton, Field, tillInputStyle } from "./TillUi
 import { CardTitle, StaffCard } from "./StaffCard";
 import ForgotPassword from "./account/ForgotPassword";
 import { getDesktopBridge } from "./desktop";
+import { MY_AREA, areasFor } from "./areas";
+import { AreaWaiting } from "./common/AppBars.jsx";
+import { TOP_BAR_HEIGHT } from "./common/look.js";
 import { canCloseTill, closeTill } from "./closeTill";
 import { loginName } from "./staffUsername";
 import { loggedOutOnPurpose, logoutHiddenAtTill, signInErrorMessage, staffSignIn, useLastStaffAccount } from "./staffSession";
@@ -175,10 +178,12 @@ export function StaffLoadingScreen({ theme }) {
   const bg = theme ? (THEMES[theme]?.bg || FALLBACK_STYLE.background) : FALLBACK_STYLE.background;
   const color = theme ? (THEMES[theme]?.ink || FALLBACK_STYLE.color) : FALLBACK_STYLE.color;
   return (
-    <div role="status" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", gap: 14, alignItems: "center", justifyContent: "center", background: bg, color, fontFamily: FONT, fontSize: 17 }}>
+    <AreaWaiting areas={areasFor("")} current={MY_AREA}>
+    <div role="status" style={{ minHeight: `calc(100dvh - ${TOP_BAR_HEIGHT}px)`, display: "flex", flexDirection: "column", gap: 14, alignItems: "center", justifyContent: "center", background: bg, color, fontFamily: FONT, fontSize: 17 }}>
       <style>{"@keyframes mdpStaffSpin { to { transform: rotate(360deg); } }"}</style>
       <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: "50%", border: `3px solid ${color}33`, borderTopColor: color, animation: "mdpStaffSpin .8s linear infinite" }} />
       Caricamento…
     </div>
+    </AreaWaiting>
   );
 }

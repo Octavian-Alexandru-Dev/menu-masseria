@@ -297,7 +297,7 @@ there.
 
 Staff hours (`src/core/shifts.js`, `docs/personale.md`).
 
-- `shiftClocks/{uid}`: who is at work now, `{ uid, name, start, shift, source? }` (`shift` = id it will get in `shifts`; `source: "wifi"` = clocked in by itself, `src/core/arrival.js`: the person can delete it within 10 minutes).
+- `shiftClocks/{uid}`: who is at work now, `{ uid, name, start, shift, source? }` (`shift` = id it will get in `shifts`; `source: "wifi"` = clocked in by itself, `src/core/arrival.js`: the person can delete it within 10 minutes; `source: "phone"` = a past start, at most 12 hours ago, proposed by the phone and confirmed by the person).
 - `config/workplace`: `{ enabled }` (admins). `config/workplaceNetwork`: `{ v4?, v6?, at }`, code of the restaurant's network written by the till (`src/workplaceData.js`; keyed hash from the assistant's `GET /api/rete`, never the address).
 - `shifts/{id}`: hours worked, `{ uid, name, day, month, start, end, breakMinutes, note, source: "clock"|"wifi"|"manual", updatedAt, updatedBy }`.
 - `rota/{id}`: planned shifts, `{ uid, name, day, from: "18:00", to: "23:30" }`.
@@ -466,6 +466,12 @@ erDiagram
 
 `feedbackAudio/{stesso id}`: `uid`, `type`, `data` (byte, fino a 900 KB), `createdAt`.
 
+## `usage/{settimana}_{dispositivo}`, `config/usage` — tocchi sull'app
+
+Somme di tutti, mai una persona (`src/core/usage.js`): `week` (il lunedì), `device` (`phone`,
+`till`), `screens.{sezione}` = `{ touches: {pulsante: n}, seen: {pulsante: n}, cells: {c2r7: n},
+empty: n }`, `updatedAt`. Solo se `config/usage.enabled`; si cancella dopo 26 settimane.
+
 ## `errorReports/{impronta}` — errori dell'app
 
 Un documento per ogni errore diverso (`src/core/errorReports.js`): `kind` (`crash`,
@@ -477,5 +483,10 @@ Un documento per ogni errore diverso (`src/core/errorReports.js`): `kind` (`cras
 ## `workLog/{AAAA-MM-GG}` — ore di lavoro sull'app
 
 `src/core/workLog.js`. Misurati: `minutes` (persona, stima), `agentMinutes`,
-`sessions`, `tokens` (`input`, `output`, `cache`), `done` (titoli dei commit). Decisi da
-una persona: `billedMinutes`, `note`, `confirmed`.
+`sessions`, `tokens` (`input`, `output`, `cache`), `crew` (il tempo di ogni agente:
+`{ helper, minutes }`), `models` (token e `cost` in dollari di listino per modello),
+`done` (titoli dei commit). `crew` e `models` mancano o sono `null` nelle giornate
+caricate prima del 31/12/2026. `estimated`: ore stimate dai commit. Decisi da una persona: `billedMinutes`, `note`, `confirmed`.
+
+`config/workBilling` (`src/core/workBilling.js`): `hourlyRate`, `euroPerDollar`,
+`includeAi`, `shared`. Lo scrive chi sviluppa; chi amministra lo legge solo se `shared`.

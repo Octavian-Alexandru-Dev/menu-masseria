@@ -1,7 +1,7 @@
 {
-  "name": "Masseria — Sala",
-  "short_name": "Sala",
-  "description": "Area del personale: tavoli, comande, prenotazioni, menù.",
+  "name": "Masseria",
+  "short_name": "Masseria",
+  "description": "Area del personale: sala, HACCP e assistente.",
   "lang": "it",
   "start_url": "/?area=staff",
   "scope": "/",

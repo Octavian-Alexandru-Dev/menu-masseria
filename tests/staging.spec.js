@@ -51,7 +51,7 @@ test.describe("regole (logica)", () => {
   test("mai il progetto vero, qualunque cosa ci sia nel terminale; il pannello dei dati solo su questo computer", () => {
     const terminal = { PATH: "/bin", VITE_FIREBASE_PROJECT_ID: "vero", VITE_ASSISTANT_URL: "https://vero", NODE_ENV: "production", MDP_UI_PORT: "4000" };
     const env = buildEnv({ offset: 2400 }, terminal);
-    expect(env).toMatchObject({ PATH: "/bin", VITE_USE_FIREBASE_EMULATOR: "true", VITE_FIREBASE_PROJECT_ID: "demo-masseria-test", VITE_EMULATOR_FIRESTORE_PORT: "10480", VITE_EMULATOR_AUTH_PORT: "11499" });
+    expect(env).toMatchObject({ PATH: "/bin", VITE_USE_FIREBASE_EMULATOR: "true", VITE_FIREBASE_PROJECT_ID: "demo-masseria-test", VITE_EMULATOR_FIRESTORE_PORT: "10480", VITE_EMULATOR_AUTH_PORT: "11499", VITE_WITHOUT_HACCP: "1" });
     expect(JSON.stringify(env)).not.toMatch(/vero|production/);
     expect(emulatorEnv({ offset: 2400 }, terminal)).toEqual({ PATH: "/bin", MDP_EMULATOR_OFFSET: "2400", MDP_FIRESTORE_PORT: "0.0.0.0:10480", MDP_AUTH_PORT: "0.0.0.0:11499", MDP_UI_PORT: "127.0.0.1:6400" });
   });

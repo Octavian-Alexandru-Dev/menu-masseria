@@ -12,7 +12,8 @@ const FLOOR = ["giro", "comanda", "prenotazioni", "piantina"];
 const NONE = [];
 
 export const VIDEOS_BY_FILE = {
-  "src/PhoneApp.jsx": ALL, "src/TillSala.jsx": ALL, "src/TillUi.jsx": ALL,
+  "src/PhoneApp.jsx": ALL, "src/TillSala.jsx": ALL, "src/TillUi.jsx": ALL, "src/common/AppBars.jsx": ALL,
+  "src/FloatingAction.jsx": ["giro", "comanda", "prenotazioni"], "src/phone/": NONE,
   "src/TutorialGuide.jsx": ["giro"],
   "src/BookingTable.jsx": ["prenotazioni"], "src/floor/RoomSketch.jsx": ["prenotazioni"], "src/floor/ArrangePanel.jsx": NONE, "src/menus/": ["menu"],
   "src/FloorScreen.jsx": FLOOR, "src/FloorMap.jsx": FLOOR, "src/floor/": FLOOR, "src/core/floorPlan.js": ["piantina"], "src/core/seating.js": ["piantina"], "src/core/tableMenu.js": ["piantina", "prenotazioni"],

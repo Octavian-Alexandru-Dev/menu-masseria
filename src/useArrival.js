@@ -1,7 +1,7 @@
 // Entrata automatica: quando guardare la rete e cosa ricordare sul dispositivo.
 // Le regole sono in core/arrival.js, i dati in workplaceData.js e shiftsData.js.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { arrivalStep, atWorkplace, nextSeen } from "./core/arrival.js";
+import { arrivalStep, atWorkplace, nextSeen, nextUse } from "./core/arrival.js";
 import { timeText, workDay } from "./core/shifts.js";
 import { ARRIVAL_AVAILABLE, readNetwork, saveWorkplaceNetwork, subscribeWorkplace, subscribeWorkplaceNetwork } from "./workplaceData";
 import { clockIn, clockOut, shiftErrorText, undoClockIn } from "./shiftsData";
@@ -68,6 +68,19 @@ export function useArrivalMemory(uid) {
   return [memory, remember];
 }
 
+/** Quando la persona tocca l'app, al più una volta al minuto. Resta sul telefono. */
+function useAppUse(active, onUse) {
+  const latest = useRef(onUse);
+  latest.current = onUse;
+  useEffect(() => {
+    if (!active) return undefined;
+    let last = 0;
+    const touched = () => { if (Date.now() - last > 60_000) { last = Date.now(); latest.current(); } };
+    document.addEventListener("click", touched, true);
+    return () => document.removeEventListener("click", touched, true);
+  }, [active]);
+}
+
 /** Per il telefono di una persona → { step, done, busy, error, … } da mostrare (ArrivalCard.jsx). */
 export function useArrival({ uid, name }) {
   const [memory, remember] = useArrivalMemory(uid);
@@ -87,9 +100,10 @@ export function useArrival({ uid, name }) {
   const here = atWorkplace(network, seen, now);
 
   useNetworkCheck(memory.choice !== "no", setSeen);
+  useAppUse(ready && memory.choice !== "no", () => remember({ used: nextUse({ used: memory.used, clock, now: Date.now() }) }));
   // Prima si decide con l'ultima volta di prima, poi si aggiorna.
   const lastSeen = memory.lastSeen ? new Date(memory.lastSeen) : null;
-  const step = ready ? arrivalStep({ uid, here, choice: memory.choice || null, clock, shifts, rota, skipped: memory.skipped, lastSeen, stayed: memory.stayed, now }) : null;
+  const step = ready ? arrivalStep({ uid, here, choice: memory.choice || null, clock, shifts, rota, skipped: memory.skipped, lastSeen, used: memory.used, stayed: memory.stayed, now }) : null;
   const kind = step?.kind || null;
   useEffect(() => {
     if (!ready || memory.choice !== "yes") return;
@@ -116,9 +130,10 @@ export function useArrival({ uid, name }) {
     accept: () => remember({ choice: "yes" }),
     refuse: () => remember({ choice: "no" }),
     enter,
+    enterThen: () => run(() => clockIn({ uid, name, source: "phone", start: step.at }), { text: `Buon lavoro, ${name}! Entrata segnata alle ${timeText(step.at)}.` }),
     skip: () => remember({ skipped: day }),
     leave: () => run(() => clockOut({ uid, name }, step.at), { text: `Uscita segnata alle ${timeText(step.at)}.` }),
-    stay: () => remember({ stayed: clock.shift, lastSeen: Date.now() }),
+    stay: () => remember({ stayed: clock.shift, lastSeen: Date.now(), used: null }),
     undo: async () => { remember({ skipped: day }); await run(() => undoClockIn(uid), { text: "Fatto: entrata tolta." }); },
     close: () => { setDone(null); setError(null); },
   };

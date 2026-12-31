@@ -341,7 +341,7 @@ test("l'area staff si installa come app (manifest solo lì, non nel menù pubbli
 
 /* ------------------------------ zoom e tablet ------------------------------ */
 
-// Zoom dell'interfaccia (PhoneApp.jsx > ZoomPage, src/displayZoom.js): su
+// Zoom dell'interfaccia (PhoneApp.jsx > ZoomPage, src/common/displayZoom.js): su
 // telefoni e tablet il browser non ha uno zoom; quello dell'app cambia la
 // larghezza della pagina (meta viewport), quindi tutto si ridispone.
 const layoutWidth = (page) => page.evaluate(() => globalThis.innerWidth);

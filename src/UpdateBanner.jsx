@@ -12,6 +12,7 @@
 import React, { useEffect, useState } from "react";
 import { RefreshCw, Download, CheckCircle2, AlertTriangle, X } from "lucide-react";
 import { updateFailure } from "./clientUpdate";
+import { FONT } from "./common/look.js";
 
 const CLIENT_VERSION_KEY = "mdp.clientVersion";
 const WEB_RELOADED_KEY = "mdp.webUpdateReloaded";
@@ -125,7 +126,7 @@ export default function UpdateBanner({ bridge }) {
     <div role="status" aria-label="Aggiornamenti" data-update-tone={banner.tone} style={{
       position: "fixed", left: "50%", transform: "translateX(-50%)", bottom: 14, zIndex: 150,
       display: "flex", alignItems: "center", gap: 12, padding: "10px 12px 10px 16px", borderRadius: 12,
-      background, color: "#fff", fontFamily: "'Work Sans', sans-serif", fontSize: 15, lineHeight: 1.35,
+      background, color: "#fff", fontFamily: FONT, fontSize: 15, lineHeight: 1.35,
       boxShadow: "0 6px 20px rgba(0,0,0,0.25)", width: "max-content", maxWidth: "min(640px, calc(100vw - 100px))",
     }}>
       <Icon size={20} style={{ flex: "none" }} className={banner.tone === "busy" ? "mdp-update-spin" : undefined} />

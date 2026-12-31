@@ -3,7 +3,7 @@
 // database (MenuBootstrap). Restoring replaces the menu on the server at
 // once (MenuApp.jsx > handleRestore).
 
-import { saveFile } from "./saveFile";
+import { saveFile } from "./common/saveFile.js";
 
 // Reads and validates a chosen .json file. Only checks the minimal shape
 // needed to avoid crashing the app or saving corrupted data.

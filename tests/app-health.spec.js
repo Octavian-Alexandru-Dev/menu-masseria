@@ -12,7 +12,9 @@ import { buildFeedback, demandByTopic, expiredAudio, votesByRoadmap } from "../s
 import { guessTopic } from "../src/core/topics.js";
 import { buildErrorReport, createLimiter, errorsPerDay, errorState, isNoise } from "../src/core/errorReports.js";
 import { roadmapByStage, roadmapProblems } from "../src/core/roadmap.js";
-import { activeMinutes, daysToSave, invoiceText, proposedMinutes, readWorkFile, workByDay, workByMonth } from "../src/core/workLog.js";
+import { activeMinutes, daysToComplete, daysToSave, invoiceText, mergeDays, proposedMinutes, readWorkFile, workByDay, workByMonth, workTotals } from "../src/core/workLog.js";
+import { modelName, replyCost } from "../src/core/modelPrices.js";
+import { buildBilling, estimate } from "../src/core/workBilling.js";
 import { devBrief } from "../src/core/devBrief.js";
 
 // Segnalazioni, errori dell'app, cose da fare e ore (docs/segnalazioni.md).
@@ -80,9 +82,9 @@ test.describe("regole (logica)", () => {
   test("le ore: pause lunghe escluse, conversazioni insieme contate una volta, solo le confermate si fatturano", () => {
     const min = (n) => Date.parse("2026-12-30T09:00:00Z") + n * 60_000;
     expect(activeMinutes([min(0), min(20), min(90)], { gap: 30 * 60_000, alone: 10 * 60_000 })).toBe(30);
-    const tokens = { input: 1, output: 2, cache: 3 };
-    const [day] = workByDay([{ at: min(0), session: "a", person: true }, { at: min(20), session: "b", person: true }, { at: min(4), session: "a", tokens }], [{ at: min(5), title: "Fatto" }]);
-    expect(day).toEqual({ day: "2026-12-30", minutes: 20, agentMinutes: 4, sessions: 2, tokens, done: ["Fatto"] });
+    const usage = { model: "claude-opus-5-6", fast: false, input: 1, output: 2, read: 1, write5: 1, write1h: 1 };
+    const [day] = workByDay([{ at: min(0), session: "a", person: true }, { at: min(20), session: "b", person: true }, { at: min(4), session: "a", usage }], [{ at: min(5), title: "Fatto" }]);
+    expect(day).toEqual({ day: "2026-12-30", minutes: 20, agentMinutes: 4, sessions: 2, tokens: { input: 1, output: 2, cache: 3 }, crew: [], models: [expect.objectContaining({ model: "claude-opus-5-6", replies: 1, output: 2, write1h: 1 })], done: ["Fatto"] });
     expect(proposedMinutes({ minutes: 100 })).toBe(105);
     expect(readWorkFile("ciao").error).toBeTruthy();
     expect(readWorkFile(JSON.stringify({ type: "ore-di-lavoro", days: [{ ...day, minutes: -1 }] })).error).toBeTruthy();
@@ -92,6 +94,55 @@ test.describe("regole (logica)", () => {
     const [month] = workByMonth([day, confirmed]);
     expect([month.billed, month.waiting]).toEqual([90, 1]);
     expect(invoiceText(month, "app")).toContain("29/12/2026 · 1,50 ore · Stampe\n\nTotale: 1,50 ore");
+  });
+
+  test("token e agenti: ognuno col suo tempo, il valore ai prezzi di listino, le giornate vecchie non si perdono", () => {
+    const min = (n) => Date.parse("2026-12-30T09:00:00Z") + n * 60_000;
+    const million = 1_000_000;
+    // Prezzi ufficiali: entrata, uscita, riletti, messi in memoria per 5 minuti e per un'ora.
+    expect(replyCost({ model: "claude-opus-5-6", input: million, output: million, read: million, write5: million, write1h: million })).toBeCloseTo(4 + 20 + 0.2 + 5 + 8);
+    expect(replyCost({ model: "claude-opus-5-6", output: million, fast: true })).toBeCloseTo(40);
+    expect(replyCost({ model: "claude-haiku-5-5", output: million })).toBeCloseTo(0.5);
+    expect(replyCost({ model: "claude-haiku-5-5", read: 100_001, output: million })).toBeCloseTo(2.505, 3);
+    expect(replyCost({ model: "sconosciuto", output: 1 })).toBeNull();
+    expect(modelName("claude-haiku-4-5-20251001")).toBe("Haiku 4.5");
+
+    // Due agenti insieme per 4 minuti: 4 di orologio, 8 sommati.
+    const work = (agent) => [0, 4].map((n) => ({ at: min(n), session: "a", agent }));
+    const [day] = workByDay([...work(null), ...work("x"), { at: min(4), session: "a", agent: "x", usage: { model: "claude-opus-5-6", input: 0, output: million, read: 0, write5: 0, write1h: 0 } }]);
+    expect(day.agentMinutes).toBe(4);
+    expect(day.crew).toEqual([{ helper: false, minutes: 4 }, { helper: true, minutes: 4 }]);
+    expect(workTotals([day])).toMatchObject({ crewMinutes: 8, mostAgents: 2, cost: 20, unpriced: false });
+    expect(readWorkFile(JSON.stringify({ type: "ore-di-lavoro", days: [{ ...day, crew: [{ helper: false, minutes: 9999 }] }] })).error).toBeTruthy();
+
+    // Una giornata di prima, senza modelli: vale il lavoro di Claude, e il valore si dice incompleto.
+    const old = { day: "2026-11-27", minutes: 60, agentMinutes: 30, sessions: 1, tokens: { input: 0, output: 5, cache: 0 }, done: [] };
+    expect(workTotals([old, day])).toMatchObject({ crewMinutes: 38, cost: 20, unpriced: true });
+    expect(mergeDays([old, day], [{ ...day, tokens: { input: 0, output: 1, cache: 0 } }])).toEqual([old, day]);
+    const confirmed = { ...old, day: day.day, confirmed: true };
+    expect([daysToSave([day], [confirmed]), daysToComplete([day], [confirmed])]).toEqual([[], [day]]);
+  });
+
+  test("prima delle conversazioni salvate le ore si stimano dai lavori consegnati, e lo si dice", () => {
+    const time = (iso) => Date.parse(iso);
+    const commits = ["2026-09-08T08:00:00Z", "2026-09-08T09:00:00Z", "2026-09-08T15:00:00Z", "2026-12-30T09:01:00Z"].map((iso) => ({ at: time(iso), title: iso }));
+    const [early, measured] = workByDay([{ at: time("2026-12-30T09:00:00Z"), session: "a", person: true }], commits);
+    expect(early).toMatchObject({ day: "2026-09-08", minutes: 90, estimated: true, agentMinutes: 0, models: [] }); // un'ora, più mezz'ora
+    expect(measured.minutes).toBe(10);
+    expect(measured).not.toHaveProperty("estimated");
+    expect(workTotals([early, measured])).toMatchObject({ days: 2, estimated: 1, unpriced: false });
+    expect(mergeDays([measured], [{ ...measured, minutes: 30, estimated: true }])).toEqual([measured]);
+    expect(readWorkFile(JSON.stringify({ type: "ore-di-lavoro", days: [early] })).days).toEqual([early]);
+  });
+
+  test("preventivo: ore per la tariffa, token col cambio solo se scelto, numeri sbagliati rifiutati", () => {
+    const { value } = buildBilling({ hourlyRate: "10,5", euroPerDollar: "0,5", includeAi: true, shared: true });
+    expect(estimate({ minutes: 120, cost: 20 }, value)).toEqual({ work: 21, ai: 10, total: 31 });
+    expect(estimate({ minutes: 120, cost: 20 }, { ...value, includeAi: false }).total).toBe(21);
+    expect(estimate({ minutes: 120, cost: 20 }, null)).toBeNull();
+    expect(buildBilling({ hourlyRate: "tanto" }).error).toBeTruthy();
+    expect(buildBilling({ hourlyRate: "-1" }).error).toBeTruthy();
+    expect(buildBilling({ hourlyRate: "10", euroPerDollar: "", includeAi: true }).error).toMatch(/dollaro/);
   });
 
   test("lo sviluppatore può quello che può un amministratore; il riassunto non dice chi ha scritto", () => {
@@ -151,6 +202,17 @@ test.describe("accessi (firestore.rules)", () => {
     await writeRemotely("workLog/2020-01-01", { confirmed: true, billedMinutes: 60 });
     await getDoc(doc(admin, "workLog", "2020-01-01"));
     await denied(getDoc(doc(waiter, "workLog", "2020-01-01")));
+    // La tariffa: la scrive chi sviluppa, chi amministra la legge solo se è mostrata.
+    const billing = { hourlyRate: 1, euroPerDollar: 1, includeAi: false, shared: true };
+    const ref = (db) => doc(db, "config", "workBilling");
+    await denied(setDoc(ref(admin), billing));
+    await denied(setDoc(ref(developer), { ...billing, hourlyRate: -1 }));
+    await setDoc(ref(developer), billing);
+    await getDoc(ref(admin));
+    await denied(getDoc(ref(waiter)));
+    await setDoc(ref(developer), { ...billing, shared: false });
+    await denied(getDoc(ref(admin)));
+    await removeRemotely("config/workBilling");
     await Promise.all([`errorReports/${id}`, `feedback/${mine}`, `feedbackAudio/${mine}`, "workLog/2020-01-01"].map(removeRemotely));
   });
 });
@@ -302,10 +364,61 @@ test.describe("dal telefono", () => {
     await adminContext.close();
   });
 
+  test("ore e costi: totale con agenti e token, tariffa, conferma di tutto il mese; il cliente vede lo stesso, il preventivo solo se mostrato", async ({ page, browser }) => {
+    const model = { model: "claude-opus-5-6", replies: 3, input: 0, output: 1_000_000, read: 0, write5: 0, write1h: 0, cost: 20 };
+    const days = ["2002-03-05", "2002-03-06"].map((day) => ({ day, minutes: 60, agentMinutes: 60, sessions: 1, tokens: { input: 0, output: 1_000_000, cache: 0 }, crew: [{ helper: false, minutes: 60 }, { helper: true, minutes: 30 }], models: [model], done: ["Prova"] }));
+    paths.push(...days.map((d) => `workLog/${d.day}`), "config/workBilling");
+    const health = await openHealth(page, dev, "Ore e costi");
+    await health.getByLabel("File delle ore").setInputFiles({ name: "ore.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ type: "ore-di-lavoro", days })) });
+    const total = health.getByRole("region", { name: "Tutto il lavoro" });
+    await expect(total).toContainText("fino a 2 in un giorno");
+    await expect(total.getByRole("list", { name: "Per modello" })).toContainText("Opus 5.6");
+
+    await total.getByRole("button", { name: "Scrivi la tariffa" }).click();
+    const rate = sheet(page, "Tariffa");
+    await rate.getByLabel("Euro per un'ora di lavoro").fill("dieci");
+    await rate.getByRole("button", { name: "Salva" }).click();
+    await expect(rate.getByRole("alert")).toContainText("solo numeri");
+    await rate.getByLabel("Euro per un'ora di lavoro").fill("10");
+    await rate.getByLabel("Quanti euro vale un dollaro").fill("0,5");
+    await rate.getByRole("switch", { name: "Aggiungi l'intelligenza artificiale" }).click();
+    expect(await noSideScroll(page)).toBe(true);
+    await rate.getByRole("button", { name: "Salva" }).click();
+    await expect(total.getByRole("group", { name: "Preventivo" })).toContainText("Totale provvisorio");
+
+    const month = health.getByRole("region", { name: "marzo 2002" });
+    await month.getByRole("button", { name: "Conferma tutte le giornate" }).click();
+    await page.getByRole("button", { name: "Conferma", exact: true }).click();
+    await expect(month.getByRole("group", { name: "Preventivo" })).toContainText(/40,00\s€/); // 2 ore a 10 €, 40 $ a 0,5
+    await month.getByRole("button", { name: "Copia il riepilogo del mese" }).click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/Da fatturare, IVA esclusa: 40,00\s€/);
+    await month.getByRole("button", { name: /martedì 5 marzo/i }).click();
+    await expect(sheet(page, /martedì 5 marzo/i).getByRole("region", { name: "Tempo di ogni agente" }).getByRole("listitem")).toHaveText([/Agente 1.*1 h/, /Aiutante 1.*0 h 30/]);
+    expect(await noSideScroll(page)).toBe(true);
+
+    const other = await browser.newContext(PHONE);
+    const adminPage = await other.newPage();
+    const seen = await openHealth(adminPage, TEST_ADMIN);
+    await expect(seen.getByRole("region", { name: "Il lavoro sull'app" })).toContainText("Valore dei token");
+    await seen.getByRole("button", { name: "Apri ore e costi" }).click();
+    const same = seen.getByRole("region", { name: "marzo 2002" });
+    await expect(same.getByRole("group", { name: "Preventivo" })).toContainText(/40,00\s€/);
+    await expect(seen.getByRole("button", { name: /tariffa/ })).toHaveCount(0);
+    await updateDoc(doc(await dbAs(dev), "config", "workBilling"), { shared: false });
+    await adminPage.reload();
+    await adminPage.getByRole("banner").getByRole("button", { name: /Profilo/ }).click();
+    await sheet(adminPage, "Profilo").getByRole("button", { name: /^Come va l'app/ }).click();
+    await seen.getByRole("button", { name: "Ore e costi", exact: true }).click();
+    const hidden = seen.getByRole("region", { name: "marzo 2002" });
+    await expect(hidden).toContainText("Ore degli agenti");
+    await expect(hidden.getByRole("group", { name: "Preventivo" })).toHaveCount(0);
+    await other.close();
+  });
+
   test("ore: chi sviluppa carica il file, corregge e conferma; l'amministratore vede solo le confermate", async ({ page, browser }) => {
     const days = ["2001-03-05", "2001-03-06"].map((day) => ({ day, minutes: 95, agentMinutes: 200, sessions: 2, tokens: { input: 1000, output: 2000, cache: 900_000 }, done: [`Lavoro del ${day}`] }));
     paths.push(...days.map((d) => `workLog/${d.day}`));
-    const health = await openHealth(page, dev, "Ore");
+    const health = await openHealth(page, dev, "Ore e costi");
     const file = health.getByLabel("File delle ore");
     await file.setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") });
     await expect(health.getByRole("alert")).toContainText("npm run ore");
@@ -324,7 +437,7 @@ test.describe("dal telefono", () => {
 
     const other = await browser.newContext(PHONE);
     const adminPage = await other.newPage();
-    const seen = (await openHealth(adminPage, TEST_ADMIN, "Ore")).getByRole("region", { name: "marzo 2001" });
+    const seen = (await openHealth(adminPage, TEST_ADMIN, "Ore e costi")).getByRole("region", { name: "marzo 2001" });
     await expect(seen.getByRole("button", { name: /5 marzo/ })).toContainText("1 h 45");
     await expect(seen.getByRole("button", { name: /6 marzo/ })).toHaveCount(0);
     await other.close();

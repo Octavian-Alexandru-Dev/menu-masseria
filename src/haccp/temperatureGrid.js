@@ -1,5 +1,4 @@
-// COPIA da HACCP-Control/src/core/temperatureGrid.js: non modificarla qui. Si cambia
-// nell'HACCP e si ricopia (vedi src/haccp/README.md).
+// COPIA di haccp/src/core/temperatureGrid.js: non si modifica qui (masseria/coordinamento/copie.mjs).
 // Fasce del registro temperature e griglia del report: una riga per
 // giorno e per apparecchio, una colonna per orario di controllo (10, 13,
 // 18, 21). Le stesse fasce sono quelle tra cui sceglie l'operatore in

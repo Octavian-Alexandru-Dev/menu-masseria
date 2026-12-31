@@ -1,5 +1,4 @@
-// COPIA da HACCP-Control/src/core/schedule.js: non modificarla qui. Si cambia
-// nell'HACCP e si ricopia (vedi src/haccp/README.md).
+// COPIA di haccp/src/core/schedule.js: non si modifica qui (masseria/coordinamento/copie.mjs).
 // Calendario dei controlli: dal piano HACCP (plan.js) — o, se il locale
 // non ne ha ancora importato uno, da un piano minimo ricavato
 // dall'anagrafica — calcola cosa c'è da fare oggi, questa settimana e
@@ -72,6 +71,15 @@ export function derivedControls(cleaningTasks) {
     controls.push({ id: `auto-${r}`, title: null, register: r, frequency: { type: "al-bisogno" } });
   }
   return controls;
+}
+
+// Controlli dei registri accesi in "Moduli attivi" (settings/modules):
+// temperature e pulizie ci sono sempre, un registro mai configurato è
+// acceso. Home, report, scontrino, allarmi push e assistente usano questa
+// stessa funzione, così dicono tutti la stessa cosa.
+const ALWAYS_ON = ["temperature", "pulizie"];
+export function enabledControls(controls, modules) {
+  return controls.filter((c) => ALWAYS_ON.includes(c.register) || modules?.[c.register] !== false);
 }
 
 // Controlli effettivi con i riferimenti già tradotti in id dei documenti.
@@ -156,12 +164,14 @@ export function buildSchedule({ controls, equipment, tempLogs = [], cleaningLogs
         let doneCount;
         let total;
         let last;
+        let missing;
         if (control.register === "temperature") {
           const slot = moment ? MOMENT_TO_SLOT[moment] : null;
           const column = slot ? columnForLog({ slot }) : -1;
           const inSlot = records.filter((r) => !slot || columnForLog(r, tsToDate(at(r))) === column);
           total = equipmentIds.length;
-          doneCount = equipmentIds.filter((id) => inSlot.some((r) => r.equipmentId === id)).length;
+          missing = equipmentIds.filter((id) => !inSlot.some((r) => r.equipmentId === id));
+          doneCount = total - missing.length;
           last = inSlot[0];
         } else {
           // Una registrazione per momento: la n-esima del giorno copre
@@ -172,6 +182,8 @@ export function buildSchedule({ controls, equipment, tempLogs = [], cleaningLogs
         }
         bySection[moment || "giornata"].push({
           ...base, key: `${control.id}:${moment || "giornata"}`, moment, period: "giorno",
+          // Temperature: apparecchi ancora senza lettura in questa fascia.
+          ...(missing ? { missingEquipmentIds: missing } : {}),
           doneCount, total, status: doneCount >= total ? "fatto" : doneCount > 0 ? "parziale" : "da-fare",
           last: last ? { userName: last.userName, at: at(last) } : null,
         });

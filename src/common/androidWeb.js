@@ -1,9 +1,9 @@
 // Dentro l'app Android (androidApp.js) mancano alcune cose che Chrome ha: il
 // riconoscimento della voce, «Condividi», la stampa. Qui si rimettono con i
 // nomi del web, passando dal sistema, così il resto dell'app non se ne accorge.
-// Caricato solo nell'app, prima di disegnare (main.jsx).
-import { greetAndroid, onAndroid, tellAndroid } from "./androidApp";
-import { goBackInside } from "./backStack";
+// Caricato solo nell'app, prima di disegnare (withAndroid).
+import { greetAndroid, onAndroid, tellAndroid } from "./androidApp.js";
+import { goBackInside } from "./backStack.js";
 
 /** Come SpeechRecognition del browser, per la parte che usa useSpeech.js. */
 export class AndroidSpeech {

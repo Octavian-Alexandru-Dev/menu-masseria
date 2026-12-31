@@ -1,6 +1,6 @@
-// Salvare un file fatto dall'app (copia del menù, ore, QR…): il browser lo
+// Salvare un file fatto dall'app (una copia dei dati, le ore, un QR…): il browser lo
 // scarica; nell'app Android, che non scarica, il telefono chiede dove metterlo.
-import { inAndroidApp, tellAndroid } from "./androidApp";
+import { inAndroidApp, tellAndroid } from "./androidApp.js";
 
 const toBase64 = (blob) => new Promise((resolve, reject) => {
   const reader = new FileReader();

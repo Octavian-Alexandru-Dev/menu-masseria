@@ -46,7 +46,7 @@ import { StaffNotesStrip } from "./StaffNotes";
 import { confirmAction } from "./confirmDialog";
 import { serviceLabel } from "./core/service";
 import { cancelQuestion } from "./core/tableMenu";
-import { useBack } from "./backStack";
+import { useBack } from "./common/backStack";
 import { pendingDishes } from "./orderDrafts";
 import {
   TABLE_USES, broughtTogether, furnitureById, furnitureName, furnitureProblem, isOneBlock, addSeat, markSeat, movedFurniture, moveSeat, moveTables, newFurniture, putBack, removeSeat, rotateFurniture,

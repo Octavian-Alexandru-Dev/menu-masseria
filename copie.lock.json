@@ -1,0 +1,9 @@
+{
+  "bot/contract/validateManifest.js": "b6fab4e7c0363aa366d5f7e5cf330705dd897e3488b9ec0aa45071ea4aa8f436",
+  "src/haccp/checklists.js": "9549fe131136f93f1ebf8a458aacf41b03f23120386a987f456a2b779b30bc06",
+  "src/haccp/receiptCow.js": "e3e791f2df17ba28daa568b274b6a98e10c64c906b3c8420cdd8740b5f336b16",
+  "src/haccp/registers.js": "52bad1397e433d770d833e58f904c3bcde71055cc94c40e4d400f38e84e3ed3f",
+  "src/haccp/schedule.js": "2009f6d7b7c0fbf5c491aed34545de0c5b781a3f67b2c57e5acb886f305301a7",
+  "src/haccp/statusReport.js": "282cc9cde5f5470fc3bc7b19019e467220262901f94ed551957c1c04cbb1be12",
+  "src/haccp/temperatureGrid.js": "9e9d837a1038e57318e335b6b15621bfd16f972e88d2ae2b17a06802d4ecacca"
+}

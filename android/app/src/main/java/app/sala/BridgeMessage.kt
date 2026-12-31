@@ -3,7 +3,7 @@ package app.sala
 import org.json.JSONException
 import org.json.JSONObject
 
-/** Cosa può chiedere la pagina del menù al telefono (elenco e significato: src/androidApp.js). */
+/** Cosa può chiedere una nostra pagina al telefono (elenco e significato: src/common/androidApp.js). */
 sealed interface BridgeMessage {
     data object Hello : BridgeMessage
     data class SpeechStart(val language: String) : BridgeMessage
@@ -14,6 +14,7 @@ sealed interface BridgeMessage {
     data object Print : BridgeMessage
     data class KeepAwake(val on: Boolean) : BridgeMessage
     data class Bars(val color: Int) : BridgeMessage
+    data class ReadLabel(val base64: String) : BridgeMessage
     data class BackDone(val id: Int, val handled: Boolean) : BridgeMessage
 
     companion object {
@@ -30,6 +31,7 @@ sealed interface BridgeMessage {
                 "print" -> Print
                 "keepAwake" -> KeepAwake(json.optBoolean("on"))
                 "bars" -> parseColor(json.optString("color"))?.let(::Bars)
+                "label.read" -> ReadLabel(json.optString("image"))
                 "back.done" -> BackDone(json.optInt("id", -1), json.optBoolean("handled"))
                 else -> null
             }
