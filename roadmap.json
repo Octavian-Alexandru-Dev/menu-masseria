@@ -1,6 +1,22 @@
 {
   "items": [
     {
+      "id": "tenuta-dati-e-accessi",
+      "topic": "app",
+      "stage": "done",
+      "size": "L",
+      "title": "Tenuta dei dati, comande e accessi",
+      "what": "Rafforzata la protezione di conti, accessi, stampe e registri anche quando più dispositivi lavorano insieme o senza rete.",
+      "why": "Evita perdite di dati, doppie stampe e modifiche indesiderate durante il servizio.",
+      "steps": [
+        "Le modifiche sullo stesso tavolo non si sovrascrivono",
+        "Chi lavora vede subito se un salvataggio non riesce",
+        "Accessi, permessi e blocchi cassa sono più protetti",
+        "I tavoli aperti stanno in cima alla schermata di sala"
+      ],
+      "updated": "2027-01-01"
+    },
+    {
       "id": "tavoli-comodi",
       "topic": "tables",
       "stage": "done",

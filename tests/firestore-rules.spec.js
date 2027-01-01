@@ -6,6 +6,7 @@ import { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, updateDoc,
 import { serviceDay } from "../src/core/staffNotes.js";
 import { assistantDb, deleteRequestsByName } from "./helpers/customerRequests";
 import { buildCustomerRequest } from "../src/core/customerRequests.js";
+import { canManageStaff } from "../src/core/permissions.js";
 import { normalizeCustomerAssistant } from "../src/core/customerAssistant.js";
 import { TEST_OWNER, TEST_ADMIN, TEST_WAITER, TEST_KITCHEN, TEST_NO_ROLE } from "./test-env";
 
@@ -416,11 +417,14 @@ test("assistente dei clienti: legge solo prenotazioni e le sue impostazioni, las
   }
 });
 
-test("audit hardening: un cameriere non modifica menu/data, menuCosts/data né comande già chiuse", async () => {
-  const { db: waiterDb } = await as(TEST_WAITER);
+test("audit hardening: un cameriere non modifica menu/data, menuCosts/data, staff né comande già chiuse", async () => {
+  expect(canManageStaff("owner", "assistant")).toBe(false);
+  expect(canManageStaff("admin", "assistant")).toBe(false);
+  const { db: waiterDb, uid: waiterUid } = await as(TEST_WAITER);
   const { db: adminDb } = await as(TEST_ADMIN);
   await denied(updateDoc(doc(waiterDb, "menu", "data"), { restaurantName: "Riscritto" }));
   await denied(setDoc(doc(waiterDb, "menuCosts", "data"), { x: "1,00" }, { merge: true }));
+  await denied(updateDoc(doc(waiterDb, "staff", waiterUid), { allowed: ["menu.edit", "staff.accounts"] }));
   const closed = doc(waiterDb, "orders", `rules-closed-${Date.now()}`);
   await setDoc(closed, { status: "closed", tableNumber: 99, items: [], closedAt: serverTimestamp(), openedAt: serverTimestamp() });
   try {
