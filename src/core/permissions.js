@@ -11,8 +11,8 @@ export const roleRank = (role) => ROLE_RANK[role] || 1;
 export const isStaffRole = (role) => Object.hasOwn(ROLE_RANK, role || "");
 /** Può quello che può un amministratore (Menù, Statistiche, eliminare per sempre…). */
 export const isAdminRole = (role) => isStaffRole(role) && roleRank(role) >= 2;
-/** Chi ha `myRole` può cambiare o togliere chi ha `targetRole`? */
-export const canManageStaff = (myRole, targetRole) => isAdminRole(myRole) && roleRank(targetRole) < roleRank(myRole);
+/** Chi ha `myRole` può cambiare o togliere chi ha `targetRole`? (mai l'account tecnico `assistant`) */
+export const canManageStaff = (myRole, targetRole) => targetRole !== "assistant" && isAdminRole(myRole) && roleRank(targetRole) < roleRank(myRole);
 
 export const AREAS = [
   { key: "room", label: "Tavoli e comande" },

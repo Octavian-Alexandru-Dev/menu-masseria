@@ -415,3 +415,18 @@ test("assistente dei clienti: legge solo prenotazioni e le sue impostazioni, las
     await deleteRequestsByName(name);
   }
 });
+
+test("audit hardening: un cameriere non modifica menu/data, menuCosts/data né comande già chiuse", async () => {
+  const { db: waiterDb } = await as(TEST_WAITER);
+  const { db: adminDb } = await as(TEST_ADMIN);
+  await denied(updateDoc(doc(waiterDb, "menu", "data"), { restaurantName: "Riscritto" }));
+  await denied(setDoc(doc(waiterDb, "menuCosts", "data"), { x: "1,00" }, { merge: true }));
+  const closed = doc(waiterDb, "orders", `rules-closed-${Date.now()}`);
+  await setDoc(closed, { status: "closed", tableNumber: 99, items: [], closedAt: serverTimestamp(), openedAt: serverTimestamp() });
+  try {
+    await denied(updateDoc(closed, { items: [{ lineId: "l1", name: "Falso", price: "0,00", quantity: 1 }] }));
+    await updateDoc(closed, { receipt: { printedAt: serverTimestamp() } });
+  } finally {
+    await deleteDoc(doc(adminDb, "orders", closed.id));
+  }
+});

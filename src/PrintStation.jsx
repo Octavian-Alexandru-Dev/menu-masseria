@@ -33,7 +33,7 @@ import { getDesktopBridge } from "./desktop";
 import { buildReceipt, buildKitchenTicket, buildHaccpStatusTicket, buildPrinterTestTicket, buildProspettoTicket, buildReportTickets, buildRoomTicket, grayToMonoBitmap, LOGO_WIDTH_DOTS } from "./escpos";
 import {
   subscribePendingPrintJobs, claimPrintJob, finishPrintJob, expirePrintJob,
-  isPrintJobExpired, purgeOldPrintJobs, enqueueHaccpStatusPrint,
+  isPrintJobExpired, purgeOldPrintJobs,
 } from "./printJobs";
 import { subscribePrinters } from "./printersData";
 import { usePrintSchedules } from "./usePrintSchedules";
@@ -72,7 +72,7 @@ function useHaccpAutoPrint(active) {
       if (!config || checking || doneDay === today || !autoPrintDue(config, now)) return;
       checking = true;
       try {
-        if (await claimAutoPrintDay(today)) await enqueueHaccpStatusPrint({ auto: true });
+        await claimAutoPrintDay(today, { enqueue: true });
         doneDay = today;
       } catch (err) {
         console.error("[print] Stampa HACCP programmata non avviata:", err);
@@ -173,7 +173,9 @@ function usePrintStation(bridge, active) {
     let stationName = "Cassa";
     bridge.getConfig().then((cfg) => { if (cfg?.stationName) stationName = cfg.stationName; }).catch(() => {});
     const printers = watchPrinters();
-    purgeOldPrintJobs().catch((err) => console.error("[print] Pulizia vecchie stampe fallita:", err));
+    const runPurge = () => purgeOldPrintJobs().catch((err) => console.error("[print] Pulizia vecchie stampe fallita:", err));
+    runPurge();
+    const purgeTimer = setInterval(runPurge, 6 * 60 * 60 * 1000);
 
     const processJob = async (job) => {
       if (cancelled) return;
@@ -231,7 +233,7 @@ function usePrintStation(bridge, active) {
       setState((s) => ({ ...s, phase: "error", lastError: "Impossibile leggere la coda di stampa." }));
     });
 
-    return () => { cancelled = true; unsubscribe(); printers.stop(); };
+    return () => { cancelled = true; clearInterval(purgeTimer); unsubscribe(); printers.stop(); };
   }, [bridge, active]);
 
   return state;

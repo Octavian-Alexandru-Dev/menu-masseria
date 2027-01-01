@@ -74,7 +74,6 @@ export function TableList({ t, menu, session, notes, orders, kitchenProblemsByOr
       {onMap && <TillButton t={t} icon={MapIcon} onClick={onMap} style={{ width: "100%", marginBottom: 14 }}>Vedi la piantina</TillButton>}
       {startError && <div style={{ marginBottom: 14 }}><Notice notice={{ tone: "error", text: startError }} /></div>}
       <StaffNotesBoard t={t} notes={notes} session={session} />
-      <TodaysReservations t={t} reservations={todaysReservations} onOpen={onOpenReservation} onAvvia={onAvviaReservation} />
 
       <SectionTitle t={t} color={t.secondary} style={{ marginBottom: 10 }}>Tavoli aperti · {sorted.length}</SectionTitle>
       {sorted.length === 0 && (
@@ -87,6 +86,10 @@ export function TableList({ t, menu, session, notes, orders, kitchenProblemsByOr
         {sorted.map((o) => (
           <TableCard key={o.id} t={t} order={o} kitchenProblems={kitchenProblemsByOrder[o.id] || 0} onOpen={() => onOpenOrder(o.id)} />
         ))}
+      </div>
+
+      <div style={{ marginTop: 22 }}>
+        <TodaysReservations t={t} reservations={todaysReservations} onOpen={onOpenReservation} onAvvia={onAvviaReservation} />
       </div>
 
       {/* Tables closed during the current shift (§9 of the doc): they don't

@@ -1,7 +1,7 @@
 // Le segnalazioni nel database: `feedback` (testo, stato, risposta) e
 // `feedbackAudio` (la voce, stesso id: si scarica solo se si ascolta). Regole di
 // cosa è valido in core/feedback.js, accessi in firestore.rules.
-import { Bytes, collection, deleteDoc, doc, getDoc, onSnapshot, query, serverTimestamp, updateDoc, where, writeBatch } from "firebase/firestore";
+import { Bytes, collection, deleteDoc, doc, getDoc, limit, onSnapshot, query, serverTimestamp, updateDoc, where, writeBatch } from "firebase/firestore";
 import { db } from "./firebase-db";
 import { auth } from "./firebase-auth";
 import { buildFeedback, expiredAudio, newestFirst } from "./core/feedback.js";
@@ -25,8 +25,8 @@ export async function sendFeedback({ kind, text, audio, authorName }) {
   alertDeveloper("segnalazione");
 }
 
-export const subscribeMyFeedback = (uid, onChange, onError) => onSnapshot(query(feedbackRef(), where("createdBy.uid", "==", uid)), read(onChange), onError);
-export const subscribeFeedback = (onChange, onError) => onSnapshot(feedbackRef(), read(onChange), onError);
+export const subscribeMyFeedback = (uid, onChange, onError) => onSnapshot(query(feedbackRef(), where("createdBy.uid", "==", uid), limit(100)), read(onChange), onError);
+export const subscribeFeedback = (onChange, onError) => onSnapshot(query(feedbackRef(), limit(200)), read(onChange), onError);
 
 /** La registrazione da ascoltare, o null se è stata cancellata. */
 export async function loadAudio(id) {

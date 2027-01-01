@@ -8,6 +8,8 @@ const net = require("node:net");
 const os = require("node:os");
 
 const CONNECT_TIMEOUT_MS = 4000;
+const WRITE_TIMEOUT_MS = 8000;
+const RETRY_DELAY_MS = 300;
 
 function friendlyError(err, host, port) {
   const code = err && err.code;
@@ -69,6 +71,34 @@ async function getStatus({ host, port }) {
   }
 }
 
+async function sendBytesOnce({ host, port }, bytes) {
+  let socket;
+  try {
+    socket = await connect(host, port);
+  } catch (err) {
+    throw Object.assign(new Error(friendlyError(err, host, port)), { code: err?.code });
+  }
+  await new Promise((resolve, reject) => {
+    let settled = false;
+    const done = (err) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      socket.removeAllListeners("error");
+      socket.removeAllListeners("timeout");
+      if (err) { socket.destroy(); reject(err); }
+      else resolve();
+    };
+    const timer = setTimeout(() => {
+      done(Object.assign(new Error(friendlyError({ code: "TIMEOUT" }, host, port)), { code: "TIMEOUT" }));
+    }, WRITE_TIMEOUT_MS);
+    socket.setTimeout(WRITE_TIMEOUT_MS);
+    socket.once("timeout", () => done(Object.assign(new Error(friendlyError({ code: "TIMEOUT" }, host, port)), { code: "TIMEOUT" })));
+    socket.once("error", (err) => done(Object.assign(new Error(friendlyError(err, host, port)), { code: err?.code })));
+    socket.end(Buffer.from(bytes), () => done(null));
+  });
+}
+
 async function printRaw({ host, port }, bytes) {
   // Quick paper check first: "carta esaurita" is a far more useful message
   // than a receipt silently lost. Printers that don't answer the query are
@@ -80,16 +110,16 @@ async function printRaw({ host, port }, bytes) {
     if (err.code === "PAPER_OUT") throw err;
     throw new Error(friendlyError(err, host, port));
   }
-  let socket;
   try {
-    socket = await connect(host, port);
+    await sendBytesOnce({ host, port }, bytes);
   } catch (err) {
-    throw new Error(friendlyError(err, host, port));
+    if (err.code === "ECONNRESET" || err.code === "ECONNREFUSED") {
+      await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+      await sendBytesOnce({ host, port }, bytes);
+      return;
+    }
+    throw err;
   }
-  await new Promise((resolve, reject) => {
-    socket.once("error", (err) => reject(new Error(friendlyError(err, host, port))));
-    socket.end(Buffer.from(bytes), resolve);
-  });
 }
 
 // Short ASCII + CP858 test page, independent from the web app: it must work

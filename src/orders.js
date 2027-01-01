@@ -5,10 +5,11 @@
 // site.
 import {
   collection, doc, addDoc, updateDoc, deleteDoc, getDocs, onSnapshot, query, where,
-  orderBy, limit, startAfter, writeBatch,
+  orderBy, limit, startAfter, writeBatch, runTransaction,
   arrayUnion, deleteField, serverTimestamp, Timestamp,
 } from "firebase/firestore";
 import { db } from "./firebase-db";
+import { serverNow } from "./firebase-auth";
 import { buildOrderLine as buildOrderLineCore } from "./core/orderLine.js";
 import { buildOpenOrder } from "./core/openOrder.js";
 import { anonymousOrder, FORGOTTEN_WAITER, orderExpired, orderExpiry, retentionStart, staffNameDates } from "./core/retention.js";
@@ -108,18 +109,29 @@ export async function closeOrder(orderId) {
   });
 }
 
-// Edits an already-sent line (quantity, price, note) — from the till's line
-// editor. Same whole-array rewrite as removeOrderLine below.
-export async function updateOrderLine(orderId, currentItems, lineId, patch) {
-  const updated = currentItems.map((line) => (line.lineId === lineId ? { ...line, ...patch } : line));
-  return updateDoc(orderRef(orderId), { items: updated });
+// Edits an already-sent line (quantity, price, note) atomically on the latest
+// server order, so concurrent arrayUnion additions from another device are
+// never overwritten.
+export async function updateOrderLine(orderId, _currentItems, lineId, patch) {
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(orderRef(orderId));
+    if (!snap.exists()) throw new Error("Comanda non trovata.");
+    const items = snap.data().items || [];
+    const updated = items.map((line) => (line.lineId === lineId ? { ...line, ...patch } : line));
+    tx.update(orderRef(orderId), { items: updated });
+  });
 }
 
-// Removes an already-sent line (fixing a typo, no longer recoverable via a
-// "void" — used by the receipt flow).
-export async function removeOrderLine(orderId, currentItems, lineId) {
-  const updated = currentItems.filter((line) => line.lineId !== lineId);
-  return updateDoc(orderRef(orderId), { items: updated });
+// Removes an already-sent line atomically (prevents lost updates when another
+// waiter sends dishes concurrently).
+export async function removeOrderLine(orderId, _currentItems, lineId) {
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(orderRef(orderId));
+    if (!snap.exists()) throw new Error("Comanda non trovata.");
+    const items = snap.data().items || [];
+    const updated = items.filter((line) => line.lineId !== lineId);
+    tx.update(orderRef(orderId), { items: updated });
+  });
 }
 
 // Receipt (not a fiscal receipt — see docs, §9): the waiter generates a
@@ -130,21 +142,30 @@ export async function markReceiptPrinted(orderId) {
   return updateDoc(orderRef(orderId), { "receipt.printedAt": serverTimestamp() });
 }
 
-export async function confirmFinalReceipt(orderId, order) {
-  return updateDoc(orderRef(orderId), {
-    "receipt.confirmedAt": serverTimestamp(),
-    "receipt.items": order.items || [],
-    "receipt.totalCents": orderTotalCents(order),
+export async function confirmFinalReceipt(orderId, _order) {
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(orderRef(orderId));
+    if (!snap.exists()) throw new Error("Comanda non trovata.");
+    const latest = { id: snap.id, ...snap.data() };
+    tx.update(orderRef(orderId), {
+      "receipt.confirmedAt": serverTimestamp(),
+      "receipt.items": latest.items || [],
+      "receipt.totalCents": orderTotalCents(latest),
+    });
   });
 }
 
-// "Lazy" automatic closing on the client side (§6.2 of the doc): every time
-// the waiter or kitchen area loads the list of open orders, it closes any
-// that have been open for more than 24 hours. No scheduled job, no Blaze
-// plan required — it converges to the correct result the next time the app
-// is used.
+// "Lazy" automatic closing on the client side (§6.2 of the doc): uses server
+// time so a single device with a clock ahead by >24h cannot auto-close live
+// open tables.
 export async function autoCloseStaleOrders(openOrders) {
-  const now = Date.now();
+  if (!openOrders.length) return [];
+  let now;
+  try {
+    now = (await serverNow()).getTime();
+  } catch {
+    now = Date.now();
+  }
   const stale = openOrders.filter((o) => {
     const openedAtMs = o.openedAt?.toMillis ? o.openedAt.toMillis() : null;
     return openedAtMs != null && now - openedAtMs > TWENTY_FOUR_HOURS_MS;
@@ -154,7 +175,7 @@ export async function autoCloseStaleOrders(openOrders) {
       updateDoc(orderRef(o.id), {
         status: "auto_closed",
         closedAt: serverTimestamp(),
-        expireAt: Timestamp.fromDate(orderExpiry(new Date())),
+        expireAt: Timestamp.fromDate(orderExpiry(new Date(now))),
       }).catch((err) => {
         console.error(`[orders] Chiusura automatica fallita per ${o.id}:`, err);
       })

@@ -75,10 +75,10 @@ service cloud.firestore {
     }
 
     // Il menù è pubblico in lettura (lo vedono i clienti),
-    // ma può essere modificato solo dal personale.
+    // ma può essere modificato solo da chi ha il permesso di gestione menù.
     match /menu/data {
       allow read: if true;
-      allow write: if isStaff();
+      allow write: if isAdmin() && can('menu.edit', ['admin']);
     }
 
     // Gli altri menù (domenica, operai…: src/core/menus.js). Un cliente apre
@@ -96,7 +96,8 @@ service cloud.firestore {
     // menu/data, chiunque visitasse il menù senza autenticarsi lo vedrebbe
     // nella risposta di rete anche a UI nascosta.
     match /menuCosts/data {
-      allow read, write: if isStaff();
+      allow read: if isStaff();
+      allow write: if isAdmin() && can('menu.edit', ['admin']);
     }
 
     // Ruoli del personale. Ognuno legge il proprio documento (anche se non
@@ -106,15 +107,26 @@ service cloud.firestore {
     // un ruolo più basso del proprio (Impostazioni > Personale): il ruolo
     // 'owner' non si assegna così, solo con la presa in carico o il passaggio
     // di proprietà. Il proprietario non lo toglie nessuno.
+    // Un amministratore non può concedere a un altro un permesso che è stato tolto a lui.
+    function grantsOnlyOwnedPermissions() {
+      let me = get(/databases/$(database)/documents/staff/$(request.auth.uid)).data;
+      return isOwner()
+        || !('allowed' in request.resource.data)
+        || request.resource.data.allowed.size() == 0
+        || !request.resource.data.allowed.hasAny(me.get('denied', []));
+    }
+
     match /staff/{uid} {
       allow read: if (request.auth != null && request.auth.uid == uid) || isStaff();
       allow create: if managesPeople()
         && request.resource.data.role in ['admin', 'developer', 'waiter', 'assistant']
-        && rankOf(request.resource.data.role) < myRank();
+        && rankOf(request.resource.data.role) < myRank()
+        && grantsOnlyOwnedPermissions();
       allow update: if (managesPeople()
           && request.resource.data.role in ['admin', 'developer', 'waiter', 'assistant']
           && rankOf(request.resource.data.role) < myRank()
-          && rankOf(resource.data.get('role', '')) < myRank())
+          && rankOf(resource.data.get('role', '')) < myRank()
+          && grantsOnlyOwnedPermissions())
         // Ho scelto la password nuova che mi era stata chiesta.
         || (uid == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mustChangePassword', 'passwordChangedAt'])
@@ -336,11 +348,19 @@ service cloud.firestore {
         && request.resource.data.updatedBy.uid == request.auth.uid;
     }
 
-    // Comande dei tavoli. La distinzione dei ruoli (cameriere vs
-    // amministratore) è imposta dall'interfaccia, non da regole separate per
-    // campo: qui basta essere personale.
+    // Comande dei tavoli. Le comande aperte le aggiorna tutto il personale;
+    // una comanda già chiusa non si riscrive nei piatti/prezzi da un cameriere
+    // (restano ammessi ristampa ricevuta e pulizia automatica dati scaduti).
     match /orders/{orderId} {
-      allow read, create, update: if isStaff();
+      allow read, create: if isStaff();
+      allow update: if isStaff() && (
+        resource.data.get('status', 'open') == 'open'
+        || isAdmin()
+        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['receipt'])
+        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['waiterUid', 'waiterName'])
+        || (resource.data.get('expireAt', null) != null && resource.data.expireAt <= request.time)
+        || (resource.data.get('closedAt', null) is timestamp && resource.data.closedAt <= request.time - duration.value(30, 'd'))
+      );
       allow delete: if can('tables.cancel', ['admin', 'waiter']);
     }
 

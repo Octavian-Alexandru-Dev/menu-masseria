@@ -12,8 +12,9 @@
 // "haccp"`. Una sola volta al giorno anche con più casse accese: il giorno
 // stampato si "prenota" con una transazione su config/haccpPrintRun.
 // Giorni e ore (funzioni pure): haccpPrintTimes.js.
-import { doc, onSnapshot, setDoc, runTransaction, serverTimestamp } from "firebase/firestore";
+import { collection, doc, onSnapshot, setDoc, runTransaction, serverTimestamp } from "firebase/firestore";
 import { db } from "./firebase-db";
+import { auth } from "./firebase-auth";
 import { normalizeHaccpPrint, isValidTime } from "./haccpPrintTimes";
 
 export {
@@ -33,13 +34,28 @@ export async function saveHaccpPrint({ enabled, days, time }) {
   return setDoc(settingsRef(), { enabled: !!enabled, days: sorted, time });
 }
 
-// Prenota la stampa automatica di `day` (dayKey): true solo per la prima
-// cassa che ci arriva quel giorno.
-export async function claimAutoPrintDay(day) {
+// Prenota la stampa automatica di `day` (dayKey) e mette in coda il job in
+// una sola transazione: niente stato a metà se cade la rete tra i due passi.
+export async function claimAutoPrintDay(day, { enqueue = false } = {}) {
   return runTransaction(db, async (tx) => {
     const snap = await tx.get(runRef());
     if (snap.exists() && snap.data().day === day) return false;
     tx.set(runRef(), { day, at: serverTimestamp() });
+    if (enqueue) {
+      const user = auth.currentUser;
+      tx.set(doc(collection(db, "printJobs")), {
+        type: "haccp",
+        payload: null,
+        auto: true,
+        status: "pending",
+        createdAt: serverTimestamp(),
+        requestedBy: { uid: user?.uid || null, email: user?.email || null },
+        claimedBy: null,
+        claimedAt: null,
+        finishedAt: null,
+        error: null,
+      });
+    }
     return true;
   });
 }

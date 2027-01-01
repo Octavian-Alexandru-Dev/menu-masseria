@@ -1,7 +1,7 @@
 // Note per la sala (collezione staffNotes): lettura e scrittura dall'area
 // staff. Le regole su cosa è valido e fino a quando si vede stanno in
 // src/core/staffNotes.js; le scrive tutto il personale (firestore.rules).
-import { collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
+import { collection, deleteDoc, doc, limit, onSnapshot, query, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { db } from "./firebase-db";
 import { auth } from "./firebase-auth";
 import { normalizeStaffNote, expiredStaffNotes, serviceDay } from "./core/staffNotes";
@@ -10,7 +10,7 @@ const notesRef = () => collection(db, "staffNotes");
 
 export function subscribeStaffNotes(onChange, onError) {
   let cleaned = false;
-  return onSnapshot(notesRef(), (snap) => {
+  return onSnapshot(query(notesRef(), limit(50)), (snap) => {
     const notes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     onChange(notes);
     // Pulizia delle note scadute da giorni, una volta per apertura (chi arriva prima).

@@ -1,14 +1,22 @@
 // Regole pure per pubblicare menù e HACCP allo stesso indirizzo (build-site.js).
 export const HACCP_BASE = "/haccp/";
 
-/** Le intestazioni che l'HACCP vuole sul suo sito, spostate sotto /haccp/. */
+/** Le intestazioni che l'HACCP vuole sul suo sito, spostate sotto /haccp/ (e /haccp senza barra finale). */
 export function headersInside(headers, base = HACCP_BASE) {
-  return headers.map((h) => ({ ...h, source: `${base}${h.source.replace(/^\//, "")}` }));
+  const bare = base.replace(/\/$/, "");
+  const out = [];
+  for (const h of headers) {
+    const clean = h.source.replace(/^\//, "");
+    if (clean === "**") out.push({ ...h, source: bare });
+    out.push({ ...h, source: `${base}${clean}` });
+  }
+  return out;
 }
 
 /** firebase.json del menù con le regole dell'HACCP: prima quelle del menù, se ne ha. */
 export function withHaccpHeaders(menuConfig, haccpConfig) {
-  const own = (menuConfig.hosting.headers || []).filter((h) => !h.source.startsWith(HACCP_BASE));
+  const bare = HACCP_BASE.replace(/\/$/, "");
+  const own = (menuConfig.hosting.headers || []).filter((h) => !h.source.startsWith(HACCP_BASE) && h.source !== bare);
   return { ...menuConfig, hosting: { ...menuConfig.hosting, headers: [...own, ...headersInside(haccpConfig.hosting.headers || [])] } };
 }
 

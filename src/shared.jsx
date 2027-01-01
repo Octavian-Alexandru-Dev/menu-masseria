@@ -88,8 +88,8 @@ export const ital = (t) => (t.italic === false ? "normal" : "italic");
    PrintMenu. Every value below is a pixel value already used somewhere today:
    this just groups them under a name, it doesn't change any visible size. */
 export const TYPE = {
-  micro: 9.5, tiny: 10, tinyPlus: 10.5, label: 11, labelPlus: 11.5,
-  small: 12, smallPlus: 12.5, body: 13, bodyPlus: 13.5, bodyLg: 14,
+  micro: 11.5, tiny: 11.5, tinyPlus: 12, label: 12, labelPlus: 12.5,
+  small: 12.5, smallPlus: 13, body: 13.5, bodyPlus: 14, bodyLg: 14.5,
   lead: 15, itemName: 16, subhead: 17, heading: 20, modalTitle: 22,
   display: 26, hero: "clamp(30px, 7vw, 52px)",
 };

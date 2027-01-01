@@ -12,7 +12,7 @@
 // Staff-only module (imports firebase-auth): loaded by the staff screens
 // (receipt, kitchen ticket) and the print station, never by the public menu.
 import {
-  collection, doc, addDoc, updateDoc, deleteDoc, getDocs, onSnapshot, query, where,
+  collection, doc, addDoc, updateDoc, getDocs, onSnapshot, query, where, limit,
   runTransaction, serverTimestamp, Timestamp, writeBatch, arrayUnion,
 } from "firebase/firestore";
 import { db } from "./firebase-db";
@@ -157,7 +157,7 @@ export function subscribeOrderKitchenJobs(orderId, onChange, onError) {
 // still "printing" — stuck if old, see kitchenJobProblem): the table lists
 // flag their tables.
 export function subscribeUnfinishedKitchenJobs(onChange, onError) {
-  const q = query(printJobsRef(), where("status", "in", ["error", "expired", "printing"]));
+  const q = query(printJobsRef(), where("status", "in", ["error", "expired", "printing"]), limit(100));
   return onSnapshot(q, (snap) => onChange(kitchenJobsFrom(snap)), onError);
 }
 
@@ -204,7 +204,7 @@ export async function retryPrintJob(jobId) {
 /* ========================= PRINT STATION SIDE ========================= */
 
 export function subscribePendingPrintJobs(onChange, onError) {
-  const q = query(printJobsRef(), where("status", "==", "pending"));
+  const q = query(printJobsRef(), where("status", "==", "pending"), limit(50));
   // includeMetadataChanges: a job written by this same device (e.g. "Stampa"
   // pressed at the till) shows up first as a local, unconfirmed write with a
   // null createdAt; we only take it once the server has confirmed it, and
@@ -246,7 +246,10 @@ export function isPrintJobExpired(job, nowMs = Date.now()) {
 
 export async function purgeOldPrintJobs() {
   const cutoff = Timestamp.fromMillis(Date.now() - PRINT_JOB_RETENTION_MS);
-  const snap = await getDocs(query(printJobsRef(), where("createdAt", "<", cutoff)));
-  await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
+  const snap = await getDocs(query(printJobsRef(), where("createdAt", "<", cutoff), limit(200)));
+  if (snap.empty) return 0;
+  const batch = writeBatch(db);
+  snap.docs.forEach((d) => batch.delete(d.ref));
+  await batch.commit();
   return snap.size;
 }

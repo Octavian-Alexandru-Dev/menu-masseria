@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld("mdpDesktop", {
   // setFullscreen(true|false) → Promise<boolean>; no argument = read only.
   setFullscreen: (wanted) => call("bridge:fullscreen", wanted),
   quitApp: () => ipcRenderer.send("bridge:quit"),
+  setLocked: (locked) => ipcRenderer.send("bridge:set-locked", Boolean(locked)),
   getSavedLogin: () => call("bridge:saved-login"),
   // Client self-update state ({ status, version, progress, error }), current
   // value first, then every change. Since client 1.2.0.

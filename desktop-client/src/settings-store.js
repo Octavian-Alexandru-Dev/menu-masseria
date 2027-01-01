@@ -37,11 +37,27 @@ function load() {
   }
 }
 
+const ALLOWED_APP_HOSTS = new Set([
+  "menu.masseria-della-piana.it",
+  "menu-masseria-della-pian.web.app",
+  "menu-masseria-della-pian.firebaseapp.com",
+  "localhost",
+  "127.0.0.1",
+]);
+
+function isAllowedAppHost(hostname) {
+  return ALLOWED_APP_HOSTS.has(hostname) || /^w\d+\.localhost$/.test(hostname) || /^192\.168\.\d+\.\d+$/.test(hostname);
+}
+
 function validate(s) {
   const errors = [];
   try {
     const u = new URL(s.appUrl);
-    if (u.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(u.hostname)) errors.push("L'indirizzo dell'app deve iniziare con https://");
+    if (u.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(u.hostname) && !/^w\d+\.localhost$/.test(u.hostname)) {
+      errors.push("L'indirizzo dell'app deve iniziare con https://");
+    } else if (!isAllowedAppHost(u.hostname)) {
+      errors.push("Dominio dell'app non autorizzato.");
+    }
   } catch {
     errors.push("Indirizzo dell'app non valido.");
   }

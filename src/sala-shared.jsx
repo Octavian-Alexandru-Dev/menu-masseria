@@ -337,7 +337,17 @@ export function useOrderDraft({ menu, menuCosts, order, senderName }) {
     try {
       // `order` is still the snapshot from before these lines: the ticket
       // says "AGGIUNTA" if the table already had dishes for the kitchen.
-      await sendOrderLinesWithKitchenTicket(order, sent.map((l) => buildOrderLine(l)), menu, senderName, kitchenTicket.track);
+      const commitPromise = sendOrderLinesWithKitchenTicket(order, sent.map((l) => buildOrderLine(l)), menu, senderName, kitchenTicket.track);
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        // Offline: Firestore ha già scritto nella cache locale (persistentLocalCache)
+        // e sincronizzerà al ritorno della rete; non blocchiamo la sala sull'ack server.
+        commitPromise.catch((err) => {
+          console.error("[waiter] Invio comanda offline fallito al ritorno della rete:", err);
+          setSendError("Invio offline non confermato dal server: verifica il tavolo.");
+        });
+      } else {
+        await commitPromise;
+      }
       vibrate("sent");
     } catch (err) {
       console.error("[waiter] Invio comanda fallito:", err);

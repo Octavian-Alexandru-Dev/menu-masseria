@@ -34,8 +34,11 @@ export const newsTools = {
   async menu_novita_prepara({ id, tipo, titolo, testo, data_serata, prezzo, dal, al, pubblicata }, ctx) {
     const today = ctx.clock.today;
     let existing = null;
+    let updateTime = null;
     if (id) {
-      existing = await ctx.db.get(`news/${id}`);
+      const got = await ctx.db.get(`news/${id}`, { meta: true });
+      existing = got?.doc || null;
+      updateTime = got?.updateTime || null;
       if (!existing) throw new ctx.ToolError("NOT_FOUND", "Questa novità non c'è più: cercala di nuovo con menu_novita_cerca.");
     }
     if (tipo != null && !NEWS_KIND_IN[tipo]) throw new ctx.ToolError("INVALID_INPUT", "tipo: serata, offerta o avviso.");
@@ -64,7 +67,7 @@ export const newsTools = {
     // creata restano (createdAt fuori dai dati: sarebbe di nuovo l'ora del server).
     const changes = Object.fromEntries(Object.entries(doc).filter(([k]) => k !== "createdAt" && k !== "createdBy"));
     const write = existing
-      ? { op: "update", path, fields: Object.keys(changes), data: changes }
+      ? { op: "update", path, fields: Object.keys(changes), data: changes, ifUpdateTime: updateTime }
       : { op: "create", path, data: doc };
     const when = values.eventDate ? ` · ${dmy(values.eventDate)}` : "";
     return ctx.draft({

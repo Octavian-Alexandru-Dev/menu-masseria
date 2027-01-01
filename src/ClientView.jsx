@@ -2,7 +2,7 @@
 // Authentication import, no management-panel code — just React and
 // Firestore to read the menu.
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import { X, Expand, ShoppingBag, Search } from "lucide-react";
+import { X, ShoppingBag, Search } from "lucide-react";
 import {
   THEMES, ital, LANGUAGES, UI_STRINGS, TRANSLATION_LANG_KEY,
   applyTranslation, TYPE, SPACE, itemMatchesSearch,
@@ -234,20 +234,20 @@ export default function ClientView({ menu, onGoStaff }) {
         ))}
       </div>
       {/* Hero */}
-      <header style={{ padding: "24px 20px 40px", textAlign: "center", position: "relative" }}>
-        <div style={{ display: "flex", justifyContent: "center", marginBottom: 18 }}>
-          <Logo width={190} />
+      <header style={{ padding: "14px 20px 22px", textAlign: "center", position: "relative" }}>
+        <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}>
+          <Logo width={144} />
         </div>
         <div className="mdp-display" style={{ fontSize: TYPE.hero, fontStyle: ital(t), fontWeight: 600, lineHeight: 1.05 }}>
           {displayMenu.restaurantName}
         </div>
-        <div style={{ marginTop: 12, fontSize: TYPE.lead, color: t.inkSoft, maxWidth: 440, marginInline: "auto" }}>
+        <div style={{ marginTop: 8, fontSize: TYPE.lead, color: t.inkSoft, maxWidth: 440, marginInline: "auto" }}>
           {displayMenu.tagline}
         </div>
-        <div style={{ marginTop: 10, fontSize: TYPE.label, letterSpacing: 2, textTransform: "uppercase", color: t.secondary }}>
+        <div style={{ marginTop: 6, fontSize: TYPE.label, letterSpacing: 2, textTransform: "uppercase", color: t.secondary }}>
           {menu.location}
         </div>
-        <div style={{ display: "flex", justifyContent: "center", marginTop: 20 }}>
+        <div style={{ display: "flex", justifyContent: "center", marginTop: 14 }}>
           <BranchDivider color={t.secondary} />
         </div>
         {displayMenu.variant && <ShownMenu t={t} ui={ui} variant={displayMenu.variant} />}
@@ -360,19 +360,12 @@ export default function ClientView({ menu, onGoStaff }) {
                   {hasImage && (
                     <div style={{ position: "relative", flexShrink: 0 }}>
                       <img
-                        src={optimizedImageUrl(item.image, { width: 128 })}
+                        src={optimizedImageUrl(item.image, { width: 160 })}
                         alt={item.name}
                         loading="lazy"
                         onError={(e) => { e.currentTarget.parentElement.style.display = "none"; }}
-                        style={{ width: 64, height: 64, borderRadius: 8, objectFit: "contain", background: t.bgAlt, display: "block", border: t.photoFrame === false ? "none" : `1px solid ${t.line}` }}
+                        style={{ width: 78, height: 78, borderRadius: 10, objectFit: t.photoFrame === false ? "contain" : "cover", background: t.bgAlt, display: "block", border: t.photoFrame === false ? "none" : `1px solid ${t.line}` }}
                       />
-                      <span style={{
-                        position: "absolute", bottom: -5, right: -5, width: 20, height: 20, borderRadius: "50%",
-                        background: t.primary, color: t.bg, border: `2px solid ${t.bg}`,
-                        display: "flex", alignItems: "center", justifyContent: "center",
-                      }}>
-                        <Expand size={10} />
-                      </span>
                     </div>
                   )}
                   <div style={{ flex: 1, minWidth: 0 }}>
@@ -412,8 +405,8 @@ export default function ClientView({ menu, onGoStaff }) {
         <div style={{ fontSize: TYPE.labelPlus, color: t.inkSoft, marginTop: 4 }}>
           {menu.location} · {displayMenu.footerNote}
         </div>
-        <div style={{ fontSize: TYPE.tinyPlus, color: t.inkSoft, opacity: 0.6, marginTop: 14 }}>
-          © 2026 {displayMenu.restaurantName}
+        <div style={{ fontSize: TYPE.tinyPlus, color: t.inkSoft, opacity: 0.72, marginTop: 14 }}>
+          © {new Date().getFullYear()} {displayMenu.restaurantName}
         </div>
 
         {(google.visible && google.url) || (tripadvisor.visible && tripadvisor.url) ||

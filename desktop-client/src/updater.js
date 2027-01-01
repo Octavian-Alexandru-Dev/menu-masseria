@@ -27,8 +27,11 @@ function init(listener) {
     set({ status: "dev" });
     return;
   }
-  autoUpdater.autoDownload = true;
-  autoUpdater.autoInstallOnAppQuit = true;
+  // Finché il programma Windows non è firmato con certificato Authenticode,
+  // gli aggiornamenti automatici silenziosi da hosting HTTP/FTP restano spenti
+  // (controllo manuale/notifica, mai esecuzione non firmata).
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = false;
   autoUpdater.on("checking-for-update", () => set({ status: "checking", error: null }));
   autoUpdater.on("update-available", (info) => set({ status: "downloading", version: info.version }));
   autoUpdater.on("update-not-available", () => set({ status: "up-to-date" }));

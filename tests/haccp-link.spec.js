@@ -85,7 +85,7 @@ test.describe("Il passaggio da un'area all'altra (common/areaMotion.js)", () => 
 test.describe("Un sito solo per menù e HACCP (scripts/site/rules.js)", () => {
   test("le intestazioni dell'HACCP valgono solo sotto /haccp/, dopo quelle del menù", () => {
     const haccp = { hosting: { headers: [{ source: "**", headers: ["a"] }, { source: "/", headers: ["b"] }, { source: "/assets/**", headers: ["c"] }, { source: "**/*.@(html)", headers: ["d"] }] } };
-    expect(headersInside(haccp.hosting.headers).map((h) => h.source)).toEqual(["/haccp/**", "/haccp/", "/haccp/assets/**", "/haccp/**/*.@(html)"]);
+    expect(headersInside(haccp.hosting.headers).map((h) => h.source)).toEqual(["/haccp", "/haccp/**", "/haccp/", "/haccp/assets/**", "/haccp/**/*.@(html)"]);
     const menu = { hosting: { public: "dist", headers: [{ source: "/x", headers: [] }] }, firestore: {} };
     const once = withHaccpHeaders(menu, haccp);
     expect(once.hosting.headers[0].source).toBe("/x");

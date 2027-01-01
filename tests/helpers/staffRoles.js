@@ -56,11 +56,18 @@ async function hashPin(pin, salt) {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+async function pbkdf2Pin(pin, salt) {
+  const enc = new TextEncoder();
+  const baseKey = await webcrypto.subtle.importKey("raw", enc.encode(pin), "PBKDF2", false, ["deriveBits"]);
+  const bits = await webcrypto.subtle.deriveBits({ name: "PBKDF2", salt: enc.encode(salt), iterations: 100_000, hash: "SHA-256" }, baseKey, 256);
+  return `pbkdf2:${Array.from(new Uint8Array(bits), (b) => b.toString(16).padStart(2, "0")).join("")}`;
+}
+
 // config/tillLock come lo salva l'app (src/tillLockData.js), scritto dall'admin.
 export async function setTillLockRemotely({ enabled = true, pin = "2468", timeoutMinutes = 0, lockOnStart = false } = {}) {
   const db = await adminDb();
   const pinSalt = "salt-dei-test";
-  await setDoc(doc(db, "config", "tillLock"), { enabled, timeoutMinutes, lockOnStart, pinSalt, pinHash: await hashPin(pin, pinSalt) });
+  await setDoc(doc(db, "config", "tillLock"), { enabled, timeoutMinutes, lockOnStart, pinSalt, pinHash: await pbkdf2Pin(pin, pinSalt) });
 }
 
 export async function getTillLock() {
@@ -70,7 +77,9 @@ export async function getTillLock() {
 }
 
 export async function pinMatchesRemotely(pin, config) {
-  return config?.pinHash === (await hashPin(pin, config.pinSalt));
+  if (!config?.pinHash || !config?.pinSalt) return false;
+  if (config.pinHash.startsWith("pbkdf2:")) return config.pinHash === (await pbkdf2Pin(pin, config.pinSalt));
+  return config.pinHash === (await hashPin(pin, config.pinSalt));
 }
 
 // Blocco spento (stato di partenza): nessuna cassa degli altri test si blocca.

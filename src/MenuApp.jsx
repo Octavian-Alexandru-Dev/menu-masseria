@@ -15,7 +15,7 @@
 //    an explicit message with a reload button.
 import React, { Suspense } from "react";
 import { lazyScreen } from "./lazyScreen";
-import { FALLBACK_STYLE, useUrlState } from "./shared";
+import { FALLBACK_STYLE, Logo, useUrlState } from "./shared";
 import ClientView from "./ClientView";
 import { getDesktopBridge } from "./desktop";
 import { MAX_LOAD_ATTEMPTS, useMenu } from "./useMenu";
@@ -124,6 +124,7 @@ export default function App() {
         minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center",
         justifyContent: "center", gap: 14, padding: 24, textAlign: "center", ...FALLBACK_STYLE,
       }}>
+        <Logo width={120} />
         {!loadNotice && (
           <>
             <style>{`@keyframes mdpLoadSpin { to { transform: rotate(360deg); } }`}</style>

@@ -7,7 +7,6 @@ on:
       - 'landing/**'
       - 'desktop-client/**'
       - 'android/**'
-      - 'scripts/**'
       - '.githooks/**'
       - '.claude/**'
       - '.vscode/**'
@@ -16,8 +15,27 @@ on:
       - '*.jpg'
       - '*.png'
 
+concurrency:
+  group: firebase-menu-masseria
+  cancel-in-progress: false
+
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+
   build_and_deploy:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -51,31 +69,22 @@ jobs:
           VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
           VITE_CLOUDINARY_CLOUD_NAME: ${{ secrets.VITE_CLOUDINARY_CLOUD_NAME }}
           VITE_CLOUDINARY_UPLOAD_PRESET: ${{ secrets.VITE_CLOUDINARY_UPLOAD_PRESET }}
+      # Regole Firestore PRIMA dell'hosting: così il nuovo frontend non trova mai
+      # regole vecchie (o bloccate da un errore nel merge).
+      - name: Regole unite menù + HACCP
+        run: node .haccp/scripts/merge-rules.js firestore.rules .haccp/firestore.rules firestore.rules
+      - name: Write Firebase service account key
+        run: echo '${{ secrets.FIREBASE_SERVICE_ACCOUNT_MENU_MASSERIA_DELLA_PIAN }}' > "${{ runner.temp }}/firebase-sa.json"
+      - name: Deploy Firestore rules
+        run: npx firebase-tools@13 deploy --only firestore:rules --project menu-masseria-della-pian --non-interactive
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-sa.json
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: "${{ secrets.GITHUB_TOKEN }}"
           firebaseServiceAccount: "${{ secrets.FIREBASE_SERVICE_ACCOUNT_MENU_MASSERIA_DELLA_PIAN }}"
           channelId: live
           projectId: menu-masseria-della-pian
-      # action-hosting-deploy sopra pubblica solo l'hosting (i file statici):
-      # firestore.rules non viene mai toccato da quello step. Senza questo,
-      # una regola aggiunta/modificata nel repo resta "solo sulla carta" sul
-      # progetto reale finché qualcuno non lancia `firebase deploy --only
-      # firestore:rules` a mano — con il rischio concreto che una collection
-      # nuova resti bloccata dalla regola di fallback ("allow read, write: if
-      # false") anche se il codice e i test la danno per raggiungibile.
-      # L'HACCP (repo HACCP-Control) vive nello stesso progetto, su un sito
-      # suo, e il database ha UN solo file di regole: se qui si pubblicassero
-      # solo quelle del menù, l'HACCP resterebbe bloccato. Si uniscono con lo
-      # script dell'HACCP, che si ferma se una collezione compare in entrambe.
-      - name: Regole unite menù + HACCP
-        run: node .haccp/scripts/merge-rules.js firestore.rules .haccp/firestore.rules firestore.rules
-      - name: Write Firebase service account key
-        run: echo '${{ secrets.FIREBASE_SERVICE_ACCOUNT_MENU_MASSERIA_DELLA_PIAN }}' > "${{ runner.temp }}/firebase-sa.json"
-      - name: Deploy Firestore rules
-        run: npx firebase-tools deploy --only firestore:rules --project menu-masseria-della-pian --non-interactive
-        env:
-          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-sa.json
 
   # Un push qui pubblica anche l'HACCP (repo HACCP-Control, stesso progetto,
   # sito "haccp"), così le due app escono sempre insieme. Le regole unite le

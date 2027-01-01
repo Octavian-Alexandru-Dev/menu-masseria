@@ -36,6 +36,7 @@ let mainWindow = null;
 let settingsWindow = null;
 let loadedHtmlHash = null;
 let updateTimer = null;
+let tillLocked = false;
 
 function appOrigin() {
   try { return new URL(settings.appUrl).origin; } catch { return null; }
@@ -146,19 +147,39 @@ function createMainWindow() {
   wc.setVisualZoomLevelLimits(1, 1);
   wc.on("did-finish-load", () => wc.setZoomFactor(Number(settings.zoomFactor) || 1));
 
+function isSafeExternalUrl(url) {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" || u.protocol === "http:" || u.protocol === "mailto:";
+  } catch {
+    return false;
+  }
+}
+
   // Links to other sites (Instagram, maps...) open in the system browser.
   wc.on("will-navigate", (e, url) => {
-    if (new URL(url).origin !== appOrigin() && !url.startsWith("file:")) {
+    let parsed;
+    try { parsed = new URL(url); } catch { e.preventDefault(); return; }
+    if (parsed.protocol === "file:") { e.preventDefault(); return; }
+    if (parsed.origin !== appOrigin()) {
       e.preventDefault();
-      shell.openExternal(url);
+      if (isSafeExternalUrl(url)) shell.openExternal(url);
     }
   });
   wc.setWindowOpenHandler(({ url }) => {
-    if (new URL(url).origin === appOrigin()) {
+    let parsed;
+    try { parsed = new URL(url); } catch { return { action: "deny" }; }
+    if (parsed.origin === appOrigin()) {
       // e.g. "Esporta PDF / Stampa" of the menu (PrintMenu.jsx).
-      return { action: "allow", overrideBrowserWindowOptions: { autoHideMenuBar: true } };
+      return {
+        action: "allow",
+        overrideBrowserWindowOptions: {
+          autoHideMenuBar: true,
+          webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+        },
+      };
     }
-    shell.openExternal(url);
+    if (isSafeExternalUrl(url)) shell.openExternal(url);
     return { action: "deny" };
   });
 
@@ -177,10 +198,12 @@ function createMainWindow() {
   });
 
   // Keyboard shortcuts, for when a keyboard is attached.
+  // DevTools e Impostazioni restano bloccate quando la cassa è sotto PIN.
   wc.on("before-input-event", (e, input) => {
     if (input.type !== "keyDown") return;
     if (input.key === "F11") { mainWindow.setFullScreen(!mainWindow.isFullScreen()); e.preventDefault(); }
     if (input.key === "F5" || (input.control && input.key.toLowerCase() === "r")) { loadApp(); e.preventDefault(); }
+    if (tillLocked) return;
     if (input.control && input.shift && input.key.toLowerCase() === "p") { openSettings(); e.preventDefault(); }
     if (input.control && input.shift && input.key.toLowerCase() === "i") { wc.toggleDevTools(); e.preventDefault(); }
   });
@@ -286,6 +309,7 @@ ipcMain.handle("bridge:fullscreen", (e, wanted) => {
 });
 
 ipcMain.on("bridge:quit", (e) => { if (fromApp(e)) app.quit(); });
+ipcMain.on("bridge:set-locked", (e, locked) => { if (fromApp(e)) tillLocked = Boolean(locked); });
 
 // Current client-update state, for a page that (re)loads mid-download.
 ipcMain.handle("bridge:update-state", (e) => {

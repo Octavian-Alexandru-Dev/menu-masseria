@@ -42,9 +42,23 @@ export function lockActive(config) {
   return Boolean(config?.enabled && config.pinHash && config.pinSalt);
 }
 
+const PBKDF2_PREFIX = "pbkdf2:";
+const PBKDF2_ITERATIONS = 100_000;
+
 async function sha256Hex(text) {
   const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function pbkdf2Hex(salt, pin) {
+  const enc = new TextEncoder();
+  const baseKey = await crypto.subtle.importKey("raw", enc.encode(pin), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt: enc.encode(salt), iterations: PBKDF2_ITERATIONS, hash: "SHA-256" },
+    baseKey,
+    256,
+  );
+  return `${PBKDF2_PREFIX}${Array.from(new Uint8Array(bits), (b) => b.toString(16).padStart(2, "0")).join("")}`;
 }
 
 function newSalt() {
@@ -53,6 +67,9 @@ function newSalt() {
 
 export async function pinMatches(pin, config) {
   if (!isValidPin(pin) || !config?.pinHash || !config?.pinSalt) return false;
+  if (config.pinHash.startsWith(PBKDF2_PREFIX)) {
+    return (await pbkdf2Hex(config.pinSalt, pin)) === config.pinHash;
+  }
   return (await sha256Hex(`${config.pinSalt}:${pin}`)) === config.pinHash;
 }
 
@@ -62,7 +79,7 @@ export async function saveTillLock({ enabled, timeoutMinutes, lockOnStart, pin }
   if (pin) {
     if (!isValidPin(pin)) throw new Error(`Il PIN deve avere da ${PIN_MIN_LENGTH} a ${PIN_MAX_LENGTH} cifre.`);
     data.pinSalt = newSalt();
-    data.pinHash = await sha256Hex(`${data.pinSalt}:${pin}`);
+    data.pinHash = await pbkdf2Hex(data.pinSalt, pin);
   }
   return setDoc(lockRef(), data, { merge: true });
 }

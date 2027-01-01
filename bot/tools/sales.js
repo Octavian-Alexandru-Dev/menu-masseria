@@ -14,9 +14,10 @@ function checkRange(ctx, from, to) {
 // Comande chiuse con closedAt nel periodo (giorni interi nel fuso del
 // locale): stessa query della Dashboard (fetchClosedOrdersInRange), nessun
 // indice composito.
+const MAX_ORDERS_QUERY = 2000;
 async function closedOrders(ctx, from, to) {
   const { start, end } = dayRangeIn(from, to, ctx.clock.timeZone);
-  return ctx.db.query("orders", { where: [["closedAt", ">=", start], ["closedAt", "<=", end]], orderBy: [["closedAt", "asc"]] });
+  return ctx.db.query("orders", { where: [["closedAt", ">=", start], ["closedAt", "<=", end]], orderBy: [["closedAt", "asc"]], limit: MAX_ORDERS_QUERY });
 }
 
 function money(r) {

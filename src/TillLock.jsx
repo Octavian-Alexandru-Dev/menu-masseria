@@ -7,6 +7,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { Lock, LockOpen, AlertCircle, Power } from "lucide-react";
 import { canCloseTill, closeTill } from "./closeTill";
+import { getDesktopBridge } from "./desktop";
 import { Logo, GlobalStyle } from "./shared";
 import { FONT, STATUS, TillButton, Keypad } from "./TillUi";
 import { subscribeTillLock, lockActive, pinMatches, rememberLocked, wasLocked, PIN_MAX_LENGTH, PIN_MIN_LENGTH } from "./tillLockData";
@@ -85,32 +86,53 @@ export function TillLockScreen({ t, config, sessionName, openTables = 0, onUnloc
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [checking, setChecking] = useState(false);
+  const [attempts, setAttempts] = useState(0);
+  const [blockedUntil, setBlockedUntil] = useState(0);
 
   useEffect(() => {
     const root = document.getElementById("root");
     if (root) root.inert = true;
-    return () => { if (root) root.inert = false; };
+    getDesktopBridge()?.setLocked?.(true);
+    return () => {
+      if (root) root.inert = false;
+      getDesktopBridge()?.setLocked?.(false);
+    };
   }, []);
 
   // The right PIN opens straight away, without "Sblocca": its length isn't
-  // stored, so every PIN long enough is tried.
+  // stored, so every PIN long enough is tried (unless temporarily throttled).
   useEffect(() => {
-    if (pin.length < PIN_MIN_LENGTH) return undefined;
+    if (pin.length < PIN_MIN_LENGTH || Date.now() < blockedUntil) return undefined;
     let cancelled = false;
     pinMatches(pin, config).then((ok) => { if (ok && !cancelled) onUnlock(); });
     return () => { cancelled = true; };
-  }, [pin, config, onUnlock]);
+  }, [pin, config, onUnlock, blockedUntil]);
 
   const press = (key) => {
     setError("");
     setPin((p) => pressPinKey(p, key));
   };
   const submit = async () => {
+    const now = Date.now();
+    if (now < blockedUntil) {
+      const waitSec = Math.ceil((blockedUntil - now) / 1000);
+      setError(`Troppi tentativi: riprova tra ${waitSec} secondi.`);
+      setPin("");
+      return;
+    }
     setChecking(true);
     const ok = await pinMatches(pin, config);
     setChecking(false);
     if (ok) { onUnlock(); return; }
-    setError("PIN errato. Riprova.");
+    const next = attempts + 1;
+    setAttempts(next);
+    if (next >= 5) {
+      const waitSec = Math.min(60, 5 * (2 ** (next - 5)));
+      setBlockedUntil(Date.now() + waitSec * 1000);
+      setError(`PIN errato. Troppi tentativi: riprova tra ${waitSec} secondi.`);
+    } else {
+      setError("PIN errato. Riprova.");
+    }
     setPin("");
   };
 

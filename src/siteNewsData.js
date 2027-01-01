@@ -3,13 +3,13 @@
 // valido e cosa è visibile stanno in src/core/siteNews.js, le stesse che usano
 // l'assistente (bot/plugin.js) e la landing (landing/src/scripts/news.js).
 // Scrivono il proprietario e gli amministratori (firestore.rules).
-import { collection, deleteDoc, doc, getDoc, onSnapshot, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
+import { collection, deleteDoc, doc, getDoc, limit, onSnapshot, query, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { db } from "./firebase-db";
 import { auth } from "./firebase-auth";
 import { buildNewsDoc, normalizeNews } from "./core/siteNews";
 
 export function subscribeSiteNews(onChange, onError) {
-  return onSnapshot(collection(db, "news"), (snap) => onChange(snap.docs.map((d) => ({ id: d.id, ...d.data() }))), onError);
+  return onSnapshot(query(collection(db, "news"), limit(100)), (snap) => onChange(snap.docs.map((d) => ({ id: d.id, ...d.data() }))), onError);
 }
 
 async function currentAuthor() {

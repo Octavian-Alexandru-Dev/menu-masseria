@@ -2,13 +2,13 @@
 // scrive chi sviluppa; chi amministra vede solo le giornate confermate. Tariffa e
 // cambio per il preventivo stanno in config/workBilling: chi amministra li legge
 // solo se chi sviluppa ha scelto di mostrarli.
-import { collection, doc, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from "firebase/firestore";
+import { collection, doc, limit, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from "firebase/firestore";
 import { db } from "./firebase-db";
 import { daysToComplete, daysToSave, proposedMinutes } from "./core/workLog.js";
 
 export function subscribeWorkLog({ all }, onChange, onError) {
   const ref = collection(db, "workLog");
-  return onSnapshot(all ? ref : query(ref, where("confirmed", "==", true)), (snap) => onChange(snap.docs.map((d) => ({ ...d.data(), day: d.id }))), onError);
+  return onSnapshot(all ? query(ref, limit(400)) : query(ref, where("confirmed", "==", true), limit(400)), (snap) => onChange(snap.docs.map((d) => ({ ...d.data(), day: d.id }))), onError);
 }
 /** Le giornate del file di `npm run ore`. → quante ne sono state scritte. */
 export async function importWorkDays(fileDays, saved) {

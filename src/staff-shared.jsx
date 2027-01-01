@@ -2,7 +2,7 @@
 // itself is in staffSession.js). Loaded only by the staff area (lazy-loaded in
 // MenuApp.jsx), never by the public site.
 import React, { useState, useEffect, useRef } from "react";
-import { Lock, AlertCircle, LogOut, UserRound, LogIn, Power, KeyRound } from "lucide-react";
+import { Lock, AlertCircle, LogOut, UserRound, LogIn, Power, KeyRound, Eye, EyeOff } from "lucide-react";
 import { THEMES, FALLBACK_STYLE } from "./shared";
 import { FONT, STATUS, TOUCH, TillButton, Field, tillInputStyle } from "./TillUi";
 import { CardTitle, StaffCard } from "./StaffCard";
@@ -19,6 +19,7 @@ export function StaffLoginScreen({ title, subtitle, theme }) {
   const t = THEMES[theme] || THEMES.minimal;
   const [email, setEmail] = useState("");
   const [pass, setPass] = useState("");
+  const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [forgot, setForgot] = useState(false);
@@ -98,10 +99,26 @@ export function StaffLoginScreen({ title, subtitle, theme }) {
           />
         </Field>
         <Field t={t} label="Password">
-          <input
-            ref={passRef} type="password" value={pass} onChange={(e) => setPass(e.target.value)}
-            autoComplete="current-password" aria-label="Password" style={input}
-          />
+          <div style={{ position: "relative" }}>
+            <input
+              ref={passRef} type={showPass ? "text" : "password"} value={pass} onChange={(e) => setPass(e.target.value)}
+              autoComplete="current-password" aria-label="Password" style={{ ...input, paddingRight: 52 }}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPass((v) => !v)}
+              aria-label={showPass ? "Nascondi password" : "Mostra password"}
+              aria-pressed={showPass}
+              className="mdp-btn"
+              style={{
+                position: "absolute", right: 2, top: "50%", transform: "translateY(-50%)",
+                width: TOUCH, height: TOUCH, background: "none", border: "none", color: t.inkSoft,
+                display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer",
+              }}
+            >
+              {showPass ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
+            </button>
+          </div>
         </Field>
 
         {error && (
@@ -114,7 +131,7 @@ export function StaffLoginScreen({ title, subtitle, theme }) {
           {busy ? "Accesso…" : "Accedi"}
         </TillButton>
         {/* Alla cassa l'account è di tutti: la password la cambia chi amministra. */}
-        {!getDesktopBridge() && <TillButton t={t} type="button" icon={KeyRound} onClick={() => setForgot(true)}>Password dimenticata?</TillButton>}
+        {!getDesktopBridge() && <TillButton t={t} type="button" variant="ghost" icon={KeyRound} onClick={() => setForgot(true)}>Password dimenticata?</TillButton>}
       </form>
       {canCloseTill() && <TillButton t={t} variant="danger" size={56} icon={Power} onClick={() => closeTill()} style={{ width: "100%", marginTop: 24 }}>Chiudi programma</TillButton>}
     </StaffCard>
