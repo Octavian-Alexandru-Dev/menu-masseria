@@ -1,7 +1,7 @@
 // Profilo: chi è entrato e quello che serve ogni tanto. «Esci» sta qui, lontano
 // dai tocchi per sbaglio.
 import React from "react";
-import { Activity, CircleUser, FileText, KeyRound, LogOut, MessageCircle, Newspaper, ZoomIn } from "lucide-react";
+import { Activity, CircleUser, FileText, KeyRound, LogOut, MessageCircle, Newspaper, Sparkles, ZoomIn } from "lucide-react";
 import { currentShiftLabel } from "../shared";
 import { staffLogout, logoutHiddenAtTill } from "../staffSession";
 import { staffRoleLabel } from "../staffData";
@@ -9,6 +9,7 @@ import { DOCUMENTS } from "../legalData";
 import { AndroidAppRow } from "../AndroidAppPage";
 import { TillButton, SidePanel } from "../TillUi";
 import { HubRow, PanelHeader } from "../settings/SettingsUi";
+import { ECOSYSTEM_VERSION, hasUnreadRelease, readSeenVersion } from "../common/changelog.js";
 
 function Me({ t, session }) {
   return (
@@ -22,14 +23,16 @@ function Me({ t, session }) {
   );
 }
 
-/** onOpen(pagina): "health" | "android" | "reports" | "account" | "feedback" | "zoom" | "legal" */
+/** onOpen(pagina): "health" | "android" | "reports" | "account" | "feedback" | "changelog" | "zoom" | "legal" */
 export default function ProfilePage({ t, session, backLabel, seesHealth, newSignals, androidOffer, onOpen, onClose }) {
+  const unreadRelease = hasUnreadRelease(readSeenVersion());
   return (
     <SidePanel t={t} sheet label="Profilo" header={<PanelHeader t={t} title="Profilo" onBack={onClose} backLabel={backLabel} />}>
       <div style={{ display: "grid", gap: 10, paddingTop: 6 }}>
         <Me t={t} session={session} />
         {seesHealth && <HubRow t={t} icon={Activity} label="Come va l'app" description="Errori, richieste, cosa arriverà, ore di lavoro" badge={newSignals > 0 ? `${newSignals} novità` : null} onClick={() => onOpen("health")} />}
         {androidOffer && <AndroidAppRow t={t} offer={androidOffer} onClick={() => onOpen("android")} />}
+        <HubRow t={t} icon={Sparkles} label="Novità e versioni" description={`Versione ${ECOSYSTEM_VERSION} · cosa è cambiato nell'app`} badge={unreadRelease ? "Nuova" : null} onClick={() => onOpen("changelog")} />
         <HubRow t={t} icon={Newspaper} label="Riassunti" description="Com'è oggi e com'è andata la settimana, da leggere o mandare" onClick={() => onOpen("reports")} />
         <HubRow t={t} icon={KeyRound} label="Il mio account" description="La tua password, la tua email" onClick={() => onOpen("account")} />
         <HubRow t={t} icon={MessageCircle} label="Segnala" description="Qualcosa non va, una domanda, un'idea: anche a voce" onClick={() => onOpen("feedback")} />

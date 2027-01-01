@@ -204,9 +204,11 @@ export const SPECS_BY_FILE = {
   "desktop-client/": ["desktop-client", "till-client"],
   "public/staff.webmanifest": ["phone-app"],
   "src/common/displayZoom.js": ["phone-app"],
+  "src/common/changelog.js": ["changelog", "app-health", "copie"],
+  "src/phone/ChangelogPage.jsx": ["changelog"],
   // Le barre e le aree, uguali nelle tre app; le copie tra i progetti.
   "src/common/": ["haccp-link", "assistant-link", "assistant-widget", "phone-app", "app-access"], "src/areas.js": ["haccp-link", "assistant-widget", "app-access"],
-  "src/FloatingAction.jsx": ["assistant-widget", "waiter-order", "reservations"], "src/phone/": ["phone-app", "staff-home", "android-app", "onboarding"], "copie.lock.json": ["copie"],
+  "src/FloatingAction.jsx": ["assistant-widget", "waiter-order", "reservations"], "src/phone/": ["phone-app", "staff-home", "android-app", "onboarding", "changelog"], "copie.lock.json": ["copie"],
   "scripts/build-site.js": ["haccp-link"], "scripts/site/": ["haccp-link"],
   "demo/tutorials/patch.js": ["tutorial-patch"], "demo/tutorials/scripts.js": ["tutorial-patch", "onboarding"],
 };

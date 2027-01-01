@@ -18,6 +18,36 @@
       "updated": "2027-01-01"
     },
     {
+      "id": "novita-e-versioni",
+      "topic": "app",
+      "stage": "done",
+      "size": "M",
+      "title": "Versione unica e novità nell'app",
+      "what": "Sala, HACCP e Assistente hanno la stessa versione e una sezione dedicata che racconta cosa cambia a ogni aggiornamento.",
+      "why": "Tutti vedono subito le novità in parole chiare, senza dover chiedere cosa è stato aggiunto.",
+      "steps": [
+        "Si apre Profilo o Impostazioni e si tocca Novità e versioni",
+        "La versione più recente è evidenziata in cima",
+        "Si può filtrare per vedere tutte le app o una sola"
+      ],
+      "updated": "2027-01-02"
+    },
+    {
+      "id": "app-unica-progetto-unico",
+      "topic": "app",
+      "stage": "idea",
+      "size": "L",
+      "title": "Un solo progetto per tutte le app",
+      "what": "Riunire Sala, HACCP e Assistente in un unico progetto e una sola app con la stessa base comune.",
+      "why": "Un solo aggiornamento per tutto il locale, senza copiare pezzi fra progetti diversi.",
+      "steps": [
+        "Condividere la stessa versione e la cronologia delle novità",
+        "Riunire le schermate comuni in un'unica casa",
+        "Pubblicare tutto insieme con un solo passaggio"
+      ],
+      "updated": "2027-01-02"
+    },
+    {
       "id": "automazioni-dalla-cassa",
       "topic": "printing",
       "stage": "done",

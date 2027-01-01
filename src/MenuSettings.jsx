@@ -54,7 +54,7 @@ import PrintPanel from "./settings/PrintPanel";
 import BackupPanel from "./settings/BackupPanel";
 import CustomerAssistantPanel from "./settings/CustomerAssistantPanel";
 import {
-  Store, Coins, Link2, Languages, Printer, DatabaseBackup, Eye, KeyRound, ClipboardCheck, Megaphone, CalendarClock, ChefHat, Map as MapIcon, AlarmClock, Network, FileText, GraduationCap, MessagesSquare, Armchair, Wifi, Receipt, Zap,
+  Store, Coins, Link2, Languages, Printer, DatabaseBackup, Eye, KeyRound, ClipboardCheck, Megaphone, CalendarClock, ChefHat, Map as MapIcon, AlarmClock, Network, FileText, GraduationCap, MessagesSquare, Armchair, Wifi, Receipt, Zap, Sparkles,
 } from "lucide-react";
 import { LANGUAGES, countMissingTranslations } from "./shared";
 import { SidePanel } from "./TillUi";
@@ -62,6 +62,8 @@ import { HubRow, PanelHeader } from "./settings/SettingsUi";
 import { LegalPanel } from "./LegalScreens";
 import TrainingPanel from "./settings/TrainingPanel";
 import ArrivalPanel from "./settings/ArrivalPanel";
+import ChangelogPage from "./phone/ChangelogPage";
+import { ECOSYSTEM_VERSION } from "./common/changelog.js";
 import { ARRIVAL_AVAILABLE } from "./workplaceData";
 import { DOCUMENTS } from "./legalData";
 import { GUIDE_FEATURE } from "./core/features";
@@ -93,6 +95,7 @@ const PAGES = [
   ...(DOCUMENTS.length > 0 && Object.values(GUIDE_FEATURE).some(isOn) ? [{ key: "training", label: "Formazione", description: "Chi ha visto i video della guida", icon: GraduationCap, Panel: TrainingPanel }] : []),
   ...(ARRIVAL_AVAILABLE ? [{ key: "arrival", label: "Entrata automatica", description: "Chi arriva al locale risulta entrato da solo", icon: Wifi, Panel: ArrivalPanel }] : []),
   ...(DOCUMENTS.length > 0 ? [{ key: "legal", label: "Condizioni e privacy", description: "I testi per il personale e chi li ha confermati", icon: FileText, Panel: LegalPanel }] : []),
+  { key: "changelog", label: "Novità e versioni", description: `Versione ${ECOSYSTEM_VERSION} · cosa è cambiato nell'app`, icon: Sparkles, Panel: ChangelogPage },
 ];
 
 function SettingsHub({ t, menu, sheet, onOpen, onClose, onPreview }) {
@@ -120,5 +123,6 @@ export default function MenuSettings({ t, menu, open = null, admin, page, onPage
   const { Panel, perMenu } = PAGES.find((p) => p.key === page) || {};
   if (Panel && perMenu && open) return <Panel key={open.menu.variant?.id} t={t} menu={open.menu} onPatch={open.onPatch} onBack={() => onPage(null)} sheet={sheet} />;
   if (!Panel) return <SettingsHub t={t} menu={open?.menu || menu} sheet={sheet} onOpen={onPage} onClose={onClose} onPreview={admin.onExit} />;
+  if (page === "changelog") return <ChangelogPage t={t} sheet={sheet} backLabel="Impostazioni" onBack={() => onPage(null)} />;
   return <Panel t={t} menu={menu} onPatch={admin.onPatch} onRestore={admin.onRestore} onBack={() => onPage(null)} sheet={sheet} />;
 }

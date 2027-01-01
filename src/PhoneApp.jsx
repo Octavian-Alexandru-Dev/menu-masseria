@@ -42,6 +42,7 @@ import { useAndroidRelease } from "./useAndroidRelease";
 import { AndroidAppPage } from "./AndroidAppPage";
 import ProfilePage from "./phone/ProfilePage";
 import ZoomPage from "./phone/ZoomPage";
+import ChangelogPage from "./phone/ChangelogPage";
 
 const WaiterPanel = lazyScreen(() => import("./Waiter").then((m) => ({ default: m.WaiterPanel })));
 const TillReservations = lazyScreen(() => import("./TillReservations"));
@@ -208,6 +209,7 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
       </Suspense>
       {page === "android" && androidOffer && <AndroidAppPage t={t} offer={androidOffer} backLabel="Profilo" onBack={() => setPage("more")} />}
       {page === "zoom" && <ZoomPage t={t} backLabel="Profilo" onClose={() => setPage("more")} onSaved={() => setPage(null)} />}
+      {page === "changelog" && <ChangelogPage t={t} sheet backLabel="Profilo" onBack={() => setPage("more")} />}
       {page === "legal" && <LegalPanel t={t} sheet isAdmin={isAdmin} backLabel="Profilo" onBack={() => setPage("more")} />}
       {page === "guide" && <TutorialGuide t={t} device="phone" guide={guide} screen={immersive ? "order" : GUIDE_SCREEN[current.key]} onBack={() => setPage(null)} />}
       {page === "welcome" && <TutorialGuide t={t} device="phone" guide={guide} welcomeName={session.name} onBack={() => { guide.welcomed(); setPage(null); }} />}
