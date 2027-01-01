@@ -1,0 +1,42 @@
+name: Validazione
+
+# La suite completa su una versione precisa, mentre si continua a lavorare
+# (docs/testing.md). NON pubblica niente: nessun segreto, nessun deploy.
+#  - a richiesta: git push origin <commit>:refs/heads/validazione --force-with-lease
+#  - ogni notte su main: trova gli errori che dipendono dal giorno e dall'ora,
+#    e i test che passano solo a volte.
+# L'esito lo legge masseria/coordinamento/controlli.mjs.
+on:
+  push:
+    branches: [validazione]
+  schedule:
+    - cron: "15 2 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: validazione-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-falliti
+          path: test-results
+          retention-days: 7

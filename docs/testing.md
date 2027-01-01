@@ -5,23 +5,33 @@ locali in Docker, mai contro il progetto reale. Qui: quali comandi usare
 durante lo sviluppo e quali regole seguire perché un test dia sempre lo
 stesso risultato. Copertura funzionale: `docs/stampa-scontrini.md` §7.
 
-## 1. Quali comandi
+## 1. Quali test, e quando
 
-| Quando | Comando | Cosa fa |
-|---|---|---|
-| Mentre sviluppi | `npm run test:e2e:changed` | Solo le spec della parte toccata (file cambiati rispetto all'ultimo commit, più quelli nuovi) |
-| Su un branch | `npm run test:e2e:changed -- --base main` | Come sopra, rispetto al punto in cui il branch si è staccato da `main` |
-| Spec precise | `npm run test:e2e:changed -- reservations till-sala` | Proprio quelle (nome o percorso), nell'ordine giusto |
-| Per vedere il piano | `npm run test:e2e:changed -- --list` | Quali file sono cambiati, quali spec ne derivano e perché, senza eseguire nulla |
-| Opzioni a Playwright | `npm run test:e2e:changed -- reservations -- --headed -g "Avvia"` | Ciò che segue il secondo `--` va a `playwright test` |
-| Prima di consegnare | `npm run test:e2e` | **La suite completa**, la verifica finale di tutto il lavoro |
-| Per indagare | `npm run test:e2e:ui` | Modalità interattiva di Playwright |
+| Livello | Quando | Comando | Dove |
+|---|---|---|---|
+| 1. Perimetro | a ogni modifica; basta per il commit | `npm run test:e2e:changed` | Mac |
+| 2. Area | cambia una regola usata in più punti | `npm run test:e2e:changed -- --area` | Mac |
+| 3. Completa | prima del rilascio, e ogni notte | la lancia GitHub | GitHub |
 
-`test:e2e:changed` (`scripts/test-e2e-changed.js`) sceglie le spec e le passa
-a Playwright, che le esegue insieme. Se cambia qualcosa di condiviso da tutto
-(configurazione, dati di partenza, `firestore.rules`, `shared.jsx`,
-`TillUi.jsx`…) o un file che la mappa non conosce, esegue la suite completa:
-meglio un test di troppo che una regressione non vista.
+Altre opzioni del comando: `-- --list` mostra cosa partirebbe e perché; `-- reservations
+till-sala#stampe` lancia proprio quelli; `-- --base main` confronta con `main`; dopo un secondo `--`
+si passa a Playwright (`-- reservations -- --headed`). `npm run test:e2e:ui` per indagare.
+
+**Il perimetro** è fatto di spec e di **gruppi**: `till-sala` e `floor-plan` da sole valgono il 40% del
+tempo, quindi sono divise per argomento (`GROUPS` in `tests/spec-map.js`, scelti dal titolo del test).
+Un file condiviso da tutto (`shared.jsx`, `firestore.rules`, configurazione…) fa partire gli
+**essenziali** (`ESSENTIAL`): l'app si apre, si entra, si ordina, si stampa, si prenota, le regole tengono.
+
+**La validazione** non ferma il lavoro. GitHub esegue la suite completa:
+
+- a ogni push su `main`, **prima** di pubblicare: se è rossa non si pubblica niente;
+- ogni notte su `main`, per gli errori che dipendono dal giorno o capitano solo a volte;
+- quando serve un parere prima: `git push origin <commit>:refs/heads/validazione --force-with-lease`.
+  Non pubblica il sito, ma la repo è pubblica: il codice si vede.
+
+L'esito si legge con `node ../coordinamento/controlli.mjs`, che segnala anche i test passati solo
+riprovando. Criteri per pubblicare: `MANIFESTO.md` in `masseria/coordinamento/`. Sul Mac la suite intera
+satura il database di prova (scritture da 8 secondi) e fa fallire test a caso: non usarla come prova finale.
 
 ### La mappa file → spec
 
@@ -30,13 +40,13 @@ meglio un test di troppo che una regressione non vista.
 - una spec cambiata esegue se stessa;
 - un helper dei test esegue le spec che lo importano, anche indirettamente
   (calcolato leggendo gli `import`, nessuna lista da tenere aggiornata);
-- `FULL_SUITE` elenca i file che fanno partire tutta la suite;
+- `SHARED` elenca i file condivisi da tutto: essenziali, più le spec indicate;
+- `GROUPS` divide le spec lunghe; un test nuovo deve cadere in almeno un gruppo;
 - `SPECS_BY_FILE` collega ogni modulo di `src/` alle sue spec;
 - `IGNORED` (più ogni `*.md`) sono file senza test (documentazione, asset).
 
-**Quando aggiungi un file in `src/` o una spec nuova, aggiorna la mappa.**
-Finché non lo fai, il file nuovo fa partire la suite completa, con un
-avviso nell'output.
+**Quando aggiungi un file in `src/` o una spec nuova, aggiorna la mappa**:
+`tests/test-levels.spec.js` fallisce se manca.
 
 ### In parallelo: un database per worker
 

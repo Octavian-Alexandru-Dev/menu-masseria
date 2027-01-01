@@ -1,6 +1,23 @@
 {
   "items": [
     {
+      "id": "errori-prima-di-tutto",
+      "topic": "app",
+      "stage": "doing",
+      "size": "M",
+      "title": "Accorgersi subito degli errori",
+      "what": "Gli errori successi davvero arrivano da soli a chi sviluppa, e ogni notte l'app viene riprovata per intero.",
+      "why": "Un problema si risolve prima che qualcuno debba telefonare.",
+      "steps": [
+        "L'app raccoglie l'errore, senza nomi",
+        "Diventa una scheda da risolvere",
+        "Si corregge e si aggiunge una prova",
+        "La scheda si chiude da sola",
+        "Poi lo stesso per HACCP e assistente"
+      ],
+      "updated": "2027-01-01"
+    },
+    {
       "id": "tenuta-dati-e-accessi",
       "topic": "app",
       "stage": "done",

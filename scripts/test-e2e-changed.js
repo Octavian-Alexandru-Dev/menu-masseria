@@ -3,17 +3,19 @@
 //   npm run test:e2e:changed                    file cambiati rispetto all'ultimo commit (+ non tracciati)
 //   npm run test:e2e:changed -- --base main     file cambiati rispetto al punto in cui il branch si è staccato da main
 //   npm run test:e2e:changed -- reservations till-sala   proprio queste spec (nome o percorso)
+//   npm run test:e2e:changed -- --area          livello 2: le stesse spec per intero, non solo i gruppi toccati
 //   npm run test:e2e:changed -- --list          mostra cosa eseguirebbe e perché, senza eseguire
 //   npm run test:e2e:changed -- … -- --headed   tutto ciò che segue il secondo "--" va a Playwright
 //
 // Da quali file a quali spec: tests/spec-map.js. Le spec scelte girano tutte
-// insieme, in parallelo. Se cambia qualcosa di condiviso da tutto (o un file
-// che la mappa non conosce) gira la suite completa.
+// insieme, in parallelo. Se cambia qualcosa di condiviso da tutto girano i test
+// essenziali: la suite completa la fa GitHub, prima di pubblicare.
 import { execSync, spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { videosTouchedBy } from "../demo/tutorials/sources.js";
-import { FULL_SUITE, SPECS_BY_FILE, IGNORED, matchPath } from "../tests/spec-map.js";
+import { GROUPS } from "../tests/spec-map.js";
+import { planFor, playwrightArgs } from "./test-plan.js";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const ALL_SPECS = readdirSync(path.join(ROOT, "tests")).filter((f) => f.endsWith(".spec.js")).map((f) => f.replace(/\.spec\.js$/, "")).sort();
@@ -25,6 +27,7 @@ const dashdash = argv.indexOf("--");
 const own = dashdash >= 0 ? argv.slice(0, dashdash) : argv;
 const passthrough = dashdash >= 0 ? argv.slice(dashdash + 1) : [];
 const listOnly = own.includes("--list");
+const area = own.includes("--area");
 const baseIdx = own.indexOf("--base");
 const base = baseIdx >= 0 ? own[baseIdx + 1] : null;
 const named = own.filter((a, i) => !a.startsWith("--") && own[i - 1] !== "--base");
@@ -56,34 +59,6 @@ function specsImporting(testFile) {
   return [...found];
 }
 
-// { full: bool, specs: Set, reasons: [[file, spiegazione]] }
-function resolve(files) {
-  const specs = new Set();
-  const reasons = [];
-  let full = false;
-  for (const file of files) {
-    const spec = file.match(/^tests\/([^/]+)\.spec\.js$/)?.[1];
-    if (spec) {
-      if (existsSync(path.join(ROOT, file))) { specs.add(spec); reasons.push([file, spec]); } else reasons.push([file, "spec eliminata: nessun test"]);
-    } else if (matchPath(file, FULL_SUITE)) {
-      full = true; reasons.push([file, "condiviso da tutto → suite completa"]);
-    } else if (file.startsWith("tests/") && file.endsWith(".js")) {
-      const list = specsImporting(file);
-      list.forEach((s) => specs.add(s));
-      reasons.push([file, list.length ? `helper usato da: ${list.join(", ")}` : "helper non usato da nessuna spec"]);
-    } else if (matchPath(file, Object.keys(SPECS_BY_FILE))) {
-      const list = SPECS_BY_FILE[matchPath(file, Object.keys(SPECS_BY_FILE))];
-      list.forEach((s) => specs.add(s));
-      reasons.push([file, list.join(", ")]);
-    } else if (file.endsWith(".md") || matchPath(file, IGNORED)) {
-      reasons.push([file, "nessun test"]);
-    } else {
-      full = true; reasons.push([file, "non in tests/spec-map.js → suite completa (aggiungilo alla mappa)"]);
-    }
-  }
-  return { full, specs, reasons };
-}
-
 function changedFiles() {
   const ref = base ? sh(`git merge-base ${base} HEAD`)[0] : "HEAD";
   return [...new Set([...sh(`git diff --name-only ${ref}`), ...sh("git ls-files --others --exclude-standard")])].sort();
@@ -101,13 +76,14 @@ if (named.length) {
   const specs = new Set();
   for (const n of named) {
     const name = path.basename(n).replace(/\.spec\.js$/, "");
-    if (!ALL_SPECS.includes(name)) { console.error(`Spec sconosciuta: ${n}\nDisponibili: ${ALL_SPECS.join(", ")}`); process.exit(2); }
+    const [spec, group] = name.split("#");
+    if (!ALL_SPECS.includes(spec) || (group && !GROUPS[spec]?.[group])) { console.error(`Spec sconosciuta: ${n}\nDisponibili: ${ALL_SPECS.join(", ")}\nGruppi: ${Object.entries(GROUPS).flatMap(([s, g]) => Object.keys(g).map((k) => `${s}#${k}`)).join(", ")}`); process.exit(2); }
     specs.add(name);
   }
-  plan = { full: false, specs, reasons: [...specs].map((s) => [`(richiesta) ${s}`, s]) };
+  plan = { specs, unmapped: [], reasons: [...specs].map((s) => [`(richiesta) ${s}`, s]) };
 } else {
   const files = changedFiles();
-  plan = resolve(files);
+  plan = planFor(files, { importersOf: specsImporting, exists: (f) => existsSync(path.join(ROOT, f)) });
   console.log(`\nFile cambiati rispetto a ${base ? `${base} (merge-base)` : "HEAD"}: ${files.length}`);
 }
 for (const [file, why] of plan.reasons) console.log(`  ${file}  →  ${why}`);
@@ -115,20 +91,16 @@ for (const [file, why] of plan.reasons) console.log(`  ${file}  →  ${why}`);
 const videos = videosTouchedBy(changedFiles());
 if (videos.length) console.log(`\n🎬 Video della guida che mostrano queste schermate: ${videos.map((v) => v.id).join(", ")}\n   Se una scena è cambiata, proponi all'utente di rigirarli (CLAUDE.md, "Video guida").`);
 
-if (plan.full) {
-  console.log("\n▶ Suite completa (npm run test:e2e).\n");
-  if (listOnly) process.exit(0);
-  process.exit(run("npx", ["playwright", "test", ...passthrough]));
-}
-
-const files = [...plan.specs].sort().map((s) => `tests/${s}.spec.js`);
+const files = playwrightArgs(plan.specs, (f) => readFileSync(path.join(ROOT, f), "utf8"), { area });
 if (files.length === 0) {
   console.log("\nNessun test da eseguire per questi cambiamenti.\n");
   process.exit(0);
 }
-console.log(`\n▶ Da eseguire: ${files.map((f) => path.basename(f)).join(", ")}\n`);
+const perSpec = files.reduce((m, f) => { const [name, line] = path.basename(f).split(".spec.js"); return m.set(name, (m.get(name) || 0) + (line ? 1 : 0)); }, new Map());
+console.log(`\n▶ Da eseguire (${area ? "area" : "perimetro"}): ${[...perSpec].map(([name, n]) => (n ? `${name} (${n} test)` : name)).join(", ")}\n`);
 if (listOnly) process.exit(0);
 
 const status = run("npx", ["playwright", "test", ...files, ...passthrough]);
-console.log("\n  Prima di consegnare: npm run test:e2e (suite completa).\n");
+if (plan.unmapped.length) console.log(`\n⚠️  Da aggiungere a tests/spec-map.js: ${plan.unmapped.join(", ")}`);
+console.log("\n  Per il commit basta questo. La suite completa la fa GitHub prima del rilascio (docs/testing.md).\n");
 process.exit(status);
