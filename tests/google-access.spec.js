@@ -28,6 +28,8 @@ test("regole: cosa ha collegato una persona e cosa si dice quando non va", () =>
 test.describe("Dal telefono", () => {
   test.use(PHONE);
   let made = [];
+  // La finestra finta prende stile e caratteri da internet: con la rete lenta non finisce di caricarsi.
+  test.beforeEach(({ context }) => context.route(/^https:\/\/(unpkg\.com|fonts\.(googleapis|gstatic)\.com)\//, (route) => route.abort()));
   test.afterEach(async () => { await Promise.all(made.map(removeNewStaff)); made = []; });
   const person = async () => {
     const account = await createNewStaff({ name: `Google ${Date.now()}` });
