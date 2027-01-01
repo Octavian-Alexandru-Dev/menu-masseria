@@ -7,6 +7,8 @@ import { THEMES, FALLBACK_STYLE } from "./shared";
 import { FONT, STATUS, TOUCH, TillButton, Field, tillInputStyle } from "./TillUi";
 import { CardTitle, StaffCard } from "./StaffCard";
 import ForgotPassword from "./account/ForgotPassword";
+import { GoogleSignIn } from "./account/GoogleAccess";
+import { googleAvailable } from "./googleAccessData";
 import { getDesktopBridge } from "./desktop";
 import { MY_AREA, areasFor } from "./areas";
 import { AreaWaiting } from "./common/AppBars.jsx";
@@ -130,6 +132,7 @@ export function StaffLoginScreen({ title, subtitle, theme }) {
         <TillButton t={t} type="submit" variant="primary" size={56} icon={Lock} disabled={busy}>
           {busy ? "Accesso…" : "Accedi"}
         </TillButton>
+        {googleAvailable() && <GoogleSignIn t={t} disabled={busy} />}
         {/* Alla cassa l'account è di tutti: la password la cambia chi amministra. */}
         {!getDesktopBridge() && <TillButton t={t} type="button" variant="ghost" icon={KeyRound} onClick={() => setForgot(true)}>Password dimenticata?</TillButton>}
       </form>

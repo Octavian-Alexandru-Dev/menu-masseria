@@ -15,6 +15,17 @@ Menù, HACCP e assistente usano gli stessi account ma sono tre siti, e il browse
 - **Dall'HACCP o dall'assistente aperti per primi**: «Entra con l'account del menù» porta a `?area=staff&collega=haccp`, e si torna di là già dentro.
 - **Uscire** da un'app chiude anche le altre aperte così su quel dispositivo.
 
+## Entrare con Google
+Un secondo modo di entrare, accanto a nome utente e password, che continuano a valere. Ognuno lo collega da sé: Profilo › Il mio account › «Collega il tuo account Google» (chiede la password di adesso). Poi nel login basta «Entra con Google».
+
+**I nuovi sono invitati**: chi amministra crea l'account, la persona entra la prima volta con la password e trova «Vuoi entrare con Google?». «Non ora» non lo richiede più su quel dispositivo. Il Gmail lo collega la persona e non chi amministra: così Google conferma che è suo, e un indirizzo scritto male non fa entrare un estraneo.
+
+- **Chi non l'ha collegato resta fuori.** Il personale nuovo lo aggiunge sempre chi amministra (Personale › Persone); poi entra una volta con la password e collega Google. Firebase creerebbe un account a chiunque: quello appena nato si cancella subito (`src/googleAccessData.js`). Anche se restasse, senza scheda in `staff` le regole non fanno leggere niente.
+- **Dove non c'è**: alla cassa (l'account è di tutti) e nell'app Android (Google rifiuta l'accesso dalle pagine aperte dentro un'app: serve quello nativo).
+- **Se il nome utente è già un indirizzo Gmail mai verificato**, entrando con quel Gmail Firebase collega Google da solo e toglie la password: se ne sceglie una nuova con «Password dimenticata?».
+
+**Come si accende**, in quest'ordine: 1. informativa privacy con l'indirizzo Google tra i dati (`docs/legale.md`); 2. Firebase Console › Authentication › Metodo di accesso › Google, e il dominio del sito tra quelli autorizzati; 3. `features.googleLogin: true` in `site.config.js` e pubblicazione. Per spegnerlo basta il punto 3 al contrario.
+
 ## Riassunti
 Profilo › Riassunti: «La giornata di oggi» (chi vede le prenotazioni) e «Com'è andata la settimana» (chi vede le statistiche). Si leggono subito, si mandano a chi si vuole con «Manda a qualcuno» (WhatsApp compreso) o si ricevono per email all'ora scelta. Ognuno li accende per sé. **Mai nomi, telefoni o note dei clienti.** I consigli sono regole fisse sui numeri (`TIPS`), non previsioni.
 

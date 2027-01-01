@@ -56,6 +56,7 @@ export default defineConfig({
       VITE_EMULATOR_AUTH_PORT: String(AUTH_PORT),
       VITE_FIREBASE_API_KEY: "demo-key",
       VITE_FIREBASE_PROJECT_ID: "demo-masseria-test",
+      VITE_FIREBASE_AUTH_DOMAIN: "localhost", // serve alla finestra di Google, che qui è quella dell'emulatore
       // Azzerate esplicitamente: senza questo, Vite le leggerebbe comunque
       // dal vero ".env" dello sviluppatore (queste due non vengono
       // sovrascritte sopra come le VITE_FIREBASE_*), facendo sì che il

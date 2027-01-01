@@ -221,7 +221,7 @@ test("Personale: si crea un account nuovo con nome utente e password, l'admin re
       const phone = await other.newPage();
       await phone.goto("/?area=staff");
       await staffLogin(phone, { email: username, password });
-      await passFirstAccess(phone); // è la prima volta che entra
+      await passFirstAccess(phone, { invited: true }); // è la prima volta che entra
       const nav = phone.getByRole("navigation", { name: "Sezioni" });
       await expect(nav.getByRole("button", { name: "Tavoli", exact: true })).toBeVisible({ timeout: 10_000 });
       await expect(nav.getByRole("button", { name: "Menù", exact: true })).toHaveCount(0); // cameriere, non admin

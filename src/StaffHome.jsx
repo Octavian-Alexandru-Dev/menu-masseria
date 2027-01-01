@@ -16,7 +16,7 @@
 // There is no kitchen area any more: the kitchen works from the tickets
 // printed at the till (kitchenTicket.js). Accounts still holding the old
 // "kitchen" role get an explanation instead of an area.
-import React, { Suspense, useEffect } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { lazyScreen } from "./lazyScreen";
 import { useUrlState } from "./shared";
 import { StaffLoginScreen, StaffMessageScreen, StaffLoadingScreen } from "./staff-shared";
@@ -27,6 +27,8 @@ import { isAdminRole, isStaffRole } from "./staffData";
 import { useLegalStatus } from "./useLegal";
 import { LegalGate } from "./LegalScreens";
 import NewPasswordScreen from "./staff/NewPasswordScreen";
+import { GoogleInvite } from "./account/GoogleAccess";
+import { declineGoogleInvite, inviteToGoogle } from "./googleAccessData";
 import AccessScreen from "./account/AccessScreens";
 import { useAppAccess } from "./useAppAccess";
 import { PermissionsProvider } from "./usePermissions";
@@ -63,6 +65,7 @@ export default function StaffHome({ menu, menuMissing = false, entrySection = "w
   // Condizioni d'uso e informativa privacy, da confermare prima di entrare.
   // Non alla cassa: il suo account è condiviso, nessuno può confermare per gli
   // altri (ognuno lo fa dal proprio telefono).
+  const [googleAnswer, setGoogleAnswer] = useState(null); // uid di chi ha già risposto all'invito
   const legal = useLegalStatus(session.user?.uid, canWaiter && !atTill);
 
   // Si arriva da un'altra nostra app, o da un collegamento per la password.
@@ -109,6 +112,12 @@ export default function StaffHome({ menu, menuMissing = false, entrySection = "w
 
   if (legal.status === "loading") return <StaffLoadingScreen theme={theme} />;
   if (legal.status === "pending") return <LegalGate key={session.user.uid} theme={theme} session={session} acceptances={legal.acceptances} />;
+
+  // Chi è stato aggiunto da poco: invito a collegare Google (docs/accesso-unico.md).
+  if (googleAnswer !== session.user.uid && inviteToGoogle(session.user.uid, session.member)) {
+    const done = () => setGoogleAnswer(session.user.uid);
+    return <GoogleInvite theme={theme} name={session.name} onDone={done} onDecline={() => { declineGoogleInvite(session.user.uid); done(); }} />;
+  }
 
   // Menu editing (Menù section, admins only): every change is saved at once.
   const admin = canAdmin && can(session.member, "menu.edit") ? { onPatch, onRestore, onExit } : null;
