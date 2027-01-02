@@ -1,10 +1,10 @@
 name: Validazione
 
-# La suite completa su una versione precisa, mentre si continua a lavorare
-# (docs/testing.md). NON pubblica niente: nessun segreto, nessun deploy.
-#  - a richiesta: git push origin <commit>:refs/heads/validazione --force-with-lease
-#  - ogni notte su main: trova gli errori che dipendono dal giorno e dall'ora,
-#    e i test che passano solo a volte.
+# Esegue i test su GitHub Actions al posto del MacBook (emulatore Docker
+# effimero, ZERO deploy, ZERO contatto con la produzione).
+#  - Suite completa: push sul ramo `validazione` o cron notturno su `main`
+#  - Test mirati (più rapidi): workflow_dispatch con input `specs`
+#    (es. tramite `node coordinamento/test-remoto.mjs menu changelog`)
 # L'esito lo legge masseria/coordinamento/controlli.mjs.
 on:
   push:
@@ -12,6 +12,12 @@ on:
   schedule:
     - cron: "15 2 * * *"
   workflow_dispatch:
+    inputs:
+      specs:
+        description: "Spec Playwright mirate separate da spazio (vuoto = suite completa)"
+        required: false
+        default: ""
+        type: string
 
 concurrency:
   group: validazione-${{ github.ref }}
@@ -33,7 +39,20 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - name: Test E2E (emulatore Docker isolato)
+        env:
+          SPECS: ${{ inputs.specs }}
+        run: |
+          if [ -n "$SPECS" ]; then
+            if ! [[ "$SPECS" =~ ^[a-zA-Z0-9_./\ -]+$ ]]; then
+              echo "Valore specs non ammesso: $SPECS" >&2
+              exit 2
+            fi
+            # shellcheck disable=SC2086
+            npx playwright test $SPECS
+          else
+            npm run test:e2e
+          fi
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
