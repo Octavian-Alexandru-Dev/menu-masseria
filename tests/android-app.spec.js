@@ -191,7 +191,8 @@ test.describe("Dentro l'app", () => {
     expect(await toldPhone(page, "speech.start")).toEqual([]);
     await page.clock.install();
     await hold(page);
-    await expect.poll(() => toldPhone(page, "speech.start")).toEqual([{ type: "speech.start", lang: "it-IT" }]);
+    // Con i nomi dei piatti da riconoscere e più ipotesi.
+    await expect.poll(() => toldPhone(page, "speech.start")).toEqual([{ type: "speech.start", lang: "it-IT", max: 5, phrases: expect.arrayContaining(["Bruschetta"]) }]);
     await tellPage(page, { type: "speech.partial", text: "due brus" });
     await expect(voiceCard(page)).toContainText("due brus");
     await page.clock.fastForward(1000); // una pressione, non un tocco
