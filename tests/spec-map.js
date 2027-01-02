@@ -55,10 +55,10 @@ const ACCESS = ["staff-home", "app-access", "account", "till-client", "onboardin
 /** Condivisi da tutto: gli essenziali, più questi. Tutto il resto lo prova GitHub. */
 export const SHARED = {
   "package.json": ["desktop-client"], "package-lock.json": ["desktop-client"], "playwright.config.js": [], "vite.config.js": ["menu-offline", "onboarding"], "site.config.js": ["onboarding"], "index.html": [],
-  "firestore.rules": ["staff-hours", "usage", "app-health"], "firebase.json": ["haccp-link"], "docker-compose.emulator.yml": [], "Dockerfile.emulator": [], "seed-data/": [], "scripts/seed-emulator.js": [],
+  "firestore.rules": ["staff-hours", "usage", "app-health", "menu-history"], "firebase.json": ["haccp-link"], "docker-compose.emulator.yml": [], "Dockerfile.emulator": [], "seed-data/": [], "scripts/seed-emulator.js": [],
   "tests/helpers/test.js": [], "tests/helpers/seed.js": [], "tests/global-setup.js": [], "tests/global-teardown.js": [], "tests/test-env.js": [],
   "tests/helpers/emulatorApp.js": [], "tests/helpers/emulatorPorts.js": [], "tests/helpers/appUrl.js": [],
-  "src/main.jsx": ["app-crash"], "src/MenuApp.jsx": ["app-crash", "staff-home"], "src/useMenu.js": ["menus", "menu-settings"], "src/menuData.js": ["menus", "menu-settings", "admin-menu-costs"],
+  "src/main.jsx": ["app-crash"], "src/MenuApp.jsx": ["app-crash", "staff-home"], "src/useMenu.js": ["menus", "menu-settings", "menu-history"], "src/menuData.js": ["menus", "menu-settings", "admin-menu-costs", "menu-history"],
   "src/shared.jsx": LOOK, "src/TillUi.jsx": LOOK, "src/confirmDialog.jsx": ["order-history", "till-sala#comanda"],
   "src/firebase-db.js": ["browser-storage"], "src/firebase-auth.js": ACCESS, "src/browserStorage.js": ["browser-storage"],
   "src/staff-shared.jsx": ACCESS, "src/staffSession.js": ACCESS, "src/staffUsername.js": [...ACCESS, "menu-settings"], "src/StaffHome.jsx": ACCESS,
@@ -177,6 +177,7 @@ export const SPECS_BY_FILE = {
   "src/menuEdit.js": MENU_ADMIN,
   "src/core/menuEdit.js": [...MENU_ADMIN, "bot-contract"],
   "src/menuBackup.js": ["menu-settings"],
+  "src/core/menuHistory.js": ["menu-history"], "src/menuHistoryData.js": ["menu-history", "menu-settings"], "src/settings/MenuHistory.jsx": ["menu-history"], "src/settings/BackupPanel.jsx": ["menu-history", "menu-settings", "android-app"],
   "src/staffData.js": ["menu-settings", "till-sala#personale", "firestore-rules", "owner-claim", "staff-home", "phone-app", "reservations", "order-history"],
   "src/tillLockData.js": ["menu-settings", "till-sala#personale", "firestore-rules"],
   "src/TillLock.jsx": ["menu-settings", "till-sala#personale"],

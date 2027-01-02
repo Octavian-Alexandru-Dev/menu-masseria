@@ -52,6 +52,9 @@ rileggere per intero.
   (`beforeunload` in `src/MenuApp.jsx`, non attivo alla cassa, dove le
   uscite da "Gestione completa" chiedono già se salvare o scartare).
   L'autosave locale della voce 1 resta da fare.
+- **Storico del menù.** Le ultime 30 versioni, in Menù › Impostazioni › Backup:
+  si vede cosa cambia e si torna indietro. `src/core/menuHistory.js`,
+  `src/menuHistoryData.js`, `src/settings/MenuHistory.jsx`.
 - **SEO e discoverability.** `meta description`, Open Graph e Twitter Card,
   dato strutturato JSON-LD `schema.org/Restaurant` (indirizzo, link social)
   in `index.html`; `robots.txt` e `sitemap.xml` in `public/`. URL di
@@ -88,45 +91,6 @@ smettere di fidarsi dello strumento.
   salvata?".
 - ~~Avviso "hai modifiche non salvate" prima di chiudere~~: fatto (vedi
   "Già implementato").
-
----
-
-## 2. 🔎 Storico versioni del menù (DA ANALIZZARE prima di implementare)
-
-**Obiettivo (richiesto dal proprietario):** poter vedere e ripristinare
-versioni precedenti del menù (es. "la versione di ieri", "la versione
-dell'altro ieri"), non solo l'ultima salvata.
-
-**Perché è più complesso delle altre voci — punti da chiarire prima di
-scrivere codice:**
-- **Dove si archivia lo storico.** Opzione più naturale con lo stack
-  attuale: una sub-collection Firestore (es. `menu/data/history/{timestamp}`)
-  in cui, a ogni salvataggio riuscito in `handleSave` (`src/MenuApp.jsx`), si
-  scrive anche una copia del documento precedente prima di sovrascrivere
-  quello corrente. Alternativa più robusta ma più complessa: una Cloud
-  Function che si attiva su ogni scrittura del documento principale e
-  archivia automaticamente (funziona anche se qualcuno scrive da fuori
-  l'app, ma richiede Cloud Functions, quindi piano Firebase a pagamento e
-  altra infrastruttura da mantenere).
-- **Politica di retention.** Uno storico illimitato cresce per sempre e
-  costa (storage + letture Firestore). Serve decidere un limite ragionevole
-  (es. tenere solo le ultime N versioni, oppure una versione al giorno per
-  gli ultimi M giorni) e chi/cosa fa la pulizia.
-- **Costo.** Ogni salvataggio diventerebbe (almeno) due scritture Firestore
-  invece di una. Per un menù che cambia poche volte a settimana è
-  trascurabile; va comunque tenuto presente se in futuro il salvataggio
-  diventasse più frequente (es. con l'autosave della voce 1 — **attenzione**:
-  quell'autosave è pensato come bozza *locale*, non deve mai scrivere su
-  Firestore, altrimenti moltiplicherebbe lo storico inutilmente).
-- **UI per navigare e ripristinare.** Serve una vista (probabilmente dentro
-  Admin) che elenchi le versioni passate con data/ora, permetta un'anteprima
-  prima di ripristinare, e confermi prima di sovrascrivere il menù corrente
-  con una versione vecchia (stesso pattern di conferma già usato per
-  eliminare categorie/voci in `Admin.jsx`, vedi `confirmDelete`).
-
-**Raccomandazione:** questa voce va discussa e progettata (anche solo in una
-sessione di planning, non implementazione) prima di scrivere codice — le
-decisioni sopra cambiano parecchio la complessità finale.
 
 ---
 

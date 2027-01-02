@@ -150,8 +150,8 @@ written in two ways, both transactions with a timeout and readable errors:
   setting…), applied to the document as it is on the server right now,
   then to the local copy: a device stays open all day and must never write
   back a stale whole menu;
-- `handleRestore` — a whole JSON backup (`menuBackup.js`), also used to
-  create the menu on a new database.
+- `handleRestore` — a whole JSON backup (`menuBackup.js`) or a previous version
+  (`menuHistoryData.js`), also used to create the menu on a new database.
 
 There are no unsaved edits anywhere: every "Salva" writes at once, so every
 device follows the menu live.

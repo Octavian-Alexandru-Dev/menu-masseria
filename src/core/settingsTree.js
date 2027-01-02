@@ -221,8 +221,8 @@ export const SETTINGS_ITEMS = [
     key: "backup",
     category: "sistema_dati",
     label: "Backup",
-    description: "Scarica o ripristina il menù principale",
-    keywords: ["backup", "json", "ripristina", "scarica", "esporta", "salvataggio"],
+    description: "Scarica il menù o torna a una versione precedente",
+    keywords: ["backup", "json", "ripristina", "scarica", "esporta", "salvataggio", "versioni", "storico", "indietro"],
   },
   {
     key: "changelog",
