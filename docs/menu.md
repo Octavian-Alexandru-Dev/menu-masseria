@@ -48,6 +48,9 @@ link e impostazioni sono in comune.
 - Un menù eliminato esce dal programma; chi apre il suo link vede quello del momento.
 - Traduzioni e Stampa del menù lavorano sul menù aperto; il **Backup** è solo del
   principale.
+- **Backup › Versioni precedenti**: le ultime 30 versioni del principale. Toccandone una
+  si legge cosa cambierebbe, poi si può tornare indietro; anche il menù sostituito resta
+  tra le versioni.
 - L'assistente ordina e risponde ai clienti con il menù del momento; per cambiare
   un altro menù basta nominarlo («nel menù della domenica…»).
 

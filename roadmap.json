@@ -1,6 +1,21 @@
 {
   "items": [
     {
+      "id": "storico-del-menu",
+      "topic": "menu",
+      "stage": "done",
+      "size": "M",
+      "title": "Tornare al menù di prima",
+      "what": "L'app tiene da sola le ultime 30 versioni del menù e permette di tornare a una di quelle.",
+      "why": "Un errore o un file sbagliato si rimedia in due tocchi, anche il giorno dopo.",
+      "steps": [
+        "Si apre Backup nelle impostazioni del menù",
+        "Si tocca una versione e si legge cosa cambia",
+        "Si conferma, e il menù torna com'era"
+      ],
+      "updated": "2027-01-02"
+    },
+    {
       "id": "errori-prima-di-tutto",
       "topic": "app",
       "stage": "doing",

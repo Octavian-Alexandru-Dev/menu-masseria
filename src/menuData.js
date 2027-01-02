@@ -4,6 +4,7 @@
 import { doc, onSnapshot, runTransaction } from "firebase/firestore";
 import { db } from "./firebase-db";
 import { MenuEditError } from "./menuEdit";
+import { keepVersion, readHistory } from "./menuHistoryData";
 import { MENU_DOC_PATH } from "./shared";
 
 const SAVE_TIMEOUT_MS = 8000;
@@ -26,8 +27,10 @@ export const subscribeMenuConfirmed = (onChange) => onSnapshot(menuRef(), { incl
 
 // Writes the menu document in a transaction, with a timeout and readable
 // errors. build(current | null) → the new menu (current is null when the
-// document doesn't exist yet).
-export async function writeMenu(build) {
+// document doesn't exist yet). The menu as it was goes into the history in the
+// same transaction (core/menuHistory.js); reason: "edit" | "restore", or null to
+// leave the history alone (what the till does by itself).
+export async function writeMenu(build, { reason = "edit" } = {}) {
   const { auth } = await import("./firebase-auth");
   if (!auth.currentUser) throw new Error("Sessione scaduta: accedi di nuovo e riprova.");
   let timeoutId;
@@ -39,10 +42,13 @@ export async function writeMenu(build) {
       runTransaction(db, async (tx) => {
         const ref = menuRef();
         const snap = await tx.get(ref);
-        const next = build(snap.exists() ? snap.data() : null);
+        const current = snap.exists() ? snap.data() : null;
+        const index = reason ? await readHistory(tx) : null;
+        const next = build(current);
         if (new Blob([JSON.stringify(next)]).size > MAX_MENU_BYTES) {
           throw new MenuEditError("I dati del menù sono troppo grandi per essere salvati (le foto vanno caricate, non incollate nel testo).");
         }
+        if (reason) keepVersion(tx, { index, current, next, reason });
         tx.set(ref, next);
       }),
       timeout,

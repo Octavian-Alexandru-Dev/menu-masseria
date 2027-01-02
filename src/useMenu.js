@@ -123,7 +123,7 @@ export function useMenu({ enabled = true } = {}) {
   // Restoring a JSON backup (menuBackup.js): replaces the whole menu, also
   // creating it when the document doesn't exist yet.
   const restoreMenu = useCallback(async (data) => {
-    await writeMenu(() => data);
+    await writeMenu(() => data, { reason: "restore" });
     setMenu(data);
   }, []);
 

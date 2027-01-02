@@ -1,4 +1,5 @@
-// Backup: scaricare tutto il menù in un file, ripristinarlo, o crearlo da un file.
+// Backup: scaricare tutto il menù in un file, ripristinarlo, tornare a una versione
+// precedente (MenuHistory.jsx), o crearlo da un file.
 import React, { useState } from "react";
 import { Download, Upload } from "lucide-react";
 import { THEMES, Logo, GlobalStyle } from "../shared";
@@ -6,6 +7,7 @@ import { parseMenuJsonFile, downloadMenuJson } from "../menuBackup";
 import { confirmAction } from "../confirmDialog";
 import { FONT, TillButton, SidePanel, SectionTitle, Notice } from "../TillUi";
 import { PanelHeader } from "./SettingsUi";
+import MenuHistory from "./MenuHistory";
 
 function RestoreButton({ t, label, busy, onFile }) {
   return (
@@ -37,7 +39,7 @@ function useRestore(onRestore, { confirmFirst = true } = {}) {
     if (confirmFirst) {
       const confirmed = await confirmAction({
         title: "Sostituire tutto il menù con il backup?",
-        message: `Il menù attuale viene sostituito da «${data.restaurantName || "backup"}» (${data.categories.length} categorie), subito e su tutti i dispositivi. Scarica prima un backup di quello attuale se ti può servire.`,
+        message: `Il menù attuale viene sostituito da «${data.restaurantName || "backup"}» (${data.categories.length} categorie), subito e su tutti i dispositivi. Quello di adesso resta tra le versioni precedenti.`,
         confirmLabel: "Ripristina",
         danger: true,
       });
@@ -72,6 +74,7 @@ export default function BackupPanel({ t, menu, onRestore, onBack, sheet }) {
         </div>
         <RestoreButton t={t} label="Ripristina da un backup" busy={r.busy} onFile={r.restore} />
         <Notice notice={r.notice} />
+        <MenuHistory t={t} menu={menu} onRestore={onRestore} />
       </div>
     </SidePanel>
   );

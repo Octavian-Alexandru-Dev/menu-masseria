@@ -107,7 +107,7 @@ async function runSingleAction(act, now) {
     await writeMenu((cur) => ({
       ...(cur || {}),
       menuPlan: { ...(cur?.menuPlan || {}), now: act.menuId === "main" ? null : { id: act.menuId, until } },
-    }));
+    }), { reason: null }); // ogni giorno da sola: riempirebbe lo storico
   }
 }
 

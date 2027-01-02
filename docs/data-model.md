@@ -68,6 +68,21 @@ nothing to translate.
 
 **LinkEntry**: `{ url: string, visible: boolean }`
 
+## `menuHistory/{id}` (previous versions of the main menu)
+
+The last 30 versions of `menu/data`, each one the menu *before* an edit
+(`src/core/menuHistory.js`), written in the same transaction as the edit
+(`menuData.js > writeMenu`). Edits less than 10 minutes after the latest version
+share it; a restore always adds one. Only who can edit the menu reads or writes
+them; nobody deletes.
+- `index`: `{ entries: [{ slot, at (ms), reason: "edit" | "restore", dishes }] }`
+- `v00`…`v29`: `{ json, at }`, the whole menu as JSON text. A new version takes the
+  slot of the oldest, so nothing ever needs cleaning up.
+
+Not recorded: the other menus (`menus/{id}`), the daily menu switch made by the
+till's automations, and the assistant's edits by themselves (the next edit from the
+app keeps the menu with them in it).
+
 ## `menus/{id}` (the other menus)
 
 Sunday, workers' lunch… (`src/core/menus.js`, [`menu.md`](menu.md)). `menu/data`

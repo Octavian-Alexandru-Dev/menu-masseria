@@ -81,6 +81,21 @@ service cloud.firestore {
       allow write: if isAdmin() && can('menu.edit', ['admin']);
     }
 
+    // Storico del menù principale (src/core/menuHistory.js): 30 posti fissi più
+    // l'elenco. Lo vede e lo scrive solo chi può cambiare il menù; nessuno
+    // cancella. Non è pubblico: ci sono anche piatti e prezzi tolti.
+    match /menuHistory/{versionId} {
+      allow read: if isAdmin() && can('menu.edit', ['admin']);
+      allow create, update: if isAdmin() && can('menu.edit', ['admin'])
+        && ((versionId == 'index'
+            && request.resource.data.keys().hasOnly(['entries'])
+            && request.resource.data.entries is list && request.resource.data.entries.size() <= 30)
+          || (versionId.matches('^v[0-2][0-9]$')
+            && request.resource.data.keys().hasOnly(['json', 'at'])
+            && request.resource.data.json is string
+            && request.resource.data.at is number));
+    }
+
     // Gli altri menù (domenica, operai…: src/core/menus.js). Un cliente apre
     // quello del suo link o quello del momento, uno alla volta; l'elenco è del
     // personale. Li crea, cambia ed elimina un amministratore.
