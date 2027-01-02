@@ -209,13 +209,14 @@ export const SPECS_BY_FILE = {
   // Le barre e le aree, uguali nelle tre app; le copie tra i progetti.
   "src/common/": ["haccp-link", "assistant-link", "assistant-widget", "phone-app", "app-access"], "src/areas.js": ["haccp-link", "assistant-widget", "app-access"],
   "src/FloatingAction.jsx": ["assistant-widget", "waiter-order", "reservations"], "src/phone/": ["phone-app", "staff-home", "android-app", "onboarding", "changelog"], "copie.lock.json": ["copie"],
+  ".githooks/": ["landing-push"],
   "scripts/build-site.js": ["haccp-link"], "scripts/site/": ["haccp-link"],
   "demo/tutorials/patch.js": ["tutorial-patch"], "demo/tutorials/scripts.js": ["tutorial-patch", "onboarding"],
 };
 
 // Più ogni file Markdown (*.md), ovunque.
 export const IGNORED = [
-  "docs/", ".gitignore", ".github/", ".githooks/", ".vscode/", ".claude/", "landing/", "android/", "demo/", "menu.json",
+  "docs/", ".gitignore", ".github/", ".vscode/", ".claude/", "landing/", "android/", "demo/", "menu.json",
   ".env.example", ".bws-token.example", ".ftp-credentials.example", ".firebaserc", "playwright.demo.config.js",
   "scripts/make-demo-gifs.js", "scripts/make-tutorials.js", "scripts/tutorial-voice.py", "scripts/tutorial-music.py", "scripts/tutorials-stale.js", "playwright.tutorials.config.js", "scripts/export-seed-data.sh", "scripts/ftp-deploy-landing.sh", "scripts/bws-env.sh",
   "scripts/remote.sh", "public/", "eslint.config.js",

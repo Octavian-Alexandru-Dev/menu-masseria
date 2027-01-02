@@ -348,8 +348,8 @@ it's live). The landing page (`landing/`, an [Astro](https://astro.build) site i
 languages compiled to static HTML: `cd landing && npm run dev` to preview,
 `npm test` for its Playwright tests; restaurant facts such as phone, hours and
 address live in one place, `landing/src/data/restaurant.js`) is built and published
-separately via FTP to the Tophost hosting for the main domain, through a
-local `pre-push` git hook (`.githooks/pre-push` +
+separately via FTP to the Tophost hosting for the main domain, only when `main`
+is pushed, through a local `pre-push` git hook (`.githooks/pre-push` +
 `scripts/ftp-deploy-landing.sh`) — never from CI, since Tophost blocks FTP
 from GitHub Actions runner IPs. Like the app's own `.env` (see
 [Developing against the real Firebase project](#developing-against-the-real-firebase-project)),
