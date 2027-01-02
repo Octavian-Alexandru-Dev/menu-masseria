@@ -18,6 +18,22 @@
       "updated": "2027-01-01"
     },
     {
+      "id": "visibilita-google-e-ai",
+      "topic": "app",
+      "stage": "doing",
+      "size": "L",
+      "title": "Primi su Google e consigliati dagli assistenti",
+      "what": "Ottimizza la pagina pubblica del locale per apparire in cima su Google e nei consigli automatici per chi cerca dove mangiare in Calabria.",
+      "why": "Porta nuovi ospiti e famiglie in Masseria e invoglia a chiamare per un tour della Fattoria.",
+      "steps": [
+        "Schede chiare per Google e per gli assistenti vocali e AI",
+        "Domande frequenti su cucina, prezzi e tour aziendale",
+        "Invito diretto a chiamare per informazioni e visite",
+        "Cura continua di Google Maps e delle recensioni"
+      ],
+      "updated": "2027-01-02"
+    },
+    {
       "id": "novita-e-versioni",
       "topic": "app",
       "stage": "done",

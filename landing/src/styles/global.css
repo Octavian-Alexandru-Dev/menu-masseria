@@ -348,3 +348,17 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .news-price { font-weight: 700; }
 .news-price { margin-bottom: 0.75rem; }
 .news-card .news-book { align-self: flex-start; margin-top: auto; }
+
+/* ------------------------------------------------------------ visita e faq */
+.visit-cta { margin-top: 1rem; }
+.faq-list { display: grid; gap: 0.75rem; margin-top: 2rem; max-width: 52rem; }
+.faq-item { border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-alt); padding: 0.25rem 1.25rem; transition: border-color 0.2s; }
+.faq-item[open] { border-color: rgba(161, 74, 34, 0.45); background: #fff; }
+.faq-item summary {
+  cursor: pointer; list-style: none; padding: 1rem 0; font-weight: 700; font-size: 1.05rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+}
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after { content: "+"; font-size: 1.35rem; font-weight: 400; color: var(--accent); flex-shrink: 0; transition: transform 0.2s; }
+.faq-item[open] summary::after { transform: rotate(45deg); }
+.faq-answer { padding: 0 0 1.15rem; color: var(--ink-soft); line-height: 1.65; }

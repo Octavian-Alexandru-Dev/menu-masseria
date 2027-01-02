@@ -77,6 +77,7 @@ const jsonLd = restaurantJsonLd({ url, description: t.metaDescription });
       <nav class="nav-links" aria-label="Sezioni">
         <a href="#fattoria">{t.nav.farm}</a>
         <a href="#cucina">{t.nav.kitchen}</a>
+        <a href="#faq">{t.nav.faq}</a>
         <a href={MENU_URL}>{t.nav.menu}</a>
       </nav>
       <details class="lang">
@@ -190,7 +191,25 @@ const jsonLd = restaurantJsonLd({ url, description: t.metaDescription });
         <div class="visit">
           <h3><Icon name="map-trifold" /> {t.visitTitle}</h3>
           <p>{t.visitText}</p>
+          <a class="btn btn-dark btn-sm visit-cta" href={`tel:${PHONE}`}><Icon name="phone" size={16} /> {t.visitCta}</a>
         </div>
+      </div>
+    </section>
+
+    <section id="faq" class="section faq" aria-labelledby="faq-title" itemscope itemtype="https://schema.org/FAQPage">
+      <div class="narrow reveal">
+        <h2 id="faq-title">{t.faqTitle}</h2>
+        <p class="body">{t.faqLead}</p>
+      </div>
+      <div class="faq-list">
+        {t.faqs.map(([q, a], i) => (
+          <details class="faq-item reveal" open={i === 0} itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+            <summary itemprop="name">{q}</summary>
+            <div class="faq-answer" itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer">
+              <p itemprop="text">{a}</p>
+            </div>
+          </details>
+        ))}
       </div>
     </section>
 

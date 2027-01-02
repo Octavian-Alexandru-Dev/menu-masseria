@@ -268,3 +268,32 @@ test("in evidenza: nelle altre lingue titoli tradotti e testo dello staff segnat
   // Un avviso non ha il pulsante per prenotare.
   await expect(section.getByRole("article", { name: "Chiusi il 24 a pranzo" }).getByRole("link")).toHaveCount(0);
 });
+
+test("SEO e ricerca AI: llms.txt, robots.txt, JSON-LD arricchito, tour e FAQPage", async ({ page, request }) => {
+  const robots = await (await request.get("/robots.txt")).text();
+  for (const bot of ["OAI-SearchBot", "GPTBot", "PerplexityBot", "ClaudeBot", "Google-Extended"]) {
+    expect(robots).toContain(`User-agent: ${bot}`);
+  }
+  const llms = await (await request.get("/llms.txt")).text();
+  expect(llms).toContain("Masseria della Piana");
+  expect(llms).toContain("Calabria");
+  expect(llms).toContain("+39 348 100 0710");
+  const llmsFull = await (await request.get("/llms-full.txt")).text();
+  expect(llmsFull).toContain("Tour");
+  expect(llmsFull).toContain("English");
+
+  await page.goto("/");
+  const ld = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+  expect(ld.priceRange).toBe("€€");
+  expect(ld.areaServed).toContain("Calabria");
+  expect(ld.makesOffer).toHaveLength(2);
+  expect(ld.image.length).toBeGreaterThanOrEqual(5);
+  expect(ld.amenityFeature.length).toBeGreaterThanOrEqual(4);
+
+  await expect(page.locator(".visit-cta")).toHaveAttribute("href", "tel:+393481000710");
+  const faq = page.locator('#faq[itemtype="https://schema.org/FAQPage"]');
+  await expect(faq).toBeVisible();
+  await expect(faq.locator('[itemtype="https://schema.org/Question"]')).toHaveCount(5);
+  await faq.locator("summary").nth(2).click();
+  await expect(faq.locator(".faq-item").nth(2)).toHaveAttribute("open", "");
+});
