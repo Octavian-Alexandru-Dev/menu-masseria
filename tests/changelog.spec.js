@@ -4,6 +4,7 @@ import { TEST_ADMIN, TEST_WAITER } from "./test-env";
 import { staffLogin } from "./helpers/staffLogin";
 import { PHONE, sheet } from "./helpers/phone";
 import { installDesktopBridgeMock } from "./helpers/desktopBridge";
+import { pickSettingInTill } from "./helpers/openSetting";
 import {
   ECOSYSTEM_VERSION, RELEASES, formatReleaseDate, hasUnreadRelease, releasesFor, validateReleases,
 } from "../src/common/changelog.js";
@@ -60,7 +61,7 @@ test("Novità e versioni alla cassa: raggiungibile da Menù › Impostazioni", a
   await staffLogin(page, TEST_ADMIN);
   await page.getByRole("navigation", { name: "Sezioni" }).getByRole("button", { name: "Menù" }).click();
   await page.getByRole("button", { name: "Impostazioni" }).click();
-  await page.getByRole("button", { name: /Novità e versioni/ }).click();
+  await pickSettingInTill(page, "Novità e versioni");
   const panel = page.getByRole("region", { name: "Novità e versioni" });
   await expect(panel.getByText(`v${ECOSYSTEM_VERSION}`).first()).toBeVisible();
   await expect(panel.getByText("Versione attuale", { exact: true })).toBeVisible();

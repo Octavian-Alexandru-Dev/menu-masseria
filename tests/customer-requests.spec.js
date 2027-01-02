@@ -3,6 +3,7 @@ import { TEST_ADMIN, TEST_WAITER } from "./test-env";
 import { deleteTestReservationByName } from "./firestore-cleanup";
 import { staffLogin } from "./helpers/staffLogin";
 import { PHONE, navTo, sheet } from "./helpers/phone";
+import { pickSettingSheet } from "./helpers/openSetting";
 import { deleteRequestsByName, inDays, requestByName, savedAssistantConfig, seedRequest } from "./helpers/customerRequests";
 import { findReservationByName, seedReservation } from "./helpers/reservations";
 import { checkAvailability, closedReason, dayLoad, normalizeBookingRules } from "../src/core/availability.js";
@@ -163,8 +164,7 @@ test.describe("Dal telefono", () => {
     await staffLogin(page, TEST_ADMIN);
     await navTo(page, "Menù");
     await page.getByRole("button", { name: "Impostazioni", exact: true }).click();
-    await sheet(page, "Impostazioni del menù").getByRole("button", { name: /^Assistente clienti/ }).click();
-    const panel = sheet(page, "Assistente clienti");
+    const panel = await pickSettingSheet(page, "Assistente clienti");
     await expect(panel.getByRole("group", { name: "Collegamenti" })).toContainText("WhatsAppDa collegare");
     await expect(panel.getByRole("switch", { name: "Assistente acceso" })).toContainText("Spento: non risponde a nessuno.");
     const save = panel.getByRole("button", { name: "Salva" });

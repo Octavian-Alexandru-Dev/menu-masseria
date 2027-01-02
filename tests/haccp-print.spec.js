@@ -1,7 +1,8 @@
 import { test, expect } from "./helpers/test.js";
 import { TEST_ADMIN } from "./test-env";
 import { staffLogin } from "./helpers/staffLogin";
-import { PHONE, navTo, sheet } from "./helpers/phone";
+import { PHONE, navTo } from "./helpers/phone";
+import { pickSettingSheet } from "./helpers/openSetting";
 import { getHaccpPrint, resetHaccpPrintRemotely, haccpPrintJobs, deleteHaccpPrintJobs } from "./helpers/printJobs";
 import {
   nextPrintAt, autoPrintDue, normalizeHaccpPrint, describePrintAt, HACCP_PRINT_DEFAULTS, dayKey,
@@ -90,8 +91,7 @@ test.describe("Impostazioni dal telefono", () => {
     if (login) await staffLogin(page, TEST_ADMIN);
     await navTo(page, "Menù");
     await page.getByRole("button", { name: "Impostazioni", exact: true }).click();
-    await sheet(page, "Impostazioni del menù").getByRole("button", { name: /^Stampa stato HACCP/ }).click();
-    const panel = sheet(page, "Stampa stato HACCP");
+    const panel = await pickSettingSheet(page, "Stampa stato HACCP");
     await expect(panel.getByRole("switch", { name: "Stampa automatica" })).toBeVisible({ timeout: 10_000 });
     return panel;
   }

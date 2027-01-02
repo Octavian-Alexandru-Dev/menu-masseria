@@ -10,6 +10,7 @@ import { TEST_ADMIN, TEST_WAITER } from "./test-env";
 import { staffLogin } from "./helpers/staffLogin";
 import { dbAs } from "./helpers/emulatorApp";
 import { PHONE, sheet, navTo } from "./helpers/phone";
+import { pickSettingSheet } from "./helpers/openSetting";
 import { installDesktopBridgeMock, printedTexts } from "./helpers/desktopBridge";
 import {
   automationDue, automationNeeds, automationSlotKey, describeAutomation,
@@ -19,7 +20,7 @@ import { AUTOMATION_CATALOG, automationFromTemplate } from "../src/core/automati
 
 async function clearAutomationsRemotely() {
   const db = await dbAs(TEST_ADMIN);
-  await deleteDoc(doc(db, "config", "automations")).catch(() => {});
+  await setDoc(doc(db, "config", "automations"), { automations: [] }).catch(() => {});
   const runs = await getDocs(collection(db, "automationRuns")).catch(() => null);
   if (runs) for (const d of runs.docs) await deleteDoc(d.ref).catch(() => {});
   const notes = await getDocs(collection(db, "staffNotes")).catch(() => null);
@@ -128,9 +129,7 @@ test.describe("Telefono (393px) — Galleria Automazioni, Editor e Prova dal viv
     await staffLogin(page, TEST_ADMIN);
     await navTo(page, "Menù");
     await page.getByRole("button", { name: "Impostazioni", exact: true }).click();
-    await sheet(page, "Impostazioni del menù").getByRole("button", { name: /^Automazioni/ }).click();
-
-    const panel = sheet(page, "Automazioni");
+    const panel = await pickSettingSheet(page, "Automazioni");
     await expect(panel.getByText("Nessuna automazione attiva")).toBeVisible({ timeout: 10_000 });
     expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth)).toBe(true);
     expect((await panel.getByRole("button", { name: "Nuova automazione" }).boundingBox()).height).toBeGreaterThanOrEqual(48);
@@ -155,8 +154,7 @@ test.describe("Telefono (393px) — Galleria Automazioni, Editor e Prova dal viv
     await page.reload();
     await navTo(page, "Menù");
     await page.getByRole("button", { name: "Impostazioni", exact: true }).click();
-    await sheet(page, "Impostazioni del menù").getByRole("button", { name: /^Automazioni/ }).click();
-    const again = sheet(page, "Automazioni");
+    const again = await pickSettingSheet(page, "Automazioni");
     await expect(again.getByText("Avviso sala prova")).toBeVisible({ timeout: 10_000 });
 
     // Spegni/Accendi + elimina con conferma

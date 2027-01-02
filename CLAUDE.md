@@ -45,6 +45,15 @@ Notes:
 > 6. **Dipendenze verso l'astrazione** (D): `src/core/` non importa Firebase, React o il DOM; ora, id e accesso ai dati li riceve da chi chiama.
 > 7. Codice esistente che non rispetta queste regole: non peggiorarlo, e sistemalo quando si tocca quella parte, senza cambiare comportamento e con i test già verdi.
 
+# Gerarchia delle Impostazioni — regola obbligatoria
+
+Le impostazioni del menù (`src/core/settingsTree.js`, `src/settings/SettingsHub.jsx`, `src/MenuSettings.jsx`) seguono un'organizzazione a due livelli in stile Impostazioni di macOS (categorie → sottocategorie → pannello, con ricerca istantanea in cima). Per evitare elenchi piatti e disordinati:
+
+> 1. **Catalogo centralizzato**: ogni nuova impostazione va dichiarata in `src/core/settingsTree.js` dentro una categoria esistente di `SETTINGS_CATEGORIES`, con `description` breve e almeno **2 `keywords`** di ricerca in italiano.
+> 2. **Limiti bloccati dal test `tests/settings-tree.spec.js`**: massimo **7 categorie** di primo livello e massimo **6 voci per categoria**. Se una categoria raggiunge il limite, si riorganizza o si accorpa prima di aggiungere altro.
+> 3. **Profondità massima 2 livelli + pannello**: *Categoria → Voce → Pannello* (niente alberi profondi o duplicati: una voce ha una sola casa naturale e si trova anche via ricerca).
+> 4. **Separazione operativa**: manutenzione, esportazione dati e versioni stanno sempre in *Sistema e Dati*, mai mescolate alle impostazioni di sala o stampa.
+
 # Telefono e cassa — regola obbligatoria
 
 L'area staff si usa da **due tipi di dispositivo**, con **una sola interfaccia per funzione**:

@@ -7,6 +7,7 @@ import { listRemotely, removeRemotely, writeRemotely } from "./helpers/appHealth
 import { staffLogin } from "./helpers/staffLogin";
 import { PHONE, navTo } from "./helpers/phone";
 import { installDesktopBridgeMock } from "./helpers/desktopBridge";
+import { pickSettingInTill } from "./helpers/openSetting";
 import { arrivalStep, atWorkplace, canUndo, nextSeen, nextUse } from "../src/core/arrival.js";
 import { atTime, workDay } from "../src/core/shifts.js";
 
@@ -241,7 +242,7 @@ test("si accende da Impostazioni, e la cassa riconosce da sola la rete", async (
     await staffLogin(page, TEST_ADMIN);
     await navTo(page, "Menù");
     await page.getByRole("button", { name: "Impostazioni" }).click();
-    await page.getByRole("button", { name: /^Entrata automatica/ }).click();
+    await pickSettingInTill(page, "Entrata automatica");
     const panel = page.getByRole("region", { name: "Entrata automatica" });
     await panel.getByRole("switch", { name: "Segna l'entrata da sola" }).click();
     await expect(panel.getByText("Rete da riconoscere")).toBeVisible();

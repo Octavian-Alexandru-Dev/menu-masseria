@@ -2,6 +2,7 @@ import { test, expect } from "./helpers/test.js";
 import { TEST_ADMIN } from "./test-env";
 import { staffLogin } from "./helpers/staffLogin";
 import { PHONE, navTo, sheet } from "./helpers/phone";
+import { pickSettingSheet } from "./helpers/openSetting";
 import { clearAutoPrints, getPrintSchedules, getPrinters, printJobsOfType } from "./helpers/printJobs";
 import { daysText, nextRun, runDue } from "../src/core/printTimes.js";
 import { newSchedule, normalizeSchedules, parseSchedule, parseTasks, scheduleText } from "../src/core/printSchedules.js";
@@ -159,8 +160,7 @@ test.describe("Impostazioni dal telefono", () => {
     if (login) await staffLogin(page, TEST_ADMIN);
     await navTo(page, "Menù");
     await page.getByRole("button", { name: "Impostazioni", exact: true }).click();
-    await sheet(page, "Impostazioni del menù").getByRole("button", { name: new RegExp(`^${name}`) }).click();
-    return sheet(page, name);
+    return pickSettingSheet(page, name);
   }
   const noSideScroll = async (page) => expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth - globalThis.document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 

@@ -6,6 +6,7 @@ import { ownerDb } from "./helpers/emulatorApp.js";
 import { createNewStaff, removeNewStaff } from "./helpers/newStaff.js";
 import { deleteTestOrderByTableNumber, deleteTestReservationByName } from "./firestore-cleanup";
 import { installDesktopBridgeMock, printedTexts } from "./helpers/desktopBridge";
+import { pickSettingInTill } from "./helpers/openSetting";
 import {
   deletePrintJobsByTableLabel, setHaccpPrintRemotely, resetHaccpPrintRemotely, getHaccpPrintRun, clearHaccpPrintRunBypassingRules,
   haccpPrintJobs, deleteHaccpPrintJobs, clearAutoPrints, getPrintRun, getPrinters, printJobsOfType, setPrintSchedules, setPrinters,
@@ -770,8 +771,7 @@ test("alla cassa le impostazioni del menù stanno nella barra laterale e valgono
   // Non c'è più "Gestione completa": tutto è nelle Impostazioni.
   await expect(page.getByRole("button", { name: "Gestione completa" })).toHaveCount(0);
   await page.getByRole("button", { name: "Impostazioni", exact: true }).click();
-  const hub = page.getByRole("region", { name: "Impostazioni del menù" });
-  await hub.getByRole("button", { name: /^Coperto e ricerca/ }).click();
+  await pickSettingInTill(page, "Coperto e ricerca");
   const panel = page.getByRole("region", { name: "Coperto e ricerca" });
   const original = (await getMenu()).coperto.children;
   try {
@@ -790,7 +790,9 @@ test("alla cassa le impostazioni del menù stanno nella barra laterale e valgono
     await expect(panel.getByRole("status")).toHaveText("Salvato.", { timeout: 10_000 });
   }
   await panel.getByRole("button", { name: "Impostazioni", exact: true }).click();
-  await expect(hub.getByRole("button", { name: /^Blocco cassa/ })).toBeVisible();
+  await page.getByRole("region", { name: "Sala e Servizio" }).getByRole("button", { name: "Impostazioni", exact: true }).click();
+  await page.getByRole("region", { name: "Impostazioni del menù" }).getByRole("button", { name: /^Stampe e Cassa/ }).click();
+  await expect(page.getByRole("region", { name: "Stampe e Cassa" }).getByRole("button", { name: /^Blocco cassa/ })).toBeVisible();
 });
 
 test("alla cassa l'admin crea l'account di una persona nuova dal Personale, senza uscire", async ({ page }) => {
@@ -1069,7 +1071,7 @@ test("stampa stato HACCP: programmata una volta al giorno anche con due casse, �
     await openTill(second, { savedLogin: TEST_ADMIN });
     await second.getByRole("navigation", { name: "Sezioni della sala" }).getByRole("button", { name: /^menù$/i }).click();
     await second.getByRole("button", { name: "Impostazioni", exact: true }).click();
-    await second.getByRole("button", { name: /^Stampa stato HACCP/ }).click();
+    await pickSettingInTill(second, "Stampa stato HACCP");
     const panel = second.getByRole("region", { name: "Stampa stato HACCP" });
     await expect(panel.getByRole("switch", { name: "Stampa automatica" })).toHaveAttribute("aria-checked", "true", { timeout: 10_000 });
 
@@ -1144,7 +1146,7 @@ test("stampanti alla cassa: si cerca nella rete, si salva, la prova esce da lei;
     await openTill(p, { savedLogin: TEST_ADMIN, ...options });
     await p.getByRole("navigation", { name: "Sezioni della sala" }).getByRole("button", { name: /^menù$/i }).click();
     await p.getByRole("button", { name: "Impostazioni", exact: true }).click();
-    await p.getByRole("button", { name: /^Stampanti/ }).click();
+    await pickSettingInTill(p, "Stampanti");
   };
   try {
     await openPrinters(page, { found: [{ host: "192.168.1.164", port: 9100, model: "POSBANK A6E", till: true }, { host: "192.168.1.77", port: 9100, model: "EPSON TM-T20", till: false }] });
@@ -1188,7 +1190,7 @@ test("blocco cassa e personale alla cassa: l'admin trova «Blocco cassa» nelle 
   await openTill(page, { savedLogin: TEST_ADMIN });
   await page.getByRole("navigation", { name: "Sezioni della sala" }).getByRole("button", { name: /^menù$/i }).click();
   await page.getByRole("button", { name: "Impostazioni", exact: true }).click();
-  await page.getByRole("button", { name: /^Blocco cassa/ }).click();
+  await pickSettingInTill(page, "Blocco cassa");
   const panel = page.getByRole("region", { name: "Blocco cassa" });
   await expect(panel.getByRole("switch", { name: "Blocca la cassa con un PIN" })).toBeVisible({ timeout: 10_000 });
   // Tastierino a schermo per il PIN, come per i numeri alla cassa.
@@ -1210,7 +1212,7 @@ test("novità sul sito alla cassa: avviso nuovo nell'elenco, poi eliminato con c
     const nav = await openTillAsAdmin(page);
     await nav.getByRole("button", { name: /^menù$/i }).click();
     await page.getByRole("button", { name: "Impostazioni", exact: true }).click();
-    await page.getByRole("button", { name: /^Novità sul sito/ }).click();
+    await pickSettingInTill(page, "Novità sul sito");
     const list = page.getByRole("region", { name: "Novità sul sito" });
     await list.getByRole("button", { name: "Nuova novità" }).click();
     const form = page.getByRole("region", { name: "Nuova novità" });
