@@ -2,6 +2,7 @@ import { test, expect } from "./helpers/test.js";
 import { TEST_ADMIN } from "./test-env";
 import { staffLogin } from "./helpers/staffLogin";
 import { PHONE, navTo } from "./helpers/phone";
+import { pickSettingSheet } from "./helpers/openSetting";
 import { addMenuCategoriesRemotely, removeMenuCategoriesByNamePrefix, getMenu, setMenuFieldsRemotely } from "./helpers/menuDoc";
 import { parseDiscounts, quickDiscounts, reservationSlots, slotTimes, DEFAULT_DISCOUNTS, DEFAULT_RESERVATION_SLOTS } from "../src/core/orderingOptions.js";
 
@@ -32,8 +33,7 @@ test("il ristoratore cambia sconti e orari dalle impostazioni e la prenotazione 
     await staffLogin(page, TEST_ADMIN);
     await navTo(page, "Menù");
     await page.getByRole("button", { name: /impostazioni/i }).first().click();
-    await page.getByRole("button", { name: /^Ordini e prenotazioni/ }).click();
-    const panel = page.getByRole("dialog", { name: "Ordini e prenotazioni" });
+    const panel = await pickSettingSheet(page, "Ordini e prenotazioni");
     const save = panel.getByRole("button", { name: /^salva$/i });
 
     await panel.getByRole("textbox", { name: "Sconti rapidi" }).fill("10, 200");

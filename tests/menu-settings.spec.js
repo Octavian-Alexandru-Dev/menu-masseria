@@ -4,6 +4,7 @@ import { TEST_ADMIN, TEST_OWNER } from "./test-env";
 import { passFirstAccess } from "./helpers/newStaff";
 import { staffLogin } from "./helpers/staffLogin";
 import { PHONE, logout, navTo, sheet } from "./helpers/phone";
+import { pickSettingSheet, clickSettingInPhone, categoryLabelFor } from "./helpers/openSetting";
 import { getTillLock, pinMatchesRemotely, resetTillLockRemotely } from "./helpers/staffRoles";
 import { getMenu, setTranslationRemotely, removeTranslationRemotely, setMenuFieldsRemotely, removeStaffRemotely, findStaffByEmail, removeStaffByEmailRemotely, usernameEmail } from "./helpers/menuDoc";
 
@@ -21,8 +22,7 @@ async function openSettings(page, item, account = TEST_ADMIN) {
   const hub = sheet(page, "Impostazioni del menù");
   await expect(hub).toBeVisible();
   if (!item) return hub;
-  await hub.getByRole("button", { name: new RegExp(`^${item}`) }).click();
-  return sheet(page, item);
+  return pickSettingSheet(page, item);
 }
 
 // Le persone stanno nella loro sezione, non più nelle impostazioni del menù.
@@ -38,10 +38,12 @@ async function openPeople(page, account = TEST_ADMIN) {
 test("l'elenco delle impostazioni porta a ogni pagina e si torna indietro", async ({ page }) => {
   const hub = await openSettings(page);
   for (const item of ["Locale e grafica", "Coperto e ricerca", "Link e social", "Traduzioni", "Stampa del menù", "Backup"]) {
-    await hub.getByRole("button", { name: new RegExp(`^${item}`) }).click();
-    const panel = sheet(page, item);
+    const panel = await pickSettingSheet(page, item);
     await expect(panel).toBeVisible();
     await panel.getByRole("button", { name: "Impostazioni", exact: true }).click();
+    const cat = sheet(page, categoryLabelFor(item));
+    await expect(cat).toBeVisible();
+    await cat.getByRole("button", { name: "Impostazioni", exact: true }).click();
     await expect(hub).toBeVisible();
   }
   await hub.getByRole("button", { name: "Piatti", exact: true }).click();
@@ -59,8 +61,8 @@ test("Locale e link: si salva solo ciò che cambia e il menù dei clienti lo mos
     expect((await getMenu()).restaurantName).toBe(original.restaurantName);
 
     await panel.getByRole("button", { name: "Impostazioni", exact: true }).click();
-    await sheet(page, "Impostazioni del menù").getByRole("button", { name: /^Link e social/ }).click();
-    panel = sheet(page, "Link e social");
+    await sheet(page, "Locale e Menù").getByRole("button", { name: "Impostazioni", exact: true }).click();
+    panel = await pickSettingSheet(page, "Link e social");
     await panel.getByRole("textbox", { name: "Link Recensione Google" }).fill("https://g.page/r/test-review");
     await panel.getByRole("switch", { name: "Mostra Recensione Google" }).click();
     await panel.getByRole("button", { name: "Salva" }).click();
@@ -350,8 +352,7 @@ test("Blocco cassa: senza PIN non si attiva; PIN da tastierino (mai in chiaro), 
     await page.reload();
     await navTo(page, "Menù");
     await page.getByRole("button", { name: "Impostazioni", exact: true }).click();
-    await sheet(page, "Impostazioni del menù").getByRole("button", { name: /^Blocco cassa/ }).click();
-    const again = sheet(page, "Blocco cassa");
+    const again = await pickSettingSheet(page, "Blocco cassa");
     await expect(again.getByRole("switch", { name: "Blocca la cassa con un PIN" })).toHaveAttribute("aria-checked", "true", { timeout: 10_000 });
     await expect(again.getByRole("group", { name: "Si blocca dopo" }).getByRole("button", { name: "10 min" })).toHaveAttribute("aria-pressed", "true");
     const overflow = await page.evaluate(() => globalThis.document.documentElement.scrollWidth - globalThis.innerWidth);
@@ -416,8 +417,8 @@ test("Backup: si scarica il menù; un file non valido dà errore; un backup vali
 });
 
 test("'Vedi il menù dei clienti' apre il menù pubblico", async ({ page }) => {
-  const hub = await openSettings(page);
-  await hub.getByRole("button", { name: /^Vedi il menù dei clienti/ }).click();
+  await openSettings(page);
+  await clickSettingInPhone(page, "Vedi il menù dei clienti");
   await expect(page.getByRole("button", { name: /area riservata/i })).toBeVisible({ timeout: 10_000 });
   await expect(page).not.toHaveURL(/area=staff/);
 });

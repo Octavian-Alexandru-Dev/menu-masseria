@@ -2,6 +2,7 @@ import { test, expect } from "./helpers/test.js";
 import { TEST_ADMIN } from "./test-env";
 import { staffLogin } from "./helpers/staffLogin";
 import { PHONE, navTo, sheet } from "./helpers/phone";
+import { pickSettingSheet } from "./helpers/openSetting";
 import { findNewsByTitle, deleteNewsByTitlePrefix } from "./helpers/siteNews";
 import { normalizeNews, newsStatus, newsOnSite, newsForStaff, addDays } from "../src/core/siteNews.js";
 
@@ -58,8 +59,7 @@ test.describe("Dal telefono", () => {
     await staffLogin(page, TEST_ADMIN);
     await navTo(page, "Menù");
     await page.getByRole("button", { name: "Impostazioni", exact: true }).click();
-    await sheet(page, "Impostazioni del menù").getByRole("button", { name: /^Novità sul sito/ }).click();
-    const panel = sheet(page, "Novità sul sito");
+    const panel = await pickSettingSheet(page, "Novità sul sito");
     await expect(panel.getByRole("button", { name: "Nuova novità" })).toBeVisible({ timeout: 10_000 });
     return panel;
   }

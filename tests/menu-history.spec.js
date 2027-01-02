@@ -7,6 +7,7 @@ import { TEST_ADMIN } from "./test-env";
 import { installDesktopBridgeMock } from "./helpers/desktopBridge";
 import { adminDb, waiterDb } from "./helpers/emulatorApp";
 import { getMenu, setMenuFieldsRemotely, updateMenuItemRemotely } from "./helpers/menuDoc";
+import { categoryLabelFor, pickSettingInTill, pickSettingSheet } from "./helpers/openSetting";
 import { PHONE, navTo, sheet } from "./helpers/phone";
 import { staffLogin } from "./helpers/staffLogin";
 import { MAX_VERSIONS, compareMenus, describeChanges, historyEntries, same, versionTime, versionToKeep } from "../src/core/menuHistory.js";
@@ -99,16 +100,17 @@ test.describe("telefono (393px)", () => {
       await staffLogin(page, TEST_ADMIN);
       await navTo(page, "Menù");
       await page.getByRole("button", { name: "Impostazioni", exact: true }).click();
-      const hub = sheet(page, "Impostazioni del menù");
+      const backTo = async (panel, category) => {
+        await panel.getByRole("button", { name: "Impostazioni", exact: true }).click();
+        await sheet(page, category).getByRole("button", { name: "Impostazioni", exact: true }).click();
+      };
 
       // Ancora niente, poi una modifica vera dall'app.
-      await hub.getByRole("button", { name: /^Backup/ }).click();
-      const panel = sheet(page, "Backup");
+      const panel = await pickSettingSheet(page, "Backup");
       const versions = panel.getByRole("region", { name: "Versioni precedenti" });
       await expect(versions.getByText("Ancora nessuna")).toBeVisible();
-      await panel.getByRole("button", { name: "Impostazioni", exact: true }).click();
-      await hub.getByRole("button", { name: /^Coperto e ricerca/ }).click();
-      const coperto = sheet(page, "Coperto e ricerca");
+      await backTo(panel, categoryLabelFor("Backup"));
+      const coperto = await pickSettingSheet(page, "Coperto e ricerca");
       await coperto.getByRole("button", { name: "Cambia coperto adulti" }).click();
       for (const d of ["3", "5", "0"]) await coperto.getByRole("button", { name: `Cifra ${d}` }).click();
       await coperto.getByRole("button", { name: "Usa € 3,50" }).click();
@@ -118,8 +120,8 @@ test.describe("telefono (393px)", () => {
       // Nel frattempo un prezzo cambia da un altro dispositivo.
       await updateMenuItemRemotely("item-bruschetta", { price: "99,00" });
 
-      await coperto.getByRole("button", { name: "Impostazioni", exact: true }).click();
-      await hub.getByRole("button", { name: /^Backup/ }).click();
+      await backTo(coperto, categoryLabelFor("Coperto e ricerca"));
+      await pickSettingSheet(page, "Backup");
       const row = versions.getByRole("button", { name: /^Oggi, .*Prima delle modifiche/ });
       await expect(row).toHaveCount(1);
       expect((await row.boundingBox()).height).toBeGreaterThanOrEqual(48);
@@ -154,8 +156,7 @@ test.describe("telefono (393px)", () => {
     await staffLogin(page, TEST_ADMIN);
     await navTo(page, "Menù");
     await page.getByRole("button", { name: "Impostazioni", exact: true }).click();
-    await sheet(page, "Impostazioni del menù").getByRole("button", { name: /^Backup/ }).click();
-    const versions = sheet(page, "Backup").getByRole("region", { name: "Versioni precedenti" });
+    const versions = (await pickSettingSheet(page, "Backup")).getByRole("region", { name: "Versioni precedenti" });
     await versions.getByRole("button", { name: /Prima delle modifiche/ }).click();
     await expect(versions.getByRole("alert")).toHaveText(/Questa versione non c'è più/);
     await expect(versions.getByRole("button", { name: "Torna a questa versione" })).toHaveCount(0);
@@ -169,7 +170,7 @@ test("alla cassa le versioni stanno in Backup, nella barra laterale", async ({ p
   await staffLogin(page, TEST_ADMIN);
   await page.getByRole("button", { name: /^menù$/i }).click();
   await page.getByRole("button", { name: "Impostazioni", exact: true }).click();
-  await page.getByRole("region", { name: "Impostazioni del menù" }).getByRole("button", { name: /^Backup/ }).click();
+  await pickSettingInTill(page, "Backup");
   const versions = page.getByRole("region", { name: "Versioni precedenti" });
   await versions.getByRole("button", { name: /Prima delle modifiche/ }).click();
   await expect(versions.getByText("Tornano: Piatto a")).toBeVisible({ timeout: 10_000 });

@@ -79,6 +79,21 @@
       "updated": "2027-01-02"
     },
     {
+      "id": "impostazioni-a-categorie",
+      "topic": "app",
+      "stage": "done",
+      "size": "M",
+      "title": "Impostazioni ordinate a categorie con ricerca",
+      "what": "Le impostazioni sono divise in sei categorie chiare con sottocategorie e una barra di ricerca istantanea in cima.",
+      "why": "Si trova subito ciò che serve senza scorrere un elenco lungo, e l'app resta ordinata crescendo.",
+      "steps": [
+        "Si apre Impostazioni e si vedono le sei categorie",
+        "Si tocca una categoria o si cerca una parola in cima",
+        "Ogni voce nuova entra sempre nella sua categoria"
+      ],
+      "updated": "2027-01-02"
+    },
+    {
       "id": "automazioni-dalla-cassa",
       "topic": "printing",
       "stage": "done",

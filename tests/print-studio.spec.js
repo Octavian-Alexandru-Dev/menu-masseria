@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 import { test, expect } from "./helpers/test.js";
 import { TEST_ADMIN } from "./test-env";
 import { staffLogin } from "./helpers/staffLogin";
-import { PHONE, sheet, navTo } from "./helpers/phone";
+import { PHONE, navTo } from "./helpers/phone";
+import { pickSettingSheet, pickSettingInTill } from "./helpers/openSetting";
 import { installDesktopBridgeMock, printedTexts } from "./helpers/desktopBridge";
 import { readPdf } from "./helpers/pdfText";
 import { deletePrintJobsByTableLabel } from "./helpers/printJobs";
@@ -144,9 +145,7 @@ test.describe("Telefono (393px) — Atelier dello Scontrino e Studio Stampa Men�
     await staffLogin(page, TEST_ADMIN);
     await navTo(page, "Menù");
     await page.getByRole("button", { name: "Impostazioni", exact: true }).click();
-    const hub = sheet(page, "Impostazioni del menù");
-    await hub.getByRole("button", { name: new RegExp(`^${settingName}`) }).click();
-    return sheet(page, settingName);
+    return pickSettingSheet(page, settingName);
   }
 
   test("Scontrino del conto: anteprima live, validazione frasi, salvataggio persistente e stampa di prova alla cassa", async ({ page, browser }) => {
@@ -206,8 +205,7 @@ test.describe("Telefono (393px) — Atelier dello Scontrino e Studio Stampa Men�
     await page.reload();
     await navTo(page, "Menù");
     await page.getByRole("button", { name: "Impostazioni", exact: true }).click();
-    await sheet(page, "Impostazioni del menù").getByRole("button", { name: /^Scontrino del conto/ }).click();
-    const reloaded = sheet(page, "Scontrino del conto");
+    const reloaded = await pickSettingSheet(page, "Scontrino del conto");
     await expect(reloaded.getByRole("group", { name: "Stile tipografico dello scontrino" }).getByRole("button", { name: "Xilografia" })).toHaveAttribute("aria-pressed", "true");
     await expect(reloaded.getByRole("textbox", { name: "Saluto finale" })).toHaveValue("Alla prossima!");
   });
@@ -253,7 +251,7 @@ test.describe("Cassa — Atelier dello Scontrino, dedica e Studio Stampa Menù",
     // Apre Impostazioni › Scontrino del conto dalla barra della cassa
     await page.getByRole("navigation", { name: "Sezioni" }).getByRole("button", { name: "Menù", exact: true }).click();
     await page.getByRole("button", { name: "Impostazioni", exact: true }).click();
-    await page.getByRole("button", { name: /^Scontrino del conto/ }).click();
+    await pickSettingInTill(page, "Scontrino del conto");
     await expect(page.getByTestId("thermal-receipt-preview")).toBeVisible();
 
     // Disegna sulla lavagna 1-bit ("Disegno o foto incisa")
@@ -267,9 +265,10 @@ test.describe("Cassa — Atelier dello Scontrino, dedica e Studio Stampa Menù",
     await page.mouse.up();
     await expect(page.getByTestId("thermal-receipt-preview").locator('[data-receipt-bitmap="stamp"]')).toBeVisible();
 
-    // Passa a Stampa del menù dalla cassa e controlla i fogli live
-    await page.getByRole("button", { name: "Impostazioni", exact: true }).first().click();
-    await page.getByRole("button", { name: /^Stampa del menù/ }).click();
+    // Passa a Stampa del menù dalla cassa e controlla i fogli live (Scontrino del conto → Stampe e Cassa → Impostazioni → Locale e Menù)
+    await page.getByRole("region", { name: "Scontrino del conto" }).getByRole("button", { name: "Impostazioni", exact: true }).click();
+    await page.getByRole("region", { name: "Stampe e Cassa" }).getByRole("button", { name: "Impostazioni", exact: true }).click();
+    await pickSettingInTill(page, "Stampa del menù");
     await expect(page.getByTestId("menu-pages-preview")).toBeVisible();
   });
 });

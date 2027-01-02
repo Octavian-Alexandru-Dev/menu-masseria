@@ -3,6 +3,7 @@ import { test, expect } from "./helpers/test.js";
 import { TEST_ADMIN, TEST_WAITER } from "./test-env";
 import { staffLogin } from "./helpers/staffLogin";
 import { PHONE, logout, navTo, sheet } from "./helpers/phone";
+import { pickSettingSheet, pickSettingInTill } from "./helpers/openSetting";
 import { openPhoneTable } from "./helpers/phoneTable";
 import { freshTableNumber } from "./helpers/tableNumber";
 import { deleteTestOrderByTableNumber } from "./firestore-cleanup";
@@ -129,7 +130,7 @@ test("da Profilo si riaprono zoom e documenti; un amministratore vede chi ha con
   await staffLogin(page, TEST_ADMIN);
   await navTo(page, "Menù");
   await page.getByRole("button", { name: "Impostazioni" }).click();
-  await sheet(page).getByRole("button", { name: /^Condizioni e privacy/ }).click();
+  await pickSettingSheet(page, "Condizioni e privacy");
   const list = legal.getByRole("region", { name: "Chi ha confermato" });
   await expect(list.locator("div", { hasText: missing.name }).last()).toContainText("Da confermare");
   await expect(list.locator("div", { hasText: "Cameriere di test" }).last()).toContainText("Confermati");
@@ -204,7 +205,7 @@ test("«Guida» è a un tocco da ogni sezione e da dentro un tavolo, propone il 
 // Impostazioni > Formazione (settings/TrainingPanel.jsx).
 const openTraining = async (page) => {
   await page.getByRole("button", { name: "Impostazioni" }).click();
-  await page.getByRole("button", { name: /^Formazione/ }).click();
+  await pickSettingSheet(page, "Formazione");
   return page.getByRole("dialog", { name: "Formazione" }).or(page.getByRole("complementary", { name: "Formazione" }));
 };
 const personIn = (training, name) => training.getByRole("listitem").filter({ hasText: name });
@@ -327,10 +328,10 @@ test.describe("cassa", () => {
     await expect(sections.getByRole("button", { name: /^prenotazioni$/i })).toHaveAttribute("aria-current", "page");
     await sections.getByRole("button", { name: /^menù$/i }).click();
     await page.getByRole("button", { name: "Impostazioni" }).click();
-    await page.getByRole("button", { name: /^Condizioni e privacy/ }).click();
+    await pickSettingInTill(page, "Condizioni e privacy");
     await expect(page.getByRole("region", { name: "Chi ha confermato" })).toBeVisible();
     await page.getByRole("button", { name: "Impostazioni", exact: true }).last().click();
-    await page.getByRole("button", { name: /^Formazione/ }).click();
+    await page.getByRole("region", { name: "Personale e Accessi" }).getByRole("button", { name: /^Formazione/ }).click();
     await expect(page.getByRole("list", { name: "A che punto sono" }).getByRole("listitem").filter({ hasText: "Cameriere di test" })).toContainText(/visti/i);
   });
 });
@@ -347,6 +348,7 @@ test.describe("cassa, video spenti", () => {
     await sections.getByRole("button", { name: /^menù$/i }).click();
     await expect(guideButton(page)).toHaveCount(0);
     await page.getByRole("button", { name: "Impostazioni" }).click();
+    await page.getByRole("region", { name: "Impostazioni del menù" }).getByRole("button", { name: /^Personale e Accessi/ }).click();
     await expect(page.getByRole("button", { name: /^Condizioni e privacy/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Formazione/ })).toHaveCount(0);
   });

@@ -3,6 +3,7 @@ import { test, expect, webkit, devices } from "./helpers/test.js";
 import { TEST_ADMIN, TEST_WAITER } from "./test-env";
 import { staffLogin } from "./helpers/staffLogin";
 import { PHONE, navTo, sheet } from "./helpers/phone";
+import { pickSettingSheet } from "./helpers/openSetting";
 import { deleteTestReservationByName } from "./firestore-cleanup";
 import { findReservationByName, seedReservation } from "./helpers/reservations";
 import { BENCH_ROOM, ROOM, TIGHT_ROOM, savedBenches, deleteOrder, deleteOrdersByName, installRoom, openOrders, ordersByName, removeRoom, savedDay, savedRoom, seedOrder, setMenuFields, today } from "./helpers/roomPlan";
@@ -459,8 +460,7 @@ test("«Scegli il tavolo da solo» si spegne dalle impostazioni: resta solo il n
     await open(page, TEST_ADMIN);
     await navTo(page, "Menù");
     await page.getByRole("button", { name: /impostazioni/i }).first().click();
-    await page.getByRole("button", { name: /^Ordini e prenotazioni/ }).click();
-    const options = page.getByRole("dialog", { name: "Ordini e prenotazioni" });
+    const options = await pickSettingSheet(page, "Ordini e prenotazioni");
     await options.getByRole("button", { name: "Aumenta portate servite di solito" }).click();
     await options.getByRole("button", { name: /^salva$/i }).click();
     await expect.poll(async () => (await restore.read()).tablePlanning).toEqual({ auto: true, courses: 4, numbers: true });
@@ -1113,7 +1113,7 @@ test("Impostazioni › Sala e tavoli: l'amministratore aggiunge un tavolo, ne ca
   await open(page, TEST_ADMIN);
   await navTo(page, "Menù");
   await page.getByRole("button", { name: /impostazioni/i }).first().click();
-  await page.getByRole("button", { name: /^Sala e tavoli/ }).click();
+  await pickSettingSheet(page, "Sala e tavoli");
   const editor = sheet(page, "Sala e tavoli");
   await editor.getByRole("button", { name: "Tavolo", exact: true }).click();
   await expect(editor.getByRole("button", { name: /^Tavolo 1,/ })).toBeVisible();
@@ -1147,8 +1147,7 @@ test("Impostazioni › Preparazioni: si aggiunge con un nome, si salva nel menù
     await open(page, TEST_ADMIN);
     await navTo(page, "Menù");
     await page.getByRole("button", { name: /impostazioni/i }).first().click();
-    await page.getByRole("button", { name: /^Preparazioni/ }).click();
-    const form = sheet(page, "Preparazioni");
+    const form = await pickSettingSheet(page, "Preparazioni");
     await form.getByRole("button", { name: "Aggiungi preparazione" }).click();
     await form.getByRole("button", { name: "Salva", exact: true }).click();
     await expect(form.getByRole("alert")).toContainText("deve avere un nome");
@@ -1168,8 +1167,7 @@ test("Impostazioni › Tipi di ospite: un tipo nuovo con colore e disegno si sal
     await open(page, TEST_ADMIN);
     await navTo(page, "Menù");
     await page.getByRole("button", { name: /impostazioni/i }).first().click();
-    await page.getByRole("button", { name: /^Tipi di ospite/ }).click();
-    const form = sheet(page, "Tipi di ospite");
+    const form = await pickSettingSheet(page, "Tipi di ospite");
     await form.getByRole("button", { name: "Aggiungi un tipo" }).click();
     await form.getByRole("button", { name: "Salva", exact: true }).click();
     await expect(form.getByRole("alert")).toContainText("deve avere un nome");
@@ -1197,8 +1195,7 @@ test("Impostazioni › Tipi di ospite: quanti seggioloni ci sono; in «Altro» s
     await open(page, TEST_ADMIN);
     await navTo(page, "Menù");
     await page.getByRole("button", { name: /impostazioni/i }).first().click();
-    await page.getByRole("button", { name: /^Tipi di ospite/ }).click();
-    const form = sheet(page, "Tipi di ospite");
+    const form = await pickSettingSheet(page, "Tipi di ospite");
     const more = form.getByRole("button", { name: /^Aumenta quanti ne avete/ });
     await expect(more).toHaveCount(1); // solo i seggioloni: i celiaci non si contano
     await more.click();
@@ -1301,7 +1298,7 @@ test("Impostazioni › Sala e tavoli: si mettono le panche e si dice quante sedi
   await open(page, TEST_ADMIN);
   await navTo(page, "Menù");
   await page.getByRole("button", { name: /impostazioni/i }).first().click();
-  await page.getByRole("button", { name: /^Sala e tavoli/ }).click();
+  await pickSettingSheet(page, "Sala e tavoli");
   const editor = sheet(page, "Sala e tavoli");
   await editor.getByRole("spinbutton", { name: /^Sedie che avete/ }).fill("60");
   await editor.getByRole("spinbutton", { name: /^Sedie che avete/ }).press("Enter");

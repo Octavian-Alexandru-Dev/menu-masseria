@@ -7,6 +7,7 @@ import { freshTableNumber } from "./helpers/tableNumber";
 import { openPhoneTable } from "./helpers/phoneTable";
 import { deletePrintJobsByTableLabel } from "./helpers/printJobs";
 import { PHONE, navTo, sheet } from "./helpers/phone";
+import { pickSettingSheet } from "./helpers/openSetting";
 import { talkButton, voiceCard } from "./helpers/speech";
 import { fakeAndroidRelease, installAndroidMock, pressBack, tellPage, toldPhone } from "./helpers/androidApp";
 import { installDesktopBridgeMock } from "./helpers/desktopBridge";
@@ -227,7 +228,7 @@ test.describe("Dentro l'app", () => {
     await enter(page, TEST_ADMIN);
     await navTo(page, "Menù");
     await page.getByRole("button", { name: "Impostazioni", exact: true }).click();
-    await page.getByRole("button", { name: /^Backup/ }).click();
+    await pickSettingSheet(page, "Backup");
     await page.getByRole("button", { name: "Scarica backup (JSON)" }).click();
     await expect.poll(async () => (await toldPhone(page, "save")).length).toBe(1);
     const [file] = await toldPhone(page, "save");

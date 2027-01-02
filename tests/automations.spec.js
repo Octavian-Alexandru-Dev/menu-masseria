@@ -11,6 +11,7 @@ import { staffLogin } from "./helpers/staffLogin";
 import { dbAs } from "./helpers/emulatorApp";
 import { DOCUMENTS_URL } from "./helpers/emulatorPorts.js";
 import { PHONE, sheet, navTo } from "./helpers/phone";
+import { pickSettingSheet } from "./helpers/openSetting";
 import { installDesktopBridgeMock, printedTexts } from "./helpers/desktopBridge";
 import {
   automationDue, automationNeeds, automationSlotKey, describeAutomation,
@@ -136,9 +137,7 @@ test.describe("Telefono (393px) — Galleria Automazioni, Editor e Prova dal viv
     await staffLogin(page, TEST_ADMIN);
     await navTo(page, "Menù");
     await page.getByRole("button", { name: "Impostazioni", exact: true }).click();
-    await sheet(page, "Impostazioni del menù").getByRole("button", { name: /^Automazioni/ }).click();
-
-    const panel = sheet(page, "Automazioni");
+    const panel = await pickSettingSheet(page, "Automazioni");
     await expect(panel.getByText("Nessuna automazione attiva")).toBeVisible({ timeout: 10_000 });
     expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth)).toBe(true);
     expect((await panel.getByRole("button", { name: "Nuova automazione" }).boundingBox()).height).toBeGreaterThanOrEqual(48);
@@ -163,8 +162,7 @@ test.describe("Telefono (393px) — Galleria Automazioni, Editor e Prova dal viv
     await page.reload();
     await navTo(page, "Menù");
     await page.getByRole("button", { name: "Impostazioni", exact: true }).click();
-    await sheet(page, "Impostazioni del menù").getByRole("button", { name: /^Automazioni/ }).click();
-    const again = sheet(page, "Automazioni");
+    const again = await pickSettingSheet(page, "Automazioni");
     await expect(again.getByText("Avviso sala prova")).toBeVisible({ timeout: 10_000 });
 
     // Spegni/Accendi + elimina con conferma
