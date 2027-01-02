@@ -30,7 +30,7 @@ export const TILL_LOCK_DEFAULTS = { enabled: false, pinHash: "", pinSalt: "", ti
 const lockRef = () => doc(db, "config", "tillLock");
 
 export function subscribeTillLock(onChange, onError) {
-  return onSnapshot(lockRef(), (snap) => onChange({ ...TILL_LOCK_DEFAULTS, ...(snap.exists() ? snap.data() : null) }), onError);
+  return onSnapshot(lockRef(), (snap) => onChange({ ...TILL_LOCK_DEFAULTS, ...(snap.exists() ? snap.data() : null), _fromCache: snap.metadata.fromCache }), onError);
 }
 
 export function isValidPin(pin) {

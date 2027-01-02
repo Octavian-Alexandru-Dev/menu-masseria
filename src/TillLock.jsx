@@ -21,20 +21,39 @@ export function useTillLock() {
   const [config, setConfig] = useState(null);
   const [locked, setLocked] = useState(false);
   const started = useRef(false);
+  const lockedByCachedStart = useRef(false);
   const active = lockActive(config);
 
   useEffect(() => subscribeTillLock(setConfig, (err) => console.error("[cassa] Lettura blocco cassa fallita:", err)), []);
 
-  const lock = useCallback(() => { rememberLocked(true); setLocked(true); }, []);
-  const unlock = useCallback(() => { rememberLocked(false); setLocked(false); }, []);
+  const lock = useCallback(() => { lockedByCachedStart.current = false; rememberLocked(true); setLocked(true); }, []);
+  const unlock = useCallback(() => { lockedByCachedStart.current = false; rememberLocked(false); setLocked(false); }, []);
 
   // First settings read: locked at startup if chosen, or if it was locked
-  // before a reload/restart.
+  // before a reload/restart. If the first snapshot came from offline cache
+  // with a stale `lockOnStart: true` (while it wasn't locked before reload),
+  // a fresh server snapshot with `lockOnStart: false` unlocks automatically.
   useEffect(() => {
-    if (!config || started.current) return;
-    started.current = true;
-    if (active && (config.lockOnStart || wasLocked())) lock();
-  }, [config, active, lock]);
+    if (!config) return;
+    if (!started.current) {
+      started.current = true;
+      const prevLocked = wasLocked();
+      if (active && (config.lockOnStart || prevLocked)) {
+        if (!prevLocked && config._fromCache) {
+          lockedByCachedStart.current = true;
+          setLocked(true);
+        } else {
+          lock();
+        }
+      }
+      return;
+    }
+    if (lockedByCachedStart.current && !config._fromCache) {
+      lockedByCachedStart.current = false;
+      if (!active || !config.lockOnStart) unlock();
+      else rememberLocked(true);
+    }
+  }, [config, active, lock, unlock]);
 
   // Lock turned off (or PIN removed) meanwhile: nothing left to open it with.
   useEffect(() => {

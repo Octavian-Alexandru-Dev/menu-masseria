@@ -19,7 +19,7 @@ export const VIDEOS_BY_FILE = {
   "src/FloorScreen.jsx": FLOOR, "src/FloorMap.jsx": FLOOR, "src/floor/": FLOOR, "src/core/floorPlan.js": ["piantina"], "src/core/seating.js": ["piantina"], "src/core/tableMenu.js": ["piantina", "prenotazioni"],
   "src/Waiter.jsx": ["giro", "comanda", "modifiche", "conto"], "src/waiter/OrderDetail.jsx": ["giro", "comanda", "modifiche", "conto"],
   "src/waiter/NewTableForm.jsx": NONE, "src/waiter/TableList.jsx": ["note-sala"],
-  "src/OrderUi.jsx": ["comanda", "modifiche", "conto"], "src/sala-shared.jsx": ["comanda", "modifiche", "conto"],
+  "src/OrderUi.jsx": ["comanda", "modifiche", "conto"], "src/ReceiptPanel.jsx": ["conto"], "src/sala-shared.jsx": ["comanda", "modifiche", "conto"],
   "src/VoiceCommand.jsx": FLOOR,
   "src/StaffNotes.jsx": ["note-sala"],
   "src/TillReservations.jsx": ["prenotazioni"],
