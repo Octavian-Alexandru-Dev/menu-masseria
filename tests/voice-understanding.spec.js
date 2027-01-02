@@ -1,5 +1,7 @@
 import { test, expect } from "./helpers/test.js";
 import { CONTROL, MENU_NAMES, NOT_ON_MENU, OPEN_TABLES, PHRASES } from "./fixtures/voicePhrases.js";
+import menu from "../menu.json" with { type: "json" };
+import { orderableDishes } from "../src/core/dishSearch.js";
 import { parseDishes, spokenLinesText, understand } from "../src/core/voiceCommands.js";
 import { closestNames, soundIndex } from "../src/core/soundMatch.js";
 import { dictate, readResults } from "../src/common/dictation.js";
@@ -57,6 +59,24 @@ test.describe("Capire la frase", () => {
 
   test("una richiesta diversa resta intera anche se un'altra ipotesi sembra una comanda", () => {
     expect(understand(["togli due margherite", "voglio due margherite"], context)).toEqual({ heard: "togli due margherite", command: { type: "assistant" } });
+  });
+
+  test("menù vero: nessun piatto e nessuna nota rapida viene scambiato per una richiesta all'assistente", () => {
+    const real = { dishes: orderableDishes(menu), openOrders: OPEN_TABLES };
+    const passed = (said) => understand([said], real).command.type === "assistant";
+    expect(real.dishes.length).toBeGreaterThan(20);
+    expect(real.dishes.map((d) => `una ${d.item.name}`).filter(passed)).toEqual([]);
+    const notes = new Set(menu.categories.flatMap((c) => [c, ...c.items]).flatMap((x) => String(x.quickNotes || "").split(",")).map((n) => n.trim()).filter(Boolean));
+    expect(notes.size).toBeGreaterThan(3);
+    expect([...notes].map((n) => `una costata di angus ${n}`).filter(passed)).toEqual([]);
+    expect(passed("due costate di angus al tavolo cinque")).toBe(false);
+  });
+
+  test("note di tutti i giorni restano note; prezzi, costi e conto da dividere restano dell'assistente", () => {
+    const say = (said) => outcome(understand([said], context).command);
+    expect(say("due margherite senza prezzemolo")).toBe("2 Margherita (senza prezzemolo)");
+    expect(say("una margherita da dividere e due diavole")).toBe("1 Margherita (da dividere), 2 Diavola");
+    for (const said of ["quanto costa la margherita", "cambia il prezzo della margherita", "dividi il conto del tavolo cinque", "la margherita costa otto euro"]) expect(say(said), said).toBe("assistant");
   });
 });
 

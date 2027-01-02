@@ -32,6 +32,7 @@ export function numberWord(word) {
 const FILLERS = new Set(["aggiungi", "aggiungere", "aggiungimi", "metti", "mettere", "mettimi", "segna", "segnami", "segnare", "ordina", "ordinare", "porta", "portami", "manda", "voglio", "vorrei", "vogliono", "prendono", "prende", "mi", "ci", "poi", "allora", "ancora", "anche", "piu", "per", "favore", "grazie", "ok", "altro", "altra", "altri", "altre", "da", "bere", "mangiare", "porzione", "porzioni"]);
 const LINKS = new Set(["e", "ed", "di", "del", "della", "dei", "delle", "al", "alla", "alle", "ai", "allo", "con", "il", "la", "le", "lo", "i", "gli", "in", "da", "a"]);
 const NOTE_STARTS = new Set(["senza", "con", "poco", "poca", "pochi", "poche", "molto", "molta", "ben", "extra", "niente", "no", "allergico", "allergica", "allergia", "media", "sangue"]);
+const toShare = (tokens, i) => tokens[i] === "da" && tokens[i + 1] === "dividere"; // «da dividere» è una nota del piatto
 const LONGEST_NAME = 8;
 
 export const VOICE_SECTIONS = [
@@ -137,7 +138,7 @@ export function parseDishes(text, dishes) {
     }
     i = start + hit.len;
     let notes = "";
-    if (NOTE_STARTS.has(tokens[i]) || (LINKS.has(tokens[i]) && tokens[i + 1] === "sangue")) {
+    if (NOTE_STARTS.has(tokens[i]) || toShare(tokens, i) || (LINKS.has(tokens[i]) && tokens[i + 1] === "sangue")) {
       const from = i;
       while (i < tokens.length && !/^\d+$/.test(tokens[i])) i += 1;
       let to = i;
@@ -190,12 +191,18 @@ export function parseVoiceCommand(text, { dishes, openOrders = [], inTable = fal
 // pezzo farebbe danni («togli una margherita» ne aggiungerebbe una).
 const OTHER_WORK = new RegExp(`(?:^| )(?:${[
   "prenot(?!azioni)\\w*", "spost\\w*", "cambi\\w*", "modific\\w*", "corregg\\w*", "disdi\\w*", "disdett\\w*", "togli\\w*", "toglier\\w*", "leva\\w*", "elimin\\w*", "rimuov\\w*", "cancell\\w*", "annull\\w*",
-  "unisc\\w*", "divid\\w*", "scont[oi]", "offr\\w*", "offert\\w*", "omaggio", "prezz\\w*", "cost[ai]\\w*", "incass\\w*", "vendut\\w*", "finit[oaie]", "esaurit\\w*", "terminat\\w*", "tornat[oaie]",
+  "unisc\\w*", "divid\\w*", "scont[oi]", "offr\\w*", "offert\\w*", "omaggio", "prezz[oi]", "cost(?:a|ano|ava|avano|o|i)", "incass\\w*", "vendut\\w*", "finit[oaie]", "esaurit\\w*", "terminat\\w*", "tornat[oaie]",
   "gradi", "temperatur\\w*", "pulit[oaie]", "lott[oi]", "scad\\w*", "ricord\\w*", "avvis\\w*", "propon\\w*", "consigli\\w*", "allergen\\w*", "ieri", "domani", "dopodomani", "stasera", "settimana",
 ].join("|")})(?= |$)`);
 const QUESTION = /^(?:e )?(?:mi (?:dici|sai dire) )?(?:chi|cosa|che|quale|quali|quanto|quanta|quanti|quante|quando|dove|come|perche)(?: |$)/;
 const LEFT_OVER = 3; // parole non capite: sotto è un piatto che non c'è, da qui è una richiesta diversa
 const ENOUGH_WORDS = 3; // parole di una frase mai capita: sotto è rumore
+
+// Una parola che sta nel nome di un piatto capito è quel piatto, non un lavoro.
+function otherWork(said, command) {
+  const names = new Set((command.lines || []).flatMap((l) => tokensOf(l.item.name)));
+  return OTHER_WORK.test(said.replace(/(^| )(?:da dividere|temperatura ambiente)(?= |$)/g, " ").split(" ").filter((w) => w && !names.has(w)).join(" "));
+}
 
 /** La frase è per l'assistente? → true se qui se ne farebbe solo un pezzo, o niente. */
 export function needsAssistant(text, command) {
@@ -203,7 +210,7 @@ export function needsAssistant(text, command) {
   const count = said ? said.split(" ").length : 0;
   if (["send", "receipt", "undo", "section", "open"].includes(command.type)) return false;
   if (command.type === "unknown") return count >= ENOUGH_WORDS;
-  if (OTHER_WORK.test(said) || QUESTION.test(said)) return true;
+  if (otherWork(said, command) || QUESTION.test(said)) return true;
   if (new Set([...said.matchAll(/(?:^| )tavolo (\d{1,5})(?= |$)/g)].map((m) => m[1])).size > 1) return true;
   if (command.type !== "dishes") return false;
   return command.unclear.filter((u) => !u.choices.length).flatMap((u) => u.text.split(" ")).length >= LEFT_OVER;
@@ -223,7 +230,7 @@ export function understand(texts, context) {
   const tries = texts.filter((t) => String(t || "").trim()).map((heard) => ({ heard, command: parseVoiceCommand(heard, context) }));
   if (tries.length === 0) return { heard: "", command: { type: "unknown" } };
   // La prima ipotesi è già una richiesta diversa: un'altra non deve farla sembrare una comanda.
-  if (tries[0].command.type !== "unknown" && needsAssistant(tries[0].heard, tries[0].command) && OTHER_WORK.test(digits(tokensOf(tries[0].heard)).join(" "))) return { heard: tries[0].heard, command: { type: "assistant" } };
+  if (tries[0].command.type !== "unknown" && needsAssistant(tries[0].heard, tries[0].command) && otherWork(digits(tokensOf(tries[0].heard)).join(" "), tries[0].command)) return { heard: tries[0].heard, command: { type: "assistant" } };
   const best = tries.reduce((a, b) => (doubts(b.command) < doubts(a.command) ? b : a));
   return needsAssistant(best.heard, best.command) ? { heard: tries[0].heard, command: { type: "assistant" } } : best;
 }
