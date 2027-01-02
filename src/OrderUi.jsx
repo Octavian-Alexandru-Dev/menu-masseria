@@ -5,22 +5,20 @@
 // used one can use the other; the phone just shows the editor as a
 // full-screen page (`sheet`) instead of in the till's side panel.
 import React, { useState } from "react";
-import { ArrowLeftRight, Minus, Users, Gift, Percent, RotateCcw, Repeat, Trash2, Check, Keyboard, Printer, Play, ChevronRight } from "lucide-react";
-import { formatCentsAsPrice, parsePriceToCents, BackButton, tableIdentity } from "./shared";
+import { ArrowLeftRight, Minus, Users, Gift, Percent, RotateCcw, Repeat, Trash2, Check, Keyboard, Play, ChevronRight } from "lucide-react";
+import { formatCentsAsPrice, parsePriceToCents, BackButton } from "./shared";
 import { useCan } from "./usePermissions";
-import { setOrderMenu, updateCovers, orderTotalCents, chargedCovers, copertoTotalCents, markReceiptPrinted, confirmFinalReceipt } from "./orders";
+import { setOrderMenu, updateCovers } from "./orders";
 import { formatTime } from "./sala-shared";
 import { coversLabel } from "./reservationsData";
-import { usePrintJob } from "./usePrintJob";
 import MenuBar from "./menus/MenuBar";
-import { confirmAction } from "./confirmDialog";
-import { getDesktopBridge } from "./desktop";
 import { optimizedImageUrl } from "./cloudinary";
 import { quickDiscounts } from "./core/orderingOptions";
 import { tablesLabel } from "./core/tables";
 import { isSameOrder } from "./repeatOrder";
 import { quickNotesFor, hasQuickNote, toggleQuickNote } from "./quickNotes";
-import { TOUCH, FONT, STATUS, TillButton, Stepper, Keypad, SidePanel, SectionTitle, StatusPill, PrintStatusLine, DishThumb } from "./TillUi";
+import { TOUCH, FONT, STATUS, TillButton, Stepper, Keypad, SidePanel, SectionTitle, StatusPill, DishThumb } from "./TillUi";
+export { ReceiptPanel, DedicationPicker } from "./ReceiptPanel";
 
 // One of today's reservations in Tavoli: tapping the card opens it in
 // Prenotazioni (details, edit, start); "Avvia" stays as the shortcut that
@@ -401,119 +399,4 @@ export function TicketLine({ t, line, sent, onSelect }) {
   );
 }
 
-// The receipt ("preconto", not a fiscal receipt) of a table, as a page:
-// the open table's from the phone's order screen (Waiter.jsx), a closed
-// one's from Storico (TillHistory.jsx, till and phone). "Stampa" sends it
-// to the till's printer through the print queue (printJobs.js) and follows
-// the job live; outside the till the browser's print stays available.
-//  - closed: a closed order — reprint only (and, for admins, delete);
-//  - otherwise "Conferma preconto" freezes the bill: lines already sent
-//    can't be edited any more (OrderUi LineEditor `locked`).
-export function ReceiptPanel({ t, menu, order, sheet = false, closed = false, label = "Preconto", backLabel = "Indietro", onClose, onDelete }) {
-  const printer = usePrintJob();
-  const [busy, setBusy] = useState(false);
-  const id = tableIdentity(order);
-  const items = order.items || [];
-  const coperto = copertoTotalCents(order);
-  const charged = chargedCovers(order);
-  const confirmed = Boolean(order.receipt?.confirmedAt);
-  const atTill = Boolean(getDesktopBridge());
-  const when = closed && order.closedAt?.toDate ? order.closedAt.toDate() : new Date();
 
-  const print = () => {
-    printer.print(order, menu);
-    if (!closed) markReceiptPrinted(order.id).catch((err) => console.error("[preconto] Registrazione stampa fallita:", err));
-  };
-  const confirmReceipt = async () => {
-    const ok = await confirmAction({
-      title: "Confermare il preconto?",
-      message: "Il conto viene fissato: le righe già inviate non si possono più modificare.",
-      confirmLabel: "Conferma preconto",
-    });
-    if (!ok) return;
-    setBusy(true);
-    try {
-      await confirmFinalReceipt(order.id, order);
-    } catch (err) {
-      console.error("[preconto] Conferma fallita:", err);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <SidePanel
-      t={t}
-      sheet={sheet}
-      label={label}
-      header={(
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          {onClose && <BackButton t={t} onClick={onClose} label={backLabel} />}
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 21, fontWeight: 700, lineHeight: 1.2 }}>{id.primary}{id.secondary && <span style={{ fontSize: 15, fontWeight: 500, color: t.inkSoft }}> · {id.secondary}</span>}</div>
-            <div style={{ fontSize: 14, color: t.inkSoft }}>
-              {closed
-                ? `${formatTime(order.openedAt) || "—"}–${formatTime(order.closedAt) || "—"} · ${order.waiterName || "—"}${order.status === "auto_closed" ? " · chiusura automatica" : ""}`
-                : "Preconto"}
-            </div>
-          </div>
-        </div>
-      )}
-      footer={(
-        <>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-            <span style={{ fontSize: 18, fontWeight: 600 }}>Totale</span>
-            <span data-testid="receipt-total" style={{ fontSize: 28, fontWeight: 800 }}>€ {formatCentsAsPrice(orderTotalCents(order))}</span>
-          </div>
-          <TillButton t={t} variant="primary" size={60} icon={printer.failed ? RotateCcw : Printer} disabled={printer.busy} onClick={print}>
-            {printer.failed ? "Riprova stampa" : closed ? "Ristampa preconto" : "Stampa"}
-          </TillButton>
-          <PrintStatusLine status={printer.status} />
-          {!atTill && (
-            <TillButton t={t} variant="ghost" size={TOUCH} onClick={() => window.print()}>Stampa dal browser</TillButton>
-          )}
-          {!closed && !confirmed && (
-            <TillButton t={t} icon={Check} disabled={busy || items.length === 0} onClick={confirmReceipt}>
-              {busy ? "Conferma…" : "Conferma preconto"}
-            </TillButton>
-          )}
-          {closed && onDelete && <TillButton t={t} variant="danger" icon={Trash2} onClick={onDelete}>Elimina dallo storico</TillButton>}
-        </>
-      )}
-    >
-      <style>{`
-        @media print {
-          body * { visibility: hidden !important; }
-          .mdp-receipt-print, .mdp-receipt-print * { visibility: visible !important; }
-          .mdp-receipt-print { position: absolute !important; left: 0; top: 0; width: 100%; }
-        }
-      `}</style>
-      <div className="mdp-receipt-print" style={{ padding: "8px 0", fontFamily: FONT }}>
-        <div style={{ textAlign: "center", paddingBottom: 12, marginBottom: 8, borderBottom: `1.5px dashed ${t.line}` }}>
-          <div style={{ fontSize: 18, fontWeight: 700 }}>{menu?.restaurantName}</div>
-          <div style={{ fontSize: 14, color: t.inkSoft }}>{id.primary}{id.secondary ? ` · ${id.secondary}` : ""}</div>
-          <div style={{ fontSize: 14, color: t.inkSoft }}>{when.toLocaleDateString("it-IT")} {when.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}</div>
-          <div style={{ fontSize: 13, fontWeight: 700, color: STATUS.waiting, marginTop: 4 }}>Documento non fiscale</div>
-          {confirmed && <StatusPill color={STATUS.info} style={{ marginTop: 8 }}>Preconto confermato</StatusPill>}
-        </div>
-        {items.length === 0 && <div style={{ color: t.inkSoft, fontSize: 16, padding: "12px 0", textAlign: "center" }}>Nessun piatto ordinato.</div>}
-        {items.map((l) => (
-          <div key={l.lineId} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "10px 0", borderBottom: `1px solid ${t.line}`, fontSize: 16 }}>
-            <span>
-              <strong>{l.quantity}×</strong> {l.name}
-              {l.priceNote && <span style={{ color: STATUS.info, fontWeight: 600 }}> · {l.priceNote}</span>}
-              {l.notes && <span style={{ color: t.inkSoft }}> ({l.notes})</span>}
-            </span>
-            <span style={{ whiteSpace: "nowrap", fontWeight: 600 }}>€ {formatCentsAsPrice(parsePriceToCents(l.price) * l.quantity)}</span>
-          </div>
-        ))}
-        {coperto > 0 && (
-          <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", fontSize: 16, color: t.inkSoft }}>
-            <span>Coperto ({charged.adults} adulti, {charged.children} bambini)</span>
-            <span>€ {formatCentsAsPrice(coperto)}</span>
-          </div>
-        )}
-      </div>
-    </SidePanel>
-  );
-}

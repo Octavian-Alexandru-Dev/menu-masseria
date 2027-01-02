@@ -12,17 +12,14 @@
 
 // Measured on the real printer: in Font A a full line is 42 characters (48
 // dashes wrapped as 42 + 6), i.e. ~512 printable dots on 80mm paper.
-import site from "../site.config.js";
 import { drawRoom } from "./core/roomPrint.js";
 import { drawMonth } from "./core/monthPrint.js";
+import {
+  RECEIPT_COLUMNS, PAPER_WIDTH_DOTS, LOGO_WIDTH_DOTS,
+  CUSTOMER_CHECK_TITLE, CUSTOMER_CHECK_MESSAGE, layoutReceiptBlocks,
+} from "./receiptLayout.js";
 
-export const RECEIPT_COLUMNS = 42;
-export const PAPER_WIDTH_DOTS = 512;
-export const LOGO_WIDTH_DOTS = 400;
-
-export const CUSTOMER_CHECK_TITLE = "Qualcosa non torna?";
-export const CUSTOMER_CHECK_MESSAGE =
-  "Controlla il tuo conto e se trovi un errore, dillo a uno di noi. Lo sistemiamo subito con un sorriso.";
+export { RECEIPT_COLUMNS, PAPER_WIDTH_DOTS, LOGO_WIDTH_DOTS, CUSTOMER_CHECK_TITLE, CUSTOMER_CHECK_MESSAGE };
 
 const ESC = 0x1b;
 const GS = 0x1d;
@@ -159,60 +156,32 @@ export function logoRasterCommands(logo) {
 export function buildReceipt(payload, { logo = null, columns = RECEIPT_COLUMNS } = {}) {
   const out = [];
   const raw = (...bytes) => out.push(...bytes);
-  const text = (s) => out.push(...encodeText(s));
-  const line = (s = "") => text(s + "\n");
-  const center = (on) => raw(ESC, 0x61, on ? 1 : 0);
-  const bold = (on) => raw(ESC, 0x45, on ? 1 : 0);
-  const rule = (ch) => line(ch.repeat(columns));
+  const line = (s = "") => out.push(...encodeText(s + "\n"));
+  let curCenter = false, curBold = false, curSize = 0x00, curSmall = false;
+  const setCenter = (on) => { if (curCenter !== on) { curCenter = on; raw(ESC, 0x61, on ? 1 : 0); } };
+  const setBold = (on) => { if (curBold !== on) { curBold = on; raw(ESC, 0x45, on ? 1 : 0); } };
+  const setSize = (sz) => { if (curSize !== sz) { curSize = sz; raw(GS, 0x21, sz); } };
+  const setSmall = (on) => { if (curSmall !== on) { curSmall = on; raw(ESC, 0x4d, on ? 1 : 0); } };
 
   raw(ESC, 0x40, ESC, 0x74, CP858_ESC_T);
-
-  center(true);
-  if (logo) {
-    raw(...logoRasterCommands(logo));
-    line();
-  } else {
-    raw(GS, 0x21, 0x11);
-    line(payload.restaurantName || site.logoName);
-    raw(GS, 0x21, 0x00);
+  const blocks = layoutReceiptBlocks(payload, { logo, columns, helpers: { wrapText, labelAmountLines, formatEuro } });
+  for (const b of blocks) {
+    if (b.kind === "blank") {
+      setSize(0x00); setBold(false); setSmall(false);
+      line();
+    } else if (b.kind === "bitmap") {
+      setSize(0x00); setBold(false); setSmall(false); setCenter(true);
+      raw(...logoRasterCommands(b.bitmap));
+      if (b.trailingBlank) line();
+    } else {
+      setCenter(b.align === "center");
+      setBold(Boolean(b.bold));
+      setSize(b.doubleSize ? 0x11 : b.doubleHeight ? 0x01 : 0x00);
+      setSmall(Boolean(b.small));
+      line(b.text);
+    }
   }
-  line(`Preconto - ${payload.tableLabel}`);
-  if (payload.dateLabel) line(payload.dateLabel);
-  center(false);
-  rule("-");
-
-  const lines = payload.lines || [];
-  if (lines.length === 0) line("Nessun piatto ordinato.");
-  for (const l of lines) {
-    for (const s of labelAmountLines(`${l.quantity}x ${l.name}`, formatEuro(l.totalCents), columns)) line(s);
-    if (l.notes) for (const s of wrapText(`(${l.notes})`, columns - 3)) line(`   ${s}`);
-  }
-  if (payload.coperto && payload.coperto.totalCents > 0) {
-    for (const s of labelAmountLines(payload.coperto.label, formatEuro(payload.coperto.totalCents), columns)) line(s);
-  }
-  rule("-");
-
-  bold(true);
-  raw(GS, 0x21, 0x01);
-  for (const s of labelAmountLines("TOTALE", formatEuro(payload.totalCents || 0), columns)) line(s);
-  raw(GS, 0x21, 0x00);
-  bold(false);
-  rule("=");
-
-  center(true);
-  bold(true);
-  line(CUSTOMER_CHECK_TITLE);
-  bold(false);
-  for (const s of wrapText(CUSTOMER_CHECK_MESSAGE, columns)) line(s);
-  rule("=");
-  line();
-  line("Grazie e a presto!");
-  line();
-  raw(ESC, 0x4d, 1);
-  line("DOCUMENTO NON FISCALE");
-  raw(ESC, 0x4d, 0);
-  center(false);
-
+  setSmall(false); setSize(0x00); setBold(false); setCenter(false);
   raw(0x0a, 0x0a, 0x0a, GS, 0x56, 0x42, 0x00); // feed + partial cut
   return Uint8Array.from(out);
 }

@@ -17,10 +17,12 @@ import {
 } from "firebase/firestore";
 import { db } from "./firebase-db";
 import { auth } from "./firebase-auth";
+import site from "../site.config.js";
 import { parsePriceToCents, tableIdentity } from "./shared";
 import { itemsTotalCents, chargedCovers, copertoTotalCents, orderRef } from "./orders";
 import { buildKitchenTicketPayload } from "./kitchenTicket";
 import { schedulePayload } from "./core/printSchedules.js";
+import { buildReceiptStyleSnapshot, hasCustomReceiptStyle } from "./core/receiptStyle.js";
 
 export const PRINT_JOBS_COLLECTION = "printJobs";
 
@@ -51,10 +53,11 @@ function coversLabel(adults, children) {
 // Snapshot of what the receipt shows at the moment "Stampa" is pressed,
 // stored on the job: the station prints exactly this, even if the order is
 // edited in the meantime.
-export function buildReceiptPayload(order, menu, now = new Date()) {
+export function buildReceiptPayload(order, menu, now = new Date(), { dedication = "", styleOverride = null } = {}) {
   const identity = tableIdentity(order);
   const { adults, children } = chargedCovers(order);
   const copertoCents = copertoTotalCents(order);
+  const snapshot = buildReceiptStyleSnapshot(menu, { styleOverride, dedication, siteUrl: site.url });
   return {
     restaurantName: menu?.restaurantName || "",
     tableLabel: identity.secondary ? `${identity.primary} (${identity.secondary})` : identity.primary,
@@ -68,6 +71,27 @@ export function buildReceiptPayload(order, menu, now = new Date()) {
     })),
     coperto: copertoCents > 0 ? { label: coversLabel(adults, children), totalCents: copertoCents } : null,
     totalCents: itemsTotalCents(order) + copertoCents,
+    ...(hasCustomReceiptStyle(snapshot) ? { style: snapshot } : null),
+  };
+}
+
+/** Scontrino d'esempio per l'anteprima e la stampa di prova dall'Atelier dello Scontrino. */
+export function buildSampleReceiptPayload(menu, { styleOverride = null, dedication = "", quoteIndex = 0, now = new Date() } = {}) {
+  const firstDish = menu?.categories?.flatMap((c) => c.items || []).find((it) => it?.visible !== false && parsePriceToCents(it?.price) > 0);
+  const unitCents = firstDish ? parsePriceToCents(firstDish.price) : 1200;
+  const lineTotal = unitCents * 2;
+  const copertoCents = 400;
+  const snapshot = buildReceiptStyleSnapshot(menu, { styleOverride, dedication, quoteIndex, siteUrl: site.url });
+  return {
+    restaurantName: menu?.restaurantName || site.logoName,
+    tableLabel: "Tavolo 4 (Prova)",
+    dateLabel: `${now.toLocaleDateString("it-IT")}  ${now.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}`,
+    lines: [
+      { quantity: 2, name: firstDish?.name || "Piatto della casa", notes: "senza fretta", totalCents: lineTotal },
+    ],
+    coperto: { label: "Coperto x2", totalCents: copertoCents },
+    totalCents: lineTotal + copertoCents,
+    style: snapshot,
   };
 }
 
@@ -90,7 +114,8 @@ export function newPrintJob(type, payload, fields = {}) {
 }
 const enqueue = async (type, payload, fields) => (await addDoc(printJobsRef(), newPrintJob(type, payload, fields))).id;
 
-export const enqueueReceiptPrint = (order, menu) => enqueue("receipt", buildReceiptPayload(order, menu), { orderId: order.id });
+export const enqueueReceiptPrint = (order, menu, options) => enqueue("receipt", buildReceiptPayload(order, menu, new Date(), options), { orderId: order.id });
+export const enqueueReceiptSamplePrint = (menu, options) => enqueue("receipt", buildSampleReceiptPayload(menu, options));
 
 // Scontrino dello stato dei registri HACCP (src/haccpStatus.js): niente
 // payload, la cassa legge i registri al momento della stampa. `auto`: messo

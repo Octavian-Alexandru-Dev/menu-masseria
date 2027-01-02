@@ -49,7 +49,7 @@ import { useMenus } from "./useMenus";
 import FloorScreen from "./FloorScreen";
 import { canCloseTill, closeTill } from "./closeTill";
 import { orderableDish } from "./repeatOrder";
-import { ChangeTableButton, LineEditor, CoversControl, DishTile, OrderMenuBar, RepeatRow, TicketLine, ReservationCard } from "./OrderUi";
+import { ChangeTableButton, LineEditor, CoversControl, DishTile, OrderMenuBar, RepeatRow, TicketLine, ReservationCard, DedicationPicker } from "./OrderUi";
 import { StaffNotesBoard, StaffNotesStrip, useStaffNotes } from "./StaffNotes";
 import { pendingDishes, pendingLabel } from "./orderDrafts";
 import { usePrintJob } from "./usePrintJob";
@@ -355,7 +355,7 @@ function OrderView({ t, menu, menuId, menus, menuCosts, order, senderName, notes
   const [categoryId, setCategoryId] = useState(null);
   const menuScrollRef = useRef(null);
   const dishGridRef = useRef(null);
-  const [editing, setEditing] = useState(null); // { lineId, sent }
+  const [editing, setEditing] = useState(null), [dedication, setDedication] = useState(""); // editing: { lineId, sent }
   const printer = usePrintJob();
   const id = tableIdentity(order);
   const locked = Boolean(order.receipt?.confirmedAt);
@@ -404,17 +404,8 @@ function OrderView({ t, menu, menuId, menus, menuCosts, order, senderName, notes
     : null;
 
   const saveLine = (patch) => d.saveLine(editing, patch);
-  const removeLine = async () => {
-    if (editing.sent) {
-      const confirmed = await confirmAction({
-        title: `Rimuovere ${editingLine.name}?`,
-        message: "Il piatto è già stato inviato: viene tolto dalla comanda e dal conto.",
-        confirmLabel: "Rimuovi", danger: true,
-      });
-      if (!confirmed) return;
-    }
-    if (await d.removeLine(editing)) setEditing(null);
-  };
+  const confirmRemove = () => confirmAction({ title: `Rimuovere ${editingLine.name}?`, message: "Il piatto è già stato inviato: viene tolto dalla comanda e dal conto.", confirmLabel: "Rimuovi", danger: true });
+  const removeLine = async () => { if ((!editing.sent || await confirmRemove()) && await d.removeLine(editing)) setEditing(null); };
 
   const printReceipt = async () => {
     if (d.draftCount > 0) {
@@ -425,7 +416,7 @@ function OrderView({ t, menu, menuId, menus, menuCosts, order, senderName, notes
       });
       if (!go) return;
     }
-    printer.print(order, menu);
+    printer.print(order, menu, dedication ? { dedication } : undefined);
     markReceiptPrinted(order.id).catch((err) => console.error("[till] Registrazione stampa fallita:", err));
   };
 
@@ -470,6 +461,7 @@ function OrderView({ t, menu, menuId, menus, menuCosts, order, senderName, notes
               ))}
             </div>
           )}
+          <DedicationPicker t={t} value={dedication} onChange={setDedication} compact />
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <TillButton t={t} icon={Printer} disabled={printer.busy} onClick={printReceipt} style={{ padding: "0 8px", whiteSpace: "nowrap" }}>{printer.failed ? "Riprova stampa" : "Stampa preconto"}</TillButton>
             <TillButton t={t} variant="danger" icon={Lock} disabled={d.closing} onClick={doClose} style={{ padding: "0 8px", whiteSpace: "nowrap" }}>{d.closing ? "Chiusura…" : "Chiudi tavolo"}</TillButton>

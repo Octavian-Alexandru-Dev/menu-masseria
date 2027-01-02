@@ -48,11 +48,12 @@ import NewsPanel from "./settings/NewsPanel";
 import HaccpPrintPanel from "./settings/HaccpPrintPanel";
 import PrintSchedulesPanel from "./settings/PrintSchedulesPanel";
 import PrintersPanel from "./settings/PrintersPanel";
+import ReceiptStylePanel from "./settings/ReceiptStylePanel";
 import PrintPanel from "./settings/PrintPanel";
 import BackupPanel from "./settings/BackupPanel";
 import CustomerAssistantPanel from "./settings/CustomerAssistantPanel";
 import {
-  Store, Coins, Link2, Languages, Printer, DatabaseBackup, Eye, KeyRound, ClipboardCheck, Megaphone, CalendarClock, ChefHat, Map as MapIcon, AlarmClock, Network, FileText, GraduationCap, MessagesSquare, Armchair, Wifi,
+  Store, Coins, Link2, Languages, Printer, DatabaseBackup, Eye, KeyRound, ClipboardCheck, Megaphone, CalendarClock, ChefHat, Map as MapIcon, AlarmClock, Network, FileText, GraduationCap, MessagesSquare, Armchair, Wifi, Receipt,
 } from "lucide-react";
 import { LANGUAGES, countMissingTranslations } from "./shared";
 import { SidePanel } from "./TillUi";
@@ -81,6 +82,7 @@ const PAGES = [
   { key: "tillLock", label: "Blocco cassa", description: "PIN per sbloccare la cassa, dopo quanto si blocca", icon: KeyRound, Panel: TillLockPanel },
   { key: "printSchedules", label: "Stampe automatiche", description: "Cosa la cassa stampa da sola, in quali giorni e a che ora", icon: AlarmClock, Panel: PrintSchedulesPanel },
   { key: "printers", label: "Stampanti", description: "Quelle del locale e cosa esce da ognuna", icon: Network, Panel: PrintersPanel },
+  { key: "receiptStyle", label: "Scontrino del conto", description: "Grafica, incisioni, frasi a sorpresa e QR sul preconto", icon: Receipt, Panel: ReceiptStylePanel },
   { key: "haccpPrint", label: "Stampa stato HACCP", description: "Scontrino dei registri HACCP alla cassa: giorni e ora", icon: ClipboardCheck, Panel: HaccpPrintPanel },
   { key: "print", label: "Stampa del menù", description: "Versione da stampare o salvare in PDF", icon: Printer, Panel: PrintPanel, perMenu: true },
   { key: "backup", label: "Backup", description: "Scarica o ripristina il menù principale", icon: DatabaseBackup, Panel: BackupPanel },

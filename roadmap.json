@@ -18,6 +18,21 @@
       "updated": "2027-01-01"
     },
     {
+      "id": "studio-scontrino-e-stampa-menu",
+      "topic": "printing",
+      "stage": "done",
+      "size": "L",
+      "title": "Grafica scontrino e stampa del menù",
+      "what": "Dalle impostazioni si personalizzano lo scontrino con incisioni, disegni o frasi a sorpresa e il modello grafico del menù con i fogli dal vivo.",
+      "why": "Lo scontrino lascia un ricordo curato al tavolo e il menù da stampare o scaricare rispecchia lo stile del locale senza sorprese di impaginazione.",
+      "steps": [
+        "Si scelgono stile, incisione, disegno o frasi",
+        "Si aggiunge una dedica veloce prima di stampare",
+        "In Stampa del menù si vedono i fogli e si scarica"
+      ],
+      "updated": "2027-01-01"
+    },
+    {
       "id": "tenuta-dati-e-accessi",
       "topic": "app",
       "stage": "done",

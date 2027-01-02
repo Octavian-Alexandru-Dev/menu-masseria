@@ -14,9 +14,9 @@ const logoBytes = async () => {
 
 async function downloadPdf({ menu, lang, ui }) {
   const [{ menuPdf }, logo] = await Promise.all([import("./menuPdf"), logoBytes()]);
-  const payload = { ...buildPrintPayload(menu, { lang }), generatedDate: menuDate(lang) };
+  const payload = { ...buildPrintPayload(menu, { lang, paperSize: "A5" }), generatedDate: menuDate(lang) };
   const address = `${site.url.replace(/^https?:\/\//, "")}${window.location.pathname.slice(1)}`.replace(/\/$/, "");
-  const bytes = await menuPdf({ payload, ui, logo, address, theme: THEMES[menu.theme] || THEMES.minimal });
+  const bytes = await menuPdf({ payload, ui, logo, address, qrUrl: window.location.href, theme: THEMES[menu.theme] || THEMES.minimal });
   const name = menuIdFor(["menu", menu.restaurantName, menu.variant?.name].filter(Boolean).join(" "));
   await saveFile(`${name}${lang === "it" ? "" : `-${lang}`}.pdf`, new Blob([bytes], { type: "application/pdf" }));
 }

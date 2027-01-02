@@ -1,7 +1,8 @@
-// Printable menu (PDF via the browser's print dialog): builds what
-// PrintMenu.jsx shows from the menu and the options chosen in
-// MenuSettings.jsx ("Stampa del menù"), and opens it in a new tab.
+// Printable menu (PDF vettoriale e anteprima di stampa): costruisce il payload
+// dai dati del menù e dalle scelte in Impostazioni › Stampa del menù,
+// combinandole con il template grafico salvato sul menù (`menu.printStyle`).
 import { isIncluded } from "./core/menus";
+import { menuPrintStyleOf, normalizeMenuPrintStyle } from "./core/menuPrintStyle";
 import { applyTranslation } from "./shared";
 
 export const PRINT_STORAGE_KEY = "mdp-print-payload";
@@ -33,8 +34,18 @@ export function printedPrice(item, ui) {
 
 // Only what customers see (visible categories and dishes, never off-menu
 // ones), in the chosen language. Returns null when nothing is left to print.
-export function buildPrintPayload(menu, options) {
-  const o = { ...DEFAULT_PRINT_OPTIONS, ...options };
+export function buildPrintPayload(menu, options = {}) {
+  const savedStyle = menuPrintStyleOf(menu, { defaultPaper: options.paperSize || "A4" });
+  const o = {
+    ...DEFAULT_PRINT_OPTIONS,
+    columns: savedStyle.layout === "bistrot" ? 2 : 1,
+    paperSize: savedStyle.paperSize,
+    ...options,
+  };
+  const printStyle = normalizeMenuPrintStyle(
+    options.printStyle || { ...savedStyle, paperSize: o.paperSize, layout: options.columns === 2 ? "bistrot" : savedStyle.layout },
+    { defaultPaper: o.paperSize },
+  );
   const translated = o.lang === "it" ? menu : applyTranslation(menu, menu.translations?.[o.lang]);
   const excluded = new Set(o.excludedCategoryIds);
   const categories = translated.categories
@@ -68,8 +79,9 @@ export function buildPrintPayload(menu, options) {
     socialLinks: o.footer ? menu.socialLinks : null,
     includeImages: o.images,
     avoidCategorySplit: o.avoidCategorySplit,
-    columns: o.columns,
-    paperSize: o.paperSize,
+    columns: printStyle.layout === "bistrot" ? 2 : 1,
+    paperSize: printStyle.paperSize,
+    printStyle,
     generatedDate: o.date ? new Date().toLocaleDateString(o.lang === "it" ? "it-IT" : o.lang) : "",
     categories,
   };
