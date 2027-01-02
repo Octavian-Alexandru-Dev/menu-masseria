@@ -30,6 +30,23 @@ const MONTHS_IT = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set"
 
 export const RELEASES = [
   {
+    version: "2.3.0",
+    date: "2027-01-02",
+    title: "Comandi a voce più precisi e storico del menù",
+    summary: "In sala la voce capisce meglio i piatti e passa da sola all'assistente le richieste più lunghe; il menù si può riportare a com'era prima.",
+    apps: ["menu", "haccp", "assistente"],
+    changes: [
+      { kind: "novita", text: "Le richieste a voce che la sala non sa fare da sola passano all'assistente con il tavolo aperto e i piatti già scritti, senza doverle ripetere." },
+      { kind: "novita", text: "L'assistente prepara in una sola richiesta la modifica o la disdetta di una prenotazione, sempre da confermare con un tocco." },
+      { kind: "novita", text: "Storico del menù: nelle Impostazioni, in Backup, si vedono le ultime 30 versioni e si può tornare a una di prima." },
+      { kind: "miglioramento", text: "I comandi a voce riconoscono i piatti anche quando il telefono scrive male il nome, e se il dubbio resta chiedono quale." },
+      { kind: "miglioramento", text: "Parlando con l'assistente una breve pausa non chiude più la frase, e se manca un dato lui lo chiede ricordando tutta la richiesta." },
+      { kind: "miglioramento", text: "Impostazioni divise in categorie, con la ricerca per trovare subito quella giusta." },
+      { kind: "correzione", text: "Le stampe non escono più due volte e una stampa non riuscita si vede sempre." },
+      { kind: "correzione", text: "Nell'HACCP la merce o la produzione e il suo lotto si salvano insieme, anche senza rete." },
+    ],
+  },
+  {
     version: "2.2.0",
     date: "2027-01-02",
     title: "Versione unica, novità in app, scontrini e automazioni",
