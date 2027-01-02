@@ -100,7 +100,7 @@ test.describe("Passare la frase all'assistente", () => {
     const assistant = { ask: (r) => { asked.push(r); return true; }, open: () => {} };
     const card = otherRequestCard({ type: "assistant" }, "sposta i Rossi alle 21", ["sposta i rossi alle 20"], where, assistant, dishes);
     expect(card).toMatchObject({ tone: "ok", text: "Ci pensa l'assistente: «sposta i Rossi alle 21»" });
-    expect(asked).toEqual([{ testo: "sposta i Rossi alle 21", alternative: ["sposta i rossi alle 20"], contesto: { schermata: "Comanda", tavolo: 5, nome: "Rossi", righe: ["2 Margherita (senza cipolla)"] } }]);
+    expect(asked).toEqual([{ testo: "sposta i Rossi alle 21", alternative: ["sposta i rossi alle 20"], contesto: { schermata: "Comanda", tavolo: 5, righe: ["2 Margherita"] } }]);
   });
 
   test("se l'assistente non risponde la frase resta scritta e si riprova senza ridirla", () => {
@@ -110,6 +110,24 @@ test.describe("Passare la frase all'assistente", () => {
     expect(card.text).toContain("prenota Bianchi domani");
     there = true;
     expect(card.actions[0].onClick()).toMatchObject({ tone: "ok" });
+  });
+
+  test("salute delle persone e telefoni non partono, nemmeno con un tocco o da un'altra ipotesi; gli allergeni di un piatto sì", () => {
+    const asked = [];
+    const assistant = { ask: (r) => { asked.push(r); return true; }, open: () => {} };
+    for (const [said, others] of [
+      ["prenota Bianchi domani alle 21, è allergico alle noci", []], ["aggiungi che le signore sono allergiche al latte", []], ["segna che una bambina è celiaca", []],
+      ["cambia il telefono dei Rossi in 333 123 4567", []], ["prenota Bianchi, allegri che alle uova", ["prenota Bianchi, allergico alle uova"]],
+    ]) {
+      const card = otherRequestCard({ type: "assistant" }, said, others, where, assistant, dishes);
+      expect(card, said).toMatchObject({ tone: "error" });
+      expect(card.text).toContain(said);
+      expect(card.actions, said).toBeUndefined();
+    }
+    otherRequestCard({ type: "unknown" }, "intolleranza lattosio", [], where, assistant, dishes).actions[0].onClick();
+    expect(asked).toEqual([]);
+    for (const said of ["che allergeni ha la caprese", "quali piatti sono senza glutine", "sposta i Rossi alle 21 e 30 del 14/08/2027"]) otherRequestCard({ type: "assistant" }, said, [], where, assistant, dishes);
+    expect(asked).toHaveLength(3);
   });
 
   test("poche parole non capite: si passa solo con un tocco", () => {

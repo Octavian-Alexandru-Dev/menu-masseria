@@ -102,6 +102,9 @@ persone», «togli una margherita», due tavoli insieme, una domanda): non si fa
 pezzo, la frase passa da sola all'assistente con le altre ipotesi, il tavolo aperto
 e i piatti non ancora inviati (`src/waiter/voiceCards.js`). Se non risponde resta
 scritta, con «Riprova». Una o due parole non capite passano solo con un tocco.
+L'assistente è un servizio esterno: non riceve il nome del tavolo né le note dei
+piatti, e una frase che parla di allergie o altra salute di una persona, o con un
+telefono, non parte (`hasPrivateData`). Una frase detta con un cognome invece sì.
 
 **Non ascolta mai da solo**: l'audio lo
 elabora chi fa il browser (Google, Apple), quindi un ascolto continuo

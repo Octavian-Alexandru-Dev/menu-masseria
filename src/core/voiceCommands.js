@@ -236,5 +236,12 @@ export function understand(texts, context) {
   return needsAssistant(best.heard, best.command) ? { heard: tries[0].heard, command: { type: "assistant" } } : best;
 }
 
+// Salute di una persona (non gli allergeni di un piatto) e numeri di telefono:
+// all'assistente, che è un servizio esterno, non si mandano (docs/legale.md, 3.1).
+const PRIVATE = /(?<!\p{L})(allergic[oaihe]+|allergi[ae]|intolleran\p{L}*|celiac\p{L}*|diabetic\p{L}*|diabete|incinta|gravidanza|malat\p{L}*)(?!\p{L})|(\d[ .-]{0,2}){7,}/iu;
+
+/** true se la frase parla della salute di qualcuno o contiene un telefono. */
+export const hasPrivateData = (text) => PRIVATE.test(String(text || ""));
+
 /** "2 Margherita (senza cipolla), 1 Coca Cola" */
 export const spokenLinesText = (lines) => lines.map((l) => `${l.quantity} ${l.item.name}${l.notes ? ` (${l.notes})` : ""}`).join(", ");

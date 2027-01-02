@@ -2,7 +2,7 @@
 // con ciò che è stato fatto, le domande e i pulsanti. Le azioni le dà chi lo
 // usa (WaiterPanel, OrderDetail). Aggiungere piatti si fa subito e si annulla;
 // inviare, aprire o chiudere un tavolo vogliono sempre un tocco.
-import { spokenLinesText } from "../core/voiceCommands";
+import { hasPrivateData, spokenLinesText } from "../core/voiceCommands";
 import { tableIdentity } from "../shared";
 
 /** dishes: i piatti che si possono dire (orderableDishes): l'esempio è uno vero del menù. */
@@ -14,20 +14,25 @@ export const notUnderstood = (heard, dishes = [], askAssistant = null) => ({
 /**
  * Una richiesta che qui non si fa passa intera all'assistente, che la riceve con
  * le altre ipotesi del telefono e dov'era la persona: niente da ripetere.
+ * Salute delle persone e telefoni non partono mai: li scrive chi è in sala.
  * assistant: { ask(richiesta) → presa?, open() }. → il riquadro
  */
 export function assistantCard(heard, others, where, assistant) {
   if (!assistant) return notUnderstood(heard);
+  if ([heard, ...others].some(hasPrivateData)) return { text: `«${heard}»: non l'ho mandata all'assistente, perché parla della salute di una persona o contiene un telefono. Scrivila tu nella prenotazione o nella nota del piatto.`, tone: "error" };
   const ask = () => (assistant.ask({ testo: heard, alternative: others, contesto: where })
     ? { text: `Ci pensa l'assistente: «${heard}»`, tone: "ok" }
     : { text: `«${heard}»: serve l'assistente, che ora non risponde. Controlla la connessione.`, tone: "error", actions: [{ label: "Riprova", primary: true, onClick: ask }, { label: "Apri l'assistente", onClick: () => { assistant.open(); } }] });
   return ask();
 }
 
-/** Dov'è chi parla dentro una comanda: il tavolo e i piatti non ancora inviati. */
+/**
+ * Dov'è chi parla dentro una comanda: il numero del tavolo e i piatti non ancora
+ * inviati. Senza il nome del tavolo (spesso un cognome) né le note (a volte allergie).
+ */
 export const whereInOrder = (order, draft) => ({
-  schermata: "Comanda", tavolo: order.tableNumber, nome: order.tableName || undefined,
-  righe: draft.map((l) => spokenLinesText([{ item: l, quantity: l.quantity, notes: l.notes }])),
+  schermata: "Comanda", tavolo: order.tableNumber,
+  righe: draft.map((l) => spokenLinesText([{ item: l, quantity: l.quantity }])),
 });
 
 /** Ciò che non è un comando di sala → il riquadro. Poche parole possono essere rumore: si passa solo con un tocco. */

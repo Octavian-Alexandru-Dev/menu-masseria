@@ -57,7 +57,9 @@ Per questo nelle condizioni del personale quelle clausole non ci sono.
    a quelli gratuiti. Per gli utenti SEE Google dichiara di applicare
    comunque le regole sui dati del piano a pagamento, ma la condizione d'uso
    resta violata. → Passare al piano a pagamento, e verificare allo stesso modo
-   Groq, che conserva i dati negli Stati Uniti.
+   Groq, che conserva i dati negli Stati Uniti. Dal 02/01/2027 anche la voce in
+   sala passa le frasi all'assistente: può contenere cognomi, mai allergie dette
+   o telefoni riconosciuti, nomi dei tavoli e note (`src/waiter/voiceCards.js`).
 2. **Manca l'informativa per i clienti** che prenotano (nome, telefono, note):
    né il menù né il sito ne hanno una. → Pagina sul sito, richiamata dal modulo
    di prenotazione e disponibile a voce. Bozza: `docs/informativa-clienti.md`.
