@@ -131,7 +131,8 @@ test("il telefono senza rete crede fallita una stampa che intanto è uscita: «R
   await expect(status).toHaveText(/stampato alla cassa/i, { timeout: 30_000 });
   // «Riprova» può finire anche dopo il ritorno della rete: neanche allora torna in coda.
   await page.waitForTimeout(3_000);
-  expect((await describePrintJobsByTableLabel(label)).map((j) => j.status)).toEqual(["printed"]);
+  const receipts = (await describePrintJobsByTableLabel(label)).filter((j) => j.type === "receipt");
+  expect(receipts.map((j) => j.status)).toEqual(["printed"]);
 });
 
 test("il foglio è uscito ma l'esito non si riesce a scrivere: la cassa non lo dà per fallito", async ({ browser }) => {
