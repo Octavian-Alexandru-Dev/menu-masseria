@@ -13,6 +13,7 @@ import { staffLogin } from "./helpers/staffLogin";
 import { MAX_VERSIONS, compareMenus, describeChanges, historyEntries, same, versionTime, versionToKeep } from "../src/core/menuHistory.js";
 
 const MINUTE = 60_000;
+const DENIED = { code: "permission-denied" }; // il testo cambia tra letture e scritture
 const menuWith = (...items) => ({ restaurantName: "Prova", categories: [{ id: "c", name: "Primi", items }] });
 const dish = (id, price = "10,00", more = {}) => ({ id, name: `Piatto ${id}`, price, ...more });
 const historyDoc = async (id) => (await getDoc(doc(await adminDb(), "menuHistory", id))).data();
@@ -80,13 +81,13 @@ test("lo storico lo vede e lo scrive solo chi cambia il menù, in 30 posti, e ne
   const waiter = await waiterDb();
   const admin = await adminDb();
   const version = { json: "{}", at: 1 };
-  await expect(getDoc(doc(waiter, "menuHistory", "index"))).rejects.toThrow(/permission/i);
-  await expect(setDoc(doc(waiter, "menuHistory", "v00"), version)).rejects.toThrow(/permission/i);
+  await expect(getDoc(doc(waiter, "menuHistory", "index"))).rejects.toMatchObject(DENIED);
+  await expect(setDoc(doc(waiter, "menuHistory", "v00"), version)).rejects.toMatchObject(DENIED);
   await setDoc(doc(admin, "menuHistory", "v29"), version);
-  await expect(setDoc(doc(admin, "menuHistory", "v30"), version)).rejects.toThrow(/permission/i);
-  await expect(setDoc(doc(admin, "menuHistory", "v28"), { ...version, altro: 1 })).rejects.toThrow(/permission/i);
-  await expect(setDoc(doc(admin, "menuHistory", "index"), { entries: Array(31).fill(version) })).rejects.toThrow(/permission/i);
-  await expect(deleteDoc(doc(admin, "menuHistory", "v29"))).rejects.toThrow(/permission/i);
+  await expect(setDoc(doc(admin, "menuHistory", "v30"), version)).rejects.toMatchObject(DENIED);
+  await expect(setDoc(doc(admin, "menuHistory", "v28"), { ...version, altro: 1 })).rejects.toMatchObject(DENIED);
+  await expect(setDoc(doc(admin, "menuHistory", "index"), { entries: Array(31).fill(version) })).rejects.toMatchObject(DENIED);
+  await expect(deleteDoc(doc(admin, "menuHistory", "v29"))).rejects.toMatchObject(DENIED);
 });
 
 test.describe("telefono (393px)", () => {
