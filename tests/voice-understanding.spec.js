@@ -200,6 +200,41 @@ test.describe("Ascoltare", () => {
     expect(end).toBeNull();
   });
 
+  test("app Android, tenendo premuto: dopo una pausa si riprende una volta sola e niente resta acceso; app nascosta: non riparte", () => {
+    // Il ponte vero (androidApp.js) con un telefono finto.
+    const told = [];
+    let receive = null;
+    globalThis.window = { mdpAndroid: { addEventListener: (_, cb) => { receive = cb; }, postMessage: (m) => told.push(JSON.parse(m).type) } };
+    const phone = (m) => receive({ data: JSON.stringify(m) });
+    try {
+      let end = null;
+      const d = dictate({ Api: AndroidSpeech, onEnd: (r) => { end = r; } });
+      phone({ type: "speech.result", text: "due margherite" });
+      phone({ type: "speech.end" }); // una pausa, con il dito ancora premuto
+      expect(end).toBeNull();
+      expect(told).toEqual(["speech.start", "speech.start"]);
+      phone({ type: "speech.result", text: "e una birra" });
+      d.finish();
+      phone({ type: "speech.end" });
+      expect(end.text).toBe("due margherite e una birra");
+      expect(told).toEqual(["speech.start", "speech.start", "speech.stop"]);
+
+      for (const leave of [() => phone({ type: "speech.error", error: "aborted" }), () => { globalThis.document = { hidden: true }; }]) {
+        told.length = 0;
+        end = null;
+        dictate({ Api: AndroidSpeech, onEnd: (r) => { end = r; } });
+        phone({ type: "speech.result", text: "due margherite" });
+        leave();
+        phone({ type: "speech.end" });
+        expect(end).toMatchObject({ text: "due margherite", error: "" });
+        expect(told).toEqual(["speech.start"]);
+      }
+    } finally {
+      delete globalThis.window;
+      delete globalThis.document;
+    }
+  });
+
   test("app Android: le altre ipotesi arrivano come nel browser, e un'app vecchia senza ipotesi va bene uguale", () => {
     const speech = new AndroidSpeech();
     const heard = [];

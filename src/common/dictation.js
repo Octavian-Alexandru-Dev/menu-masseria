@@ -85,12 +85,14 @@ export function dictate({ Api, lang = "it-IT", phrases = [], alone = false, onPa
       onPartial(joined([...said, now]).text);
       waitForPause();
     };
-    me.onerror = (e) => { if (e.error !== "aborted") error = e.error; };
+    // "aborted": interrotto dal telefono (l'app non si vede più), non si riprende.
+    me.onerror = (e) => { if (e.error === "aborted") asked = true; else error = e.error; };
     me.onend = () => {
       if (over || me !== rec) return;
       const pause = !error || error === "no-speech";
       // Si tiene ancora premuto: il telefono si è fermato a una pausa, si riprende.
-      if (!asked && !alone && pause && restarts < MAX_RESTARTS) {
+      const hidden = globalThis.document?.hidden; // nessuno sta guardando: il microfono resta spento
+      if (!asked && !alone && !hidden && pause && restarts < MAX_RESTARTS) {
         if (now.text) said.push(now);
         now = { text: "", alternatives: [], final: true };
         error = "";

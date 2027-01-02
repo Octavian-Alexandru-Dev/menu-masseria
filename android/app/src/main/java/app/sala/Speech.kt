@@ -48,8 +48,7 @@ class Speech(
     /** L'app non si vede più: il microfono si spegne e la pagina lo sa. */
     fun interrupt() {
         if (recognizer == null) return
-        cancel()
-        send("speech.end")
+        fail("aborted") // così la pagina non riprende ad ascoltare
     }
 
     private fun listen(message: BridgeMessage.SpeechStart) {

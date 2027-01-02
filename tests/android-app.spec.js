@@ -196,11 +196,16 @@ test.describe("Dentro l'app", () => {
     await tellPage(page, { type: "speech.partial", text: "due brus" });
     await expect(voiceCard(page)).toContainText("due brus");
     await page.clock.fastForward(1000); // una pressione, non un tocco
+    // Una pausa con il dito ancora premuto: si riprende, una volta sola.
+    await tellPage(page, { type: "speech.result", text: "due" });
+    await tellPage(page, { type: "speech.end" });
+    await expect.poll(async () => (await toldPhone(page, "speech.start")).length).toBe(2);
     await letGo(page);
     await expect.poll(async () => (await toldPhone(page, "speech.stop")).length).toBe(1);
-    await tellPage(page, { type: "speech.result", text: "due bruschette" });
+    await tellPage(page, { type: "speech.result", text: "bruschette" });
     await tellPage(page, { type: "speech.end" });
     await expect(voiceCard(page)).toContainText("Aggiunto: 2 Bruschetta");
+    expect(await toldPhone(page, "speech.start")).toHaveLength(2);
     // Un messaggio in ritardo dopo la fine non aggiunge niente.
     await tellPage(page, { type: "speech.result", text: "dieci bruschette" });
     await tellPage(page, { type: "speech.end" });

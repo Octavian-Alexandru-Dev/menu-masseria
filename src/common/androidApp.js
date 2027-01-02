@@ -20,7 +20,10 @@ let app = { version: "", name: "", can: [] };
 const receive = (event) => {
   let message;
   try { message = JSON.parse(event.data); } catch { return; }
-  listeners.get(message.type)?.forEach((cb) => cb(message));
+  // Solo chi ascoltava già quando è arrivato, e non ha smesso nel frattempo: chi
+  // comincia adesso (la voce che riprende dopo una pausa) aspetta il prossimo.
+  const now = listeners.get(message.type);
+  for (const cb of [...(now || [])]) if (now.has(cb)) cb(message);
 };
 
 function connect() {
