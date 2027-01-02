@@ -1,368 +1,248 @@
-# Masseria della Piana — Digital Menu
+# Masseria Sala, Menù e Cassa (`menu-masseria`)
 
-A React + Firebase digital menu for a real restaurant (Masseria della Piana,
-an agriturismo in Candidoni, RC): a public multi-language menu for
-customers, plus a restricted staff area for menu management, digital order
-taking (waiter/kitchen), table reservations, and sales statistics.
+**Il menù digitale per i clienti e l'app di sala per chi lavora**, in un solo progetto. I clienti leggono il menù sul telefono, in cinque lingue; camerieri, cassa e amministratori gestiscono tavoli, comande, prenotazioni, stampe, personale e incassi.
 
-Built as freelance work and running in production — used daily by the
-restaurant for the customer-facing menu and for internal order and
-reservation management.
+Sviluppata come lavoro freelance per la **Masseria della Piana**, agriturismo a Candidoni (RC), dove è in produzione e si usa ogni giorno.
 
-This README is the technical entry point for developers. For other
-audiences:
-- [`GUIDA.md`](GUIDA.md) (Italian) — non-technical setup guide for the
-  restaurant owner, covering the real Firebase project, Cloudinary, and
-  deployment.
-- [`CLAUDE.md`](CLAUDE.md) — project conventions for AI coding agents
-  (testing, deploy pipeline, concurrent-session etiquette).
-- [`ROADMAP.md`](ROADMAP.md) (Italian) — backlog of planned improvements.
-- [`docs/architecture.md`](docs/architecture.md) — module map and the
-  reasoning behind the current architecture.
-- [`docs/data-model.md`](docs/data-model.md) — the Firestore schema.
-- [`docs/stampa-scontrini.md`](docs/stampa-scontrini.md) (Italian) — the
-  Windows till client and receipt printing on the thermal printer.
-- [`docs/comande-camerieri.md`](docs/comande-camerieri.md) and
-  [`docs/prenotazioni.md`](docs/prenotazioni.md) (Italian) — detailed design
-  docs for the order-taking and reservations features.
-- [`docs/testing.md`](docs/testing.md) (Italian) — running the E2E tests
-  (only the touched part while developing, the full suite at the end) and
-  the rules that keep them deterministic.
-- [`docs/ambiente-di-prova.md`](docs/ambiente-di-prova.md) (Italian) — the
-  always-on staging copy on a home computer: latest `main`, demo data, local
-  emulator (`npm run prova`).
+> **Parte dell'ecosistema [Masseria Platform](https://github.com/Octavian-Alexandru-Dev/masseria-platform)** —
+> **Sala & Menù** ·
+> [HACCP Control](https://github.com/Octavian-Alexandru-Dev/HACCP-Control) ·
+> [Assistente AI](https://github.com/Octavian-Alexandru-Dev/Automation-BOT) ·
+> [Sonde IoT](https://github.com/Octavian-Alexandru-Dev/masseria-sensori) ·
+> [Coordinamento](https://github.com/Octavian-Alexandru-Dev/masseria-coordinamento)
 
-## Live demo
+**Indice:** [Demo live](#demo-live) · [La cassa in azione](#la-cassa-in-azione) · [Scaricare la cassa](#scaricare-la-cassa-per-windows) · [Funzionalità](#funzionalità-principali) · [Architettura](#architettura-e-stack) · [Avvio in locale](#avvio-in-locale) · [Test](#test-e-qualità) · [Rilascio](#rilascio--deploy) · [Documentazione](#documentazione-approfondita)
 
-- **Public menu:** [menu.masseria-della-piana.it](https://menu.masseria-della-piana.it/)
-- **Restaurant landing page:** [masseria-della-piana.it](https://www.masseria-della-piana.it/)
+---
 
-These are the real production environments. Staff-only areas (order
-taking, kitchen, reservations, admin) require staff credentials and aren't
-publicly accessible — to try them without access to the real project, see
-[Try it locally](#try-it-locally-no-real-credentials-needed) below.
+## Demo live
 
-## What the till looks like
+- **Menù dei clienti:** [menu.masseria-della-piana.it](https://menu.masseria-della-piana.it/)
+- **Sito del ristorante:** [www.masseria-della-piana.it](https://www.masseria-della-piana.it/)
+
+Sono gli ambienti di produzione veri. L'area del personale richiede un account; per provarla basta l'[avvio in locale](#avvio-in-locale) con i dati demo.
+
+## La cassa in azione
 
 <details>
-<summary>Show the till client in action (4 GIFs)</summary>
+<summary>Mostra la cassa in uso (4 GIF)</summary>
 
-Recorded against the local emulator with demo data (`npm run demo:gifs`,
-see [`demo/README.md`](demo/README.md)); the orange circles mark each tap.
+Registrate sull'emulatore locale con i dati demo (`npm run demo:gifs`, vedi [`demo/README.md`](demo/README.md)); i cerchi arancioni segnano ogni tocco.
 
-**Tables and order:** floor grid, new table from the on-screen keypad, dish
-tiles by category, a note on a line from the side panel, send to the kitchen.
+**Tavoli e comanda:** griglia della sala, tavolo nuovo dal tastierino, piatti per categoria, nota su una riga dal pannello laterale, invio in cucina.
 
-![Till: tables grid, keypad, dish tiles, sending the order](docs/demo/cassa-comanda.gif)
+![Cassa: griglia dei tavoli, tastierino, piatti, invio della comanda](docs/demo/cassa-comanda.gif)
 
-**Bill:** a 20% discount on one line, the pre-bill printed at the till,
-closing the table, the history with reprint.
+**Conto:** sconto del 20% su una riga, preconto stampato alla cassa, chiusura del tavolo, storico con ristampa.
 
-![Till: discount, printed pre-bill, closing, history](docs/demo/cassa-conto.gif)
+![Cassa: sconto, preconto stampato, chiusura, storico](docs/demo/cassa-conto.gif)
 
-**Reservations:** times picked with a tap, saved already confirmed, then a
-reservation started straight into its table.
+**Prenotazioni:** orari scelti con un tocco, prenotazione salvata già confermata, poi avviata direttamente sul suo tavolo.
 
-![Till: reservations calendar, new reservation, starting a table](docs/demo/cassa-prenotazioni.gif)
+![Cassa: calendario delle prenotazioni, nuova prenotazione, avvio del tavolo](docs/demo/cassa-prenotazioni.gif)
 
-**Admin at the till:** statistics with period comparison, menu management.
+**Amministrazione alla cassa:** statistiche con confronto tra periodi, gestione del menù.
 
-![Till: statistics and menu management](docs/demo/cassa-statistiche-menu.gif)
+![Cassa: statistiche e gestione del menù](docs/demo/cassa-statistiche-menu.gif)
 
 </details>
 
-## Windows till client — download
+## Scaricare la cassa per Windows
 
-**[⬇ Download Masseria-Cassa-Setup.exe](https://www.masseria-della-piana.it/download/cassa/)**
-(Windows 10/11, 64-bit — always the latest release)
+**[⬇ Scarica Masseria-Cassa-Setup.exe](https://www.masseria-della-piana.it/download/cassa/)** (Windows 10/11, 64 bit, sempre l'ultima versione)
 
-The till client (`desktop-client/`, Electron) wraps the same staff web app
-in a fullscreen window for the 12" touch terminal at the till, and prints
-receipts sent from any staff device (waiters' phones included) directly on
-the thermal printer. The UI is loaded from the live site, so a normal
-hosting deploy updates the till too — a new installer is only needed when
-the client itself changes, and from 1.1.0 the client installs those by
-itself (electron-updater, from GitHub Releases), so the link above is only
-needed for a first install. The installer isn't code-signed: Edge may block
-the download (*⋯ → Keep → Keep anyway*) and on first run Windows SmartScreen
-shows "Windows protected your PC" → *More info* → *Run anyway*. Setup, printer settings and troubleshooting:
-[`docs/stampa-scontrini.md`](docs/stampa-scontrini.md).
+Il client (`desktop-client/`, Electron) apre la stessa app del personale a schermo intero sul terminale touch da 12" e stampa sulla termica ciò che arriva da qualsiasi dispositivo, telefoni dei camerieri compresi.
 
-## Features
+- **Aggiornamenti:** l'interfaccia arriva dal sito, quindi un normale deploy aggiorna anche la cassa. Un installer nuovo serve solo quando cambia il client e, dalla versione 1.1.0, si installa da solo: il link qui sopra serve alla prima installazione.
+- **Avvisi di Windows:** l'installer non è firmato. Edge può bloccare il download (*⋯ → Conserva → Conserva comunque*) e al primo avvio SmartScreen mostra un avviso (*Ulteriori informazioni → Esegui comunque*).
+- **Configurazione, stampanti e problemi comuni:** [`docs/stampa-scontrini.md`](docs/stampa-scontrini.md).
 
-### At a glance
+---
 
-| Area | Who | What it does |
+## Funzionalità principali
+
+| Area | Per chi | Cosa fa |
 |---|---|---|
-| **Public menu** | customers | Multilingual (IT/EN/ES/DE/FR), themed, searchable, dish photos with zoom, allergens/tags, review and social links |
-| **Order taking** | waiters (phone) · till | Tables, covers, dish tiles, notes, quantities, offered/discounted lines, send to kitchen |
-| **Kitchen ticket** | kitchen | Printed ESC/POS ticket with only the dishes flagged "In comanda" — no kitchen screen |
-| **Pre-bill and receipts** | till · any staff device | Printed on the 80mm thermal printer through a print queue, with live status |
-| **Reservations** | staff | Month calendar with covers per day, booking slots, start a booked table in one tap |
-| **History** | staff | Closed orders, reprint, receipt detail |
-| **Menu management** | admin | Dishes, categories, prices, availability, costs, photos, translations, printable PDF menu, JSON backup |
-| **Statistics** | admin | Revenue and rankings by dish, category, waiter, hour, weekday; period comparison; menu visits |
-| **Staff and roles** | owner · admin | Owner > admin > waiter hierarchy, username-only accounts, quick re-login |
-| **Till security** | till | PIN lock with idle timeout and lock-on-start |
-| **Windows till client** | till | Electron kiosk shell, raw TCP printing, auto-update |
+| **Menù pubblico** | clienti | Cinque lingue (IT/EN/ES/DE/FR), temi grafici, ricerca, foto con zoom, allergeni ed etichette, recensioni e social; si scarica in PDF e si apre anche senza rete |
+| **Più menù** | clienti · admin | Menù distinti (domenica, operai, prezzo fisso) con giorni attivi, link e codice QR propri |
+| **Comande** | camerieri (telefono) · cassa | Tavoli, coperti, piatti con un tocco, note, quantità, righe offerte o scontate, invio in cucina, comandi a voce |
+| **Comanda di cucina** | cucina | Foglio ESC/POS con i soli piatti segnati "In comanda": nessuno schermo in cucina |
+| **Preconto e scontrini** | cassa · ogni dispositivo | Stampa sulla termica da 80 mm tramite una coda, con lo stato in tempo reale |
+| **Piantina della sala** | personale | Tavoli da spostare, unire e girare con i gesti; sedie, bambini, seggioloni, celiaci; scelta automatica del tavolo |
+| **Prenotazioni** | personale | Calendario del mese con i coperti per giorno, fasce orarie, avvio del tavolo con un tocco |
+| **Storico** | personale | Conti chiusi, dettaglio, ristampa |
+| **Gestione del menù** | admin | Piatti, categorie, prezzi, disponibilità, costi, foto, traduzioni, backup JSON, ultime 30 versioni ripristinabili |
+| **Statistiche** | admin | Incassi e classifiche per piatto, categoria, cameriere, ora e giorno; confronto tra periodi; visite al menù |
+| **Personale e permessi** | proprietario · admin | Ruoli, permessi per singola persona, turni, ore lavorate, accesso con il solo nome utente |
+| **Sicurezza della cassa** | cassa | Blocco con PIN, per inattività e all'avvio |
+| **Cassa Windows** | cassa | Schermo intero, stampa diretta via rete, aggiornamento automatico |
+| **App Android** | personale | App installabile con voce, fotocamera e tasto indietro integrati |
 
-### Public menu (customers)
+### Novità recenti
 
-- **Five languages** (IT/EN/ES/DE/FR). Translations are generated once in
-  the menu settings as editable drafts, so switching language costs no
-  network call. Missing texts fall back to Italian.
-- **Search** that ignores case and accents, and works **across every
-  language**: a foreign guest can type "steak" and find "Costata".
-  Searching a category name lists the whole category. Internal search tags
-  (e.g. "Bibita") group unrelated dishes and are never shown to customers.
-- **Dish photos** with a full-screen zoom, visible tags/badges, off-menu
-  and staff-only dishes hidden from customers, unavailable dishes hidden
-  without deleting them.
-- **Cover charge** (adults/children), **Google/TripAdvisor review links**
-  and social links in the footer.
-- **Themes**: seven presets chosen from the settings (see
-  [Themes](#themes)).
-- **SEO**: meta tags, Open Graph/Twitter Card, `schema.org/Restaurant`
-  structured data, sitemap. Menu visits are counted for the statistics.
-- Kept light: the public bundle never imports Firebase Auth.
-
-### Staff area — one interface per function, on two devices
-
-The staff area runs on **phones/tablets** (`PhoneApp.jsx`, installable
-PWA, portrait and landscape) and on the **till** (`TillSala.jsx`, inside
-the Windows client). Reservations, history, menu and statistics are **the
-same screens** on both, laid out by screen size. Only the floor/order
-screen has two presentations, because the gesture differs: split screen
-with keypad at the till, dish tiles with a fixed bottom bar on the phone.
-
-- **Phone app**: no dashboard — it opens on Tables. Sections sit in a
-  bottom bar (Tables · Reservations · History · Menu · Statistics) with
-  icon and label always visible. Every editor is a full-screen page with
-  the main action at the bottom. There is no sideways scrolling at 393px,
-  touch targets are ≥ 48px, and a **zoom** setting covers older eyes and
-  small screens.
-- **Tables**: grid of open tables (number, name, covers, elapsed time,
-  total, status written on a fixed colour), new table from a keypad, a
-  warning if the table is already open, and today's reservations on top
-  with "Start".
-- **Order**: categories in a grid, dish tiles where one tap adds one, line
-  editor (quantity, kitchen note, price: full, offered, −10/−20/−50%,
-  custom from the keypad, remove) applied only on **Save**, send to
-  kitchen, pre-bill, close table with confirmation.
-- **Kitchen ticket**: only dishes flagged "In comanda" (no drinks), big
-  bold text, no prices, minimal paper, never lost: if printing fails it
-  can be reprinted or dismissed from the order.
-- **Receipt printing**: "Print" from any device queues a job in Firestore.
-  The till client prints it as ESC/POS on the 80mm printer and the status
-  ("in queue", "printed", "error") goes back live to the device that
-  asked.
-- **Reservations**: month calendar with bookings and covers per day,
-  booking slots, saved already confirmed, opened from Tables, started
-  straight into a table, deletable by admins.
-- **History**: closed orders with full receipt and reprint.
-- **Menu management**: dishes and categories (price from an on-screen
-  keypad, availability, off-menu, staff-only, kitchen-ticket flag,
-  **internal cost** for margins, photo upload to Cloudinary, search tags),
-  identity, theme, cover charge, review/social links, translations
-  (automatic for missing texts, editable by hand, deletable per
-  language), **printable PDF menu** (language, photos, prices, columns,
-  page format, categories), **JSON backup and restore**. Every "Save"
-  writes only what changed, in a Firestore transaction on the live menu.
-- **Statistics** (admins): presets or custom dates, comparison with
-  another period, rankings by dish, category, waiter, hour and weekday,
-  public menu visits.
-- **Staff and roles**: **owner > admin > waiter**. The single owner adds
-  and removes admins and waiters; an admin only waiters. Ownership is
-  claimed once and can be handed over. New accounts have a **username**
-  only (no email needed). The login screen offers **"Log back in as …"**
-  for the last account used. Rank is enforced by Firestore rules, not
-  just by the UI.
-- **Till PIN lock**: numeric PIN (4–12 digits, stored as a hash), idle
-  timeout and lock-on-start, configured from the settings. There is no
-  "Log out" at the till.
-
-### Themes
-
-Seven presets in `src/shared.jsx` → `THEMES`:
-
-| Theme | Background | Fonts | Notes |
-|---|---|---|---|
-| Essenziale (`minimal`) | white | Roboto | the one in production |
-| **Bianco Terracotta** (`bianco_terracotta`) | pure white | Roboto | near-black ink, terracotta accent |
-| **Bianco Oliva** (`bianco_oliva`) | pure white | Fraunces + Work Sans | olive accent, editorial italic titles |
-| **Bianco Vino** (`bianco_vino`) | pure white | Roboto | wine-red accent |
-| Calabria Rustica, Notte di Cirò, Uliveto | cream / dark | Fraunces + Work Sans | original themes |
-
-The three **"Bianco" themes** exist for dish photos **without a
-transparent background**. Page, cards and the photo frame (`bgAlt`) are
-all pure `#FFFFFF`, and the thin border around thumbnails is dropped
-(`photoFrame: false`), so a photo shot on white blends in instead of
-showing a box. The palettes follow the **60-30-10** rule (white dominant,
-warm neutrals for text and hairlines, a single accent) and are checked
-against **WCAG 2.1 AA** on white: body text ≈ 17:1, secondary text ≈ 7:1,
-accents ≥ 5.9:1, so the accent stays readable even as text. The theme
-picker shows primary and accent swatches, since the white themes share the
-same background.
-
-Status colours in the staff area (`STATUS` in `TillUi.jsx`) are fixed
-across themes and always paired with a written label.
-
-### Ecosystem
-
-This menu is one of the apps built for Masseria della Piana. Its sibling
-[**HACCP Control**](https://github.com/octavian-alexandru-dev/HACCP-Control)
-(digital food-safety registers, lots, traceability, labels) uses the same
-stack, the same "Essenziale" look and the same staff conventions (48px
-targets, fixed status colours), but a **separate Firebase project and
-deploy**, so an incident in one can never touch the other.
-
-**Assistant.** Both apps expose their functions to a natural-language
-assistant that lives in its own repo,
-[**Automation-BOT**](https://github.com/Octavian-Alexandru-Dev/Automation-BOT)
-(free: Cloudflare Workers + Gemini free tier, no credit card), following a
-[common interface](https://github.com/Octavian-Alexandru-Dev/Automation-BOT/blob/main/contract/README.md).
-This app's tools are in `bot/`:
-
-- `bot/menu.manifest.json` declares 11 tools, 4 available today: search
-  dishes and prices, open tables with running totals, reservations for a
-  day or range (phone numbers are never returned), new reservation. Planned:
-  cancellation, "dish sold out today" / new price, adding to an order,
-  takings, dish allergens (from the HACCP recipes).
-- `bot/plugin.js` implements them without Firebase or React, through the
-  client the bot passes in (Firestore REST with the user's own ID token, so
-  **these same `firestore.rules` apply**). No tool writes: it prepares a
-  draft that the person confirms with a tap.
-- The shared logic moved to `src/core/` (prices, order totals, reservation
-  document) and is used by both the app and the plugin: a reservation taken
-  by the assistant is **identical** to one taken at the till, plus
-  `via: "assistente"` and `conversationId`.
-- Covered by `tests/bot-contract.spec.js`.
-
-## Stack
-
-- **React 18** + **Vite** — no framework/router beyond a hand-rolled
-  `useUrlState` hook (see `src/shared.jsx`) that syncs a couple of pieces of
-  UI state with the URL query string.
-- **Firestore** (realtime listeners, persistent local cache) for all data;
-  **Firebase Authentication** (email/password) for the staff area.
-- **Cloudinary** for dish photo uploads (unsigned, client-side).
-- **Playwright** for end-to-end tests, run against a local, containerized
-  Firebase emulator — never against the real project.
-- Plain JavaScript throughout (no TypeScript), plain inline styles (no CSS
-  framework) — see `src/shared.jsx`'s `THEMES`/`TYPE`/`SPACE` tokens for the
-  design system.
-
-## Try it locally (no real credentials needed)
-
-The app runs entirely against a containerized Firebase emulator,
-pre-seeded with a demo menu and test staff accounts — no real Firebase
-project required:
-
-```bash
-npm install
-docker compose -f docker-compose.emulator.yml up -d --wait   # Firestore + Auth emulator, pre-seeded
-npm run dev
-```
-
-Open the URL printed in the console. Staff accounts available in the
-emulator (fixed, non-sensitive credentials — valid only locally, seeded by
-`scripts/seed-emulator.js`):
-
-| Role | Email | Password |
-|---|---|---|
-| Owner | `owner@test.local` | `Test1234!` |
-| Admin | `admin@test.local` | `Test1234!` |
-| Waiter | `waiter@test.local` | `Test1234!` |
-| Kitchen (legacy role, kept for the login tests: the kitchen area was removed in favour of printed tickets) | `kitchen@test.local` | `Test1234!` |
-
-## Developing against the real Firebase project
-
-To run `npm run dev:prod` (the real project, not the emulator) you need a `.env` file with the
-Firebase and Cloudinary config — see `GUIDA.md` for how to get these
-values from the Firebase console. If you have access to the
-`Menu-masseria` Bitwarden Secrets Manager project (see
-`.bws-token.example`), `scripts/bws-env.sh` generates `.env` for you
-instead of copying `.env.example` by hand.
-
-## Common commands
-
-| Command | What it does |
+| Funzione | Cosa cambia per chi lavora |
 |---|---|
-| `npm run dev:prod` | Start the dev server against the **real** Firebase project configured in `.env`: everything saved is real (a red banner says so). |
-| `npm run dev` (= `dev:local`) | Start the local Firebase emulator (Docker) + dev server, no `.env` needed. |
-| `npm run build` | Production build (`vite build`) into `dist/`. |
-| `npm run lint` | ESLint (see `eslint.config.js`). |
-| `npm run test:e2e` | Full Playwright suite — self-contained, starts/seeds/tears down the emulator automatically. Requires Docker. |
-| `npm run test:e2e:ui` | Playwright in interactive UI mode. |
-| `npm run test:e2e:changed` | Only the E2E specs covering the files changed since the last commit (or `-- <spec names>`, `-- --list`). For day-to-day development; finish with the full suite. See [`docs/testing.md`](docs/testing.md). |
-| `npm run emulators:up` / `emulators:down` | Start/stop the emulator container directly. |
-| `npm run seed:emulator` | (Re-)seed the running emulator with demo data — idempotent. |
-| `cd desktop-client && npm install && npx install-electron` | Install the till client's dependencies (also enables `tests/desktop-client.spec.js`). |
-| `cd desktop-client && npm start` | Run the till client locally (settings: gear button bottom left → *Impostazioni stampante*). |
-| `cd desktop-client && npm run dist:win` | Build the Windows installer into `desktop-client/dist/` (works from macOS too). |
+| **Atelier dello Scontrino** | Grafica del preconto incisa a 1 bit per la stampante termica: tre stili, illustrazioni, disegno a mano o foto, frasi a rotazione o codice QR, dedica al tavolo prima della stampa |
+| **Studio Stampa del menù** | Anteprima dal vivo dei fogli prima di stampare o salvare in PDF: una colonna, due colonne o degustazione, cornici, ornamenti, formato A4, A5 o Letter |
+| **Automazioni dalla cassa** | Regole *Quando – Se – Fai* eseguite dalla cassa, senza servizi esterni. Per esempio: oltre 40 coperti prenotati, lascia una nota in sala e stampa il prospetto. Una galleria offre ricette pronte |
+| **Impostazioni a categorie** | Sei categorie con sottovoci e ricerca, organizzate come le Impostazioni di macOS |
+| **Novità e versioni** | La storia degli aggiornamenti in parole semplici, con versione unica e filtro per Sala, HACCP e Assistente |
 
-See [`CLAUDE.md`](CLAUDE.md) for the full testing workflow, including when
-to run the suite and how to handle a failing test after a change.
+Il dettaglio di ogni area, temi compresi, è in [`docs/funzionalita.md`](docs/funzionalita.md).
 
-## Project structure
+---
+
+## Architettura e stack
+
+- **React 18 + Vite**, JavaScript senza TypeScript, stili inline con token condivisi. Nessun router: un piccolo hook (`useUrlState`) tiene lo stato nell'indirizzo.
+- **Cloud Firestore** in tempo reale con cache locale; **Firebase Authentication** solo per il personale: il menù pubblico non la carica, per restare leggero.
+- **Cloudinary** per le foto dei piatti.
+- **Electron** per la cassa Windows, **Astro** per il sito, un guscio nativo per **Android**.
+- **Playwright** per i test end-to-end, sempre contro un emulatore Firebase in Docker.
+
+Telefono e cassa usano le **stesse schermate**, adattate alla misura dello schermo. Solo tavoli e comanda hanno due versioni, perché cambia il gesto: tastierino e schermo diviso alla cassa, piatti e barra in basso sul telefono.
+
+### Un'app sola con HACCP e Assistente
+
+Per il personale Sala, HACCP e Assistente sono tre aree della stessa app, con un solo accesso. Per chi sviluppa restano repository separati. HACCP Control si pubblica sul proprio sito e anche dentro questo, a `/haccp/`; le due app condividono il progetto Firebase e un unico file di regole, unito al momento del deploy. Vedi [`docs/ecosistema.md`](docs/ecosistema.md).
+
+L'assistente usa gli strumenti dichiarati in `bot/`: per il personale non scrivono da soli, preparano una bozza che una persona conferma.
+
+### Struttura del progetto
 
 ```
 src/
-  MenuApp.jsx        # app shell: routing (URL path/query), menu loading, menu writes (patch / restore)
-  ClientView.jsx      # public menu (no Firebase Auth import — kept light)
-  MenuToKeep.jsx      # PDF download and offline notice for customers (docs/menu.md)
-  StaffHome.jsx         # staff entry: login + role, then PhoneApp (phones) or TillSala (till)
-  PhoneApp.jsx          # staff app for phones: top bar + bottom navigation
-  Waiter.jsx            # Tables and order screen on phones
-  TillSala.jsx          # till: sections bar + tables and order screen
-  TillReservations.jsx, TillHistory.jsx, TillMenu.jsx, MenuSettings.jsx, TillStats.jsx  # the other sections, same screen on phone and till
-  TillUi.jsx, OrderUi.jsx  # shared UI pieces (buttons, panels, keypads; line editor, receipt…)
-  PrintMenu.jsx         # printable menu (PDF)
-  sala-shared.jsx       # Sala logic shared by Waiter.jsx and TillSala.jsx (draft, send, kitchen ticket…)
-  PrintStation.jsx, printJobs.js, usePrintJob.js, escpos.js, kitchenTicket.js, desktop.js  # print queue + ESC/POS (station runs in the till client only)
-  menuEdit.js, menuBackup.js, menuPrint.js, staffData.js  # menu edits as pure functions, backup, printable menu, staff accounts
-  shared.jsx, staff-shared.jsx   # cross-cutting UI/data helpers, no Firebase (shared.jsx) vs. auth+role (staff-shared.jsx)
-  orders.js, reservationsData.js, statsData.js, menuCosts.js  # Firestore data layer, one module per domain
-  firebase-db.js, firebase-auth.js, cloudinary.js  # external service clients
-  core/                 # pure logic shared with the assistant: money.js, orderTotals.js, reservations.js
-bot/             # tools exposed to the assistant (manifest, plugin, files.json, contract copy) — see Automation-BOT
-desktop-client/  # Windows till client (Electron): fullscreen shell + raw TCP printing + settings window
-docs/            # design docs and this technical documentation
-scripts/         # emulator seeding/export scripts, Bitwarden env generation
-tests/           # Playwright E2E specs + fixtures
-seed-data/       # baked-in emulator snapshot (see docs/seed-data.md)
+  MenuApp.jsx           guscio: indirizzi, caricamento e salvataggio del menù
+  ClientView.jsx        menù pubblico (senza Firebase Auth)
+  StaffHome.jsx         ingresso del personale: accesso e ruolo, poi telefono o cassa
+  PhoneApp.jsx          app del personale per telefono e tablet
+  Waiter.jsx, waiter/   tavoli e comanda sul telefono
+  TillSala.jsx          cassa: barra delle sezioni, tavoli e comanda
+  Till*.jsx             prenotazioni, storico, menù, statistiche: uguali su telefono e cassa
+  TillUi.jsx, OrderUi.jsx, sala-shared.jsx      pezzi e logica comuni a telefono e cassa
+  MenuSettings.jsx, settings/   impostazioni a categorie e i loro pannelli
+  floor/                piantina della sala
+  menus/                più menù, link e codici QR
+  staff/, account/      turni, ore, permessi; accesso e password
+  health/               «Come va l'app»: errori, richieste, cose da fare
+  phone/                profilo, zoom, novità e versioni
+  PrintStation.jsx, escpos.js, printJobs.js     coda di stampa ed ESC/POS
+  receiptLayout.js, receiptQr.js, menuPdf.js    scontrino e PDF del menù
+  *Data.js, orders.js   accesso ai dati, un modulo per argomento
+  core/                 regole pure, senza Firebase né React (le usa anche l'assistente)
+  common/               base comune copiata in HACCP e Assistente
+  haccp/                copie dei moduli HACCP che servono alla cassa
+bot/             strumenti esposti all'assistente
+desktop-client/  cassa Windows (Electron)
+android/         app Android del personale
+landing/         sito del ristorante (Astro, cinque lingue)
+demo/            scene delle GIF e dei video guida
+docs/            documentazione tecnica e di progetto
+scripts/         emulatore, build del sito, pubblicazione, strumenti
+seed-data/       dati iniziali dell'emulatore
+tests/           test Playwright
 ```
 
-See [`docs/architecture.md`](docs/architecture.md) for how these fit
-together and why the app stays a single deployable instead of being split
-up.
+Le ragioni delle scelte sono in [`docs/architecture.md`](docs/architecture.md), lo schema dei dati in [`docs/data-model.md`](docs/data-model.md).
 
-## Deployment
+---
 
-On every push to `main`, GitHub Actions automatically publishes the app to
-Firebase Hosting and updates Firestore security rules
-(`.github/workflows/firebase-hosting-merge.yml`) — see the "Deploy —
-firestore.rules" section in [`CLAUDE.md`](CLAUDE.md) for a gotcha worth
-knowing (a rules change needs that workflow to run at least once before
-it's live). The landing page (`landing/`, an [Astro](https://astro.build) site in five
-languages compiled to static HTML: `cd landing && npm run dev` to preview,
-`npm test` for its Playwright tests; restaurant facts such as phone, hours and
-address live in one place, `landing/src/data/restaurant.js`) is built and published
-separately via FTP to the Tophost hosting for the main domain, only when `main`
-is pushed, through a local `pre-push` git hook (`.githooks/pre-push` +
-`scripts/ftp-deploy-landing.sh`) — never from CI, since Tophost blocks FTP
-from GitHub Actions runner IPs. Like the app's own `.env` (see
-[Developing against the real Firebase project](#developing-against-the-real-firebase-project)),
-the hook pulls the Tophost FTP credentials from the `Menu-masseria`
-Bitwarden Secrets Manager project when `.bws-token` is present, falling
-back to a local `.ftp-credentials` file otherwise (format in
-`.ftp-credentials.example`).
+## Avvio in locale
 
-The Windows till client is released separately: pushing a `cassa-v<version>`
-tag (e.g. `git tag cassa-v1.0.1 && git push origin cassa-v1.0.1`) makes
-`.github/workflows/desktop-client-release.yml` build the installer on a
-Windows runner and publish it as the latest GitHub Release, which is what
-the download link above points to.
+Servono **Node.js 22** e **Docker** in esecuzione. Nessuna credenziale reale: l'app gira su un emulatore Firebase con menù e account demo.
 
-Full operational documentation, written for the restaurant owner (no
-technical prerequisites): [`GUIDA.md`](GUIDA.md).
+```bash
+npm install
+npm run dev
+```
+
+`npm run dev` avvia l'emulatore, lo popola e apre il server di sviluppo: l'indirizzo compare nel terminale.
+
+**Account demo** (validi solo nell'emulatore, creati da `scripts/seed-emulator.js`):
+
+| Ruolo | Email | Password |
+|---|---|---|
+| Proprietario | `owner@test.local` | `Test1234!` |
+| Amministratore | `admin@test.local` | `Test1234!` |
+| Cameriere | `waiter@test.local` | `Test1234!` |
+| Cucina (ruolo storico, resta per i test di accesso) | `kitchen@test.local` | `Test1234!` |
+
+### Comandi comuni
+
+| Comando | Cosa fa |
+|---|---|
+| `npm run dev` (= `dev:local`) | Emulatore con dati demo e server di sviluppo, senza `.env` |
+| `npm run dev:prod` | Server di sviluppo sul progetto Firebase **reale** indicato in `.env`: ciò che si salva è vero (lo ricorda un avviso rosso) |
+| `npm run build` | Build di produzione in `dist/` |
+| `npm run lint` | ESLint |
+| `npm run emulators:up` / `emulators:down` | Accende / spegne solo l'emulatore |
+| `npm run seed:emulator` | Ripopola l'emulatore con i dati demo (ripetibile) |
+| `npm run demo:gifs` | Rigenera le GIF di questo README (serve anche `ffmpeg`) |
+| `npm run prova` | Ambiente di prova sempre acceso ([guida](docs/ambiente-di-prova.md)) |
+| `cd desktop-client && npm install && npx install-electron` | Installa le dipendenze della cassa (abilita anche `tests/desktop-client.spec.js`) |
+| `cd desktop-client && npm start` | Avvia la cassa in locale (ingranaggio in basso a sinistra → *Impostazioni stampante*) |
+| `cd desktop-client && npm run dist:win` | Crea l'installer Windows in `desktop-client/dist/`, anche da macOS |
+| `cd landing && npm install && npm run dev` | Anteprima del sito del ristorante |
+
+### Collegarsi al progetto Firebase reale
+
+`npm run dev:prod` richiede un file `.env` con la configurazione di Firebase e Cloudinary: [`GUIDA.md`](GUIDA.md) spiega dove trovare i valori, `.env.example` li elenca. Chi ha accesso al progetto `Menu-masseria` su Bitwarden Secrets Manager (vedi `.bws-token.example`) può generarlo con `scripts/bws-env.sh`.
+
+---
+
+## Test e qualità
+
+| Comando | Quando |
+|---|---|
+| `npm run lint` | Sempre |
+| `npm run test:e2e:changed` | Durante lo sviluppo: solo i test che coprono i file modificati (`-- --list` li elenca, `-- <spec>` li sceglie) |
+| `npm run test:e2e:changed -- --area` | Quando cambia una regola usata in più punti |
+| `npm run test:e2e` | Suite completa: accende, popola e spegne l'emulatore da sola |
+| `npm run test:e2e:ui` | Modalità interattiva di Playwright |
+| `cd landing && npm test` | Test del sito |
+
+La suite completa gira su GitHub Actions prima di ogni pubblicazione e ogni notte. Livelli, mappa dei file e regole per test deterministici: [`docs/testing.md`](docs/testing.md). Cosa fare quando un test fallisce: [`CLAUDE.md`](CLAUDE.md).
+
+---
+
+## Rilascio / Deploy
+
+> **Un push su `main` pubblica in produzione.**
+
+| Cosa | Come parte | Dove finisce |
+|---|---|---|
+| **App e regole Firestore** | Push su `main` → `firebase-hosting-merge.yml`: lint e suite completa, poi build, regole unite menù + HACCP e sito; aggiorna anche il sito HACCP | Firebase Hosting |
+| **Sito del ristorante** (`landing/`) | Push di `main` dal proprio computer, con l'hook `.githooks/pre-push` e `scripts/ftp-deploy-landing.sh` | Hosting Tophost, via FTP |
+| **Cassa Windows** | Tag `cassa-v<versione>` → `desktop-client-release.yml` | GitHub Releases, da cui scarica il link qui sopra |
+| **App Android** | Push su `main` che tocca `android/` → `android.yml` | GitHub Releases (`app-android`) |
+
+- **Regole Firestore:** una regola nuova vale in produzione solo dopo che il workflow è passato. L'emulatore non se ne accorge, perché legge sempre il file locale: vedi "Deploy — firestore.rules" in [`CLAUDE.md`](CLAUDE.md).
+- **Sito:** si pubblica dal computer e non da GitHub Actions perché Tophost blocca l'FTP da quegli indirizzi. Le credenziali arrivano da Bitwarden se c'è `.bws-token`, altrimenti da `.ftp-credentials` (formato in `.ftp-credentials.example`). Telefono, orari e indirizzo del locale stanno in un solo file: `landing/src/data/restaurant.js`.
+- **Cassa:** per esempio `git tag cassa-v1.0.1 && git push origin cassa-v1.0.1`.
+
+---
+
+## Documentazione approfondita
+
+**Per il ristorante**
+- [`GUIDA.md`](GUIDA.md): configurare Firebase e Cloudinary e pubblicare, senza conoscenze tecniche
+- [`docs/attivazione.md`](docs/attivazione.md): attivare l'app per un nuovo locale
+
+**Funzioni**
+- [`docs/funzionalita.md`](docs/funzionalita.md): tutte le funzioni nel dettaglio, i temi, gli strumenti dell'assistente
+- [`docs/comande-camerieri.md`](docs/comande-camerieri.md), [`docs/prenotazioni.md`](docs/prenotazioni.md), [`docs/sala-piantina.md`](docs/sala-piantina.md): comande, prenotazioni, piantina
+- [`docs/stampa-scontrini.md`](docs/stampa-scontrini.md): cassa Windows, stampanti, scontrini
+- [`docs/menu.md`](docs/menu.md): più menù, PDF, menù senza rete
+- [`docs/personale.md`](docs/personale.md), [`docs/accesso-unico.md`](docs/accesso-unico.md): turni, permessi, accesso unico
+- [`docs/app-android.md`](docs/app-android.md): app Android
+- [`docs/canali-clienti.md`](docs/canali-clienti.md): assistente dei clienti e comandi a voce
+- [`docs/tutorial.md`](docs/tutorial.md): video della guida
+- [`docs/segnalazioni.md`](docs/segnalazioni.md): segnalazioni, errori, cose da fare
+
+**Sviluppo**
+- [`docs/architecture.md`](docs/architecture.md), [`docs/ecosistema.md`](docs/ecosistema.md), [`docs/data-model.md`](docs/data-model.md): architettura, app unica, dati
+- [`docs/testing.md`](docs/testing.md), [`docs/seed-data.md`](docs/seed-data.md), [`docs/ambiente-di-prova.md`](docs/ambiente-di-prova.md): test, dati demo, ambiente di prova
+- [`CLAUDE.md`](CLAUDE.md), [`docs/operazioni-per-agenti.md`](docs/operazioni-per-agenti.md): regole per gli agenti AI
+- [`ROADMAP.md`](ROADMAP.md): cosa è previsto
+
+**Privacy:** [`docs/legale.md`](docs/legale.md), [`docs/informativa-clienti.md`](docs/informativa-clienti.md)
