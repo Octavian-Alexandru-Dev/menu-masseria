@@ -30,13 +30,14 @@ import { FONT } from "./common/look.js";
 import { useStaffSession, tillLogout } from "./staffSession";
 import { useWorkplaceBeacon } from "./useArrival";
 import { getDesktopBridge } from "./desktop";
-import { buildReceipt, buildKitchenTicket, buildHaccpStatusTicket, buildPrinterTestTicket, buildProspettoTicket, buildReportTickets, buildRoomTicket, grayToMonoBitmap, LOGO_WIDTH_DOTS } from "./escpos";
+import { buildReceipt, buildKitchenTicket, buildHaccpStatusTicket, buildPrinterTestTicket, buildProspettoTicket, buildReportTickets, buildRoomTicket, buildListTicket, grayToMonoBitmap, LOGO_WIDTH_DOTS } from "./escpos";
 import {
   subscribePendingPrintJobs, claimPrintJob, finishPrintJob, expirePrintJob,
   isPrintJobExpired, purgeOldPrintJobs,
 } from "./printJobs";
 import { subscribePrinters } from "./printersData";
 import { usePrintSchedules } from "./usePrintSchedules";
+import { useAutomations } from "./useAutomations";
 import { printerFor } from "./core/printers.js";
 import { subscribeHaccpPrint, autoPrintDue, claimAutoPrintDay, dayKey } from "./haccpPrint";
 
@@ -134,6 +135,7 @@ const BYTES_BY_TYPE = {
   room: buildRoomTicket,
   haccp: haccpTicketBytes,
   report: async (payload) => buildReportTickets(await (await import("./dailyReportsData")).loadReportTickets(payload)),
+  notice: buildListTicket,
   test: buildPrinterTestTicket,
 };
 
@@ -259,6 +261,7 @@ export default function PrintStation() {
   const station = usePrintStation(bridge, active);
   useHaccpAutoPrint(active);
   usePrintSchedules(active);
+  useAutomations(active);
   useWorkplaceBeacon(active);
   const [menuOpen, setMenuOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(null);

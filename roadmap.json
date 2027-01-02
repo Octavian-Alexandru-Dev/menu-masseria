@@ -18,6 +18,21 @@
       "updated": "2027-01-01"
     },
     {
+      "id": "automazioni-dalla-cassa",
+      "topic": "printing",
+      "stage": "done",
+      "size": "L",
+      "title": "Automazioni eseguite dalla cassa con galleria",
+      "what": "Dalle impostazioni si attivano ricette pronte o regole personalizzate con condizioni e azioni che la cassa esegue da sola senza cloud.",
+      "why": "Avvisi, note in sala, stampe mirate e controlli scattano in automatico quando servono davvero.",
+      "steps": [
+        "Si apre Automazioni e si sceglie una ricetta nella Galleria",
+        "Si personalizzano orari, condizioni e azioni",
+        "Si prova sui dati di oggi e la cassa la esegue da sola"
+      ],
+      "updated": "2027-01-02"
+    },
+    {
       "id": "studio-scontrino-e-stampa-menu",
       "topic": "printing",
       "stage": "done",

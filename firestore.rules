@@ -321,6 +321,27 @@ service cloud.firestore {
         && request.resource.data.at == request.time;
     }
 
+    // Automazioni eseguite dalla cassa (src/core/automations.js): regole e
+    // azioni configurate da un amministratore in config/automations, eseguite
+    // una volta per slot dalla cassa che arriva prima (automationRuns/{id}).
+    match /config/automations {
+      allow read: if isStaff();
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['automations'])
+        && request.resource.data.automations is list && request.resource.data.automations.size() <= 30;
+    }
+    match /automationRuns/{automationId} {
+      allow read: if isStaff();
+      allow create, update: if isStaff()
+        && request.resource.data.keys().hasOnly(['slot', 'status', 'summary', 'actionsCount', 'error', 'at'])
+        && request.resource.data.slot is string && request.resource.data.slot.size() > 0 && request.resource.data.slot.size() <= 40
+        && request.resource.data.status in ['ran', 'skipped', 'error']
+        && request.resource.data.summary is string && request.resource.data.summary.size() <= 300
+        && request.resource.data.actionsCount is int && request.resource.data.actionsCount >= 0 && request.resource.data.actionsCount <= 10
+        && (request.resource.data.error == null || (request.resource.data.error is string && request.resource.data.error.size() <= 300))
+        && request.resource.data.at == request.time;
+    }
+
     // Pianta della sala (src/core/floorPlan.js). La sala standard la legge il
     // personale e la cambia un amministratore; gli spostamenti di un giorno
     // (floorDays/{AAAA-MM-GG}, solo i tavoli e le panche mossi) li fa tutto il personale.

@@ -21,7 +21,7 @@ import { HACCP_URL } from "./haccpLink";
 
 const docs = (snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 
-export async function loadHaccpStatusLines(now = new Date()) {
+async function loadHaccpReport(now = new Date()) {
   const since = Timestamp.fromDate(reportWindowStart(now));
   const sinceQuery = (name) => getDocs(query(collection(db, name), where("recordedAt", ">=", since)));
   const [planSnap, modulesSnap, equipment, cleaningTasks, tempLogs, cleaningLogs, entries, openNc] = await Promise.all([
@@ -40,10 +40,21 @@ export async function loadHaccpStatusLines(now = new Date()) {
   const { controls } = effectiveControls(planDoc, cleaningTasks);
   const enabled = controls.filter((c) => ["temperature", "pulizie"].includes(c.register) || modules[c.register] !== false);
   const report = buildStatusReport({ controls: enabled, equipment, tempLogs, cleaningLogs, entries, openNc, customLabels, now });
+  return { report, planDoc };
+}
+
+export async function loadHaccpStatusLines(now = new Date()) {
+  const { report, planDoc } = await loadHaccpReport(now);
   return buildStatusReceipt(report, {
     establishment: planDoc?.plan?.establishment?.name || "",
     appUrl: new URL(HACCP_URL).host,
   });
+}
+
+/** Quanti registri/non conformità HACCP risultano mancanti o aperti in questo momento (per le automazioni). */
+export async function loadHaccpMissingCount(now = new Date()) {
+  const { report } = await loadHaccpReport(now);
+  return (report.missing7?.length || 0) + (report.openNc?.length || 0) + (report.stalled?.length || 0);
 }
 
 // Le pulizie di oggi dal piano dell'HACCP (stampe automatiche, dailyReportsData.js):

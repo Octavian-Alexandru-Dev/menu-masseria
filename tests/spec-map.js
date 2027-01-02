@@ -169,8 +169,8 @@ export const SPECS_BY_FILE = {
   "src/TillStats.jsx": ["stats-dashboard", "till-sala#statistiche"],
   "src/statsData.js": ["stats-dashboard", "till-sala#statistiche"],
   "src/TillMenu.jsx": [...MENU_ADMIN, "menus"],
-  "src/MenuSettings.jsx": ["customer-requests", ...MENU_ADMIN, "owner-claim", "site-news", "floor-plan#impostazioni"],
-  "src/settings/": ["customer-requests", "voice-commands", ...MENU_ADMIN, "owner-claim", "site-news", "floor-plan#impostazioni", "haccp-print", "auto-print", "print-menu", "print-studio"],
+  "src/MenuSettings.jsx": ["customer-requests", ...MENU_ADMIN, "owner-claim", "site-news", "floor-plan#impostazioni", "automations"],
+  "src/settings/": ["customer-requests", "voice-commands", ...MENU_ADMIN, "owner-claim", "site-news", "floor-plan#impostazioni", "haccp-print", "auto-print", "print-menu", "print-studio", "automations"],
   "src/core/menuTranslations.js": ["menu-settings"],
   "src/menuEdit.js": MENU_ADMIN,
   "src/core/menuEdit.js": [...MENU_ADMIN, "bot-contract"],
@@ -183,7 +183,7 @@ export const SPECS_BY_FILE = {
   "src/menuCosts.js": ["admin-menu-costs", "stats-dashboard", "waiter-order"],
   "src/printJobs.js": PRINTING,
   "src/usePrintJob.js": PRINTING,
-  "src/PrintStation.jsx": PRINTING,
+  "src/PrintStation.jsx": [...PRINTING, "automations"],
   "src/escpos.js": PRINTING,
   "src/kitchenTicket.js": PRINTING,
   // Stampe automatiche e stampanti.
@@ -192,6 +192,8 @@ export const SPECS_BY_FILE = {
   "src/core/printSchedules.js": ["auto-print", "till-sala#stampe"], "src/printSchedulesData.js": ["auto-print", "till-sala#stampe", "firestore-rules"],
   "src/core/dailyReports.js": ["auto-print", "till-sala#stampe"], "src/dailyReportsData.js": ["auto-print", "till-sala#stampe"],
   "src/core/monthPrint.js": ["auto-print", "till-sala#stampe"], "src/usePrintSchedules.js": ["auto-print", "till-sala#stampe"],
+  // Automazioni eseguite dalla cassa (con Galleria pronta).
+  "src/core/automations.js": ["automations"], "src/core/automationCatalog.js": ["automations"], "src/automationsData.js": ["automations", "firestore-rules"], "src/useAutomations.js": ["automations"],
   // Scontrino dello stato HACCP (copie dei moduli dell'HACCP in src/haccp/).
   "src/haccpPrint.js": ["haccp-print", "till-sala#stampe", "firestore-rules"],
   "src/haccpPrintTimes.js": ["haccp-print", "till-sala#stampe"],

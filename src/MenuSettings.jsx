@@ -47,13 +47,14 @@ import TillLockPanel from "./settings/TillLockPanel";
 import NewsPanel from "./settings/NewsPanel";
 import HaccpPrintPanel from "./settings/HaccpPrintPanel";
 import PrintSchedulesPanel from "./settings/PrintSchedulesPanel";
+import AutomationsPanel from "./settings/AutomationsPanel";
 import PrintersPanel from "./settings/PrintersPanel";
 import ReceiptStylePanel from "./settings/ReceiptStylePanel";
 import PrintPanel from "./settings/PrintPanel";
 import BackupPanel from "./settings/BackupPanel";
 import CustomerAssistantPanel from "./settings/CustomerAssistantPanel";
 import {
-  Store, Coins, Link2, Languages, Printer, DatabaseBackup, Eye, KeyRound, ClipboardCheck, Megaphone, CalendarClock, ChefHat, Map as MapIcon, AlarmClock, Network, FileText, GraduationCap, MessagesSquare, Armchair, Wifi, Receipt,
+  Store, Coins, Link2, Languages, Printer, DatabaseBackup, Eye, KeyRound, ClipboardCheck, Megaphone, CalendarClock, ChefHat, Map as MapIcon, AlarmClock, Network, FileText, GraduationCap, MessagesSquare, Armchair, Wifi, Receipt, Zap,
 } from "lucide-react";
 import { LANGUAGES, countMissingTranslations } from "./shared";
 import { SidePanel } from "./TillUi";
@@ -81,6 +82,7 @@ const PAGES = [
   { key: "news", label: "Novità sul sito", description: "Serate, offerte e avvisi in evidenza sulla pagina principale", icon: Megaphone, Panel: NewsPanel },
   { key: "tillLock", label: "Blocco cassa", description: "PIN per sbloccare la cassa, dopo quanto si blocca", icon: KeyRound, Panel: TillLockPanel },
   { key: "printSchedules", label: "Stampe automatiche", description: "Cosa la cassa stampa da sola, in quali giorni e a che ora", icon: AlarmClock, Panel: PrintSchedulesPanel },
+  { key: "automations", label: "Automazioni", description: "Regole e azioni eseguite dalla cassa, con galleria pronta", icon: Zap, Panel: AutomationsPanel },
   { key: "printers", label: "Stampanti", description: "Quelle del locale e cosa esce da ognuna", icon: Network, Panel: PrintersPanel },
   { key: "receiptStyle", label: "Scontrino del conto", description: "Grafica, incisioni, frasi a sorpresa e QR sul preconto", icon: Receipt, Panel: ReceiptStylePanel },
   { key: "haccpPrint", label: "Stampa stato HACCP", description: "Scontrino dei registri HACCP alla cassa: giorni e ora", icon: ClipboardCheck, Panel: HaccpPrintPanel },
