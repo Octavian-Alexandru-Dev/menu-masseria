@@ -4,11 +4,12 @@
 //  - regole Firestore (config/automations solo admin; automationRuns staff);
 //  - telefono 393px (Galleria, adozione ricetta, editor Quando-Se-Fai, prova dal vivo, esecuzione reale, persistenza, eliminazione);
 //  - cassa (esecuzione automatica in background su PrintStation senza cloud + stampa avviso + nota in sala).
-import { doc, getDoc, setDoc, deleteDoc, collection, getDocs } from "firebase/firestore";
+import { doc, getDoc, setDoc, collection, getDocs } from "firebase/firestore";
 import { test, expect } from "./helpers/test.js";
 import { TEST_ADMIN, TEST_WAITER } from "./test-env";
 import { staffLogin } from "./helpers/staffLogin";
 import { dbAs } from "./helpers/emulatorApp";
+import { DOCUMENTS_URL } from "./helpers/emulatorPorts.js";
 import { PHONE, sheet, navTo } from "./helpers/phone";
 import { installDesktopBridgeMock, printedTexts } from "./helpers/desktopBridge";
 import {
@@ -17,17 +18,23 @@ import {
 } from "../src/core/automations.js";
 import { AUTOMATION_CATALOG, automationFromTemplate } from "../src/core/automationCatalog.js";
 
+// Come proprietario dell'emulatore: le regole non lasciano cancellare né
+// config/automations né automationRuns, nemmeno a un amministratore. Un errore
+// qui deve fermare il test, altrimenti restano i dati di quello prima.
+async function removeDocument(path) {
+  const res = await fetch(`${DOCUMENTS_URL}/${path}`, { method: "DELETE", headers: { Authorization: "Bearer owner" } });
+  if (!res.ok) throw new Error(`Pulizia di ${path} non riuscita: ${res.status} ${await res.text()}`);
+}
+
 async function clearAutomationsRemotely() {
   const db = await dbAs(TEST_ADMIN);
-  await deleteDoc(doc(db, "config", "automations")).catch(() => {});
-  const runs = await getDocs(collection(db, "automationRuns")).catch(() => null);
-  if (runs) for (const d of runs.docs) await deleteDoc(d.ref).catch(() => {});
-  const notes = await getDocs(collection(db, "staffNotes")).catch(() => null);
-  if (notes) {
-    for (const d of notes.docs) {
-      if (d.data()?.createdBy?.name === "Automazione cassa") await deleteDoc(d.ref).catch(() => {});
-    }
-  }
+  const runs = await getDocs(collection(db, "automationRuns"));
+  const notes = await getDocs(collection(db, "staffNotes"));
+  await Promise.all([
+    removeDocument("config/automations"),
+    ...runs.docs.map((d) => removeDocument(d.ref.path)),
+    ...notes.docs.filter((d) => d.data()?.createdBy?.name === "Automazione cassa").map((d) => removeDocument(d.ref.path)),
+  ]);
 }
 
 /* ========================== LOGICA PURA ========================== */
@@ -100,6 +107,7 @@ test.describe("Logica pura — motore Automazioni e Galleria", () => {
 /* ========================== REGOLE FIRESTORE ========================== */
 
 test.describe("Regole Firestore — config/automations e automationRuns", () => {
+  test.beforeEach(clearAutomationsRemotely);
   test.afterEach(clearAutomationsRemotely);
 
   test("solo un admin scrive config/automations; il cameriere legge le automazioni e registra automationRuns", async () => {
