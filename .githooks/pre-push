@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Se il push include commit che modificano landing/ (sito in Astro), la compila e la pubblica su Tophost via FTP.
+# Se il push su main include commit che modificano landing/ (sito in Astro), la compila e la pubblica su Tophost via FTP.
+# Gli altri rami non pubblicano mai: validazione e validazione-mirata servono solo ai test
+# su GitHub (coordinamento/test-remoto.mjs). Prova: tests/landing-push.spec.js.
 # Attivo solo su questa macchina (git config core.hooksPath .githooks); non gira su CI:
 # vedi la nota nello script scripts/ftp-deploy-landing.sh sul blocco FTP di Tophost
 # verso gli IP dei runner GitHub Actions.
@@ -11,6 +13,7 @@ changed=0
 
 while read -r local_ref local_sha remote_ref remote_sha; do
   [ -z "$local_sha" ] && continue
+  [ "$remote_ref" = "refs/heads/main" ] || continue  # solo main pubblica
   [ "$local_sha" = "$ZERO" ] && continue  # cancellazione di branch/tag
 
   if [ "$remote_sha" = "$ZERO" ]; then
