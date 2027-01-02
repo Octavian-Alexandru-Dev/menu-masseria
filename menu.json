@@ -214,8 +214,8 @@
               "searchTags": "Pasta"
             },
             "i10": {
-              "name": "Paccheri alla Norma – Pasta con berenjena y ricotta",
-              "description": "Un clásico siciliano: paccheri (grandes tubos de pasta fresca) con salsa de tomate, dados de berenjena frita y ricotta salada ahumada.",
+              "name": "Scialatielli alla Norma",
+              "description": "Pasta fresca corta y gruesa con salsa de tomate, dados de berenjena frita y ricotta salada ahumada.",
               "searchTags": "Pasta, Vegetariano",
               "tag": ""
             },
@@ -970,9 +970,9 @@
             },
             "i10": {
               "tag": "",
-              "description": "Ein sizilianischer Klassiker: Paccheri (große Röhren aus frischer Pasta) in Tomatensauce mit gebratenen Auberginenwürfeln und geräuchertem, gesalzenem Ricotta.",
+              "description": "Kurze, dicke frische Pasta mit Tomatensauce, gebratenen Auberginenwürfeln und geräuchertem, gesalzenem Ricotta.",
               "searchTags": "Pasta, Vegetarisch",
-              "name": "Paccheri alla Norma – Pasta mit Aubergine und Ricotta"
+              "name": "Scialatielli alla Norma"
             },
             "5q4rc32k": {
               "name": "Penne mit Gartengemüse"
@@ -1122,9 +1122,9 @@
           "items": {
             "i10": {
               "tag": "",
-              "name": "Paccheri alla Norma – Pâtes aux aubergines et à la ricotta",
+              "name": "Scialatielli alla Norma",
               "searchTags": "Pâtes, Végétarien",
-              "description": "Un classique sicilien : paccheri (gros tubes de pâtes fraîches) à la sauce tomate, avec des dés d'aubergine frite et de la ricotta salée fumée."
+              "description": "Pâtes fraîches courtes et épaisses à la sauce tomate, avec des dés d'aubergine frite et de la ricotta salée fumée."
             },
             "iwigbfb7": {
               "description": "Les scialatielli sont de courts et épais rubans de pâtes fraîches de la côte amalfitaine, à la texture agréablement ferme.",
@@ -1842,8 +1842,8 @@
             "i10": {
               "tag": "",
               "searchTags": "Pasta, Vegetarian",
-              "name": "Paccheri alla Norma – Pasta with Aubergine and Ricotta",
-              "description": "A Sicilian classic: paccheri (large tubes of fresh pasta) in tomato sauce with diced fried aubergine and smoked salted ricotta."
+              "name": "Scialatielli alla Norma",
+              "description": "Short, thick fresh pasta with tomato sauce, diced fried aubergine and smoked salted ricotta."
             },
             "7uqssm4n": {
               "name": "First Course of the Day",

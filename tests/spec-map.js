@@ -204,7 +204,7 @@ export const SPECS_BY_FILE = {
   "src/haccp/": ["haccp-print", "till-sala#stampe", "copie"],
   "src/desktop.js": [...TILL, "receipt-printing"],
   "src/UpdateBanner.jsx": ["till-client", "desktop-client"], "src/clientUpdate.js": ["till-client"], "src/closeTill.js": ["till-client", "till-sala#barra"],
-  "desktop-client/": ["desktop-client", "till-client"],
+  "desktop-client/": ["desktop-client", "till-client", "printer-socket"],
   "public/staff.webmanifest": ["phone-app"],
   "src/common/displayZoom.js": ["phone-app"],
   "src/common/changelog.js": ["changelog", "app-health", "copie"],

@@ -3,10 +3,13 @@
 
 // Every text of the menu that has a translation, as [path, Italian text]:
 // path is "tagline", "categories.<cat>.name", "categories.<cat>.items.<item>.description"…
-export function translatableTexts(menu) {
+// translation: la lingua che si sta correggendo. Un suo testo senza più
+// l'italiano (es. la descrizione tolta) resta nell'elenco: i clienti lo vedono.
+export function translatableTexts(menu, translation = null) {
   const rows = [];
   const add = (group, path, label, source, multiline = false) => {
-    if ((source || "").trim()) rows.push({ group, path, label, source, multiline });
+    const translated = translation ? getPath(translation, path) : "";
+    if ((source || "").trim() || String(translated || "").trim()) rows.push({ group, path, label, source: source || "", multiline });
   };
   add("Locale", "restaurantName", "Nome del ristorante", menu.restaurantName);
   add("Locale", "tagline", "Frase di apertura", menu.tagline);

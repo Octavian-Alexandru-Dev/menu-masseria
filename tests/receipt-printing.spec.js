@@ -5,7 +5,7 @@ import { freshTableNumber } from "./helpers/tableNumber";
 import { PHONE } from "./helpers/phone";
 import { deleteTestOrderByTableNumber } from "./firestore-cleanup";
 import { installDesktopBridgeMock, printedTexts } from "./helpers/desktopBridge";
-import { seedPrintJob, getPrintJob, deletePrintJobsByTableLabel, describePrintJobsByTableLabel } from "./helpers/printJobs";
+import { seedPrintJob, getPrintJob, deletePrintJobsByTableLabel, describePrintJobsByTableLabel, failPrintJobsByTableLabel, markPrintJobsPrintedByTableLabel } from "./helpers/printJobs";
 
 
 // `page` è il telefono del cameriere (6"): sugli schermi larghi la comanda è
@@ -109,6 +109,48 @@ test("se la stampa fallisce il telefono vede l'errore e può riprovare", async (
     const texts = await printedTexts(till.page);
     expect(texts.some((t) => t.includes(`Tavolo ${tableNumber}`))).toBe(true);
     await expect(till.page.getByRole("button", { name: /stampante: pronta/i })).toBeVisible();
+  } finally {
+    await till.context.close();
+  }
+});
+
+test("il telefono senza rete crede fallita una stampa che intanto è uscita: «Riprova» non la fa uscire due volte", async ({ page, context }) => {
+  const tableNumber = await openReceiptOnPhone(page);
+  const label = `Tavolo ${tableNumber}`;
+  await page.getByRole("button", { name: /^stampa$/i }).click();
+  const status = page.getByRole("status", { name: "Stato stampa" });
+  await expect(status).toHaveText(/in attesa/i, { timeout: 10_000 });
+  await failPrintJobsByTableLabel(label, "stampante spenta");
+  await expect(status).toHaveText(/stampa non riuscita/i, { timeout: 10_000 });
+
+  await context.setOffline(true);
+  await markPrintJobsPrintedByTableLabel(label);
+  await page.getByRole("button", { name: /^riprova stampa$/i }).click();
+  await page.waitForTimeout(500);
+  await context.setOffline(false);
+  await expect(status).toHaveText(/stampato alla cassa/i, { timeout: 30_000 });
+  // «Riprova» può finire anche dopo il ritorno della rete: neanche allora torna in coda.
+  await page.waitForTimeout(3_000);
+  expect((await describePrintJobsByTableLabel(label)).map((j) => j.status)).toEqual(["printed"]);
+});
+
+test("il foglio è uscito ma l'esito non si riesce a scrivere: la cassa non lo dà per fallito", async ({ browser }) => {
+  const tableNumber = freshTableNumber();
+  usedTables.push(tableNumber);
+  const till = await openTill(browser);
+  try {
+    await till.page.evaluate(() => {
+      const send = globalThis.mdpDesktop.printRaw;
+      globalThis.mdpDesktop.printRaw = (bytes) => new Promise((resolve) => { globalThis.__letPrint = () => resolve(send(bytes)); });
+    });
+    await seedPrintJob(`no-result-test-${tableNumber}`, { tableLabel: `Tavolo ${tableNumber}`, createdAtMs: Date.now() });
+    await expect.poll(() => till.page.evaluate(() => typeof globalThis.__letPrint), { timeout: 15_000 }).toBe("function");
+    await deletePrintJobsByTableLabel(`Tavolo ${tableNumber}`); // l'esito non avrà più dove andare
+    const gaveUp = till.page.waitForEvent("console", { predicate: (m) => m.text().includes("esito non scritto"), timeout: 15_000 });
+    await till.page.evaluate(() => globalThis.__letPrint());
+    await gaveUp;
+    await expect(till.page.getByRole("button", { name: /stampante: pronta/i })).toBeVisible({ timeout: 15_000 });
+    expect((await printedTexts(till.page)).filter((t) => t.includes(`Tavolo ${tableNumber}`))).toHaveLength(1);
   } finally {
     await till.context.close();
   }

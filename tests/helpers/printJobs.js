@@ -57,6 +57,13 @@ export async function failPrintJobsByTableLabel(tableLabel, error) {
   return snap.size;
 }
 
+// Come se la cassa l'avesse stampata adesso.
+export async function markPrintJobsPrintedByTableLabel(tableLabel) {
+  const db = await waiterDb();
+  const snap = await getDocs(query(collection(db, "printJobs"), where("payload.tableLabel", "==", tableLabel)));
+  await Promise.all(snap.docs.map((d) => updateDoc(d.ref, { status: "printed", error: null })));
+}
+
 // Stampa dello stato HACCP (src/haccpPrint.js, src/haccpStatus.js).
 // Impostazioni come le scrive l'amministratore; il giorno già stampato
 // (config/haccpPrintRun) si toglie con l'accesso "owner" dell'emulatore,

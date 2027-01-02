@@ -1,6 +1,21 @@
 {
   "items": [
     {
+      "id": "stampe-senza-doppioni",
+      "topic": "printing",
+      "stage": "done",
+      "size": "S",
+      "title": "Ogni comanda esce una volta sola",
+      "what": "La cassa non ristampa da sola un foglio che può essere già uscito, e avvisa quando la stampante si interrompe a metà.",
+      "why": "La cucina non prepara due volte lo stesso piatto e nessuna comanda si perde in silenzio.",
+      "steps": [
+        "La cassa manda il foglio alla stampante",
+        "Se si interrompe lo dice, e chiede di guardare se è uscito",
+        "«Ristampa» controlla prima che nessuno l'abbia già stampato"
+      ],
+      "updated": "2027-01-02"
+    },
+    {
       "id": "storico-del-menu",
       "topic": "menu",
       "stage": "done",

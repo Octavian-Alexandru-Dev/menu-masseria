@@ -10,7 +10,7 @@ import { useSaver, changedFields, PanelHeader } from "./SettingsUi";
 import { translatableTexts, getPath, setPath } from "../core/menuTranslations.js";
 
 function TranslationTexts({ t, menu, lang, onPatch }) {
-  const rows = translatableTexts(menu);
+  const rows = translatableTexts(menu, menu.translations?.[lang]);
   const read = () => Object.fromEntries(rows.map((r) => [r.path, getPath(menu.translations?.[lang], r.path) ?? ""]));
   const [opened, setOpened] = useState(read);
   const [values, setValues] = useState(opened);
@@ -34,7 +34,7 @@ function TranslationTexts({ t, menu, lang, onPatch }) {
         return (
           <React.Fragment key={r.path}>
             {header}
-            <Field t={t} label={r.label} hint={`Italiano: ${r.source}`}>
+            <Field t={t} label={r.label} hint={r.source ? `Italiano: ${r.source}` : "In italiano non c'è: svuotalo per non mostrarlo."}>
               {r.multiline
                 ? <textarea aria-label={`${r.label} (${lang.toUpperCase()})`} rows={2} value={values[r.path]} onChange={(e) => setValues((v) => ({ ...v, [r.path]: e.target.value }))}
                     style={{ ...input, minHeight: 80, padding: "12px 14px", resize: "vertical", lineHeight: 1.4 }} />

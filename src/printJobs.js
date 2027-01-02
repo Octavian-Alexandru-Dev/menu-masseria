@@ -214,15 +214,22 @@ export function subscribePrintJob(jobId, onChange, onError) {
 }
 
 // Back in the queue (after a printer error, or once it expired), with a
-// fresh createdAt so it isn't immediately treated as expired again.
+// fresh createdAt so it isn't immediately treated as expired again. The state
+// is read again from the server: if meanwhile it was printed, or someone else
+// already put it back in the queue, nothing is printed twice. → queued?
 export async function retryPrintJob(jobId) {
-  return updateDoc(printJobRef(jobId), {
-    status: "pending",
-    createdAt: serverTimestamp(),
-    claimedBy: null,
-    claimedAt: null,
-    finishedAt: null,
-    error: null,
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(printJobRef(jobId));
+    if (!snap.exists() || ["printed", "pending"].includes(snap.data().status)) return false;
+    tx.update(printJobRef(jobId), {
+      status: "pending",
+      createdAt: serverTimestamp(),
+      claimedBy: null,
+      claimedAt: null,
+      finishedAt: null,
+      error: null,
+    });
+    return true;
   });
 }
 

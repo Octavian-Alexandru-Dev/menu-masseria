@@ -164,6 +164,19 @@ function watchPrinters() {
   return state;
 }
 
+const MARK_RETRY_MS = 2000;
+async function markPrinted(jobId, printerName) {
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      await finishPrintJob(jobId, null, printerName);
+      return;
+    } catch (err) {
+      console.error("[print] Stampa uscita, ma esito non scritto:", err);
+      if (attempt < 3) await new Promise((r) => setTimeout(r, MARK_RETRY_MS));
+    }
+  }
+}
+
 function usePrintStation(bridge, active) {
   const [state, setState] = useState({ phase: "idle", lastError: null, printedCount: 0 });
   const inFlight = useRef(new Set());
@@ -203,18 +216,22 @@ function usePrintStation(bridge, active) {
         setState((s) => ({ ...s, phase: "idle" }));
         return;
       }
+      let printer;
       try {
         await printers.ready;
-        const printer = printerFor(printers.list, job);
+        printer = printerFor(printers.list, job);
         await sendToPrinter(bridge, printer, bytes);
-        await finishPrintJob(job.id, null, printer?.name || null);
-        setState((s) => ({ phase: "idle", lastError: null, printedCount: s.printedCount + 1 }));
       } catch (err) {
         const message = (err && err.message) || String(err) || "Errore sconosciuto";
         console.error("[print] Stampa fallita:", err);
         await finishPrintJob(job.id, message).catch(() => {});
         setState((s) => ({ ...s, phase: "error", lastError: message }));
+        return;
       }
+      // Il foglio è uscito: se l'esito non si riesce a scrivere non è una stampa
+      // fallita, altrimenti si proporrebbe di ristamparla.
+      await markPrinted(job.id, printer?.name || null);
+      setState((s) => ({ phase: "idle", lastError: null, printedCount: s.printedCount + 1 }));
     };
 
     // One job at a time, in arrival order: the printer is a single device.

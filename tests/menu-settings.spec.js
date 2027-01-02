@@ -7,6 +7,7 @@ import { PHONE, logout, navTo, sheet } from "./helpers/phone";
 import { pickSettingSheet, clickSettingInPhone, categoryLabelFor } from "./helpers/openSetting";
 import { getTillLock, pinMatchesRemotely, resetTillLockRemotely } from "./helpers/staffRoles";
 import { getMenu, setTranslationRemotely, removeTranslationRemotely, setMenuFieldsRemotely, removeStaffRemotely, findStaffByEmail, removeStaffByEmailRemotely, usernameEmail } from "./helpers/menuDoc";
+import { translatableTexts } from "../src/core/menuTranslations.js";
 
 // Impostazioni del menù (MenuSettings.jsx) dal telefono: Menù → Impostazioni,
 // ogni voce una pagina intera con "Salva" in fondo. Sostituiscono l'editor
@@ -149,6 +150,15 @@ test("Traduzioni: un testo si corregge a mano e la lingua si elimina dopo confer
   } finally {
     await removeTranslationRemotely("fr");
   }
+});
+
+test("Traduzioni: un testo che in italiano non c'è più ma i clienti vedono ancora resta nell'elenco", () => {
+  const menu = { categories: [{ id: "c", name: "Primi", items: [{ id: "i", name: "Scialatielli", description: "", tag: "" }] }] };
+  const paths = (translation) => translatableTexts(menu, translation).map((r) => r.path);
+  const description = "categories.c.items.i.description";
+  expect(paths()).not.toContain(description);
+  expect(paths({ categories: { c: { items: { i: { description: "" } } } } })).not.toContain(description);
+  expect(paths({ categories: { c: { items: { i: { description: "Fresh pasta" } } } } })).toContain(description);
 });
 
 test("Personale: il proprietario dà a un account esistente il ruolo di amministratore dal suo UID e lo toglie dopo conferma", async ({ page }) => {

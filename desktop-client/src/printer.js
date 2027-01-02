@@ -19,6 +19,10 @@ function friendlyError(err, host, port) {
   return `Errore di comunicazione con la stampante (${host}:${port}): ${(err && err.message) || err}`;
 }
 
+// The connection dropped after the bytes left: the sheet may be out or not, and
+// only a person looking at the printer can tell.
+const interruptedError = (host, port) => `La stampante (${host}:${port}) ha chiuso la connessione durante la stampa: guarda se il foglio è uscito prima di ristampare.`;
+
 function connect(host, port, timeoutMs = CONNECT_TIMEOUT_MS) {
   return new Promise((resolve, reject) => {
     const socket = net.createConnection({ host, port });
@@ -76,7 +80,7 @@ async function sendBytesOnce({ host, port }, bytes) {
   try {
     socket = await connect(host, port);
   } catch (err) {
-    throw Object.assign(new Error(friendlyError(err, host, port)), { code: err?.code });
+    throw Object.assign(new Error(friendlyError(err, host, port)), { code: err?.code, notSent: true });
   }
   await new Promise((resolve, reject) => {
     let settled = false;
@@ -85,6 +89,7 @@ async function sendBytesOnce({ host, port }, bytes) {
       settled = true;
       clearTimeout(timer);
       socket.removeAllListeners("error");
+      socket.on("error", (late) => console.error("[printer] Connessione chiusa dalla stampante dopo l'invio:", late?.code)); // senza, chiuderebbe il programma
       socket.removeAllListeners("timeout");
       if (err) { socket.destroy(); reject(err); }
       else resolve();
@@ -94,11 +99,17 @@ async function sendBytesOnce({ host, port }, bytes) {
     }, WRITE_TIMEOUT_MS);
     socket.setTimeout(WRITE_TIMEOUT_MS);
     socket.once("timeout", () => done(Object.assign(new Error(friendlyError({ code: "TIMEOUT" }, host, port)), { code: "TIMEOUT" })));
-    socket.once("error", (err) => done(Object.assign(new Error(friendlyError(err, host, port)), { code: err?.code })));
-    socket.end(Buffer.from(bytes), () => done(null));
+    const interrupted = (err) => done(Object.assign(new Error(interruptedError(host, port)), { code: err?.code }));
+    socket.once("error", interrupted);
+    // The callback also runs, with the error, when the printer dropped the
+    // connection: ignoring it would report a lost ticket as printed.
+    socket.end(Buffer.from(bytes), (err) => (err ? interrupted(err) : done(null)));
   });
 }
 
+// Retried by itself only while nothing has been sent (the printer wasn't
+// accepting connections yet): once the bytes have left, a second send could
+// print the same ticket twice, and the kitchen would cook it twice.
 async function printRaw({ host, port }, bytes) {
   // Quick paper check first: "carta esaurita" is a far more useful message
   // than a receipt silently lost. Printers that don't answer the query are
@@ -113,7 +124,7 @@ async function printRaw({ host, port }, bytes) {
   try {
     await sendBytesOnce({ host, port }, bytes);
   } catch (err) {
-    if (err.code === "ECONNRESET" || err.code === "ECONNREFUSED") {
+    if (err.notSent && (err.code === "ECONNRESET" || err.code === "ECONNREFUSED")) {
       await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
       await sendBytesOnce({ host, port }, bytes);
       return;
