@@ -86,7 +86,24 @@ trascrive il browser; cosa vuol dire lo decide il telefono
 - «invia la comanda», «il conto», «annulla»
 
 Aggiungere piatti è immediato e si annulla; inviare vuole un tocco. Se i
-piatti simili sono due chiede quale. **Non ascolta mai da solo**: l'audio lo
+piatti simili sono due chiede quale.
+
+**Parole capite male.** Il telefono scrive a orecchio: «caccio e pepe», «una induia».
+Si confrontano i suoni con i nomi del menù (`src/core/soundMatch.js`) e tra le
+ipotesi del telefono si tiene quella che ha senso con i piatti e i tavoli di adesso.
+Un nome solo e vicino si prende, in dubbio si chiede; le quantità non si cambiano mai.
+Pause e ripetizioni del telefono le sistema `src/common/dictation.js`, lo stesso
+della chat. Quante frasi si capiscono: `node scripts/misura-voce.js`
+(02/01/2027: da 13 a 32 su 32, e su 14 mai usate per le regolazioni da 5 a 14;
+sono frasi scritte da noi, non registrazioni).
+
+**Richieste che la sala non sa fare** («sposta i Rossi alle 21 e aggiungi due
+persone», «togli una margherita», due tavoli insieme, una domanda): non si fa un
+pezzo, la frase passa da sola all'assistente con le altre ipotesi, il tavolo aperto
+e i piatti non ancora inviati (`src/waiter/voiceCards.js`). Se non risponde resta
+scritta, con «Riprova». Una o due parole non capite passano solo con un tocco.
+
+**Non ascolta mai da solo**: l'audio lo
 elabora chi fa il browser (Google, Apple), quindi un ascolto continuo
 manderebbe fuori anche le voci dei clienti. Si spegne da Impostazioni › Ordini
 e prenotazioni. **Alla cassa non c'è**: il programma Windows non ha il

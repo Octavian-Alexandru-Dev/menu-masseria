@@ -41,7 +41,7 @@ import { OrderDetail } from "./waiter/OrderDetail";
 import { VoiceCommand } from "./VoiceCommand";
 import { orderableDishes } from "./core/dishSearch";
 import { voiceCommandsOn } from "./core/orderingOptions";
-import { notUnderstood, whichTableCard } from "./waiter/voiceCards";
+import { otherRequestCard, whichTableCard } from "./waiter/voiceCards";
 
 const BUTTON_SPACE = 72; // «Nuovo tavolo» e il pulsante dell'assistente, uno sopra l'altro
 
@@ -51,9 +51,9 @@ const BUTTON_SPACE = 72; // «Nuovo tavolo» e il pulsante dell'assistente, uno 
 // booked table, { type: "open", orderId } opens one already started.
 // onOpenReservation: the other way, a reservation of today opened in
 // Prenotazioni.
-// onSection, askAssistant: what a spoken command can ask of the app around
-// ("prenotazioni", or something only the assistant can answer).
-export function WaiterPanel({ menu, session, setImmersive = () => {}, setBottomSpace = () => {}, setCovered = () => {}, request = null, onRequestHandled = () => {}, onOpenReservation = () => {}, onSection = null, askAssistant = null, onGuide = null }) {
+// onSection, assistant: what a spoken command can ask of the app around
+// ("prenotazioni", or a request only the assistant can carry out: voiceCards.js).
+export function WaiterPanel({ menu, session, setImmersive = () => {}, setBottomSpace = () => {}, setCovered = () => {}, request = null, onRequestHandled = () => {}, onOpenReservation = () => {}, onSection = null, assistant = null, onGuide = null }) {
   const t = THEMES[menu?.theme] || THEMES.minimal;
   const sala = useSalaData({ menu, session });
   const menus = useMenus(menu);
@@ -91,7 +91,7 @@ export function WaiterPanel({ menu, session, setImmersive = () => {}, setBottomS
   const reportSpace = (px) => { setPanelSpace(px); setBottomSpace(px); };
   const reportCover = (on) => { setCovering(on); setCovered(on); };
   const newTable = (tableNumber, spoken = null, adults = null) => setView({ mode: "new", initial: { ...(tableNumber ? { tableNumber } : null), ...(adults ? { adults } : null) }, spoken });
-  const onVoice = (command, heard) => {
+  const onVoice = (command, heard, others = [], where = { schermata: "Tavoli" }) => {
     if (command.type === "open") { setView({ mode: "detail", orderId: command.orderId }); return null; }
     if (command.type === "new") { newTable(command.tableNumber, null, command.adults); return null; }
     if (command.type === "section" && onSection) {
@@ -107,7 +107,7 @@ export function WaiterPanel({ menu, session, setImmersive = () => {}, setBottomS
       });
     }
     if (["send", "receipt", "undo"].includes(command.type)) return { text: "Apri prima un tavolo, poi ripeti.", tone: "info" };
-    return notUnderstood(heard, orderableDishes(menus.forOrder(null).menu), askAssistant);
+    return otherRequestCard(command, heard, others, where, assistant, orderableDishes(menus.forOrder(null).menu));
   };
   const voice = voiceCommandsOn(menu) && !covering && !arriving && !moving && (
     <VoiceCommand t={t} context={{ dishes: orderableDishes(menus.forOrder(null).menu), openOrders: orders }} onCommand={onVoice} card={voiceCard} onCard={setVoiceCard}

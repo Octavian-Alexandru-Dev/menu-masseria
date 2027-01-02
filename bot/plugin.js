@@ -15,12 +15,13 @@ import { newsOnSite } from "../src/core/siteNews.js";
 import { newsPublic, newsTools } from "./tools/news.js";
 import { menuTools } from "./tools/menu.js";
 import { reservationsTools } from "./tools/reservations.js";
+import { reservationChangeTools } from "./tools/reservationChanges.js";
 import { tablesTools } from "./tools/tables.js";
 import { salesTools } from "./tools/sales.js";
 import { reports } from "./reports.js";
 import { can, canManageStaff } from "../src/core/permissions.js";
 
-const handlers = { ...newsTools, ...menuTools, ...reservationsTools, ...tablesTools, ...salesTools };
+const handlers = { ...newsTools, ...menuTools, ...reservationsTools, ...reservationChangeTools, ...tablesTools, ...salesTools };
 
 // Ruolo e nome dal documento staff/{uid} (useStaffSession in staffSession.js).
 async function identify({ db, uid, email }) {

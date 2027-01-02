@@ -20,6 +20,15 @@ class BridgeMessageTest {
         assertEquals(BridgeMessage.Bars(0xFFFAF7F2.toInt()), parse("""{"type":"bars","color":"#faf7f2"}"""))
     }
 
+    @Test fun `la voce riceve i nomi da riconoscere, pochi e corti`() {
+        assertEquals(BridgeMessage.SpeechStart("it-IT", listOf("Gaglioppo", "Cirò rosso"), 5), parse("""{"type":"speech.start","max":5,"phrases":["Gaglioppo"," ","Cirò rosso"]}"""))
+        val many = JSONObject().put("type", "speech.start").put("max", 99).put("phrases", org.json.JSONArray(List(500) { "x".repeat(300) })).toString()
+        val message = parse(many) as BridgeMessage.SpeechStart
+        assertEquals(5, message.max)
+        assertEquals(200, message.phrases.size)
+        assertEquals(80, message.phrases.first().length)
+    }
+
     @Test fun `ignora ciò che non conosce o non sta in piedi`() {
         listOf(null, "", "ciao", "[]", """{"type":"cancella-tutto"}""", """{"type":"share","text":" "}""", """{"type":"bars","color":"red"}""")
             .forEach { assertNull("$it", parse(it)) }

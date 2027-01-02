@@ -140,6 +140,51 @@ test.describe("Interfaccia comune del bot", () => {
     expect(off.draft.writes[0].data).not.toHaveProperty("tablesAuto");
   });
 
+  test("sposta e aggiungi persone in una richiesta sola: una bozza con i soli campi cambiati, mai sopra il lavoro di un collega", async () => {
+    const rossi = { id: "r1", date: "2026-11-27", time: "20:00", name: "Famiglia Rossi", status: "confirmed", covers: { adults: 4, children: 1 }, notes: "torta", tables: [205], tableNumber: 205 };
+    const change = (input, list = [rossi], more = {}) => plugin.handlers.menu_prenotazione_modifica_prepara(input, fakeCtx({ reservations: list, ...more }));
+    const { draft } = await change({ nome: "i Rossi", ora: "21:00", aggiungi_adulti: 2 });
+    expect(draft.summary).toBe("Modifica prenotazione Famiglia Rossi · 27/11/2026 20:00 · 4 adulti, 1 bambino: ora 20:00 → 21:00 · persone 4 adulti, 1 bambino → 6 adulti, 1 bambino");
+    expect(draft.writes).toEqual([{ op: "update", path: "reservations/r1", ifUpdateTime: "t1", fields: ["time", "covers"], data: { time: "21:00", covers: { adults: 6, children: 1 } } }]);
+    expect(draft.warnings.join(" ")).toContain("l'ha scelto una persona e resta quello");
+    expect((await change({ prenotazioneId: "r1", aggiungi_nota: "un cane" })).draft.writes[0].data).toEqual({ notes: "torta · un cane" });
+    expect((await change({ nome: "Rossi", tavolo: 7 })).draft.writes[0].data).toEqual({ tableNumber: 7, tables: [7], tablesAuto: false, tablesWhy: "" });
+    expect((await change({ nome: "Rossi", ora: "21:00" }, [rossi, { ...rossi, id: "r2", name: "Neri", time: "20:30" }])).draft.warnings.join(" ")).toContain("è anche di Neri alle 20:30");
+
+    const fails = async (input, list) => { const e = await change(input, list).catch((x) => x); return [e.code, e.message, e.data?.candidates?.map((c) => c.id)]; };
+    expect(await fails({ nome: "Rossi", ora: "21:00" }, [rossi, { ...rossi, id: "r2", date: "2026-11-29" }])).toEqual(["AMBIGUOUS", expect.stringContaining("prenotazioneId"), ["r1", "r2"]]);
+    expect(await fails({ nome: "Colombo", ora: "21:00" })).toEqual(["NOT_FOUND", expect.stringContaining("Colombo"), ["r1"]]);
+    expect(await fails({ nome: "Rossi", ora: "20:00" })).toEqual(["INVALID_INPUT", expect.stringContaining("è già così"), undefined]);
+    expect(await fails({ nome: "Rossi", aggiungi_adulti: -4 })).toEqual(["INVALID_INPUT", expect.stringContaining("nessun adulto"), undefined]);
+    expect(await fails({ nome: "Rossi", ora: "21:00" }, [{ ...rossi, status: "started" }])).toEqual(["CONFLICT", expect.stringContaining("già a tavola"), undefined]);
+  });
+
+  test("se il tavolo l'aveva scelto l'app, con più persone ne sceglie uno nuovo e dice perché", async () => {
+    const rossi = { id: "r1", date: "2026-11-28", time: "20:30", name: "Rossi", status: "confirmed", covers: { adults: 2, children: 0 }, tables: [202], tableNumber: 202, tablesAuto: true };
+    const ask = (input) => plugin.handlers.menu_prenotazione_modifica_prepara({ nome: "Rossi", ...input }, fakeCtx({ "config/floorPlan": ROOM, reservations: [rossi] }));
+    const more = await ask({ adulti: 18 });
+    expect(more.draft.writes[0].data).toMatchObject({ covers: { adults: 18, children: 0 }, tablesAuto: true });
+    expect(more.draft.writes[0].data.tables.length).toBeGreaterThan(1);
+    expect(more.data.tavoloScelto.perche.length).toBeGreaterThan(0);
+    const full = await ask({ adulti: 90 });
+    expect(full.draft.writes[0].data).toMatchObject({ tables: [], tableNumber: null, tablesAuto: false });
+    expect(full.draft.warnings.join()).toContain("Nessun tavolo libero basta per tutti");
+    expect((await ask({ aggiungi_nota: "compleanno" })).draft.writes[0].fields).toEqual(["notes"]);
+  });
+
+  test("disdetta: gli stessi campi dell'app; un nome sentito male si trova e si dice", async () => {
+    const list = [{ id: "r1", date: "2026-11-27", time: "20:00", name: "Cacciatore", status: "confirmed", covers: { adults: 2, children: 0 }, tables: [4], tableNumber: 4 }, { id: "r2", date: "2026-11-27", time: "20:00", name: "Verdi", status: "confirmed", covers: { adults: 2 } }];
+    const res = await plugin.handlers.menu_disdetta_prepara({ nome: "caciatori" }, fakeCtx({ reservations: list }));
+    expect(res.draft.summary).toBe("Disdetta: Cacciatore · 27/11/2026 20:00 · 2 adulti · si libera il tavolo 4");
+    expect(res.draft.warnings.join()).toContain("Ho sentito «caciatori»");
+    expect(res.draft.writes).toMatchObject([{ op: "update", path: "reservations/r1", ifUpdateTime: "t1", data: { status: "cancelled", cancelledBy: { uid: "w1" }, expireAt: new Date("2026-12-27T18:00:00Z") } }]);
+    const source = await readFile(new URL("../src/reservationsData.js", import.meta.url), "utf8");
+    const fields = /cancelledFields = [^{]*\{([^}]*)\}/.exec(source)[1].split(",").map((x) => x.split(":")[0].trim()).filter(Boolean).sort();
+    expect(keys(res.draft.writes[0].data)).toEqual(fields);
+    const found = await plugin.handlers.menu_prenotazioni_cerca({ nome: "i Verdi" }, fakeCtx({ reservations: list }));
+    expect(found.data.prenotazioni.map((r) => r.id)).toEqual(["r2"]);
+  });
+
   test("ora o data in formato sbagliato → INVALID_INPUT", async () => {
     const err = await plugin.handlers.menu_prenotazione_prepara({ data: "domani", ora: "20", nome: "X", adulti: 2 }, fakeCtx({})).catch((e) => e);
     expect(err.code).toBe("INVALID_INPUT");

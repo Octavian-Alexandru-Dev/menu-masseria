@@ -43,7 +43,8 @@ riconoscimento della voce si ferma.
 **La voce** la trasforma in testo il servizio del telefono, di solito quello di
 Google: l'audio può essere mandato a Google, come succede già con Chrome. L'app
 non lo salva. Senza rete la capisce il telefono da solo, se ha scaricato
-l'italiano (Impostazioni di Android › Riconoscimento vocale).
+l'italiano (Impostazioni di Android › Riconoscimento vocale). Da Android 13 la pagina
+passa i nomi dei piatti, che il telefono preferisce a parole dal suono uguale.
 
 **Aggiornamenti**: per sapere se c'è una versione nuova il telefono chiede a
 GitHub, dove sta il file, al più ogni sei ore. Lo fa anche Chrome su Android,

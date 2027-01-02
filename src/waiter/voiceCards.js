@@ -8,8 +8,33 @@ import { tableIdentity } from "../shared";
 /** dishes: i piatti che si possono dire (orderableDishes): l'esempio è uno vero del menù. */
 export const notUnderstood = (heard, dishes = [], askAssistant = null) => ({
   text: `Non ho capito «${heard}», o non è nel menù.${dishes.length ? ` Prova con «${dishes[0].item.name} al tavolo 5».` : ""}`, tone: "error",
-  actions: askAssistant ? [{ label: "Chiedi all'assistente", onClick: askAssistant }] : [],
+  actions: askAssistant ? [{ label: "Chiedi all'assistente", onClick: () => askAssistant() }] : [],
 });
+
+/**
+ * Una richiesta che qui non si fa passa intera all'assistente, che la riceve con
+ * le altre ipotesi del telefono e dov'era la persona: niente da ripetere.
+ * assistant: { ask(richiesta) → presa?, open() }. → il riquadro
+ */
+export function assistantCard(heard, others, where, assistant) {
+  if (!assistant) return notUnderstood(heard);
+  const ask = () => (assistant.ask({ testo: heard, alternative: others, contesto: where })
+    ? { text: `Ci pensa l'assistente: «${heard}»`, tone: "ok" }
+    : { text: `«${heard}»: serve l'assistente, che ora non risponde. Controlla la connessione.`, tone: "error", actions: [{ label: "Riprova", primary: true, onClick: ask }, { label: "Apri l'assistente", onClick: () => { assistant.open(); } }] });
+  return ask();
+}
+
+/** Dov'è chi parla dentro una comanda: il tavolo e i piatti non ancora inviati. */
+export const whereInOrder = (order, draft) => ({
+  schermata: "Comanda", tavolo: order.tableNumber, nome: order.tableName || undefined,
+  righe: draft.map((l) => spokenLinesText([{ item: l, quantity: l.quantity, notes: l.notes }])),
+});
+
+/** Ciò che non è un comando di sala → il riquadro. Poche parole possono essere rumore: si passa solo con un tocco. */
+export function otherRequestCard(command, heard, others, where, assistant, dishes) {
+  const pass = () => assistantCard(heard, others, where, assistant);
+  return command.type === "assistant" ? pass() : notUnderstood(heard, dishes, assistant ? pass : null);
+}
 
 /** Dentro una comanda: i piatti aggiunti, quelli in dubbio (un pulsante per ognuno), «Annulla». d: useOrderDraft. */
 export function dishesCard({ lines, unclear }, d) {

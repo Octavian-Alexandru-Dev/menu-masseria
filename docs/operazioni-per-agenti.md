@@ -1,6 +1,16 @@
-# Operazioni pensate per gli agenti (idea)
+# Operazioni pensate per gli agenti
 
-Nata il 31/12/2026, non iniziata. Oggi l'assistente ha strumenti piccoli
+Nata il 31/12/2026, cominciata il 02/01/2027.
+
+| Punto | A che punto è |
+|---|---|
+| Un'operazione intera, una chiamata | Fatto per cambiare e disdire una prenotazione (`bot/tools/reservationChanges.js`) |
+| Errori che dicono come rimediare | Fatto per tutti gli strumenti (`checkInput` dell'assistente) |
+| Smistatore davanti | Fatto per la voce in sala: ciò che è chiaro lo fa il telefono, il resto passa all'assistente |
+| Una porta standard per altri programmi | Pronta, spenta (`assistente/docs/mcp.md`) |
+| Mappa unica delle azioni in file | Da fare |
+
+Il punto di partenza: l'assistente aveva strumenti piccoli
 (`bot/menu.manifest.json`) e il modello li mette in fila: ogni passo è una chiamata
 in più, quindi attesa, costo e un'occasione per sbagliare.
 

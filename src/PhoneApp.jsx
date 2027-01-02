@@ -32,7 +32,7 @@ import ArrivalCard from "./ArrivalCard";
 import { useNewSignals } from "./useAppHealth";
 import { useCan } from "./usePermissions";
 import { subscribeWaitingRequests } from "./customerRequestsData";
-import { askAssistant, useAssistantWidget } from "./assistantWidget";
+import { askAssistant, handToAssistant, useAssistantWidget } from "./assistantWidget";
 import { TutorialGuide } from "./TutorialGuide";
 import { LegalPanel } from "./LegalScreens";
 import { useTutorials } from "./useTutorials";
@@ -172,7 +172,7 @@ export default function PhoneApp({ menu, session, admin = null, initialSection =
     content = <StaffSection t={t} session={session} />;
   } else {
     content = <WaiterPanel menu={menu} session={session} setImmersive={setImmersive} setBottomSpace={setPanelSpace} setCovered={setCovered} request={tableRequest} onRequestHandled={() => setTableRequest(null)} onOpenReservation={openReservation}
-      onSection={chooseByVoice} askAssistant={() => { askAssistant(session.user?.email); }} onGuide={openGuide} />;
+      onSection={chooseByVoice} assistant={{ ask: handToAssistant, open: () => askAssistant(session.user?.email) }} onGuide={openGuide} />;
   }
   // Wider screens (a tablet, a computer) get the till's layout of these
   // sections (list + side panel), which needs a fixed height between the

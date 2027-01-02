@@ -144,8 +144,8 @@ test.describe("Sul telefono", () => {
   test("in dubbio si sceglie con un tocco; una frase non capita lo dice; le sezioni si aprono; il microfono bloccato si spiega", async ({ page }) => {
     await installSpeechMock(page);
     await login(page);
-    await say(page, "che tempo fa domani");
-    await expect(voiceCard(page)).toContainText("Non ho capito «che tempo fa domani»");
+    await say(page, "ehm");
+    await expect(voiceCard(page)).toContainText("Non ho capito «ehm»");
     await say(page, "statistiche"); // un cameriere non le ha
     await expect(voiceCard(page)).toContainText("Il tuo accesso non ha quella sezione");
     await say(page, "storico");
@@ -156,6 +156,24 @@ test.describe("Sul telefono", () => {
     await expect(page.getByText("Ti ascolto…")).toBeVisible();
     await page.evaluate(() => globalThis.__speechError("not-allowed"));
     await expect(voiceCard(page)).toContainText("Il microfono è bloccato");
+  });
+
+  test("una richiesta complessa va da sola all'assistente con il tavolo aperto; se non risponde resta scritta", async ({ page }) => {
+    await installSpeechMock(page);
+    await login(page);
+    const n = newNumber();
+    await openPhoneTable(page, n);
+    await say(page, "due caprese");
+    await expect(voiceCard(page)).toContainText("Aggiunto: 2 Caprese");
+
+    await say(page, "sposta i Rossi alle ventuno e aggiungi due persone");
+    await expect(voiceCard(page)).toContainText("serve l'assistente, che ora non risponde");
+    await expect(voiceCard(page)).toContainText("sposta i Rossi alle ventuno");
+
+    await page.evaluate(() => { globalThis.Assistente = { mounted: () => true, isOpen: () => false, ask: (r) => { globalThis.__asked = r; return true; }, open() {}, close() {}, update() {}, unmount() {} }; });
+    await voiceCard(page).getByRole("button", { name: "Riprova" }).click();
+    await expect(voiceCard(page)).toContainText("Ci pensa l'assistente");
+    expect(await page.evaluate(() => globalThis.__asked)).toMatchObject({ testo: "sposta i Rossi alle ventuno e aggiungi due persone", contesto: { schermata: "Comanda", tavolo: n, righe: ["2 Caprese"] } });
   });
 
   test("senza riconoscimento della voce, o spento dalle impostazioni, il pulsante non c'è", async ({ page, context }) => {

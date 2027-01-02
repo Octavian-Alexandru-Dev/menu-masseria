@@ -4,6 +4,7 @@
 // Android, Apple su iPhone): niente viene salvato dall'app.
 import { useEffect, useRef, useState } from "react";
 import { microphoneBlockedText } from "./common/androidApp";
+import { dictate } from "./common/dictation";
 
 const Recognition = () => (typeof window === "undefined" ? null : window.SpeechRecognition || window.webkitSpeechRecognition || null);
 export const speechSupported = () => Boolean(Recognition());
@@ -19,11 +20,13 @@ const ERRORS = {
 const NOTHING = "Non ho sentito niente: riprova.";
 
 /**
- * onHeard(text): la frase intera, quando si smette. → { listening, partial, error, start, finish, cancel }
- * finish: si è finito di parlare (pulsante lasciato). Con start({ once: true })
- * si ferma da solo alla prima frase completa.
+ * onHeard(testo, altre ipotesi del telefono): la frase intera, quando si smette.
+ * phrases: i nomi che si possono dire (li usa l'app Android).
+ * → { listening, partial, error, start, finish, finishAlone, cancel }
+ * finish: si è finito di parlare (pulsante lasciato). Pause, ripetizioni e
+ * ripartenze: common/dictation.js.
  */
-export function useSpeech(onHeard) {
+export function useSpeech(onHeard, phrases = []) {
   const [listening, setListening] = useState(false);
   const [partial, setPartial] = useState("");
   const [error, setError] = useState("");
@@ -34,44 +37,31 @@ export function useSpeech(onHeard) {
   const start = () => {
     const Api = Recognition();
     if (!Api || session.current) return;
-    const rec = new Api();
-    const me = { rec, text: "", error: "", once: false };
-    session.current = me;
-    rec.lang = "it-IT";
-    rec.interimResults = true;
-    rec.continuous = true;
-    rec.onresult = (e) => {
-      const results = Array.from(e.results);
-      me.text = results.map((r) => r[0].transcript).join(" ").replace(/\s+/g, " ").trim();
-      setPartial(me.text);
-      if (me.once && results.every((r) => r.isFinal)) rec.stop();
-    };
-    rec.onerror = (e) => { if (e.error !== "aborted") me.error = e.error === "not-allowed" ? microphoneBlockedText() : ERRORS[e.error] || NOTHING; };
-    rec.onend = () => {
-      if (session.current !== me) return;
-      session.current = null;
-      setListening(false);
-      setPartial("");
-      if (me.text) handler.current(me.text);
-      else setError(me.error || NOTHING);
-    };
     setError("");
     setPartial("");
     try {
-      rec.start();
+      session.current = dictate({
+        Api, phrases, onPartial: setPartial,
+        onEnd: ({ text, alternatives, error: code }) => {
+          session.current = null;
+          setListening(false);
+          setPartial("");
+          if (text) handler.current(text, alternatives);
+          else setError(code === "not-allowed" ? microphoneBlockedText() : ERRORS[code] || NOTHING);
+        },
+      });
       setListening(true);
-    } catch {
-      session.current = null;
+    } catch (err) {
+      console.error("[voce] Il microfono non parte:", err);
       setError(NOTHING);
     }
   };
-  const finish = () => session.current?.rec.stop();
+  const finish = () => session.current?.finish();
   // Un tocco veloce invece della pressione: si ferma da solo a frase finita.
-  const finishAlone = () => { if (session.current) session.current.once = true; };
+  const finishAlone = () => session.current?.finishAlone();
   const cancel = () => {
-    const me = session.current;
+    session.current?.cancel();
     session.current = null;
-    me?.rec.abort();
     setListening(false);
     setPartial("");
   };

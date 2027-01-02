@@ -137,7 +137,8 @@ export const SPECS_BY_FILE = {
   "src/core/retention.js": ["data-retention", "reservations", "order-history"], "src/dataRetention.js": ["data-retention", "reservations", "customer-requests"], "src/firestoreBatch.js": ["data-retention"], "tests/helpers/dataRetention.js": ["data-retention", "reservations"],
   "src/orders.js": ["data-retention", ...SALA, "order-history", "stats-dashboard", "bot-contract"],
   // Comandi a voce, assistente dei clienti (docs/canali-clienti.md).
-  "src/VoiceCommand.jsx": ["voice-commands"], "src/useSpeech.js": ["voice-commands"], "src/core/voiceCommands.js": ["voice-commands"],
+  "src/VoiceCommand.jsx": ["voice-commands"], "src/useSpeech.js": ["voice-commands"], "src/core/voiceCommands.js": ["voice-commands", "voice-understanding"],
+  "src/core/soundMatch.js": ["voice-understanding", "voice-commands", "bot-contract"], "src/common/dictation.js": ["voice-understanding", "voice-commands"], "tests/fixtures/voicePhrases.js": ["voice-understanding"], "scripts/misura-voce.js": ["voice-understanding"],
   "src/core/text.js": ["voice-commands", "bot-contract"], "src/core/dishSearch.js": ["voice-commands", "bot-contract"],
   "src/CustomerRequests.jsx": ["customer-requests", "till-sala#prenotazioni"], "src/customerRequestsData.js": ["customer-requests", "till-sala#prenotazioni", "firestore-rules"],
   "src/customerAssistantData.js": ["customer-requests", "till-sala#prenotazioni", "firestore-rules"], "src/customerAssistantApi.js": ["customer-requests"],

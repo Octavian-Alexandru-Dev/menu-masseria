@@ -5,11 +5,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
+import android.os.Build
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import androidx.core.content.ContextCompat
+import org.json.JSONArray
 
 /**
  * Ascolta una frase, solo dopo che la pagina lo ha chiesto (il pulsante
@@ -23,12 +25,12 @@ class Speech(
 ) : RecognitionListener {
     private var recognizer: SpeechRecognizer? = null
 
-    fun start(language: String) {
+    fun start(message: BridgeMessage.SpeechStart) {
         cancel()
         when {
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED -> askPermission()
             !SpeechRecognizer.isRecognitionAvailable(context) -> fail(SpeechErrors.NOT_AVAILABLE)
-            else -> listen(language)
+            else -> listen(message)
         }
     }
 
@@ -50,12 +52,16 @@ class Speech(
         send("speech.end")
     }
 
-    private fun listen(language: String) {
+    private fun listen(message: BridgeMessage.SpeechStart) {
         val request = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, message.language)
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, message.max)
+        // I nomi dei piatti: il telefono li preferisce a parole che suonano uguali (da Android 13).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && message.phrases.isNotEmpty()) {
+            request.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(message.phrases))
+        }
         // Senza rete capisce il telefono da solo, se ha scaricato la lingua; con la rete capisce meglio.
         if (!online()) request.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
         recognizer = SpeechRecognizer.createSpeechRecognizer(context).also {
@@ -74,17 +80,17 @@ class Speech(
         send("speech.end")
     }
 
-    private fun Bundle?.firstText(): String =
-        this?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+    private fun Bundle?.texts(): List<String> =
+        this?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty().filter { it.isNotBlank() }
 
     override fun onPartialResults(partialResults: Bundle?) {
-        partialResults.firstText().takeIf { it.isNotBlank() }?.let { send("speech.partial", "text" to it) }
+        partialResults.texts().firstOrNull()?.let { send("speech.partial", "text" to it) }
     }
 
     override fun onResults(results: Bundle?) {
-        val text = results.firstText()
+        val texts = results.texts()
         cancel()
-        if (text.isNotBlank()) send("speech.result", "text" to text)
+        if (texts.isNotEmpty()) send("speech.result", "text" to texts.first(), "alternatives" to JSONArray(texts.drop(1)))
         send("speech.end")
     }
 

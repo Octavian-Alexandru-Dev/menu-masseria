@@ -13,7 +13,7 @@ import { orderableDishes } from "../core/dishSearch";
 import { voiceCommandsOn } from "../core/orderingOptions";
 import { useKeepAwake } from "../useKeepAwake";
 import { useBack } from "../common/backStack";
-import { dishesCard, notUnderstood } from "./voiceCards";
+import { dishesCard, whereInOrder } from "./voiceCards";
 import { orderableDish } from "../repeatOrder";
 import { TOUCH, FONT, STATUS, SIDE_PANEL_WIDTH, TillButton, SidePanel, SectionTitle, CategoryGrid, useCompactLayout } from "../TillUi";
 
@@ -234,7 +234,7 @@ export function OrderDetail({ t, menu, menuId, menus, menuCosts, order, senderNa
     spokenDone.current = true;
     setVoiceCard(dishesCard(spoken, d));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const onVoiceCommand = (command, heard) => {
+  const onVoiceCommand = (command, heard, others) => {
     if (command.type === "dishes" && (command.orderId === order.id || !command.tableNumber)) return dishesCard(command, d);
     if (command.type === "send") {
       return d.draftCount > 0
@@ -246,7 +246,7 @@ export function OrderDetail({ t, menu, menuId, menus, menuCosts, order, senderNa
       const last = d.draft[d.draft.length - 1];
       return last ? { text: `Tolgo ${last.quantity} ${last.name}?`, tone: "info", actions: [{ label: "Togli", primary: true, onClick: () => { d.removeDraftLine(last.lineId); } }] } : { text: "Non c'è niente da annullare.", tone: "info" };
     }
-    return command.type === "unknown" ? notUnderstood(heard, orderableDishes(menu)) : onVoice?.(command, heard) || null;
+    return onVoice(command, heard, others, whereInOrder(order, d.draft)) || null;
   };
   const voice = onVoice && voiceCommandsOn(menu) && (
     <VoiceCommand t={t} context={{ dishes: orderableDishes(menu), openOrders, inTable: true }} onCommand={onVoiceCommand} card={voiceCard} onCard={setVoiceCard}

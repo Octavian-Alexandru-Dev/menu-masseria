@@ -6,7 +6,7 @@
 // che è stato capito, i dubbi da risolvere con un tocco e «Annulla».
 import React, { useEffect, useRef, useState } from "react";
 import { Mic, X } from "lucide-react";
-import { parseVoiceCommand } from "./core/voiceCommands";
+import { understand } from "./core/voiceCommands";
 import { speechSupported, useSpeech } from "./useSpeech";
 import { FONT, STATUS, TOUCH, TillButton } from "./TillUi";
 
@@ -14,13 +14,16 @@ const HOLD_MS = 350; // sotto è un tocco, non una pressione
 const CLOSE_AFTER_MS = 8000;
 
 /**
- * context: { dishes, openOrders, inTable } (parseVoiceCommand)
- * onCommand(comando, frase) → il riquadro da mostrare: { text, tone, actions: [{ label, onClick, primary }], groups: [{ label, actions }] }, o null
+ * context: { dishes, openOrders, inTable } (understand)
+ * onCommand(comando, frase, altre ipotesi) → il riquadro da mostrare: { text, tone, actions: [{ label, onClick, primary }], groups: [{ label, actions }] }, o null
  * card/onCard: il riquadro, tenuto da chi mostra il pulsante (può aprirne uno suo).
  */
 export function VoiceCommand({ t, context, onCommand, card, onCard, style }) {
   const pressedAt = useRef(0);
-  const speech = useSpeech((heard) => onCard(onCommand(parseVoiceCommand(heard, context), heard)));
+  const speech = useSpeech((text, others) => {
+    const { heard, command } = understand([text, ...others], context);
+    onCard(onCommand(command, heard, others));
+  }, context.dishes.map((d) => d.item.name));
   const [supported] = useState(speechSupported);
 
   const settled = card && card.tone === "ok" && !card.groups?.length;

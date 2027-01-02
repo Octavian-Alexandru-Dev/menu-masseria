@@ -1,9 +1,12 @@
 // Comandi a voce in sala: dalla frase riconosciuta dal telefono all'azione,
 // senza passare dall'assistente (niente rete, niente attesa). Capisce i
 // piatti con quantità e note, il tavolo, le sezioni; quello che non capisce lo
-// dice, e non sceglie mai a caso tra due piatti simili. Puro.
+// dice, e non sceglie mai a caso tra due piatti simili. Una richiesta che non è
+// un comando di sala (spostare, prenotare, togliere, due tavoli insieme…) è
+// dell'assistente: la si passa intera, senza farne un pezzo. Puro.
 import { fold } from "./text.js";
 import { hasWords, nameWords, sameWords } from "./dishSearch.js";
+import { closestNames, soundIndex } from "./soundMatch.js";
 import { tablesOf } from "./tables.js";
 
 const UNITS = { un: 1, uno: 1, una: 1, due: 2, tre: 3, quattro: 4, cinque: 5, sei: 6, sette: 7, otto: 8, nove: 9, dieci: 10, undici: 11, dodici: 12, tredici: 13, quattordici: 14, quindici: 15, sedici: 16, diciassette: 17, diciotto: 18, diciannove: 19 };
@@ -72,14 +75,35 @@ function longestDish(index, tokens, at) {
   return null;
 }
 
+// Nessun nome scritto così: il pezzo da `at` che suona più vicino a un piatto.
+function soundingDish(index, tokens, at) {
+  let best = null;
+  for (let len = Math.min(LONGEST_NAME, tokens.length - at); len > 0; len -= 1) {
+    const span = tokens.slice(at, at + len);
+    if (LINKS.has(span[len - 1]) || span.slice(1).some((w) => /^\d+$/.test(w))) continue;
+    const near = closestNames(span.join(" "), index.sounds);
+    // Dal pezzo più lungo: il primo sicuro vale, così non avanza mezzo nome.
+    if (near.sure !== null) return { found: [index[near.sure]], sure: true, len, text: span.join(" "), score: near.score };
+    if (near.maybe.length && (!best || near.score > best.score)) best = { found: near.maybe.map((n) => index[n]), sure: false, len, text: span.join(" "), score: near.score };
+  }
+  return best;
+}
+
+// «vino bianco della casa»: tre pezzi di nomi diversi, detti di seguito senza
+// un numero né una «e», sono un nome solo che nel menù non c'è.
+const AND = new Set(["e", "ed"]);
+const isPiece = (hit) => numberedWords(hit.text).length < Math.min(...hit.found.map((d) => d.words.length));
+
 /** Le righe di una comanda detta a voce. → { lines: [{ item, category, quantity, notes }], unclear: [{ text, quantity, notes, choices }] } */
 export function parseDishes(text, dishes) {
   const index = dishes.map((d) => ({ ...d, words: numberedWords(d.item.name) }));
+  index.sounds = soundIndex(dishes.map((d) => d.item.name));
   const tokens = digits(tokensOf(text));
   const lines = [];
   const unclear = [];
   let unknown = [];
   const flush = () => { if (unknown.length) unclear.push({ text: unknown.join(" "), quantity: 1, notes: "", choices: [] }); unknown = []; };
+  let before = null; // l'ultimo piatto preso, se era solo un pezzo di nome: { from, end, hit, quantity, asked }
   let i = 0;
   while (i < tokens.length) {
     if (FILLERS.has(tokens[i]) || LINKS.has(tokens[i])) { i += 1; continue; }
@@ -94,8 +118,23 @@ export function parseDishes(text, dishes) {
       while (start < tokens.length && (FILLERS.has(tokens[start]) || LINKS.has(tokens[start]))) start += 1;
       hit = longestDish(index, tokens, start);
     }
+    // Scritto storpiato: si prova il suono, anche dove le lettere danno solo un pezzo («tira mi su»).
+    if (!hit || hit.len < 3) {
+      const at = number !== null && start === i ? i + 1 : start;
+      const sound = soundingDish(index, tokens, at);
+      if (sound && (!hit || (sound.sure && sound.len > hit.len))) { hit = sound; start = at; quantity = number ?? 1; }
+    }
     if (!hit || quantity < 1 || quantity > MAX_QUANTITY) { unknown.push(tokens[i]); i += 1; continue; }
     flush();
+    const piece = isPiece(hit);
+    if (piece && before && number === null && tokens.slice(before.end, start).every((w) => LINKS.has(w) && !AND.has(w))) {
+      if (before.asked) unclear.pop(); else lines.pop();
+      const found = [...new Set([...before.hit.found, ...hit.found])];
+      i = start + hit.len;
+      before = { end: i, hit: { text: tokens.slice(before.from, i).join(" "), found }, from: before.from, quantity: before.quantity, asked: true };
+      unclear.push({ text: before.hit.text, quantity: before.quantity, notes: "", choices: found.slice(0, 6).map(({ item, category }) => ({ item, category })) });
+      continue;
+    }
     i = start + hit.len;
     let notes = "";
     if (NOTE_STARTS.has(tokens[i]) || (LINKS.has(tokens[i]) && tokens[i + 1] === "sangue")) {
@@ -105,8 +144,9 @@ export function parseDishes(text, dishes) {
       while (to > from && LINKS.has(tokens[to - 1])) to -= 1;
       notes = tokens.slice(from, to).join(" ");
     }
-    if (hit.found.length === 1) lines.push({ item: hit.found[0].item, category: hit.found[0].category, quantity, notes });
+    if (hit.found.length === 1 && hit.sure !== false) lines.push({ item: hit.found[0].item, category: hit.found[0].category, quantity, notes });
     else unclear.push({ text: hit.text, quantity, notes, choices: hit.found.slice(0, 6).map(({ item, category }) => ({ item, category })) });
+    before = piece && !notes ? { from: start, end: i, hit, quantity, asked: !(hit.found.length === 1 && hit.sure !== false) } : null;
   }
   flush();
   return { lines, unclear };
@@ -144,6 +184,48 @@ export function parseVoiceCommand(text, { dishes, openOrders = [], inTable = fal
   const { lines, unclear } = parseDishes(rest, dishes);
   if (lines.length === 0 && !unclear.some((u) => u.choices.length)) return { type: "unknown" };
   return { type: "dishes", orderId: open?.id || null, tableNumber: inTable && !table ? null : tableNumber, lines, unclear };
+}
+
+// Parole di un lavoro che qui non si fa: non sono piatti, e prenderne solo un
+// pezzo farebbe danni («togli una margherita» ne aggiungerebbe una).
+const OTHER_WORK = new RegExp(`(?:^| )(?:${[
+  "prenot(?!azioni)\\w*", "spost\\w*", "cambi\\w*", "modific\\w*", "corregg\\w*", "disdi\\w*", "disdett\\w*", "togli\\w*", "toglier\\w*", "leva\\w*", "elimin\\w*", "rimuov\\w*", "cancell\\w*", "annull\\w*",
+  "unisc\\w*", "divid\\w*", "scont[oi]", "offr\\w*", "offert\\w*", "omaggio", "prezz\\w*", "cost[ai]\\w*", "incass\\w*", "vendut\\w*", "finit[oaie]", "esaurit\\w*", "terminat\\w*", "tornat[oaie]",
+  "gradi", "temperatur\\w*", "pulit[oaie]", "lott[oi]", "scad\\w*", "ricord\\w*", "avvis\\w*", "propon\\w*", "consigli\\w*", "allergen\\w*", "ieri", "domani", "dopodomani", "stasera", "settimana",
+].join("|")})(?= |$)`);
+const QUESTION = /^(?:e )?(?:mi (?:dici|sai dire) )?(?:chi|cosa|che|quale|quali|quanto|quanta|quanti|quante|quando|dove|come|perche)(?: |$)/;
+const LEFT_OVER = 3; // parole non capite: sotto è un piatto che non c'è, da qui è una richiesta diversa
+const ENOUGH_WORDS = 3; // parole di una frase mai capita: sotto è rumore
+
+/** La frase è per l'assistente? → true se qui se ne farebbe solo un pezzo, o niente. */
+export function needsAssistant(text, command) {
+  const said = digits(tokensOf(text)).join(" ");
+  const count = said ? said.split(" ").length : 0;
+  if (["send", "receipt", "undo", "section", "open"].includes(command.type)) return false;
+  if (command.type === "unknown") return count >= ENOUGH_WORDS;
+  if (OTHER_WORK.test(said) || QUESTION.test(said)) return true;
+  if (new Set([...said.matchAll(/(?:^| )tavolo (\d{1,5})(?= |$)/g)].map((m) => m[1])).size > 1) return true;
+  if (command.type !== "dishes") return false;
+  return command.unclear.filter((u) => !u.choices.length).flatMap((u) => u.text.split(" ")).length >= LEFT_OVER;
+}
+
+// Quanto resta in dubbio in un comando: meno è meglio.
+const doubts = (c) => (c.type === "unknown" ? 100
+  : c.type !== "dishes" ? 0
+    : c.unclear.reduce((n, u) => n + (u.choices.length ? 1 : 2 * u.text.split(" ").length), 0));
+
+/**
+ * Le ipotesi del telefono, la più probabile prima → { heard, command }: quella che
+ * ha più senso con il menù e i tavoli di adesso. A parità vale la prima: le
+ * quantità non si scelgono. command.type può essere "assistant".
+ */
+export function understand(texts, context) {
+  const tries = texts.filter((t) => String(t || "").trim()).map((heard) => ({ heard, command: parseVoiceCommand(heard, context) }));
+  if (tries.length === 0) return { heard: "", command: { type: "unknown" } };
+  // La prima ipotesi è già una richiesta diversa: un'altra non deve farla sembrare una comanda.
+  if (tries[0].command.type !== "unknown" && needsAssistant(tries[0].heard, tries[0].command) && OTHER_WORK.test(digits(tokensOf(tries[0].heard)).join(" "))) return { heard: tries[0].heard, command: { type: "assistant" } };
+  const best = tries.reduce((a, b) => (doubts(b.command) < doubts(a.command) ? b : a));
+  return needsAssistant(best.heard, best.command) ? { heard: tries[0].heard, command: { type: "assistant" } } : best;
 }
 
 /** "2 Margherita (senza cipolla), 1 Coca Cola" */

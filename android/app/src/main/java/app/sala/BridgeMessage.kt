@@ -1,12 +1,14 @@
 package app.sala
 
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
 /** Cosa può chiedere una nostra pagina al telefono (elenco e significato: src/common/androidApp.js). */
 sealed interface BridgeMessage {
     data object Hello : BridgeMessage
-    data class SpeechStart(val language: String) : BridgeMessage
+    /** phrases: i nomi che si possono dire (i piatti); max: quante ipotesi servono. */
+    data class SpeechStart(val language: String, val phrases: List<String> = emptyList(), val max: Int = 1) : BridgeMessage
     data object SpeechStop : BridgeMessage
     data object SpeechAbort : BridgeMessage
     data class Share(val text: String) : BridgeMessage
@@ -18,12 +20,14 @@ sealed interface BridgeMessage {
     data class BackDone(val id: Int, val handled: Boolean) : BridgeMessage
 
     companion object {
+        private const val MAX_PHRASES = 200
+
         /** null: un messaggio rotto, o di una versione più nuova del sito. Si ignora. */
         fun parse(text: String?): BridgeMessage? {
             val json = try { JSONObject(text ?: return null) } catch (_: JSONException) { return null }
             return when (json.optString("type")) {
                 "hello" -> Hello
-                "speech.start" -> SpeechStart(json.optString("lang").ifBlank { "it-IT" })
+                "speech.start" -> SpeechStart(json.optString("lang").ifBlank { "it-IT" }, texts(json.optJSONArray("phrases")), json.optInt("max", 1).coerceIn(1, 5))
                 "speech.stop" -> SpeechStop
                 "speech.abort" -> SpeechAbort
                 "share" -> json.optString("text").takeIf { it.isNotBlank() }?.let(::Share)
@@ -36,6 +40,9 @@ sealed interface BridgeMessage {
                 else -> null
             }
         }
+
+        private fun texts(list: JSONArray?): List<String> =
+            (0 until minOf(list?.length() ?: 0, MAX_PHRASES)).mapNotNull { list?.optString(it)?.trim()?.take(80)?.takeIf(String::isNotEmpty) }
 
         fun reply(type: String, vararg data: Pair<String, Any>): String =
             JSONObject().put("type", type).apply { data.forEach { (key, value) -> put(key, value) } }.toString()

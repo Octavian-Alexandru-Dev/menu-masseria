@@ -1,16 +1,17 @@
-// Prenotazioni.
+// Prenotazioni: cercarle e prenderne di nuove (cambiarle e disdirle: reservationChanges.js).
 import { coversLabel, isBooked, buildReservation } from "../../src/core/reservations.js";
 import { changeFields, changesOf, chosenFields, reasonsText, shiftText, tableForBooking } from "../../src/core/tablePlanner.js";
 import { numberText, tablesOf } from "../../src/core/tables.js";
 import { marksText, seatKinds, stockProblems, withKindCount } from "../../src/core/seatKinds.js";
 import { serviceNow, serviceOfTime } from "../../src/core/service.js";
 import { partiesOf } from "../../src/core/seating.js";
+import { byName } from "../findReservation.js";
 import { normalize } from "../text.js";
 
 const STATUS = { confirmed: "confermata", pending: "confermata", started: "arrivati (tavolo aperto)", cancelled: "disdetta", no_show: "non presentati", rejected: "rifiutata" };
 
 // Il tavolo migliore per quel turno, con i motivi: la stessa scelta dell'app (src/autoTables.js).
-async function proposal(ctx, booking, reservations) {
+export async function proposal(ctx, booking, reservations) {
   const now = serviceNow(ctx.clock.wall || ctx.clock.now);
   const [menu, room, dayDoc, orders] = await Promise.all([
     ctx.db.get("menu/data"), ctx.db.get("config/floorPlan"), ctx.db.get(`floorDays/${booking.date}`),
@@ -20,7 +21,7 @@ async function proposal(ctx, booking, reservations) {
 }
 
 /** Chi cambia tavolo o numero, e la sala di quel giorno: scritti solo se nel frattempo non sono cambiati. */
-async function roomWrites(ctx, date, spot) {
+export async function roomWrites(ctx, date, spot) {
   const update = async (path, data) => {
     const { doc, updateTime } = await ctx.db.get(path, { meta: true });
     return doc ? { op: "update", path, ifUpdateTime: updateTime, fields: Object.keys(data), data } : { op: "create", path, data };
@@ -32,12 +33,13 @@ async function roomWrites(ctx, date, spot) {
 }
 
 export const reservationsTools = {
-  async menu_prenotazioni_cerca({ data, al }, ctx) {
+  async menu_prenotazioni_cerca({ data, al, nome }, ctx) {
     const from = data || ctx.clock.today;
-    const to = al || from;
-    if (![from, to].every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw new ctx.ToolError("INVALID_INPUT", "Date nel formato AAAA-MM-GG.");
+    const to = al || (nome && !data ? null : from); // un nome senza giorno: da oggi in avanti
+    if (![from, to].every((d) => d === null || /^\d{4}-\d{2}-\d{2}$/.test(d))) throw new ctx.ToolError("INVALID_INPUT", "Date nel formato AAAA-MM-GG.");
     // Stessa query dell'app (subscribeReservationsForRange): niente indice composito.
-    const list = await ctx.db.query("reservations", { where: [["date", ">=", from], ["date", "<=", to]], orderBy: [["date", "asc"]] });
+    const all = await ctx.db.query("reservations", { where: [["date", ">=", from], ...(to ? [["date", "<=", to]] : [])], orderBy: [["date", "asc"]] });
+    const list = nome ? byName(all, nome).found : all;
     const rows = list
       .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
       .map((r) => ({
@@ -46,7 +48,7 @@ export const reservationsTools = {
       }));
     const booked = list.filter(isBooked);
     const people = booked.reduce((s, r) => s + (r.covers?.adults || 0) + (r.covers?.children || 0), 0);
-    return ctx.ok({ dal: from, al: to, prenotazioniAttive: booked.length, persone: people, prenotazioni: rows });
+    return ctx.ok({ dal: from, al: to || list[list.length - 1]?.date || from, prenotazioniAttive: booked.length, persone: people, prenotazioni: rows });
   },
 
   async menu_prenotazione_prepara({ data, ora, nome, adulti, bambini = 0, telefono = "", note = "", tavolo = null, ospiti = [] }, ctx) {

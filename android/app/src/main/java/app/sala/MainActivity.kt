@@ -132,7 +132,7 @@ class MainActivity : ComponentActivity() {
     private fun onMessage(message: BridgeMessage) {
         when (message) {
             BridgeMessage.Hello -> bridge.tell("hello", "version" to BuildConfig.VERSION_NAME, "name" to getString(R.string.app_name), "can" to JSONArray(CAN))
-            is BridgeMessage.SpeechStart -> speech.start(message.language)
+            is BridgeMessage.SpeechStart -> speech.start(message)
             BridgeMessage.SpeechStop -> speech.stop()
             BridgeMessage.SpeechAbort -> speech.cancel()
             is BridgeMessage.Share -> startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, message.text), null))

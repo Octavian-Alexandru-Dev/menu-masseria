@@ -5,20 +5,23 @@
 import { greetAndroid, onAndroid, tellAndroid } from "./androidApp.js";
 import { goBackInside } from "./backStack.js";
 
-/** Come SpeechRecognition del browser, per la parte che usa useSpeech.js. */
+/** Come SpeechRecognition del browser, per la parte che usa dictation.js. vocabulary: i nomi da
+ * riconoscere; un'app già installata, che non li conosce, li ignora. */
 export class AndroidSpeech {
-  constructor() { this.lang = ""; this.stops = []; }
+  constructor() { this.lang = ""; this.vocabulary = []; this.maxAlternatives = 1; this.stops = []; }
 
-  hear(text, isFinal) { this.onresult?.({ results: [Object.assign([{ transcript: text }], { isFinal })] }); }
+  hear({ text, alternatives = [] }, isFinal) {
+    this.onresult?.({ results: [Object.assign([text, ...alternatives].map((transcript) => ({ transcript })), { isFinal })] });
+  }
 
   start() {
     this.stops = [
-      onAndroid("speech.partial", (m) => this.hear(m.text, false)),
-      onAndroid("speech.result", (m) => this.hear(m.text, true)),
+      onAndroid("speech.partial", (m) => this.hear(m, false)),
+      onAndroid("speech.result", (m) => this.hear(m, true)),
       onAndroid("speech.error", (m) => this.onerror?.({ error: m.error })),
       onAndroid("speech.end", () => this.finished()),
     ];
-    tellAndroid("speech.start", { lang: this.lang });
+    tellAndroid("speech.start", { lang: this.lang, max: this.maxAlternatives, phrases: this.vocabulary.slice(0, 200) });
   }
 
   stop() { tellAndroid("speech.stop"); }

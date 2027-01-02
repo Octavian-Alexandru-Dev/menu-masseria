@@ -49,6 +49,15 @@ export function openAssistant() {
   return true;
 }
 
+/**
+ * Passa una richiesta alla chat, che la manda da sola: { testo, alternative, contesto }
+ * (docs/widget.md del bot). false se ora la chat non c'è: il testo lo tiene chi chiama.
+ */
+export function handToAssistant(ask) {
+  if (!window.Assistente?.mounted?.() || !window.Assistente.ask) return false;
+  return window.Assistente.ask(ask) !== false;
+}
+
 /** La chat, o se non c'è l'assistente a tutto schermo. */
 export function askAssistant(email) {
   if (!openAssistant()) openApp("assistente", assistantLink(email));
