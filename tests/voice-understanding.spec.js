@@ -72,6 +72,17 @@ test.describe("Capire la frase", () => {
     expect(passed("due costate di angus al tavolo cinque")).toBe(false);
   });
 
+  test("menù vero: «no sale» dopo qualunque piatto è la sua nota, non si perde e non diventa un altro piatto", () => {
+    const real = orderableDishes(menu);
+    for (const note of ["no sale", "no pomodoro", "senza sale", "niente cipolla", "allergico alle noci"]) {
+      const wrong = real.filter((d) => {
+        const plain = parseDishes(`una ${d.item.name}`, real), noted = parseDishes(`una ${d.item.name} ${note}`, real);
+        return plain.lines.length === 1 && !plain.lines[0].notes && !plain.unclear.length && spokenLinesText(noted.lines) !== `1 ${plain.lines[0].item.name} (${note})`;
+      });
+      expect(wrong.map((d) => d.item.name), note).toEqual([]);
+    }
+  });
+
   test("note di tutti i giorni restano note; prezzi, costi e conto da dividere restano dell'assistente", () => {
     const say = (said) => outcome(understand([said], context).command);
     expect(say("due margherite senza prezzemolo")).toBe("2 Margherita (senza prezzemolo)");

@@ -32,6 +32,7 @@ export function numberWord(word) {
 const FILLERS = new Set(["aggiungi", "aggiungere", "aggiungimi", "metti", "mettere", "mettimi", "segna", "segnami", "segnare", "ordina", "ordinare", "porta", "portami", "manda", "voglio", "vorrei", "vogliono", "prendono", "prende", "mi", "ci", "poi", "allora", "ancora", "anche", "piu", "per", "favore", "grazie", "ok", "altro", "altra", "altri", "altre", "da", "bere", "mangiare", "porzione", "porzioni"]);
 const LINKS = new Set(["e", "ed", "di", "del", "della", "dei", "delle", "al", "alla", "alle", "ai", "allo", "con", "il", "la", "le", "lo", "i", "gli", "in", "da", "a"]);
 const NOTE_STARTS = new Set(["senza", "con", "poco", "poca", "pochi", "poche", "molto", "molta", "ben", "extra", "niente", "no", "allergico", "allergica", "allergia", "media", "sangue"]);
+const NOTE_ONLY = new Set(["senza", "niente", "no", "extra", "allergico", "allergica", "allergia"]); // mai dentro un nome storpiato
 const toShare = (tokens, i) => tokens[i] === "da" && tokens[i + 1] === "dividere"; // «da dividere» è una nota del piatto
 const LONGEST_NAME = 8;
 
@@ -81,7 +82,7 @@ function soundingDish(index, tokens, at) {
   let best = null;
   for (let len = Math.min(LONGEST_NAME, tokens.length - at); len > 0; len -= 1) {
     const span = tokens.slice(at, at + len);
-    if (LINKS.has(span[len - 1]) || span.slice(1).some((w) => /^\d+$/.test(w))) continue;
+    if (LINKS.has(span[len - 1]) || span.slice(1).some((w) => /^\d+$/.test(w) || NOTE_ONLY.has(w))) continue;
     const near = closestNames(span.join(" "), index.sounds);
     // Dal pezzo più lungo: il primo sicuro vale, così non avanza mezzo nome.
     if (near.sure !== null) return { found: [index[near.sure]], sure: true, len, text: span.join(" "), score: near.score };
